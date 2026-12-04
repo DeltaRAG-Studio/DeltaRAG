@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { applyLocaleToDom } from "@/i18n";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { Button } from "@/components/ui/primitives";
+import { applyLocaleToDom, useI18n } from "@/i18n";
 import { ChatPage } from "@/pages/ChatPage";
 import { DiffWorkbenchPage } from "@/pages/DiffWorkbenchPage";
 import { DocumentsPage } from "@/pages/DocumentsPage";
@@ -12,8 +15,9 @@ import { OverviewPage } from "@/pages/OverviewPage";
 import { SearchPlaygroundPage } from "@/pages/SearchPlaygroundPage";
 import { SettingsMcpPage } from "@/pages/SettingsMcpPage";
 import { TreeExplorerPage } from "@/pages/TreeExplorerPage";
+import { useAuthStore } from "@/stores/authStore";
 import { registerGlobalNavigate } from "@/stores/chatStreamStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { applyThemeToDom, useWorkspaceStore } from "@/stores/workspaceStore";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +37,60 @@ function GlobalNavBridge() {
   return null;
 }
 
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const { loaded, currentUser, refresh, logout } = useAuthStore();
+
+  useEffect(() => {
+    if (!loaded) {
+      void refresh();
+    }
+  }, [loaded, refresh]);
+
+  if (!loaded) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-fg-muted">
+        <BrandLogo className="h-8 w-8 dark:invert" />
+        <Loader2 className="h-4 w-4 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (currentUser.role === "pending") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4 text-fg">
+        <div className="w-full max-w-md rounded-2xl border border-hairline-strong bg-card p-6 shadow-xl text-center space-y-4">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-delta-inserted/15 text-delta-inserted">
+            <Clock className="h-5 w-5" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-base font-semibold text-fg">{t("auth.pendingTitle")}</h1>
+            <p className="text-xs leading-relaxed text-fg-muted">
+              {t("auth.pendingDesc", { email: currentUser.email })}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              {t("auth.checkStatus")}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => void logout()}>
+              <LogOut className="h-3.5 w-3.5" />
+              {t("auth.signOut")}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
 export function App() {
   const theme = useWorkspaceStore((s) => s.theme);
   const locale = useWorkspaceStore((s) => s.locale);
@@ -41,13 +99,29 @@ export function App() {
     applyLocaleToDom(locale);
   }, [locale]);
 
+  useEffect(() => {
+    applyThemeToDom(theme);
+    if (theme !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = () => applyThemeToDom("system");
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
+  }, [theme]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <GlobalNavBridge />
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route element={<AppShell />}>
+          <Route path="/login" element={<LandingPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <AppShell />
+              </RequireAuth>
+            }
+          >
             <Route path="/overview" element={<OverviewPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
@@ -57,7 +131,7 @@ export function App() {
             <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
             <Route path="/settings" element={<SettingsMcpPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
       <Toaster
@@ -65,7 +139,8 @@ export function App() {
         position="top-center"
         offset="18px"
         visibleToasts={3}
-        duration={3600}
+        duration={4200}
+        closeButton
         richColors
         toastOptions={{
           style: {
@@ -81,6 +156,8 @@ export function App() {
             description: "text-[12px] text-fg-secondary leading-snug mt-0.5",
             actionButton:
               "!bg-accent !text-accent-fg !rounded-lg !px-3 !py-1.5 !text-xs !font-medium !cursor-pointer",
+            closeButton:
+              "!bg-elevated !border-hairline-strong !text-fg-secondary hover:!text-fg hover:!bg-muted !cursor-pointer",
           },
         }}
       />

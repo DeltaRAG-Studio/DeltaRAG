@@ -7,6 +7,10 @@ interface AuthState {
   initialized: boolean;
   allowOpenSignup: boolean;
   defaultSignupRole: "member" | "viewer" | "pending";
+  minPasswordLength: number;
+  sessionTtlHours: number;
+  allowedEmailDomains: string[];
+  allowWorkspaceCreation: boolean;
   currentUser: UserView | null;
   activeTenant: TenantView | null;
   tenants: TenantView[];
@@ -23,6 +27,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   allowOpenSignup: true,
   defaultSignupRole: "member",
+  minPasswordLength: 6,
+  sessionTtlHours: 168,
+  allowedEmailDomains: [],
+  allowWorkspaceCreation: true,
   currentUser: null,
   activeTenant: null,
   tenants: [],
@@ -37,6 +45,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         initialized: st.initialized,
         allowOpenSignup: st.allow_open_signup,
         defaultSignupRole: st.default_signup_role,
+        minPasswordLength: st.min_password_length ?? 6,
+        sessionTtlHours: st.session_ttl_hours ?? 168,
+        allowedEmailDomains: st.allowed_email_domains ?? [],
+        allowWorkspaceCreation: st.allow_workspace_creation ?? true,
         currentUser: st.current_user,
         activeTenant: st.active_tenant,
         tenants: st.tenants,

@@ -71,6 +71,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=120)
     password: str = Field(min_length=1, max_length=128)
+    remember_me: bool = True
 
 
 class CreateTenantRequest(BaseModel):
@@ -91,6 +92,10 @@ class AdminUpdateUserRequest(BaseModel):
 class AdminPolicyUpdateRequest(BaseModel):
     allow_open_signup: bool | None = None
     default_signup_role: str | None = None
+    min_password_length: int | None = None
+    session_ttl_hours: int | None = None
+    allowed_email_domains: list[str] | None = None
+    allow_workspace_creation: bool | None = None
 
 
 class CreateCollectionRequest(BaseModel):
@@ -269,17 +274,22 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/auth/login")
     async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:
         try:
-            user, token = await svc.rbac.login(email=req.email, password=req.password)
+            user, token = await svc.rbac.login(
+                email=req.email,
+                password=req.password,
+                remember_me=req.remember_me,
+            )
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
+        max_age = (svc.cfg.auth.session_ttl_hours if req.remember_me else 24) * 3600
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=token,
             httponly=True,
             samesite="lax",
-            max_age=svc.cfg.auth.session_ttl_hours * 3600,
+            max_age=max_age,
         )
         return {"user": user, "token": token}
 
@@ -349,6 +359,10 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         return await svc.rbac.update_policy(
             allow_open_signup=req.allow_open_signup,
             default_signup_role=req.default_signup_role,
+            min_password_length=req.min_password_length,
+            session_ttl_hours=req.session_ttl_hours,
+            allowed_email_domains=req.allowed_email_domains,
+            allow_workspace_creation=req.allow_workspace_creation,
         )
 
     @app.get(

@@ -82,7 +82,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  login: (payload: { email: string; password: string }) =>
+  login: (payload: { email: string; password: string; remember_me?: boolean }) =>
     request<{ user: UserView; token: string }>("/api/v1/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -120,8 +120,19 @@ export const api = {
   updateAdminPolicy: (payload: {
     allow_open_signup?: boolean;
     default_signup_role?: string;
+    min_password_length?: number;
+    session_ttl_hours?: number;
+    allowed_email_domains?: string[];
+    allow_workspace_creation?: boolean;
   }) =>
-    request<{ allow_open_signup: boolean; default_signup_role: string }>("/api/v1/admin/policy", {
+    request<{
+      allow_open_signup: boolean;
+      default_signup_role: string;
+      min_password_length: number;
+      session_ttl_hours: number;
+      allowed_email_domains: string[];
+      allow_workspace_creation: boolean;
+    }>("/api/v1/admin/policy", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

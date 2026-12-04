@@ -10,9 +10,7 @@ import {
   FolderGit2,
   GitBranch,
   Globe,
-  Home,
   Layers,
-  LogIn,
   LogOut,
   MessageSquare,
   Monitor,
@@ -416,37 +414,19 @@ export function AppShell() {
                   <span>{t("rbac.teamAndSettings")}</span>
                 </DropdownMenu.Item>
 
-                <DropdownMenu.Item
-                  onSelect={() => navigate("/")}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
-                >
-                  <Home className="h-3.5 w-3.5 text-fg-muted" />
-                  <span>{t("landing.visitLanding")}</span>
-                </DropdownMenu.Item>
-
                 <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
 
-                {currentUser ? (
-                  <DropdownMenu.Item
-                    onSelect={async () => {
-                      await logout();
-                      toast.success(t("auth.signedOut"));
-                      navigate("/");
-                    }}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-delta-danger outline-none hover:bg-delta-danger/10 cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>{t("auth.signOut")}</span>
-                  </DropdownMenu.Item>
-                ) : (
-                  <DropdownMenu.Item
-                    onSelect={() => navigate("/")}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
-                  >
-                    <LogIn className="h-3.5 w-3.5 text-fg-muted" />
-                    <span>{t("auth.signInOrUp")}</span>
-                  </DropdownMenu.Item>
-                )}
+                <DropdownMenu.Item
+                  onSelect={async () => {
+                    await logout();
+                    toast.success(t("auth.signedOut"));
+                    navigate("/login", { replace: true });
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-delta-danger outline-none hover:bg-delta-danger/10 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{t("auth.signOut")}</span>
+                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>

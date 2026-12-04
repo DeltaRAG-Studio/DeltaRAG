@@ -409,10 +409,19 @@ export function SettingsMcpPage() {
     tenants,
     allowOpenSignup,
     defaultSignupRole,
+    minPasswordLength,
+    sessionTtlHours,
+    allowedEmailDomains,
+    allowWorkspaceCreation,
     refresh: refreshAuth,
   } = useAuthStore();
   const [newTenantName, setNewTenantName] = useState("");
   const [newTenantPlan, setNewTenantPlan] = useState<"personal" | "team" | "enterprise">("team");
+  const [domainsDraft, setDomainsDraft] = useState("");
+
+  useEffect(() => {
+    setDomainsDraft(allowedEmailDomains.join(", "));
+  }, [allowedEmailDomains]);
 
   const { data: adminUsers = [], refetch: refetchAdminUsers } = useQuery({
     queryKey: ["admin-users", currentUser?.user_id],
@@ -451,8 +460,14 @@ export function SettingsMcpPage() {
   });
 
   const updatePolicyMutation = useMutation({
-    mutationFn: (payload: { allow_open_signup?: boolean; default_signup_role?: string }) =>
-      api.updateAdminPolicy(payload),
+    mutationFn: (payload: {
+      allow_open_signup?: boolean;
+      default_signup_role?: string;
+      min_password_length?: number;
+      session_ttl_hours?: number;
+      allowed_email_domains?: string[];
+      allow_workspace_creation?: boolean;
+    }) => api.updateAdminPolicy(payload),
     onSuccess: async () => {
       await refreshAuth();
       toast.success(t("settings.savedToast"));
@@ -2330,10 +2345,10 @@ export function SettingsMcpPage() {
             </div>
           </section>
 
-          {/* Signup Policy (Admin control) */}
-          <section className="pt-6 space-y-3">
+          {/* Login & Signup Security Policy (Admin control) */}
+          <section className="pt-6 space-y-4">
             <h2 className="text-sm font-semibold text-fg">{t("rbac.policyTitle")}</h2>
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
                 <input
                   type="checkbox"
@@ -2347,10 +2362,25 @@ export function SettingsMcpPage() {
                 {t("rbac.allowOpenSignup")}
               </label>
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-fg-secondary">{t("rbac.defaultRole")}</span>
+              <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowWorkspaceCreation}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) =>
+                    updatePolicyMutation.mutate({ allow_workspace_creation: e.target.checked })
+                  }
+                  className="h-3.5 w-3.5 rounded accent-fg"
+                />
+                {t("rbac.allowWorkspaceCreation")}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <label className="text-xs text-fg-secondary">{t("rbac.defaultRole")}</label>
                 <select
-                  className="h-7 rounded-md border border-hairline bg-canvas px-2 text-xs text-fg"
+                  className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
                   value={defaultSignupRole}
                   disabled={rbacInitialized && currentUser?.role !== "admin"}
                   onChange={(e) =>
@@ -2362,7 +2392,75 @@ export function SettingsMcpPage() {
                   <option value="pending">pending (approval)</option>
                 </select>
               </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-fg-secondary">{t("rbac.minPasswordLen")}</label>
+                <select
+                  className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
+                  value={minPasswordLength}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) =>
+                    updatePolicyMutation.mutate({ min_password_length: Number(e.target.value) })
+                  }
+                >
+                  <option value={6}>6</option>
+                  <option value={8}>8</option>
+                  <option value={10}>10</option>
+                  <option value={12}>12</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-fg-secondary">{t("rbac.sessionTtl")}</label>
+                <select
+                  className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
+                  value={sessionTtlHours}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) =>
+                    updatePolicyMutation.mutate({ session_ttl_hours: Number(e.target.value) })
+                  }
+                >
+                  <option value={24}>24h (1d)</option>
+                  <option value={72}>72h (3d)</option>
+                  <option value={168}>168h (7d)</option>
+                  <option value={720}>720h (30d)</option>
+                </select>
+              </div>
             </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const domains = domainsDraft
+                  .split(",")
+                  .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+                  .filter(Boolean);
+                updatePolicyMutation.mutate({ allowed_email_domains: domains });
+              }}
+              className="space-y-1.5"
+            >
+              <label className="text-xs text-fg-secondary">{t("rbac.allowedDomains")}</label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={domainsDraft}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) => setDomainsDraft(e.target.value)}
+                  placeholder={t("rbac.allowedDomainsPlaceholder")}
+                  className="max-w-md"
+                />
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="sm"
+                  disabled={
+                    (rbacInitialized && currentUser?.role !== "admin") ||
+                    updatePolicyMutation.isPending
+                  }
+                >
+                  {t("rbac.saveDomains")}
+                </Button>
+              </div>
+            </form>
           </section>
 
           {/* Tenant Workspaces */}

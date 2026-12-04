@@ -117,6 +117,10 @@ class RBACManager:
             "sessions": {},
             "allow_open_signup": True,
             "default_signup_role": "member",
+            "min_password_length": 6,
+            "session_ttl_hours": self.session_ttl_hours,
+            "allowed_email_domains": [],
+            "allow_workspace_creation": True,
         }
 
     async def _load(self) -> dict[str, Any]:
@@ -169,6 +173,10 @@ class RBACManager:
             "total_tenants": len(state["tenants"]),
             "allow_open_signup": bool(state.get("allow_open_signup", True)),
             "default_signup_role": state.get("default_signup_role", "member"),
+            "min_password_length": int(state.get("min_password_length", 6)),
+            "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
+            "allowed_email_domains": list(state.get("allowed_email_domains") or []),
+            "allow_workspace_creation": bool(state.get("allow_workspace_creation", True)),
             "current_user": user_view,
             "active_tenant": active_tenant,
             "tenants": [
@@ -211,11 +219,28 @@ class RBACManager:
                 raise ValueError("An account with this email already exists.")
 
             is_first_user = len(state["users"]) == 0
+            min_pw = max(6, int(state.get("min_password_length", 6)))
+            if len(password) < min_pw:
+                raise ValueError(f"Password must be at least {min_pw} characters.")
+
             if not is_first_user and not state.get("allow_open_signup", True):
                 raise PermissionError("Open signup is disabled by the workspace administrator.")
 
+            allowed_domains = [
+                str(d).strip().lower().lstrip("@")
+                for d in (state.get("allowed_email_domains") or [])
+                if str(d).strip()
+            ]
+            if not is_first_user and allowed_domains:
+                domain = clean_email.split("@", 1)[-1]
+                if domain not in allowed_domains:
+                    raise PermissionError(
+                        f"Registration is restricted to allowed domains: {', '.join(allowed_domains)}"
+                    )
+
             now = datetime.now(UTC)
             now_iso = now.isoformat()
+            ttl_hours = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
 
             if is_first_user:
                 role: RoleType = "admin"
@@ -224,7 +249,7 @@ class RBACManager:
                     state["tenants"][0]["name"] = tenant_name.strip()[:60]
             else:
                 role = state.get("default_signup_role", "member")
-                if tenant_name.strip():
+                if tenant_name.strip() and state.get("allow_workspace_creation", True):
                     slug = (
                         re.sub(r"[^a-z0-9-]+", "-", tenant_name.strip().lower()).strip("-")
                         or f"ws-{uuid.uuid4().hex[:6]}"
@@ -262,12 +287,14 @@ class RBACManager:
                 "user_id": user_id,
                 "tenant_id": tenant_id,
                 "created_at": now_iso,
-                "expires_at": (now + timedelta(hours=self.session_ttl_hours)).isoformat(),
+                "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
             }
             await self._save(state)
             return self._public_user(user_rec), raw_token
 
-    async def login(self, *, email: str, password: str) -> tuple[dict[str, Any], str]:
+    async def login(
+        self, *, email: str, password: str, remember_me: bool = True
+    ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         async with self._lock:
             state = await self._load()
@@ -278,12 +305,14 @@ class RBACManager:
                 raise PermissionError("This account has been deactivated by an administrator.")
 
             now = datetime.now(UTC)
+            base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
+            ttl_hours = base_ttl if remember_me else min(24, base_ttl)
             raw_token = secrets.token_urlsafe(32)
             state.setdefault("sessions", {})[_token_digest(raw_token)] = {
                 "user_id": user_rec["user_id"],
                 "tenant_id": user_rec["tenant_id"],
                 "created_at": now.isoformat(),
-                "expires_at": (now + timedelta(hours=self.session_ttl_hours)).isoformat(),
+                "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
             }
             await self._save(state)
             return self._public_user(user_rec), raw_token
@@ -405,7 +434,14 @@ class RBACManager:
             return self._public_user(target)
 
     async def update_policy(
-        self, *, allow_open_signup: bool | None = None, default_signup_role: str | None = None
+        self,
+        *,
+        allow_open_signup: bool | None = None,
+        default_signup_role: str | None = None,
+        min_password_length: int | None = None,
+        session_ttl_hours: int | None = None,
+        allowed_email_domains: list[str] | None = None,
+        allow_workspace_creation: bool | None = None,
     ) -> dict[str, Any]:
         async with self._lock:
             state = await self._load()
@@ -413,8 +449,24 @@ class RBACManager:
                 state["allow_open_signup"] = allow_open_signup
             if default_signup_role in {"member", "viewer", "pending"}:
                 state["default_signup_role"] = default_signup_role
+            if min_password_length is not None:
+                state["min_password_length"] = max(6, min(32, int(min_password_length)))
+            if session_ttl_hours is not None:
+                state["session_ttl_hours"] = max(1, min(720, int(session_ttl_hours)))
+            if allowed_email_domains is not None:
+                state["allowed_email_domains"] = [
+                    d.strip().lower().lstrip("@")
+                    for d in allowed_email_domains
+                    if d.strip()
+                ]
+            if allow_workspace_creation is not None:
+                state["allow_workspace_creation"] = allow_workspace_creation
             await self._save(state)
             return {
-                "allow_open_signup": state["allow_open_signup"],
-                "default_signup_role": state["default_signup_role"],
+                "allow_open_signup": bool(state.get("allow_open_signup", True)),
+                "default_signup_role": state.get("default_signup_role", "member"),
+                "min_password_length": int(state.get("min_password_length", 6)),
+                "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
+                "allowed_email_domains": list(state.get("allowed_email_domains") or []),
+                "allow_workspace_creation": bool(state.get("allow_workspace_creation", True)),
             }

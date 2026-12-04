@@ -181,3 +181,96 @@ def test_multitenant_rbac_openwebui_weknora_flow(
         # 7. Infrastructure status endpoint works
         infra = client.get("/api/v1/system/infrastructure").json()
         assert len(infra) == 4
+
+        # 8. Admin updates login/registration security policy
+        pol = client.patch(
+            "/api/v1/admin/policy",
+            json={
+                "min_password_length": 10,
+                "session_ttl_hours": 72,
+                "allowed_email_domains": ["acme.io"],
+                "allow_workspace_creation": False,
+            },
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert pol.status_code == 200
+        assert pol.json()["min_password_length"] == 10
+        assert pol.json()["allowed_email_domains"] == ["acme.io"]
+
+        # Domain restriction blocks non-matching email (403 Forbidden)
+        blocked_domain = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "charlie@other.com",
+                "username": "Charlie",
+                "password": "longpassword123",
+            },
+        )
+        assert blocked_domain.status_code == 403
+
+        # Password min length blocks password shorter than dynamic policy (10 chars)
+        short_pw = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "charlie@acme.io",
+                "username": "Charlie",
+                "password": "eightchr",
+            },
+        )
+        assert short_pw.status_code == 400
+
+        # Valid registration succeeds & login with remember_me=False works
+        ok_reg = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "charlie@acme.io",
+                "username": "Charlie",
+                "password": "longpassword123",
+                "tenant_name": "ShouldBeIgnored",
+            },
+        )
+        assert ok_reg.status_code == 200
+        # Because allow_workspace_creation=False, user joins default workspace instead of creating a new tenant
+        assert ok_reg.json()["user"]["tenant_id"] == admin_data["user"]["tenant_id"]
+
+        login_short = client.post(
+            "/api/v1/auth/login",
+            json={
+                "email": "charlie@acme.io",
+                "password": "longpassword123",
+                "remember_me": False,
+            },
+        )
+        assert login_short.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path: Path) -> None:
+    from deltarag.engine.demo_seed import (
+        _BENCH_DATASETS_DIR,
+        list_sample_datasets,
+        seed_demo_documents,
+    )
+
+    datasets = list_sample_datasets()
+    ids = [d["id"] for d in datasets]
+    assert "beir_scifact" in ids
+    assert "beir_nfcorpus" in ids
+    assert "vidore_tatdqa" in ids
+
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        if (_BENCH_DATASETS_DIR / "scifact" / "corpus.jsonl").exists():
+            receipts = await seed_demo_documents(svc, "bench_scifact", dataset="beir_scifact")
+            # 15 papers + 1 v2 amendment commit on paper #1
+            assert len(receipts) == 16
+            # Second commit on paper #1 should reuse the original abstract chunk(s)
+            assert receipts[1].summary.reused >= 1
+
+        if (_BENCH_DATASETS_DIR / "vidore_tatdqa" / "manifest.json").exists():
+            v_receipts = await seed_demo_documents(svc, "bench_vidore", dataset="vidore_tatdqa")
+            assert len(v_receipts) == 8
+    finally:
+        await svc.stop()
+

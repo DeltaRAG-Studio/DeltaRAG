@@ -637,9 +637,22 @@ export interface AuthStatusResponse {
   total_tenants: number;
   allow_open_signup: boolean;
   default_signup_role: "member" | "viewer" | "pending";
+  min_password_length: number;
+  session_ttl_hours: number;
+  allowed_email_domains: string[];
+  allow_workspace_creation: boolean;
   current_user: UserView | null;
   active_tenant: TenantView | null;
   tenants: TenantView[];
+}
+
+export interface AuthPolicyResponse {
+  allow_open_signup: boolean;
+  default_signup_role: "member" | "viewer" | "pending";
+  min_password_length: number;
+  session_ttl_hours: number;
+  allowed_email_domains: string[];
+  allow_workspace_creation: boolean;
 }
 
 export interface InfrastructureItem {

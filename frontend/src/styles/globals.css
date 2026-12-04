@@ -225,3 +225,22 @@
 .dark .hljs-string, .dark .hljs-doctag { color: #a5d6ff; }
 .dark .hljs-title, .dark .hljs-section, .dark .hljs-title\.function_ { color: #d2a8ff; }
 .dark .hljs-type, .dark .hljs-class .hljs-title, .dark .hljs-built_in { color: #ffa657; }
+
+/* DeepSeek-inspired shimmer text for live thinking status */
+@keyframes ds-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.thinking-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--text-muted) 25%,
+    var(--text-primary) 50%,
+    var(--text-muted) 75%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ds-shimmer 2.2s linear infinite;
+}

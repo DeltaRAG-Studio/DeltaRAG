@@ -113,7 +113,7 @@ const PRESETS: PresetDef[] = [
     },
     llm: {
       provider: "openai_compat",
-      model: "qwen-plus",
+      model: "qwen3.5-plus",
       base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
     },
   },
@@ -140,8 +140,8 @@ const PRESETS: PresetDef[] = [
       top_n_candidates: 12,
     },
     llm: {
-      provider: "none",
-      model: "disabled",
+      provider: "vllm",
+      model: "Qwen/Qwen3.8-27B",
       base_url: "http://127.0.0.1:8003/v1",
     },
   },
@@ -154,7 +154,7 @@ const PRESETS: PresetDef[] = [
     sharedKeyDefault: true,
     embedding: {
       provider: "openai_compat",
-      model: "BAAI/bge-m3",
+      model: "text-embedding-v4",
       base_url: "https://api.siliconflow.cn/v1",
       dimensions: 1024,
       supports_vision: false,
@@ -162,14 +162,14 @@ const PRESETS: PresetDef[] = [
     },
     reranker: {
       provider: "openai_compat",
-      model: "BAAI/bge-reranker-v2-m3",
+      model: "Qwen/Qwen3-Reranker-4B",
       base_url: "https://api.siliconflow.cn/v1",
       supports_vision: false,
       top_n_candidates: 12,
     },
     llm: {
       provider: "openai_compat",
-      model: "deepseek-ai/DeepSeek-V3",
+      model: "deepseek-ai/DeepSeek-V3.2",
       base_url: "https://api.siliconflow.cn/v1",
     },
   },

@@ -4,8 +4,6 @@ import {
   Activity,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Command as CommandIcon,
   FileDiff,
   FolderGit2,
@@ -15,6 +13,8 @@ import {
   MessageSquare,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings2,
@@ -25,6 +25,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import {
   Badge,
   Button,
@@ -153,52 +154,54 @@ export function AppShell() {
         : t("shell.themeLight");
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-canvas text-fg">
-      {/* Left Precision Sidebar */}
+    <div className="flex h-screen w-screen gap-2.5 overflow-hidden bg-sidebar/90 dark:bg-[#0d0e11] p-2.5 text-fg">
+      {/* Floating Rounded-Rectangle Left Sidebar (ChatGPT Desktop style) */}
       <aside
         className={cn(
-          "flex h-full shrink-0 flex-col border-r border-hairline bg-sidebar transition-[width] duration-200",
-          sidebarCollapsed ? "w-[58px]" : "w-[232px]",
+          "flex h-full shrink-0 flex-col rounded-2xl border border-hairline bg-card/95 backdrop-blur-md shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.35)] transition-[width] duration-200 overflow-hidden",
+          sidebarCollapsed ? "w-[62px]" : "w-[228px]",
         )}
       >
-        {/* Brand Row */}
-        <div className="flex h-12 items-center justify-between border-b border-hairline px-3">
+        {/* Brand Row with New Theme-Inverting Logo */}
+        <div
+          className={cn(
+            "flex h-13 shrink-0 items-center px-3",
+            sidebarCollapsed ? "justify-center" : "justify-between",
+          )}
+        >
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="flex items-center gap-2 text-left cursor-pointer"
+            className="flex items-center gap-2.5 text-left cursor-pointer group"
+            title="DeltaRAG"
           >
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent text-accent-fg font-mono text-xs font-semibold">
-              Δ
-            </div>
+            <BrandLogo className="h-7 w-7 shrink-0 transition-transform duration-150 group-hover:scale-105" />
             {!sidebarCollapsed && (
-              <span className="text-[14px] font-semibold tracking-tight text-fg">
+              <span className="text-[15px] font-semibold tracking-tight text-fg">
                 DeltaRAG
               </span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="rounded p-1 text-fg-muted hover:bg-muted hover:text-fg cursor-pointer"
-            title={sidebarCollapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
-          >
-            {sidebarCollapsed ? (
-              <ChevronRight className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronLeft className="h-3.5 w-3.5" />
-            )}
-          </button>
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="rounded-lg p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              title={t("shell.collapseSidebar")}
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         {/* Collection Switcher */}
         {!sidebarCollapsed && (
-          <div className="border-b border-hairline p-2.5">
+          <div className="px-2.5 pb-2">
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-md border border-hairline bg-card px-2.5 py-1.5 text-xs hover:border-hairline-strong transition-colors cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-xl border border-hairline bg-sidebar/70 px-2.5 py-2 text-xs hover:border-hairline-strong hover:bg-sidebar transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Layers className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -210,8 +213,8 @@ export function AppShell() {
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="start"
-                  sideOffset={4}
-                  className="z-50 w-[210px] rounded-lg border border-hairline-strong bg-elevated p-1 shadow-xl"
+                  sideOffset={6}
+                  className="z-50 w-[208px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                 >
                   <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                     {t("shell.collections")}
@@ -220,7 +223,7 @@ export function AppShell() {
                     <DropdownMenu.Item
                       key={c.collection_id}
                       onSelect={() => setActiveCollection(c.name)}
-                      className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                      className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
                     >
                       <span className="truncate">{c.name}</span>
                       <div className="flex items-center gap-1.5">
@@ -236,7 +239,7 @@ export function AppShell() {
                   <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
                   <DropdownMenu.Item
                     onSelect={() => setNewColOpen(true)}
-                    className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {t("shell.newCollection")}
@@ -248,7 +251,7 @@ export function AppShell() {
         )}
 
         {/* Primary Navigation */}
-        <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const label = t(item.key);
@@ -260,10 +263,10 @@ export function AppShell() {
                 title={sidebarCollapsed ? label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+                    "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all",
                     isActive
-                      ? "bg-card text-fg border border-hairline shadow-2xs"
-                      : "text-fg-secondary hover:bg-muted/60 hover:text-fg border border-transparent",
+                      ? "bg-muted/90 text-fg shadow-2xs"
+                      : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
                     sidebarCollapsed && "justify-center px-0",
                   )
                 }
@@ -274,10 +277,24 @@ export function AppShell() {
             );
           })}
         </nav>
+
+        {/* Bottom Expand Trigger when Collapsed */}
+        {sidebarCollapsed && (
+          <div className="flex justify-center border-t border-hairline py-2.5">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="rounded-lg p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              title={t("shell.expandSidebar")}
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </aside>
 
-      {/* Right Main Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Right Main Floating Workspace Container */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-[0_1px_6px_rgba(0,0,0,0.03)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]">
         {/* Top 48px Studio Bar */}
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-hairline bg-canvas/85 px-4 backdrop-blur-md">
           <div className="flex items-center gap-2 text-xs">
@@ -293,7 +310,7 @@ export function AppShell() {
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex h-7 items-center gap-2 rounded-md border border-hairline bg-card px-2.5 text-xs text-fg-muted hover:border-hairline-strong hover:text-fg transition-colors cursor-pointer"
+              className="hidden sm:flex h-7 items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-muted hover:border-hairline-strong hover:text-fg transition-colors cursor-pointer"
             >
               <CommandIcon className="h-3 w-3" />
               <span>{t("shell.quickJump")}</span>
@@ -307,7 +324,7 @@ export function AppShell() {
               size="sm"
               onClick={toggleLocale}
               title={t("shell.langSwitch")}
-              className="h-7 px-2 text-[11px] font-medium"
+              className="h-7 rounded-lg px-2 text-[11px] font-medium"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>{locale === "zh" ? "中文" : "EN"}</span>
@@ -318,12 +335,17 @@ export function AppShell() {
               size="icon"
               onClick={cycleTheme}
               title={themeTooltip}
-              className="h-7 w-7"
+              className="h-7 w-7 rounded-lg"
             >
               <ThemeIcon className="h-3.5 w-3.5" />
             </Button>
 
-            <Button variant="primary" size="sm" onClick={() => openUploadModal()}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => openUploadModal()}
+              className="rounded-lg"
+            >
               <Upload className="h-3.5 w-3.5" />
               <span>{t("shell.uploadDoc")}</span>
             </Button>
@@ -342,7 +364,7 @@ export function AppShell() {
 
       {/* Create Collection Dialog */}
       <Dialog open={newColOpen} onOpenChange={setNewColOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>{t("shell.createColTitle")}</DialogTitle>
             <DialogDescription>{t("shell.createColDesc")}</DialogDescription>

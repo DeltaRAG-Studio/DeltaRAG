@@ -152,10 +152,10 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
 
 
 def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]]:
-    """Build a curated model list for the chat model switcher based on configured LLM endpoint."""
+    """Build a late-2026 curated model list for the chat model switcher based on configured LLM endpoint."""
     llm_cfg = service.cfg.models.llm
     base = (llm_cfg.base_url or "").lower()
-    active_model = llm_cfg.model or "qwen-plus"
+    active_model = llm_cfg.model or "qwen3.5-plus"
 
     models: list[dict[str, Any]] = []
 
@@ -173,25 +173,51 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
     _add(
         active_model,
         active_model,
-        vision=any(k in active_model.lower() for k in ("vl", "4o", "gemini", "claude", "qvq")),
+        vision=any(
+            k in active_model.lower()
+            for k in ("vl", "3.5", "3.8", "gpt-6", "gpt-5", "4o", "gemini", "claude", "qvq")
+        ),
         thinking=True,
     )
 
     if "dashscope" in base:
-        _add("qwen-plus", "Qwen Plus", vision=False, thinking=True)
-        _add("qwen3-max", "Qwen3 Max", vision=False, thinking=True)
-        _add("qwen3.5-plus", "Qwen 3.5 Plus", vision=True, thinking=True)
+        _add("qwen3.5-plus", "Qwen 3.5 Plus (Vision · 1M)", vision=True, thinking=True)
+        _add("qwen3.8-max", "Qwen 3.8 Max", vision=True, thinking=True)
+        _add("qwen3.5-flash", "Qwen 3.5 Flash", vision=True, thinking=True)
+        _add("qwen3-max", "Qwen 3 Max", vision=False, thinking=True)
         _add("qwen-vl-max", "Qwen VL Max (Vision)", vision=True, thinking=False)
-        _add("qwen-turbo", "Qwen Turbo", vision=False, thinking=True)
+        _add("deepseek-v3.2", "DeepSeek V3.2", vision=False, thinking=True)
         _add("deepseek-r1", "DeepSeek R1", vision=False, thinking=True)
-        _add("deepseek-v3", "DeepSeek V3", vision=False, thinking=False)
+    elif "deepseek.com" in base:
+        _add("deepseek-chat", "DeepSeek Chat (V4 / V3.2)", vision=False, thinking=False)
+        _add("deepseek-reasoner", "DeepSeek Reasoner (Thinking)", vision=False, thinking=True)
     elif "siliconflow" in base:
-        _add("deepseek-ai/DeepSeek-V3", "DeepSeek V3", vision=False, thinking=False)
+        _add("deepseek-ai/DeepSeek-V3.2", "DeepSeek V3.2", vision=False, thinking=True)
         _add("deepseek-ai/DeepSeek-R1", "DeepSeek R1", vision=False, thinking=True)
-        _add("Qwen/Qwen2.5-VL-72B-Instruct", "Qwen2.5 VL 72B", vision=True, thinking=False)
+        _add("Qwen/Qwen3.8-27B", "Qwen 3.8 27B", vision=True, thinking=True)
+        _add("Qwen/Qwen3.5-397B-A17B", "Qwen 3.5 397B MoE", vision=True, thinking=True)
     elif "openai.com" in base:
-        _add("gpt-4o", "GPT-4o", vision=True, thinking=False)
-        _add("o3-mini", "o3-mini", vision=False, thinking=True)
+        _add("gpt-6.2-astra", "GPT-6.2 Astra (Flagship)", vision=True, thinking=True)
+        _add("gpt-6.2-sol", "GPT-6.2 Sol (Balanced)", vision=True, thinking=True)
+        _add("gpt-6.1-terra", "GPT-6.1 Terra (Fast)", vision=True, thinking=True)
+        _add("gpt-6-luna", "GPT-6 Luna (Lightweight)", vision=True, thinking=False)
+    elif "anthropic.com" in base:
+        _add("claude-opus-4-6", "Claude Opus 4.6", vision=True, thinking=True)
+        _add("claude-sonnet-4-6", "Claude Sonnet 4.6", vision=True, thinking=True)
+        _add("claude-haiku-4-5", "Claude Haiku 4.5", vision=True, thinking=False)
+    elif "generativelanguage.googleapis.com" in base:
+        _add("gemini-3.8-flash", "Gemini 3.8 Flash", vision=True, thinking=True)
+        _add("gemini-3.1-pro-preview", "Gemini 3.1 Pro", vision=True, thinking=True)
+        _add("gemini-4-neon", "Gemini 4 Neon", vision=True, thinking=True)
+    else:
+        # Universal gateway / OpenRouter / vLLM / Custom OpenAI-compatible presets
+        _add("gpt-6.2-sol", "GPT-6.2 Sol", vision=True, thinking=True)
+        _add("gpt-6.2-astra", "GPT-6.2 Astra", vision=True, thinking=True)
+        _add("claude-sonnet-4-6", "Claude Sonnet 4.6", vision=True, thinking=True)
+        _add("deepseek-reasoner", "DeepSeek Reasoner", vision=False, thinking=True)
+        _add("deepseek-chat", "DeepSeek Chat", vision=False, thinking=False)
+        _add("qwen3.5-plus", "Qwen 3.5 Plus", vision=True, thinking=True)
+        _add("gemini-3.8-flash", "Gemini 3.8 Flash", vision=True, thinking=True)
 
     return models
 

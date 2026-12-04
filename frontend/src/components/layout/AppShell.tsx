@@ -10,7 +10,6 @@ import {
   FolderGit2,
   GitBranch,
   Globe,
-  Layers,
   LogOut,
   MessageSquare,
   Monitor,
@@ -21,6 +20,7 @@ import {
   Settings2,
   Shield,
   Sun,
+  Trash2,
   Upload,
   User,
 } from "lucide-react";
@@ -80,6 +80,11 @@ export function AppShell() {
   const [newColOpen, setNewColOpen] = useState(false);
   const [newColName, setNewColName] = useState("");
   const [newColDesc, setNewColDesc] = useState("");
+  const [deleteColTarget, setDeleteColTarget] = useState<string | null>(null);
+
+  const [newWsOpen, setNewWsOpen] = useState(false);
+  const [newWsName, setNewWsName] = useState("");
+  const [newWsPlan, setNewWsPlan] = useState<"personal" | "team" | "enterprise">("team");
 
   const activeStreamsCount = useChatStreamStore((s) => s.activeCount);
   const { currentUser, activeTenant, tenants, refresh: refreshAuth, logout, switchTenant } =
@@ -133,6 +138,38 @@ export function AppShell() {
       setNewColName("");
       setNewColDesc("");
       toast.success(t("shell.colCreated", { name: col.name }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteColMutation = useMutation({
+    mutationFn: (name: string) => api.deleteCollection(name),
+    onSuccess: (_res, deletedName) => {
+      qc.invalidateQueries({ queryKey: ["collections"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
+      qc.invalidateQueries({ queryKey: ["commits"] });
+      if (activeCollection === deletedName) {
+        const remaining = collections.filter((c) => c.name !== deletedName);
+        setActiveCollection(remaining[0]?.name ?? "default");
+      }
+      setDeleteColTarget(null);
+      toast.success(t("shell.colDeleted", { name: deletedName }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const createWsMutation = useMutation({
+    mutationFn: () => api.createTenant({ name: newWsName.trim(), plan: newWsPlan }),
+    onSuccess: async (tn) => {
+      await refreshAuth();
+      try {
+        await switchTenant(tn.tenant_id);
+      } catch {
+        // ignore if already active
+      }
+      setNewWsOpen(false);
+      setNewWsName("");
+      toast.success(t("rbac.tenantCreated", { name: tn.name }));
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -210,7 +247,7 @@ export function AppShell() {
           )}
         </div>
 
-        {/* Collection Switcher */}
+        {/* Workspace (Tenant) Switcher */}
         {!sidebarCollapsed && (
           <div className="px-2.5 pb-2">
             <DropdownMenu.Root>
@@ -220,8 +257,10 @@ export function AppShell() {
                   className="flex w-full items-center justify-between rounded-xl border border-hairline bg-sidebar/70 px-2.5 py-2 text-xs hover:border-hairline-strong hover:bg-sidebar transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Layers className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-                    <span className="truncate font-medium text-fg">{activeCollection}</span>
+                    <Building2 className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                    <span className="truncate font-medium text-fg">
+                      {activeTenant?.name ?? t("shell.localWorkspace")}
+                    </span>
                   </div>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
                 </button>
@@ -230,36 +269,52 @@ export function AppShell() {
                 <DropdownMenu.Content
                   align="start"
                   sideOffset={6}
-                  className="popover-anim z-50 w-[208px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                  className="popover-anim z-50 w-[216px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                 >
                   <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
-                    {t("shell.collections")}
+                    {t("shell.workspaces")}
                   </div>
-                  {collections.map((c) => (
+                  {tenants.map((tn) => (
                     <DropdownMenu.Item
-                      key={c.collection_id}
-                      onSelect={() => setActiveCollection(c.name)}
-                      className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                      key={tn.tenant_id}
+                      onSelect={async () => {
+                        if (activeTenant?.tenant_id === tn.tenant_id) return;
+                        try {
+                          await switchTenant(tn.tenant_id);
+                          qc.invalidateQueries();
+                          toast.success(t("rbac.switchedTenant", { name: tn.name }));
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : String(err));
+                        }
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
                     >
-                      <span className="truncate">{c.name}</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-fg-muted">
-                          {t("shell.docCount", { count: c.document_count })}
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <Building2 className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                        <span className="truncate">{tn.name}</span>
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="rounded bg-muted px-1 py-0.2 font-mono text-[9.5px] uppercase text-fg-muted">
+                          {tn.plan}
                         </span>
-                        {c.name === activeCollection && (
+                        {activeTenant?.tenant_id === tn.tenant_id && (
                           <Check className="h-3.5 w-3.5 text-delta-reused" />
                         )}
                       </div>
                     </DropdownMenu.Item>
                   ))}
-                  <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
-                  <DropdownMenu.Item
-                    onSelect={() => setNewColOpen(true)}
-                    className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t("shell.newCollection")}
-                  </DropdownMenu.Item>
+                  {currentUser?.role === "admin" && (
+                    <>
+                      <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+                      <DropdownMenu.Item
+                        onSelect={() => setNewWsOpen(true)}
+                        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {t("shell.newWorkspace")}
+                      </DropdownMenu.Item>
+                    </>
+                  )}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
@@ -437,11 +492,78 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-[0_1px_6px_rgba(0,0,0,0.03)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]">
         {/* Top 48px Studio Bar */}
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-hairline bg-canvas/85 px-4 backdrop-blur-md">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="flex items-center gap-1.5 text-fg-muted">
-              <FolderGit2 className="h-3.5 w-3.5" />
-              <span className="font-mono">{activeCollection}</span>
-            </span>
+          <div className="flex items-center gap-1.5 text-xs">
+            {/* Interactive Knowledge Base (Collection) Switcher in Breadcrumb */}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 text-fg-secondary hover:border-hairline hover:bg-card hover:text-fg transition-colors cursor-pointer"
+                >
+                  <FolderGit2 className="h-3.5 w-3.5 text-fg-muted" />
+                  <span className="max-w-[160px] truncate font-mono font-medium text-fg">
+                    {activeCollection}
+                  </span>
+                  <ChevronDown className="h-3 w-3 text-fg-muted" />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  sideOffset={6}
+                  className="popover-anim z-50 w-64 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                >
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
+                    {t("shell.collections")}
+                  </div>
+                  <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    {collections.map((c) => (
+                      <div
+                        key={c.collection_id}
+                        className="group flex items-center justify-between gap-1 rounded-lg px-1.5 py-1 hover:bg-muted transition-colors"
+                      >
+                        <DropdownMenu.Item
+                          onSelect={() => setActiveCollection(c.name)}
+                          className="flex flex-1 min-w-0 items-center justify-between gap-2 rounded px-1 py-0.5 text-xs text-fg outline-none cursor-pointer"
+                        >
+                          <span className="truncate font-mono">{c.name}</span>
+                          <span className="shrink-0 text-[10px] text-fg-muted">
+                            {t("shell.docCount", { count: c.document_count })}
+                          </span>
+                        </DropdownMenu.Item>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {c.name === activeCollection && (
+                            <Check className="h-3.5 w-3.5 text-delta-reused" />
+                          )}
+                          {collections.length > 1 && (
+                            <button
+                              type="button"
+                              title={t("shell.deleteCollection")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteColTarget(c.name);
+                              }}
+                              className="rounded p-1 text-fg-muted opacity-0 group-hover:opacity-100 hover:bg-delta-danger/15 hover:text-delta-danger transition-all cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+                  <DropdownMenu.Item
+                    onSelect={() => setNewColOpen(true)}
+                    className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("shell.newCollection")}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+
             <span className="text-fg-muted/50">/</span>
             <span className="font-medium text-fg">{pageTitle}</span>
           </div>
@@ -553,6 +675,96 @@ export function AppShell() {
                   {createColMutation.isPending ? t("shell.creating") : t("shell.create")}
                 </Button>
               </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Collection Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteColTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteColTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {t("shell.confirmDeleteColTitle", { name: deleteColTarget ?? "" })}
+            </DialogTitle>
+            <DialogDescription>{t("shell.confirmDeleteColDesc")}</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 pt-3">
+            <Button type="button" variant="ghost" onClick={() => setDeleteColTarget(null)}>
+              {t("shell.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleteColMutation.isPending || !deleteColTarget}
+              onClick={() => {
+                if (deleteColTarget) deleteColMutation.mutate(deleteColTarget);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t("chat.confirmDeleteBtn")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Workspace (Tenant) Dialog */}
+      <Dialog open={newWsOpen} onOpenChange={setNewWsOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("shell.createWorkspaceTitle")}</DialogTitle>
+            <DialogDescription>{t("shell.createWorkspaceDesc")}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newWsName.trim()) createWsMutation.mutate();
+            }}
+          >
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("shell.workspaceNameLabel")}
+              </label>
+              <Input
+                placeholder={t("rbac.newTenantPlaceholder")}
+                value={newWsName}
+                onChange={(e) => setNewWsName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-fg-secondary">
+                {t("shell.workspacePlanLabel")}
+              </label>
+              <select
+                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2.5 text-xs text-fg"
+                value={newWsPlan}
+                onChange={(e) =>
+                  setNewWsPlan(e.target.value as "personal" | "team" | "enterprise")
+                }
+              >
+                <option value="personal">personal</option>
+                <option value="team">team</option>
+                <option value="enterprise">enterprise</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={() => setNewWsOpen(false)}>
+                {t("shell.cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!newWsName.trim() || createWsMutation.isPending}
+              >
+                {createWsMutation.isPending ? t("shell.creating") : t("shell.create")}
+              </Button>
             </div>
           </form>
         </DialogContent>

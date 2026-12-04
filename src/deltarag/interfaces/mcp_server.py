@@ -107,6 +107,8 @@ async def delete_document(
 async def search_latest(
     query: str,
     collection: str = "default",
+    collections: list[str] | None = None,
+    lineage_ids: list[str] | None = None,
     image_path: str | None = None,
     top_k: int = 5,
     mode: str = "accurate",
@@ -115,13 +117,57 @@ async def search_latest(
 ) -> str:
     """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
 
-    Uses 3-way modality-stratified recall (Text Dense + Visual Dense + BM25), RRF or PoTAS
-    upper-tail calibration (`fusion_mode='potas'`), and Anti-Black-Hole Multi-Prototype TOC Soft Scoping.
+    Supports federated multi-collection search (`collections=["kb1", "kb2"]` or `["*"]`) and
+    document-scoped filtering (`lineage_ids=[...]`, accepting either lineage_id or external_id).
     """
     svc = await _get_service()
     img_bytes = Path(image_path).read_bytes() if image_path else None
     lat_mode = "fast" if mode == "fast" else "accurate"
     f_mode = "potas" if fusion_mode == "potas" else "rrf"
+
+    if collections and len(collections) > 0:
+        merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
+            collection_names=collections,
+            query=query,
+            image_bytes=img_bytes,
+            temporal_mode="latest",
+            latency_mode=lat_mode,
+            fusion_mode=f_mode,
+            tree_boost_enabled=tree_boost,
+            top_k=top_k,
+            lineage_ids=lineage_ids,
+        )
+        return json.dumps(
+            {
+                "collections": searched_cols,
+                "temporal_mode": "latest",
+                "fusion_mode": f_mode,
+                "filtered_files": len(lineage_ids or []),
+                "elapsed_ms": elapsed_ms,
+                "results": [
+                    {
+                        "collection": col_name,
+                        "lineage_id": h.chunk.lineage_id,
+                        "score": h.final_score,
+                        "tree_prior_score": h.tree_prior_score,
+                        "doc_title": h.chunk.doc_title,
+                        "external_id": h.chunk.external_id,
+                        "version": h.chunk.version,
+                        "status": h.chunk.status,
+                        "section_path": h.chunk.section_path,
+                        "page_num": h.chunk.page_num,
+                        "modality": h.chunk.modality,
+                        "blob_uri": h.chunk.blob_uri,
+                        "cross_refs": [xr.model_dump() for xr in h.cross_refs],
+                        "context_envelope": h.context_envelope,
+                    }
+                    for col_name, h in merged_hits
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+
     res = await svc.search(
         collection_name=collection,
         query=query,
@@ -131,6 +177,7 @@ async def search_latest(
         fusion_mode=f_mode,
         tree_boost_enabled=tree_boost,
         top_k=top_k,
+        lineage_ids=lineage_ids,
     )
     return json.dumps(
         {
@@ -141,6 +188,8 @@ async def search_latest(
             "timings_ms": res.timings.model_dump(),
             "results": [
                 {
+                    "collection": res.collection,
+                    "lineage_id": h.chunk.lineage_id,
                     "score": h.final_score,
                     "tree_prior_score": h.tree_prior_score,
                     "doc_title": h.chunk.doc_title,
@@ -167,17 +216,57 @@ async def time_travel_search(
     query: str,
     at_time: str,
     collection: str = "default",
+    collections: list[str] | None = None,
+    lineage_ids: list[str] | None = None,
     as_known_at: str | None = None,
     top_k: int = 5,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
 
-    Optionally pass `as_known_at` (ISO-8601 transaction audit time) to reproduce what the system
-    knew before a retroactive correction was recorded.
+    Supports multi-collection search (`collections`) and file-scoped filtering (`lineage_ids`),
+    plus optional `as_known_at` transaction audit time.
     """
     svc = await _get_service()
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
+    if collections and len(collections) > 0:
+        merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
+            collection_names=collections,
+            query=query,
+            temporal_mode="point_in_time",
+            latency_mode="accurate",
+            at_time=ts_v,
+            at_tx_time=ts_tx,
+            top_k=top_k,
+            lineage_ids=lineage_ids,
+        )
+        return json.dumps(
+            {
+                "collections": searched_cols,
+                "at_time": ts_v.isoformat(),
+                "as_known_at": ts_tx.isoformat() if ts_tx else None,
+                "elapsed_ms": elapsed_ms,
+                "results": [
+                    {
+                        "collection": col_name,
+                        "lineage_id": h.chunk.lineage_id,
+                        "score": h.final_score,
+                        "doc_title": h.chunk.doc_title,
+                        "version": h.chunk.version,
+                        "status": h.chunk.status,
+                        "valid_from": h.chunk.valid_from.isoformat(),
+                        "valid_to": h.chunk.valid_to.isoformat() if h.chunk.valid_to else None,
+                        "tx_from": h.chunk.tx_from.isoformat() if h.chunk.tx_from else None,
+                        "tx_to": h.chunk.tx_to.isoformat() if h.chunk.tx_to else None,
+                        "context_envelope": h.context_envelope,
+                    }
+                    for col_name, h in merged_hits
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+
     res = await svc.search(
         collection_name=collection,
         query=query,
@@ -186,6 +275,7 @@ async def time_travel_search(
         at_time=ts_v,
         at_tx_time=ts_tx,
         top_k=top_k,
+        lineage_ids=lineage_ids,
     )
     return json.dumps(
         {
@@ -195,6 +285,8 @@ async def time_travel_search(
             "timings_ms": res.timings.model_dump(),
             "results": [
                 {
+                    "collection": res.collection,
+                    "lineage_id": h.chunk.lineage_id,
                     "score": h.final_score,
                     "doc_title": h.chunk.doc_title,
                     "version": h.chunk.version,

@@ -76,13 +76,24 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
         "function": {
             "name": "search_latest",
             "description": (
-                "Search the active knowledge base collection for current valid text and visual "
-                "regions (charts, tables, diagrams). Always returns latest non-stale content."
+                "Search one or multiple knowledge base collections (and optionally restrict to specific "
+                "selected files/documents) for current valid text and visual regions (charts, tables, diagrams). "
+                "Always returns latest non-stale content."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {"type": "string", "description": "Search query in Chinese or English"},
+                    "collections": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of knowledge base names to search jointly; defaults to the active/selected scope.",
+                    },
+                    "lineage_ids": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of document lineage_ids or external_ids to restrict search strictly to those files.",
+                    },
                     "top_k": {"type": "integer", "default": 5, "minimum": 1, "maximum": 12},
                     "use_attached_image": {
                         "type": "boolean",
@@ -98,15 +109,24 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "list_documents",
-            "description": "List all documents in the active knowledge base collection with their external_id, title, and current version.",
-            "parameters": {"type": "object", "properties": {}},
+            "description": "List all documents across the selected knowledge base collections with their collection, lineage_id, external_id, title, and current version.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "collections": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of knowledge base names; defaults to the active/selected scope.",
+                    },
+                },
+            },
         },
     },
     {
         "type": "function",
         "function": {
             "name": "time_travel_search",
-            "description": "Search knowledge that was valid at a specific historical ISO-8601 timestamp.",
+            "description": "Search knowledge that was valid at a specific historical ISO-8601 timestamp across one or multiple collections/files.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -114,6 +134,16 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "at_time": {
                         "type": "string",
                         "description": "ISO-8601 timestamp, e.g. 2026-12-01T00:00:00Z",
+                    },
+                    "collections": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of knowledge base names to search jointly.",
+                    },
+                    "lineage_ids": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional list of document lineage_ids or external_ids to restrict search to.",
                     },
                     "top_k": {"type": "integer", "default": 5},
                 },
@@ -212,15 +242,20 @@ async def list_all_chat_tools(
     ]
 
     ws_cfg = service.cfg.models.web_search
-    if ws_cfg.provider != "none" and bool(ws_cfg.resolved_api_key()):
-        meta_tools.append(
-            {
-                "name": "web_search",
-                "description": f"Live web search via {ws_cfg.provider.capitalize()}",
-                "source": "web_search",
-                "provider": ws_cfg.provider,
-            }
-        )
+    ws_configured = ws_cfg.provider != "none" and bool(ws_cfg.resolved_api_key())
+    meta_tools.append(
+        {
+            "name": "web_search",
+            "description": (
+                f"Live web search via {ws_cfg.provider.capitalize()}"
+                if ws_configured
+                else "Search the live internet via Tavily or Exa (configure API key in Settings)"
+            ),
+            "source": "web_search",
+            "provider": ws_cfg.provider,
+            "configured": ws_configured,
+        }
+    )
 
     dispatch_map: dict[str, dict[str, Any]] = {}
     ext_servers = await service.get_enabled_external_mcp_servers_decrypted()
@@ -380,9 +415,38 @@ async def execute_mcp_tool(
     arguments: dict[str, Any],
     attached_image_bytes: bytes | None = None,
     external_dispatch: dict[str, dict[str, Any]] | None = None,
+    default_collections: list[str] | None = None,
+    default_lineage_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Execute one of DeltaRAG's built-in MCP tools, web_search, or an external MCP server tool."""
     t0 = time.perf_counter()
+
+    def _resolve_collections() -> list[str]:
+        arg_cols = arguments.get("collections")
+        if isinstance(arg_cols, list) and arg_cols:
+            cleaned = [str(c).strip() for c in arg_cols if str(c).strip()]
+            if cleaned:
+                return cleaned
+        if default_collections:
+            return list(default_collections)
+        return [collection_name]
+
+    def _resolve_lineage_ids() -> list[str] | None:
+        # When user explicitly pinned specific files in the UI, enforce them unless tool further narrows
+        arg_lids = arguments.get("lineage_ids")
+        cleaned_arg = (
+            [str(x).strip() for x in arg_lids if str(x).strip()]
+            if isinstance(arg_lids, list)
+            else []
+        )
+        if default_lineage_ids:
+            if cleaned_arg:
+                pinned = set(default_lineage_ids)
+                inter = [x for x in cleaned_arg if x in pinned]
+                return inter or list(default_lineage_ids)
+            return list(default_lineage_ids)
+        return cleaned_arg or None
+
     try:
         if tool_name == "web_search":
             query = str(arguments.get("query", "")).strip()
@@ -412,8 +476,10 @@ async def execute_mcp_tool(
             query = str(arguments.get("query", "")).strip()
             top_k = max(1, min(12, int(arguments.get("top_k", 5))))
             use_img = bool(arguments.get("use_attached_image", False))
-            res = await service.search(
-                collection_name=collection_name,
+            target_cols = _resolve_collections()
+            target_lids = _resolve_lineage_ids()
+            merged_hits, elapsed_ms, searched_cols = await service.search_multi(
+                collection_names=target_cols,
                 query=query,
                 image_bytes=attached_image_bytes if use_img else None,
                 temporal_mode="latest",
@@ -421,9 +487,12 @@ async def execute_mcp_tool(
                 fusion_mode=service.cfg.engine.default_fusion_mode,
                 tree_boost_enabled=service.cfg.engine.default_tree_boost,
                 top_k=top_k,
+                lineage_ids=target_lids,
             )
             hits_compact = [
                 {
+                    "collection": col_name,
+                    "lineage_id": h.chunk.lineage_id,
                     "doc_title": h.chunk.doc_title or h.chunk.external_id,
                     "external_id": h.chunk.external_id,
                     "version": h.chunk.version,
@@ -434,32 +503,48 @@ async def execute_mcp_tool(
                     "score": round(h.final_score, 4),
                     "text": h.chunk.text_content[:900],
                 }
-                for h in res.hits
+                for col_name, h in merged_hits
             ]
+            scope_note = f" across {len(searched_cols)} KB(s)" if len(searched_cols) > 1 else ""
+            if target_lids:
+                scope_note += f" · {len(target_lids)} file(s)"
             return {
                 "ok": True,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                "summary": f"{len(hits_compact)} hits in {res.timings.total_ms:.0f}ms",
+                "searched_collections": searched_cols,
+                "filtered_files": len(target_lids) if target_lids else 0,
+                "summary": f"{len(hits_compact)} hits{scope_note} in {elapsed_ms:.0f}ms",
                 "hits": hits_compact,
             }
 
         if tool_name == "list_documents":
-            docs = await service.list_documents(collection_name, include_deleted=False)
-            items = [
-                {
-                    "external_id": d.external_id,
-                    "title": d.title,
-                    "version": d.current_version,
-                    "format": d.source_format,
-                    "text_chunks": d.active_text_chunks,
-                    "visual_chunks": d.active_visual_chunks,
-                }
-                for d in docs
-            ]
+            target_cols = _resolve_collections()
+            target_lids = set(_resolve_lineage_ids() or [])
+            items: list[dict[str, Any]] = []
+            for col_name in target_cols:
+                try:
+                    docs = await service.list_documents(col_name, include_deleted=False)
+                except KeyError:
+                    continue
+                for d in docs:
+                    if target_lids and d.lineage_id not in target_lids and d.external_id not in target_lids:
+                        continue
+                    items.append(
+                        {
+                            "collection": col_name,
+                            "lineage_id": d.lineage_id,
+                            "external_id": d.external_id,
+                            "title": d.title,
+                            "version": d.current_version,
+                            "format": d.source_format,
+                            "text_chunks": d.active_text_chunks,
+                            "visual_chunks": d.active_visual_chunks,
+                        }
+                    )
             return {
                 "ok": True,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                "summary": f"{len(items)} documents",
+                "summary": f"{len(items)} documents across {len(target_cols)} KB(s)",
                 "documents": items,
             }
 
@@ -468,15 +553,20 @@ async def execute_mcp_tool(
             at_raw = str(arguments.get("at_time", "")).strip()
             at_dt = datetime.fromisoformat(at_raw)
             top_k = max(1, min(12, int(arguments.get("top_k", 5))))
-            res = await service.search(
-                collection_name=collection_name,
+            target_cols = _resolve_collections()
+            target_lids = _resolve_lineage_ids()
+            merged_hits, _elapsed_ms, searched_cols = await service.search_multi(
+                collection_names=target_cols,
                 query=query,
                 temporal_mode="point_in_time",
                 at_time=at_dt,
                 top_k=top_k,
+                lineage_ids=target_lids,
             )
             hits_compact = [
                 {
+                    "collection": col_name,
+                    "lineage_id": h.chunk.lineage_id,
                     "doc_title": h.chunk.doc_title or h.chunk.external_id,
                     "version": h.chunk.version,
                     "status": h.chunk.status,
@@ -484,11 +574,12 @@ async def execute_mcp_tool(
                     "valid_from": h.chunk.valid_from.isoformat(),
                     "text": h.chunk.text_content[:800],
                 }
-                for h in res.hits
+                for col_name, h in merged_hits
             ]
             return {
                 "ok": True,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "searched_collections": searched_cols,
                 "summary": f"{len(hits_compact)} historical hits",
                 "hits": hits_compact,
             }
@@ -568,6 +659,8 @@ async def stream_chat_turn(
     reasoning_effort: str = "medium",
     enabled_tools: list[str] | None = None,
     enabled_skills: list[str] | None = None,
+    search_collections: list[str] | None = None,
+    search_lineage_ids: list[str] | None = None,
     attachments: list[dict[str, Any]] | None = None,
     image_data_uris: list[str] | None = None,
     attached_image_bytes: bytes | None = None,
@@ -627,8 +720,13 @@ async def stream_chat_turn(
     all_skills = await list_all_chat_skills(service)
     skill_ids = set(enabled_skills or ["kb_researcher"])
     skill_prompts = [s["prompt"] for s in all_skills if s["id"] in skill_ids]
+    scoped_cols = [c.strip() for c in (search_collections or []) if c.strip()] or [collection_name]
+    scoped_lids = [x.strip() for x in (search_lineage_ids or []) if x.strip()] or None
+    scope_desc = f"collections: {', '.join(f'`{c}`' for c in scoped_cols)}"
+    if scoped_lids:
+        scope_desc += f" (strictly scoped to {len(scoped_lids)} selected file(s))"
     system_prompt = (
-        f"You are DeltaRAG AI Assistant connected to knowledge base collection `{collection_name}`.\n"
+        f"You are DeltaRAG AI Assistant connected to knowledge base {scope_desc}.\n"
         "Respond in the same language as the user. Use clean Markdown, GFM tables, syntax-highlighted "
         "code blocks, LaTeX math (`$...$` / `$$...$$`), and ```mermaid diagrams whenever helpful.\n"
         + ("\n".join(f"- {p}" for p in skill_prompts))
@@ -639,7 +737,14 @@ async def stream_chat_turn(
         executed_tools: list[dict[str, Any]] = []
         if "search_latest" in tool_filter:
             tc_id = f"call_{uuid.uuid4().hex[:8]}"
-            args = {"query": user_content, "top_k": 5, "use_attached_image": bool(attached_image_bytes)}
+            args: dict[str, Any] = {
+                "query": user_content,
+                "top_k": 5,
+                "use_attached_image": bool(attached_image_bytes),
+                "collections": scoped_cols,
+            }
+            if scoped_lids:
+                args["lineage_ids"] = scoped_lids
             yield {"type": "tool_call", "id": tc_id, "name": "search_latest", "arguments": args}
             result = await execute_mcp_tool(
                 service,
@@ -647,6 +752,8 @@ async def stream_chat_turn(
                 tool_name="search_latest",
                 arguments=args,
                 attached_image_bytes=attached_image_bytes,
+                default_collections=scoped_cols,
+                default_lineage_ids=scoped_lids,
             )
             executed_tools.append(
                 {
@@ -872,6 +979,8 @@ async def stream_chat_turn(
                     arguments=parsed_args,
                     attached_image_bytes=attached_image_bytes,
                     external_dispatch=external_dispatch,
+                    default_collections=scoped_cols,
+                    default_lineage_ids=scoped_lids,
                 )
                 recorded_tools.append(
                     {

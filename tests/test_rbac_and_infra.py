@@ -274,3 +274,59 @@ async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path: 
     finally:
         await svc.stop()
 
+
+@pytest.mark.asyncio
+async def test_federated_multi_kb_and_selected_files_search(tmp_path: Path) -> None:
+    from deltarag.engine.chat_engine import execute_mcp_tool
+
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        r_a1 = await svc.upsert_text(
+            collection_name="kb_alpha",
+            external_id="alpha-pricing.md",
+            title="Alpha Pricing Guide",
+            text_content="# Pricing\n\nAlpha enterprise plan costs 499 USD per seat monthly.",
+        )
+        r_a2 = await svc.upsert_text(
+            collection_name="kb_alpha",
+            external_id="alpha-security.md",
+            title="Alpha Security Policy",
+            text_content="# Security\n\nAlpha encrypts all tokens using AES-256-GCM and KMS rotation.",
+        )
+        await svc.upsert_text(
+            collection_name="kb_beta",
+            external_id="beta-pricing.md",
+            title="Beta Pricing Addendum",
+            text_content="# Pricing\n\nBeta enterprise discount offers 25 percent off annual billing.",
+        )
+
+        # 1. Joint search across kb_alpha + kb_beta returns hits from both KBs
+        res_multi = await execute_mcp_tool(
+            svc,
+            collection_name="kb_alpha",
+            tool_name="search_latest",
+            arguments={"query": "enterprise pricing plan discount", "top_k": 5},
+            default_collections=["kb_alpha", "kb_beta"],
+        )
+        assert res_multi["ok"] is True
+        assert set(res_multi["searched_collections"]) == {"kb_alpha", "kb_beta"}
+        hit_cols = {h["collection"] for h in res_multi["hits"]}
+        assert "kb_alpha" in hit_cols and "kb_beta" in hit_cols
+
+        # 2. Scoped search restricted to ONLY alpha-security.md excludes alpha-pricing.md & beta-pricing.md
+        res_file = await execute_mcp_tool(
+            svc,
+            collection_name="kb_alpha",
+            tool_name="search_latest",
+            arguments={"query": "Alpha pricing encryption", "top_k": 5},
+            default_collections=["kb_alpha", "kb_beta"],
+            default_lineage_ids=[r_a2.lineage_id],
+        )
+        assert res_file["ok"] is True
+        assert len(res_file["hits"]) >= 1
+        assert all(h["lineage_id"] == r_a2.lineage_id for h in res_file["hits"])
+        assert all(h["lineage_id"] != r_a1.lineage_id for h in res_file["hits"])
+    finally:
+        await svc.stop()
+

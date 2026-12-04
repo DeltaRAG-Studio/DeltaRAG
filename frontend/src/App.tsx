@@ -146,7 +146,7 @@ export function App() {
           style: {
             minWidth: "320px",
             maxWidth: "480px",
-            padding: "12px 16px",
+            padding: "12px 40px 12px 16px",
             fontSize: "13.5px",
           },
           classNames: {

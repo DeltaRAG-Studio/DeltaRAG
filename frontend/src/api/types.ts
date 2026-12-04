@@ -344,6 +344,7 @@ export interface ChatToolOption {
   source?: "builtin_mcp" | "web_search" | "external_mcp";
   provider?: string;
   server_name?: string;
+  configured?: boolean;
 }
 
 export interface ChatMetaResponse {

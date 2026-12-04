@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Copy,
   Cpu,
+  Database,
   ExternalLink,
   FileText,
   Globe,
@@ -21,6 +22,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Search,
   Sparkles,
   Square,
   Trash2,
@@ -48,6 +50,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  Input,
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
@@ -407,6 +410,19 @@ export function ChatPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
 
+  // Unified Tools & Skills Modal + Multi-KB / Selected-Files Search Scope Modal
+  const [toolsModalOpen, setToolsModalOpen] = useState(false);
+  const [toolsSearch, setToolsSearch] = useState("");
+  const [toolsCategory, setToolsCategory] = useState<
+    "all" | "builtin_mcp" | "web_search" | "external_mcp" | "skills"
+  >("all");
+
+  const [scopeModalOpen, setScopeModalOpen] = useState(false);
+  const [selectedCollections, setSelectedCollections] = useState<string[]>([activeCollection]);
+  const [scopeCustomized, setScopeCustomized] = useState(false);
+  const [selectedLineageIds, setSelectedLineageIds] = useState<string[]>([]);
+  const [scopeFileFilter, setScopeFileFilter] = useState("");
+
   const [deleteConfirm, setDeleteConfirm] = useState<{
     kind: "conversation" | "message";
     id: string;
@@ -456,6 +472,42 @@ export function ChatPage() {
   const { data: chatMeta } = useQuery({
     queryKey: ["chat-meta"],
     queryFn: api.getChatMeta,
+  });
+
+  const { data: allCollections = [] } = useQuery({
+    queryKey: ["collections"],
+    queryFn: api.listCollections,
+  });
+
+  // Keep default scope synced with activeCollection unless user explicitly customized multi-KB scope
+  useEffect(() => {
+    if (!scopeCustomized) {
+      setSelectedCollections([activeCollection]);
+      setSelectedLineageIds([]);
+    }
+  }, [activeCollection, scopeCustomized]);
+
+  const effectiveCollections = useMemo(
+    () => (selectedCollections.length > 0 ? selectedCollections : [activeCollection]),
+    [selectedCollections, activeCollection],
+  );
+
+  const { data: scopedDocuments = [] } = useQuery({
+    queryKey: ["chat-scope-docs", effectiveCollections.join(",")],
+    queryFn: async () => {
+      const lists = await Promise.all(
+        effectiveCollections.map(async (col) => {
+          try {
+            const docs = await api.listDocuments(col);
+            return docs.map((d) => ({ ...d, _collection: col }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      return lists.flat();
+    },
+    enabled: scopeModalOpen || selectedLineageIds.length > 0,
   });
 
   const { data: conversations = [] } = useQuery({
@@ -512,7 +564,11 @@ export function ChatPage() {
   useEffect(() => {
     if (!chatMeta?.tools || toolsSyncedRef.current) return;
     toolsSyncedRef.current = true;
-    setEnabledTools(chatMeta.tools.map((tool) => tool.name));
+    setEnabledTools(
+      chatMeta.tools
+        .filter((tool) => tool.source !== "web_search" || tool.configured !== false)
+        .map((tool) => tool.name),
+    );
   }, [chatMeta?.tools]);
 
   useEffect(() => {
@@ -670,12 +726,14 @@ export function ChatPage() {
     void startStream({
       conversationId: convId,
       conversationTitle: convTitle || t("chat.newChat"),
-      collectionName: activeCollection,
+      collectionName: effectiveCollections[0] || activeCollection,
       message: text,
       model: selectedModel || chatMeta?.default_model || "",
       reasoningEffort,
       enabledTools,
       enabledSkills,
+      searchCollections: effectiveCollections,
+      searchLineageIds: selectedLineageIds,
       files: filesToSend,
       saveToKb,
       queryClient: qc,
@@ -696,7 +754,19 @@ export function ChatPage() {
 
   const deepThinkActive = reasoningEffort !== "off";
   const webSearchConfigured = Boolean(chatMeta?.web_search_configured);
-  const webSearchEnabled = enabledTools.includes("web_search");
+  const activeToolsAndSkillsCount =
+    enabledTools.filter((name) => name !== "web_search" || webSearchConfigured).length +
+    enabledSkills.length;
+
+  const scopeBadgeLabel = (() => {
+    if (selectedLineageIds.length > 0) {
+      return t("chat.scopeFilesCount", { count: selectedLineageIds.length });
+    }
+    if (effectiveCollections.length > 1) {
+      return t("chat.scopeKbsCount", { count: effectiveCollections.length });
+    }
+    return effectiveCollections[0] || activeCollection;
+  })();
 
   return (
     <div
@@ -1233,42 +1303,6 @@ export function ChatPage() {
                     </DropdownMenu.Portal>
                   </DropdownMenu.Root>
 
-                  {/* Always-Visible Web Search Pill (toggles if configured, prompts Settings if not) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!webSearchConfigured) {
-                        toast(t("chat.webSearchUnconfigured"), {
-                          action: {
-                            label: t("chat.goSettings"),
-                            onClick: () => navigate("/settings"),
-                          },
-                        });
-                        return;
-                      }
-                      toggleItem(enabledTools, "web_search", setEnabledTools);
-                    }}
-                    title={
-                      webSearchConfigured
-                        ? `${t("chat.webSearch")} (${chatMeta?.web_search_provider ?? ""})`
-                        : t("chat.webSearchUnconfigured")
-                    }
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
-                      webSearchConfigured && webSearchEnabled
-                        ? "border-delta-reused/40 bg-delta-reused/10 text-delta-reused hover:bg-delta-reused/15"
-                        : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
-                    )}
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                    <span>{t("chat.webSearch")}</span>
-                    {!webSearchConfigured && (
-                      <span className="rounded bg-muted px-1 py-0.2 text-[9.5px] text-fg-muted">
-                        {t("chat.unconfiguredBadge")}
-                      </span>
-                    )}
-                  </button>
-
                   {/* Configured-Only Model Switcher Pill */}
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
@@ -1327,108 +1361,38 @@ export function ChatPage() {
                     </DropdownMenu.Portal>
                   </DropdownMenu.Root>
 
-                  {/* MCP Tools & Skills Pill */}
-                  <DropdownMenu.Root>
-                    <DropdownMenu.Trigger asChild>
-                      <button
-                        type="button"
-                        className={cn(
-                          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
-                          enabledTools.length + enabledSkills.length > 0
-                            ? "border-hairline bg-sidebar/80 text-fg hover:border-hairline-strong"
-                            : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
-                        )}
-                      >
-                        <Wrench className="h-3.5 w-3.5 text-fg-muted" />
-                        <span>{t("chat.toolsSkills")}</span>
-                        <span className="rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-fg-secondary">
-                          {enabledTools.length + enabledSkills.length}
-                        </span>
-                      </button>
-                    </DropdownMenu.Trigger>
-                    <DropdownMenu.Portal>
-                      <DropdownMenu.Content
-                        align="start"
-                        sideOffset={6}
-                        className="popover-anim z-50 w-72 rounded-xl border border-hairline-strong bg-elevated p-2 shadow-xl space-y-2"
-                      >
-                        <div>
-                          <div className="px-1.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
-                            {t("chat.mcpTools")}
-                          </div>
-                          <div className="space-y-0.5">
-                            {(chatMeta?.tools ?? []).map((tool) => {
-                              const on = enabledTools.includes(tool.name);
-                              return (
-                                <button
-                                  key={tool.name}
-                                  type="button"
-                                  onClick={() =>
-                                    toggleItem(enabledTools, tool.name, setEnabledTools)
-                                  }
-                                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs hover:bg-muted cursor-pointer"
-                                >
-                                  <span className="font-mono text-[11.5px] text-fg">
-                                    {tool.name}
-                                  </span>
-                                  <span
-                                    className={cn(
-                                      "h-3.5 w-3.5 rounded border flex items-center justify-center",
-                                      on
-                                        ? "border-fg bg-accent text-accent-fg"
-                                        : "border-hairline-strong",
-                                    )}
-                                  >
-                                    {on && <Check className="h-2.5 w-2.5" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                  {/* Search Scope Pill (Multi-KB + Selected Files) */}
+                  <button
+                    type="button"
+                    onClick={() => setScopeModalOpen(true)}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      effectiveCollections.length > 1 || selectedLineageIds.length > 0
+                        ? "border-delta-shifted/40 bg-delta-shifted/10 text-delta-shifted hover:bg-delta-shifted/15"
+                        : "border-hairline bg-transparent text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg",
+                    )}
+                  >
+                    <Database className="h-3.5 w-3.5" />
+                    <span className="max-w-[120px] truncate">{scopeBadgeLabel}</span>
+                  </button>
 
-                        <div className="border-t border-hairline pt-2">
-                          <div className="px-1.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
-                            {t("chat.skills")}
-                          </div>
-                          <div className="space-y-0.5">
-                            {(chatMeta?.skills ?? []).map((skill) => {
-                              const on = enabledSkills.includes(skill.id);
-                              return (
-                                <button
-                                  key={skill.id}
-                                  type="button"
-                                  onClick={() =>
-                                    toggleItem(enabledSkills, skill.id, setEnabledSkills)
-                                  }
-                                  className="flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted cursor-pointer"
-                                >
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-medium text-fg">
-                                      {locale === "zh" ? skill.name_zh : skill.name_en}
-                                    </div>
-                                    <div className="text-[10.5px] text-fg-muted">
-                                      {locale === "zh" ? skill.desc_zh : skill.desc_en}
-                                    </div>
-                                  </div>
-                                  <span
-                                    className={cn(
-                                      "mt-0.5 h-3.5 w-3.5 shrink-0 rounded border flex items-center justify-center",
-                                      on
-                                        ? "border-fg bg-accent text-accent-fg"
-                                        : "border-hairline-strong",
-                                    )}
-                                  >
-                                    {on && <Check className="h-2.5 w-2.5" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </DropdownMenu.Content>
-                    </DropdownMenu.Portal>
-                  </DropdownMenu.Root>
+                  {/* Unified Tools & Skills Pill (includes Web Search, Built-in MCP, External MCP, Skills) */}
+                  <button
+                    type="button"
+                    onClick={() => setToolsModalOpen(true)}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      activeToolsAndSkillsCount > 0
+                        ? "border-hairline bg-sidebar/80 text-fg hover:border-hairline-strong"
+                        : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
+                    )}
+                  >
+                    <Wrench className="h-3.5 w-3.5 text-fg-muted" />
+                    <span>{t("chat.toolsSkills")}</span>
+                    <span className="rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-fg-secondary">
+                      {activeToolsAndSkillsCount}
+                    </span>
+                  </button>
                 </div>
 
                 {/* Right Action Icons + Circular Send / Stop Button */}
@@ -1604,6 +1568,381 @@ export function ChatPage() {
               )}
               {t("chat.confirmDeleteBtn")}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unified Tools & Skills Modal (Filterable: Built-in MCP, Web Search, External MCP, Skills) */}
+      <Dialog open={toolsModalOpen} onOpenChange={setToolsModalOpen}>
+        <DialogContent className="max-w-xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("chat.toolsModalTitle")}</DialogTitle>
+            <DialogDescription>{t("chat.toolsModalDesc")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            {/* Search & Category Tabs */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
+              <Input
+                value={toolsSearch}
+                onChange={(e) => setToolsSearch(e.target.value)}
+                placeholder={t("chat.filterToolsPlaceholder")}
+                className="pl-8"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: t("chat.catAll") },
+                  { id: "builtin_mcp", label: t("chat.catBuiltin") },
+                  { id: "web_search", label: t("chat.catWeb") },
+                  { id: "external_mcp", label: t("chat.catExternal") },
+                  { id: "skills", label: t("chat.catSkills") },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setToolsCategory(cat.id)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                    toolsCategory === cat.id
+                      ? "border-fg bg-accent text-accent-fg"
+                      : "border-hairline bg-sidebar/50 text-fg-secondary hover:bg-muted hover:text-fg",
+                  )}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Filtered List */}
+            {(() => {
+              const q = toolsSearch.trim().toLowerCase();
+              const filteredTools = (chatMeta?.tools ?? []).filter((tool) => {
+                const src = tool.source ?? "builtin_mcp";
+                if (toolsCategory === "skills") return false;
+                if (toolsCategory !== "all" && src !== toolsCategory) return false;
+                if (!q) return true;
+                return (
+                  tool.name.toLowerCase().includes(q) ||
+                  tool.description.toLowerCase().includes(q) ||
+                  (tool.server_name ?? "").toLowerCase().includes(q)
+                );
+              });
+              const filteredSkills = (chatMeta?.skills ?? []).filter((skill) => {
+                if (toolsCategory !== "all" && toolsCategory !== "skills") return false;
+                if (!q) return true;
+                return (
+                  skill.name_zh.toLowerCase().includes(q) ||
+                  skill.name_en.toLowerCase().includes(q) ||
+                  skill.desc_zh.toLowerCase().includes(q) ||
+                  skill.desc_en.toLowerCase().includes(q)
+                );
+              });
+
+              if (filteredTools.length === 0 && filteredSkills.length === 0) {
+                return (
+                  <div className="rounded-xl border border-dashed border-hairline py-8 text-center text-xs text-fg-muted">
+                    {t("chat.noToolsMatch")}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                  {filteredTools.map((tool) => {
+                    const isWeb = tool.source === "web_search";
+                    const unconfiguredWeb = isWeb && !webSearchConfigured;
+                    const on = !unconfiguredWeb && enabledTools.includes(tool.name);
+                    return (
+                      <div
+                        key={tool.name}
+                        onClick={() => {
+                          if (unconfiguredWeb) return;
+                          toggleItem(enabledTools, tool.name, setEnabledTools);
+                        }}
+                        className={cn(
+                          "flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors",
+                          unconfiguredWeb
+                            ? "border-hairline bg-sidebar/30"
+                            : on
+                              ? "border-hairline-strong bg-sidebar/60 cursor-pointer"
+                              : "border-hairline bg-card hover:bg-muted/40 cursor-pointer",
+                        )}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isWeb ? (
+                              <Globe className="h-3.5 w-3.5 text-delta-shifted" />
+                            ) : (
+                              <Wrench className="h-3.5 w-3.5 text-fg-muted" />
+                            )}
+                            <span className="font-mono text-xs font-medium text-fg">
+                              {tool.name}
+                            </span>
+                            <Badge className="text-[10px]">
+                              {isWeb
+                                ? t("chat.catWeb")
+                                : tool.source === "external_mcp"
+                                  ? tool.server_name || t("chat.catExternal")
+                                  : t("chat.catBuiltin")}
+                            </Badge>
+                          </div>
+                          <p className="text-[11.5px] leading-relaxed text-fg-muted">
+                            {tool.description}
+                          </p>
+                        </div>
+                        {unconfiguredWeb ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setToolsModalOpen(false);
+                              navigate("/settings");
+                            }}
+                          >
+                            {t("chat.configureInSettings")}
+                          </Button>
+                        ) : (
+                          <span
+                            className={cn(
+                              "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                              on
+                                ? "border-fg bg-accent text-accent-fg"
+                                : "border-hairline-strong",
+                            )}
+                          >
+                            {on && <Check className="h-3 w-3" />}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {filteredSkills.map((skill) => {
+                    const on = enabledSkills.includes(skill.id);
+                    return (
+                      <div
+                        key={skill.id}
+                        onClick={() => toggleItem(enabledSkills, skill.id, setEnabledSkills)}
+                        className={cn(
+                          "flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors cursor-pointer",
+                          on
+                            ? "border-hairline-strong bg-sidebar/60"
+                            : "border-hairline bg-card hover:bg-muted/40",
+                        )}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5 text-delta-inserted" />
+                            <span className="text-xs font-medium text-fg">
+                              {locale === "zh" ? skill.name_zh : skill.name_en}
+                            </span>
+                            <Badge className="text-[10px]">{t("chat.catSkills")}</Badge>
+                          </div>
+                          <p className="text-[11.5px] leading-relaxed text-fg-muted">
+                            {locale === "zh" ? skill.desc_zh : skill.desc_en}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                            on
+                              ? "border-fg bg-accent text-accent-fg"
+                              : "border-hairline-strong",
+                          )}
+                        >
+                          {on && <Check className="h-3 w-3" />}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Search Scope Modal (Federated Multi-KB + Selected Files Picker) */}
+      <Dialog open={scopeModalOpen} onOpenChange={setScopeModalOpen}>
+        <DialogContent className="max-w-xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("chat.scopeModalTitle")}</DialogTitle>
+            <DialogDescription>{t("chat.scopeModalDesc")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Multi-select Knowledge Bases */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-fg-secondary">
+                  {t("chat.scopeCollections")}
+                </span>
+                <div className="flex items-center gap-2 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScopeCustomized(true);
+                      setSelectedCollections(allCollections.map((c) => c.name));
+                    }}
+                    className="text-fg-muted hover:text-fg transition-colors cursor-pointer"
+                  >
+                    {t("chat.scopeSelectAll")}
+                  </button>
+                  <span className="text-hairline-strong">·</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScopeCustomized(false);
+                      setSelectedCollections([activeCollection]);
+                      setSelectedLineageIds([]);
+                    }}
+                    className="text-fg-muted hover:text-fg transition-colors cursor-pointer"
+                  >
+                    {t("chat.scopeCurrentOnly")}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {allCollections.map((col) => {
+                  const checked = effectiveCollections.includes(col.name);
+                  return (
+                    <button
+                      key={col.collection_id}
+                      type="button"
+                      onClick={() => {
+                        setScopeCustomized(true);
+                        setSelectedCollections((prev) => {
+                          const exists = prev.includes(col.name);
+                          if (exists) {
+                            const next = prev.filter((n) => n !== col.name);
+                            return next.length > 0 ? next : [col.name];
+                          }
+                          return [...prev, col.name];
+                        });
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer",
+                        checked
+                          ? "border-fg bg-accent text-accent-fg font-medium"
+                          : "border-hairline bg-sidebar/50 text-fg-secondary hover:bg-muted hover:text-fg",
+                      )}
+                    >
+                      <Database className="h-3 w-3" />
+                      <span className="font-mono">{col.name}</span>
+                      <span className="opacity-70 text-[10px]">({col.document_count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Optional Specific Files Picker */}
+            <div className="space-y-2 border-t border-hairline pt-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-fg-secondary">
+                    {t("chat.scopeFiles")}
+                  </div>
+                  <div className="text-[11px] text-fg-muted">{t("chat.scopeFilesHint")}</div>
+                </div>
+                {selectedLineageIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLineageIds([])}
+                    className="text-[11px] text-delta-shifted hover:underline cursor-pointer"
+                  >
+                    {t("chat.scopeClearFiles")} ({selectedLineageIds.length})
+                  </button>
+                )}
+              </div>
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
+                <Input
+                  value={scopeFileFilter}
+                  onChange={(e) => setScopeFileFilter(e.target.value)}
+                  placeholder={t("chat.scopeFilesPlaceholder")}
+                  className="pl-8"
+                />
+              </div>
+
+              {(() => {
+                const q = scopeFileFilter.trim().toLowerCase();
+                const filtered = scopedDocuments.filter((d) => {
+                  if (!q) return true;
+                  return (
+                    d.title.toLowerCase().includes(q) ||
+                    d.external_id.toLowerCase().includes(q) ||
+                    d._collection.toLowerCase().includes(q)
+                  );
+                });
+                if (filtered.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-dashed border-hairline py-6 text-center text-xs text-fg-muted">
+                      {t("chat.scopeNoDocs")}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+                    {filtered.map((doc) => {
+                      const checked = selectedLineageIds.includes(doc.lineage_id);
+                      return (
+                        <button
+                          key={`${doc._collection}-${doc.lineage_id}`}
+                          type="button"
+                          onClick={() =>
+                            toggleItem(selectedLineageIds, doc.lineage_id, setSelectedLineageIds)
+                          }
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer",
+                            checked
+                              ? "border-delta-shifted/50 bg-delta-shifted/10"
+                              : "border-hairline bg-card hover:bg-muted/40",
+                          )}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-medium text-fg">
+                                {doc.title}
+                              </div>
+                              <div className="truncate font-mono text-[10px] text-fg-muted">
+                                {doc._collection} · {doc.external_id} · v{doc.current_version}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={cn(
+                              "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                              checked
+                                ? "border-fg bg-accent text-accent-fg"
+                                : "border-hairline-strong",
+                            )}
+                          >
+                            {checked && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <Button type="button" variant="primary" size="sm" onClick={() => setScopeModalOpen(false)}>
+                {t("chat.scopeDone")}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

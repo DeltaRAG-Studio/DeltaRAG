@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
 import time
@@ -1429,6 +1430,7 @@ class DeltaRAGService:
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
+        lineage_ids: list[str] | None = None,
     ) -> SearchResponse:
         col = await self.storage.get_collection(collection_name)
         if not col:
@@ -1444,7 +1446,67 @@ class DeltaRAGService:
             at_time=at_time,
             at_tx_time=at_tx_time,
             top_k=top_k,
+            lineage_ids=lineage_ids,
         )
+
+    async def search_multi(
+        self,
+        *,
+        collection_names: list[str],
+        query: str,
+        image_bytes: bytes | None = None,
+        temporal_mode: SearchTemporalMode = "latest",
+        latency_mode: SearchLatencyMode = "accurate",
+        fusion_mode: FusionMode = "rrf",
+        tree_boost_enabled: bool = True,
+        at_time: datetime | None = None,
+        at_tx_time: datetime | None = None,
+        top_k: int = 5,
+        lineage_ids: list[str] | None = None,
+    ) -> tuple[list[tuple[str, Any]], float, list[str]]:
+        """Federated search across multiple collections, optionally filtered to specific lineage_ids."""
+        t0 = time.perf_counter()
+        all_cols = await self.storage.list_collections()
+        existing_map = {c.name: c for c in all_cols}
+        if not collection_names or "*" in collection_names:
+            targets = list(existing_map.keys())
+        else:
+            seen: set[str] = set()
+            targets = []
+            for name in collection_names:
+                n = name.strip()
+                if n in existing_map and n not in seen:
+                    seen.add(n)
+                    targets.append(n)
+        if not targets:
+            return [], 0.0, []
+
+        tasks = [
+            self.retrieval.search(
+                collection=existing_map[col_name],
+                query=query,
+                image_bytes=image_bytes,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
+            )
+            for col_name in targets
+        ]
+        responses = await asyncio.gather(*tasks, return_exceptions=True)
+        merged_hits: list[tuple[str, Any]] = []
+        for col_name, res in zip(targets, responses, strict=False):
+            if isinstance(res, BaseException):
+                continue
+            for hit in res.hits:
+                merged_hits.append((col_name, hit))
+        merged_hits.sort(key=lambda item: item[1].final_score, reverse=True)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return merged_hits[:top_k], elapsed_ms, targets
 
     # --- Maintenance, Demo Seed & Health ---
 

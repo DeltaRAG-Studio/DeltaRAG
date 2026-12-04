@@ -364,3 +364,15 @@
 .anim-timeline-pulse {
   animation: timeline-pulse 2.6s ease-in-out infinite;
 }
+
+/* ---------------- Sonner Toast Close Button: Top-Right ---------------- */
+[data-sonner-toast] [data-close-button] {
+  left: auto !important;
+  right: 10px !important;
+  top: 10px !important;
+  transform: none !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}

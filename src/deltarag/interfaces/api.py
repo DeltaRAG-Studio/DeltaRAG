@@ -798,6 +798,8 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         reasoning_effort: str = Form(default="medium"),
         enabled_tools: str = Form(default=""),
         enabled_skills: str = Form(default=""),
+        search_collections: str = Form(default=""),
+        search_lineage_ids: str = Form(default=""),
         save_attachments_to_kb: bool = Form(default=False),
         files: list[UploadFile] = File(default=[]),
     ) -> StreamingResponse:
@@ -812,6 +814,8 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
         tools_list = json.loads(enabled_tools) if enabled_tools.strip() else None
         skills_list = json.loads(enabled_skills) if enabled_skills.strip() else None
+        search_cols_list = json.loads(search_collections) if search_collections.strip() else None
+        search_lids_list = json.loads(search_lineage_ids) if search_lineage_ids.strip() else None
 
         attachments_meta: list[dict[str, Any]] = []
         image_uris: list[str] = []
@@ -885,6 +889,8 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 "reasoning_effort": reasoning_effort,
                 "enabled_tools": tools_list,
                 "enabled_skills": skills_list,
+                "search_collections": search_cols_list,
+                "search_lineage_ids": search_lids_list,
                 "attachments": attachments_meta,
                 "image_data_uris": image_uris,
                 "attached_image_bytes": first_img_bytes,

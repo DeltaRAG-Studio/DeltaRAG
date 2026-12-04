@@ -31,6 +31,8 @@ interface StartStreamParams {
   reasoningEffort: ReasoningEffort;
   enabledTools: string[];
   enabledSkills: string[];
+  searchCollections?: string[];
+  searchLineageIds?: string[];
   files: File[];
   saveToKb: boolean;
   queryClient: QueryClient;
@@ -102,6 +104,8 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
       reasoningEffort,
       enabledTools,
       enabledSkills,
+      searchCollections,
+      searchLineageIds,
       files,
       saveToKb,
       queryClient,
@@ -167,6 +171,12 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
     fd.append("reasoning_effort", reasoningEffort);
     fd.append("enabled_tools", JSON.stringify(enabledTools));
     fd.append("enabled_skills", JSON.stringify(enabledSkills));
+    if (searchCollections && searchCollections.length > 0) {
+      fd.append("search_collections", JSON.stringify(searchCollections));
+    }
+    if (searchLineageIds && searchLineageIds.length > 0) {
+      fd.append("search_lineage_ids", JSON.stringify(searchLineageIds));
+    }
     fd.append("save_attachments_to_kb", String(saveToKb));
     for (const f of files) {
       fd.append("files", f);

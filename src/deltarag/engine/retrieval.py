@@ -132,6 +132,7 @@ class TemporalRetrievalEngine:
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
+        lineage_ids: list[str] | None = None,
     ) -> SearchResponse:
         t_start = time.perf_counter()
         timings = SearchTimings()
@@ -159,7 +160,16 @@ class TemporalRetrievalEngine:
 
         # 3. 3-Way Modality-Stratified Recall + Bounded TOC Supplementary Recall
         t_rec = time.perf_counter()
+        allowed_scope = {s.strip() for s in (lineage_ids or []) if s and s.strip()}
         recall_k = max(top_k * 3, self.rerank_candidates, 20)
+        if allowed_scope:
+            recall_k = max(recall_k * 4, 80)
+
+        def _in_scope(ch: ChunkRecord) -> bool:
+            if not allowed_scope:
+                return True
+            return ch.lineage_id in allowed_scope or ch.external_id in allowed_scope
+
         if temporal_mode == "point_in_time":
             target_valid = at_time or now
             text_vec_hits, vis_vec_hits, lex_hits = await self.storage.search_point_in_time(
@@ -199,7 +209,7 @@ class TemporalRetrievalEngine:
                     for sec_key, sc in sorted(
                         toc_priors.items(), key=lambda kv: kv[1], reverse=True
                     )
-                    if sc >= 0.30
+                    if sc >= 0.30 and (not allowed_scope or sec_key[0] in allowed_scope)
                 ][:2]
                 if top_sections:
                     toc_recall_chunks = await self.storage.get_chunks_by_sections(
@@ -208,6 +218,45 @@ class TemporalRetrievalEngine:
                         as_of_valid=now,
                         limit_per_section=2,
                     )
+
+        if allowed_scope:
+            text_vec_hits = [(ch, s) for ch, s in text_vec_hits if _in_scope(ch)]
+            vis_vec_hits = [(ch, s) for ch, s in vis_vec_hits if _in_scope(ch)]
+            lex_hits = [(ch, s) for ch, s in lex_hits if _in_scope(ch)]
+            toc_recall_chunks = [ch for ch in toc_recall_chunks if _in_scope(ch)]
+
+            # Direct scoped recall guarantee: if selected files were drowned out by global top-K,
+            # pull active chunks directly from those lineages and score against query vector.
+            if temporal_mode != "point_in_time" and (len(text_vec_hits) + len(vis_vec_hits) + len(lex_hits)) < top_k:
+                seen_ids = {ch.chunk_id for ch, _ in text_vec_hits} | {ch.chunk_id for ch, _ in vis_vec_hits}
+                q_arr = np.asarray(q_vec, dtype=np.float32) if q_vec is not None else None
+                q_norm = float(np.linalg.norm(q_arr)) if q_arr is not None else 0.0
+                col_lineages = await self.storage.list_lineages(collection.collection_id, include_deleted=False)
+                matched_lids = [
+                    ln.lineage_id
+                    for ln in col_lineages
+                    if ln.lineage_id in allowed_scope or ln.external_id in allowed_scope
+                ]
+                for lid in matched_lids:
+                    for ch in await self.storage.get_active_chunks_for_lineage(lid):
+                        if ch.chunk_id in seen_ids:
+                            continue
+                        if ch.valid_from > now or (ch.valid_to is not None and ch.valid_to <= now):
+                            continue
+                        sim = 0.0
+                        if q_arr is not None and q_norm > 1e-8 and ch.embedding:
+                            v_arr = np.asarray(ch.embedding, dtype=np.float32)
+                            v_norm = float(np.linalg.norm(v_arr))
+                            if v_norm > 1e-8 and v_arr.shape == q_arr.shape:
+                                sim = float(np.dot(q_arr, v_arr) / (q_norm * v_norm))
+                        if ch.modality == "visual_region":
+                            vis_vec_hits.append((ch, sim))
+                        else:
+                            text_vec_hits.append((ch, sim))
+                        seen_ids.add(ch.chunk_id)
+                text_vec_hits.sort(key=lambda pair: pair[1], reverse=True)
+                vis_vec_hits.sort(key=lambda pair: pair[1], reverse=True)
+
         timings.recall_ms = round((time.perf_counter() - t_rec) * 1000.0, 2)
 
         # 4. Merge & Fuse Channels (RRF with PENDING compensation OR Quality-Gated PoTAS)

@@ -119,6 +119,10 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
+        ...
+
+    @abstractmethod
     async def append_chat_message(
         self,
         *,

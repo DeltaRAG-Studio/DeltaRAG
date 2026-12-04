@@ -110,6 +110,12 @@ export const api = {
       `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/messages`,
     ),
 
+  deleteChatMessage: (conversationId: string, messageId: string) =>
+    request<{ deleted: string }>(
+      `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+      { method: "DELETE" },
+    ),
+
   getSettings: (adminToken?: string) =>
     request<SystemSettingsResponse>("/api/v1/system/settings", {
       headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,

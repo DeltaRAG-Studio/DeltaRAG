@@ -40,8 +40,17 @@ import type {
   ReasoningEffort,
 } from "@/api/types";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
-import { BrandLogo } from "@/components/ui/BrandLogo";
-import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Collapsible,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -294,15 +303,17 @@ function ReplyTimeline({
   );
 }
 
-/** DeepSeek-style assistant bottom action strip (Copy Markdown + Regenerate). */
+/** DeepSeek-style assistant bottom action strip (Copy Markdown + Regenerate + Delete). */
 function AssistantActions({
   content,
   canRegenerate,
   onRegenerate,
+  onDelete,
 }: {
   content: string;
   canRegenerate: boolean;
   onRegenerate: () => void;
+  onDelete?: () => void;
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -337,6 +348,17 @@ function AssistantActions({
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>{t("chat.regenerate")}</span>
+        </button>
+      )}
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          title={t("chat.deleteMessage")}
+          className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          <span>{t("chat.deleteMessage")}</span>
         </button>
       )}
     </div>
@@ -379,6 +401,11 @@ export function ChatPage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [thinkDurations, setThinkDurations] = useState<Record<string, number>>({});
   const [followUps, setFollowUps] = useState<string[]>([]);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    kind: "conversation" | "message";
+    id: string;
+    preview: string;
+  } | null>(null);
   const toolsSyncedRef = useRef(false);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -513,9 +540,46 @@ export function ChatPage() {
       if (activeConvId === deletedId) {
         setActiveConvId(null);
         setLocalMessages([]);
+        setFollowUps([]);
       }
+      setDeleteConfirm(null);
+      toast.success(t("chat.chatDeleted"));
     },
+    onError: (err: Error) => toast.error(err.message),
   });
+
+  const deleteMsgMutation = useMutation({
+    mutationFn: ({ convId, msgId }: { convId: string; msgId: string }) =>
+      api.deleteChatMessage(convId, msgId),
+    onSuccess: (_res, { msgId }) => {
+      setLocalMessages((prev) => prev.filter((m) => m.message_id !== msgId));
+      setFollowUps([]);
+      qc.invalidateQueries({ queryKey: ["chat-messages", activeConvId] });
+      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+      setDeleteConfirm(null);
+      toast.success(t("chat.messageDeleted"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  /** Prevent creating duplicate empty new conversations */
+  const handleNewChat = () => {
+    if (isStreaming || createConvMutation.isPending) return;
+    if (localMessages.length === 0 && activeConvId) {
+      toast(t("chat.alreadyNewChat"));
+      textareaRef.current?.focus();
+      return;
+    }
+    const existingEmpty = conversations.find((c) => (c.message_count ?? 0) === 0);
+    if (existingEmpty) {
+      setActiveConvId(existingEmpty.conversation_id);
+      setLocalMessages([]);
+      setFollowUps([]);
+      textareaRef.current?.focus();
+      return;
+    }
+    createConvMutation.mutate();
+  };
 
   const groupedConversations = useMemo(
     () =>
@@ -809,8 +873,8 @@ export function ChatPage() {
         <div className="flex w-[244px] shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2">
           <button
             type="button"
-            onClick={() => createConvMutation.mutate()}
-            disabled={createConvMutation.isPending}
+            onClick={handleNewChat}
+            disabled={createConvMutation.isPending || isStreaming}
             className="flex flex-1 h-8 items-center justify-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-fg hover:border-hairline-strong hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -904,7 +968,11 @@ export function ChatPage() {
                               title={t("chat.deleteChat")}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                deleteConvMutation.mutate(conv.conversation_id);
+                                setDeleteConfirm({
+                                  kind: "conversation",
+                                  id: conv.conversation_id,
+                                  preview: conv.title,
+                                });
                               }}
                               className="rounded p-1 text-fg-muted hover:bg-canvas hover:text-delta-danger cursor-pointer"
                             >
@@ -943,8 +1011,8 @@ export function ChatPage() {
           </button>
           <button
             type="button"
-            onClick={() => createConvMutation.mutate()}
-            disabled={createConvMutation.isPending}
+            onClick={handleNewChat}
+            disabled={createConvMutation.isPending || isStreaming}
             title={t("chat.newChat")}
             className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
           >
@@ -970,9 +1038,13 @@ export function ChatPage() {
         >
           <div className="mx-auto max-w-[780px] space-y-6">
             {localMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center pt-14 pb-6 text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-hairline bg-card shadow-xs">
-                  <BrandLogo className="h-9 w-9" />
+              <div className="flex flex-col items-center justify-center pt-8 pb-6 text-center">
+                <div className="mb-5 w-full max-w-[340px] overflow-hidden rounded-2xl border border-hairline bg-black px-5 py-3 shadow-[0_8px_28px_rgba(0,0,0,0.18)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.5)]">
+                  <img
+                    src="/deltarag-cover.png"
+                    alt="DeltaRAG"
+                    className="mx-auto h-auto max-h-[155px] w-full object-contain select-none"
+                  />
                 </div>
                 <h2 className="text-lg font-semibold tracking-tight text-fg">
                   {t("chat.emptyTitle")}
@@ -1010,29 +1082,50 @@ export function ChatPage() {
                     ref={(el) => {
                       messageRefs.current[msg.message_id] = el;
                     }}
-                    className={cn("flex flex-col", isUser ? "items-end" : "items-start")}
+                    className={cn("group flex flex-col", isUser ? "items-end" : "items-start")}
                   >
                     {isUser ? (
-                      <div className="max-w-[82%] space-y-2 rounded-[20px] rounded-tr-md border border-hairline bg-elevated/90 px-4 py-2.5 text-[14px] leading-relaxed text-fg shadow-2xs">
-                        {msg.attachments.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pb-1">
-                            {msg.attachments.map((att, i) =>
-                              att.kind === "image" && att.preview_uri ? (
-                                <img
-                                  key={i}
-                                  src={att.preview_uri}
-                                  alt={att.name}
-                                  className="max-h-40 rounded-xl border border-hairline object-contain"
-                                />
-                              ) : (
-                                <Badge key={i} className="rounded-lg font-mono text-[10.5px]">
-                                  <FileText className="h-3 w-3" /> {att.name}
-                                </Badge>
-                              ),
-                            )}
+                      <div className="flex flex-col items-end max-w-[82%]">
+                        <div className="w-full space-y-2 rounded-[20px] rounded-tr-md border border-hairline bg-elevated/90 px-4 py-2.5 text-[14px] leading-relaxed text-fg shadow-2xs">
+                          {msg.attachments.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pb-1">
+                              {msg.attachments.map((att, i) =>
+                                att.kind === "image" && att.preview_uri ? (
+                                  <img
+                                    key={i}
+                                    src={att.preview_uri}
+                                    alt={att.name}
+                                    className="max-h-40 rounded-xl border border-hairline object-contain"
+                                  />
+                                ) : (
+                                  <Badge key={i} className="rounded-lg font-mono text-[10.5px]">
+                                    <FileText className="h-3 w-3" /> {att.name}
+                                  </Badge>
+                                ),
+                              )}
+                            </div>
+                          )}
+                          <div className="whitespace-pre-wrap">{msg.content}</div>
+                        </div>
+                        {!isStreaming && !msg.message_id.startsWith("tmp-") && (
+                          <div className="mt-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteConfirm({
+                                  kind: "message",
+                                  id: msg.message_id,
+                                  preview: msg.content.slice(0, 80),
+                                })
+                              }
+                              title={t("chat.deleteMessage")}
+                              className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>{t("chat.deleteMessage")}</span>
+                            </button>
                           </div>
                         )}
-                        <div className="whitespace-pre-wrap">{msg.content}</div>
                       </div>
                     ) : (
                       <div className="w-full">
@@ -1061,7 +1154,7 @@ export function ChatPage() {
                           </div>
                         ) : null}
 
-                        {/* DeepSeek-Style Bottom Actions (Copy + Regenerate) */}
+                        {/* DeepSeek-Style Bottom Actions (Copy + Regenerate + Delete) */}
                         {!isLastStreaming && msg.content && (
                           <AssistantActions
                             content={msg.content}
@@ -1069,6 +1162,16 @@ export function ChatPage() {
                             onRegenerate={() => {
                               if (prevUserPrompt) handleSend(prevUserPrompt);
                             }}
+                            onDelete={
+                              !msg.message_id.startsWith("tmp-")
+                                ? () =>
+                                    setDeleteConfirm({
+                                      kind: "message",
+                                      id: msg.message_id,
+                                      preview: msg.content.slice(0, 80),
+                                    })
+                                : undefined
+                            }
                           />
                         )}
 
@@ -1255,22 +1358,41 @@ export function ChatPage() {
                     </DropdownMenu.Portal>
                   </DropdownMenu.Root>
 
-                  {/* Quick Web Search Toggle Pill (when Tavily / Exa is configured) */}
-                  {webSearchConfigured && (
-                    <button
-                      type="button"
-                      onClick={() => toggleItem(enabledTools, "web_search", setEnabledTools)}
-                      className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
-                        webSearchEnabled
-                          ? "border-delta-reused/40 bg-delta-reused/10 text-delta-reused hover:bg-delta-reused/15"
-                          : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
-                      )}
-                    >
-                      <Globe className="h-3.5 w-3.5" />
-                      <span>{t("chat.webSearch")}</span>
-                    </button>
-                  )}
+                  {/* Always-Visible Web Search Pill (toggles if configured, prompts Settings if not) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!webSearchConfigured) {
+                        toast(t("chat.webSearchUnconfigured"), {
+                          action: {
+                            label: t("chat.goSettings"),
+                            onClick: () => navigate("/settings"),
+                          },
+                        });
+                        return;
+                      }
+                      toggleItem(enabledTools, "web_search", setEnabledTools);
+                    }}
+                    title={
+                      webSearchConfigured
+                        ? `${t("chat.webSearch")} (${chatMeta?.web_search_provider ?? ""})`
+                        : t("chat.webSearchUnconfigured")
+                    }
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      webSearchConfigured && webSearchEnabled
+                        ? "border-delta-reused/40 bg-delta-reused/10 text-delta-reused hover:bg-delta-reused/15"
+                        : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
+                    )}
+                  >
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>{t("chat.webSearch")}</span>
+                    {!webSearchConfigured && (
+                      <span className="rounded bg-muted px-1 py-0.2 text-[9.5px] text-fg-muted">
+                        {t("chat.unconfiguredBadge")}
+                      </span>
+                    )}
+                  </button>
 
                   {/* Model Switcher Pill */}
                   <DropdownMenu.Root>
@@ -1557,6 +1679,60 @@ export function ChatPage() {
           <span className="text-sm font-medium text-fg">{t("chat.dropFiles")}</span>
         </div>
       )}
+
+      {/* Confirmation Dialog for Deleting Conversation or Message */}
+      <Dialog
+        open={Boolean(deleteConfirm)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirm(null);
+        }}
+      >
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {deleteConfirm?.kind === "conversation"
+                ? t("chat.confirmDeleteChatTitle")
+                : t("chat.confirmDeleteMsgTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {deleteConfirm?.kind === "conversation"
+                ? t("chat.confirmDeleteChatDesc")
+                : t("chat.confirmDeleteMsgDesc")}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteConfirm?.preview && (
+            <div className="mb-4 rounded-lg border border-hairline bg-sidebar/60 px-3 py-2 text-xs text-fg-secondary line-clamp-2">
+              {deleteConfirm.preview}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm(null)}>
+              {t("shell.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={deleteConvMutation.isPending || deleteMsgMutation.isPending}
+              onClick={() => {
+                if (!deleteConfirm) return;
+                if (deleteConfirm.kind === "conversation") {
+                  deleteConvMutation.mutate(deleteConfirm.id);
+                } else if (activeConvId) {
+                  deleteMsgMutation.mutate({
+                    convId: activeConvId,
+                    msgId: deleteConfirm.id,
+                  });
+                }
+              }}
+            >
+              {(deleteConvMutation.isPending || deleteMsgMutation.isPending) && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              {t("chat.confirmDeleteBtn")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

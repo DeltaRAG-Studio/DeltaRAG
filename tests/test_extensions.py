@@ -164,6 +164,32 @@ async def test_web_search_default_model_external_mcp_and_skills_e2e(
         assert client.delete(f"/api/v1/skills/{skill_id}").status_code == 200
         assert client.get("/api/v1/skills").json()["custom"] == []
 
+        # 5. Chat message deletion endpoint
+        conv = client.post(
+            "/api/v1/chat/conversations",
+            json={"collection_name": "default", "title": "Msg Del Test"},
+        ).json()
+        cid = conv["conversation_id"]
+        saved_msg = await svc.storage.append_chat_message(
+            message_id="msg-del-1",
+            conversation_id=cid,
+            role="user",
+            content="Delete me please",
+        )
+        assert len(client.get(f"/api/v1/chat/conversations/{cid}/messages").json()) == 1
+        del_msg_resp = client.delete(
+            f"/api/v1/chat/conversations/{cid}/messages/{saved_msg['message_id']}"
+        )
+        assert del_msg_resp.status_code == 200
+        assert client.get(f"/api/v1/chat/conversations/{cid}/messages").json() == []
+        # Deleting again returns 404
+        assert (
+            client.delete(
+                f"/api/v1/chat/conversations/{cid}/messages/{saved_msg['message_id']}"
+            ).status_code
+            == 404
+        )
+
     # 5. Verify no plaintext secrets in SQLite DB or WAL
     raw_db = (tmp_path / "ext.db").read_bytes()
     wal = tmp_path / "ext.db-wal"

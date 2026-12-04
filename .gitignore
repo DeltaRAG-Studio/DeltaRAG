@@ -28,5 +28,9 @@ frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 
+# Benchmarks raw data & scratch runs
+benchmarks/datasets/
+benchmarks/runs/
+
 # OS
 .DS_Store

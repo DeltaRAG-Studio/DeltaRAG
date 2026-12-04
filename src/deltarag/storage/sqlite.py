@@ -2133,6 +2133,15 @@ class SqliteStorage(StorageBackend):
             await self.conn.commit()
             return cur.rowcount > 0
 
+    async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
+        async with self._write_lock:
+            cur = await self.conn.execute(
+                "DELETE FROM chat_messages WHERE conversation_id = ? AND message_id = ?",
+                (conversation_id, message_id),
+            )
+            await self.conn.commit()
+            return cur.rowcount > 0
+
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         cur = await self.conn.execute(
             """

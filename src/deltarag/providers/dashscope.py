@@ -1,8 +1,46 @@
 from __future__ import annotations
 
 import asyncio
+import random
 
 import httpx
+
+_RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+
+
+async def _post_with_retry(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    headers: dict[str, str],
+    json_payload: dict[str, object],
+    max_retries: int = 6,
+) -> httpx.Response:
+    """POST with exponential backoff on HTTP 429/5xx rate-limit or transient errors."""
+    last_exc: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            resp = await client.post(url, headers=headers, json=json_payload)
+            if resp.status_code not in _RETRYABLE_STATUS_CODES or attempt == max_retries:
+                resp.raise_for_status()
+                return resp
+            retry_after = resp.headers.get("retry-after")
+            if retry_after:
+                try:
+                    delay = float(retry_after)
+                except ValueError:
+                    delay = min(12.0, 0.7 * (2**attempt))
+            else:
+                delay = min(12.0, 0.7 * (2**attempt)) + random.uniform(0.05, 0.35)
+            await asyncio.sleep(delay)
+        except httpx.TransportError as exc:
+            last_exc = exc
+            if attempt == max_retries:
+                raise
+            await asyncio.sleep(min(10.0, 0.6 * (2**attempt)) + random.uniform(0.05, 0.25))
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("DashScope request failed after retries")
 
 from deltarag.config import EmbeddingModelConfig, RerankerModelConfig
 from deltarag.providers.base import (
@@ -66,12 +104,12 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
             "input": {"contents": contents},
             "parameters": params,
         }
-        resp = await self._client.post(
+        resp = await _post_with_retry(
+            self._client,
             self._endpoint_url(),
             headers=self._headers(),
-            json=payload,
+            json_payload=payload,
         )
-        resp.raise_for_status()
         data = resp.json()
         embeddings = data.get("output", {}).get("embeddings", [])
         if not embeddings:
@@ -82,7 +120,7 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
     async def embed_items(self, items: list[ModalInput]) -> list[list[float]]:
         if not items:
             return []
-        sem = asyncio.Semaphore(max(1, self.cfg.batch_size))
+        sem = asyncio.Semaphore(min(4, max(1, self.cfg.batch_size)))
 
         async def _run(item: ModalInput) -> list[float]:
             async with sem:
@@ -166,12 +204,12 @@ class DashScopeMultimodalReranker(BaseReranker):
                 "return_documents": False,
             },
         }
-        resp = await self._client.post(
+        resp = await _post_with_retry(
+            self._client,
             self._endpoint_url(),
             headers=self._headers(),
-            json=payload,
+            json_payload=payload,
         )
-        resp.raise_for_status()
         data = resp.json()
         results = data.get("output", {}).get("results", [])
         return [

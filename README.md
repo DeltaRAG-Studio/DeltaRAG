@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
+</p>
+
 # DeltaRAG
 
 **LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation.**

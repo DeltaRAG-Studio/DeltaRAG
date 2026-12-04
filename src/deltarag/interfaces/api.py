@@ -599,6 +599,13 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def list_chat_messages(conversation_id: str) -> list[dict[str, Any]]:
         return await svc.storage.list_chat_messages(conversation_id)
 
+    @app.delete("/api/v1/chat/conversations/{conversation_id}/messages/{message_id}")
+    async def delete_chat_message(conversation_id: str, message_id: str) -> dict[str, Any]:
+        ok = await svc.storage.delete_chat_message(conversation_id, message_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Message not found.")
+        return {"deleted": message_id}
+
     @app.post("/api/v1/chat/conversations/{conversation_id}/stream")
     async def stream_chat_message(
         conversation_id: str,

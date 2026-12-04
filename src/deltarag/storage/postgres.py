@@ -1991,6 +1991,14 @@ class PostgresStorage(StorageBackend):
             )
             return cur.rowcount > 0
 
+    async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
+        async with self.pool.connection() as conn:
+            cur = await conn.execute(
+                "DELETE FROM chat_messages WHERE conversation_id = %s AND message_id = %s",
+                (conversation_id, message_id),
+            )
+            return cur.rowcount > 0
+
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         async with self.pool.connection() as conn:
             rows = await (

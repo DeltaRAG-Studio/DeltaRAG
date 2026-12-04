@@ -459,6 +459,22 @@ export const messages = {
     "skills.addedToast": "已创建 Skill「{name}」",
     "skills.uploadedToast": "已导入 Skill「{name}」",
     "skills.deletedToast": "已删除自定义 Skill",
+
+    // Cover Hero, Delete Confirmations & Popover Search
+    "overview.heroBadge": "增量多模态 · 零幽灵双时态 RAG",
+    "overview.heroTitle": "DeltaRAG 知识引擎",
+    "settings.modelPopoverSearchPlaceholder": "输入关键字搜索模型，或按回车使用自定义 ID...",
+    "chat.alreadyNewChat": "当前已经处于新对话中",
+    "chat.deleteMessage": "删除",
+    "chat.chatDeleted": "对话已删除",
+    "chat.messageDeleted": "消息已删除",
+    "chat.webSearchUnconfigured": "请先在「设置 → 网络搜索服务」中配置 Tavily 或 Exa API Key",
+    "chat.unconfiguredBadge": "未配置",
+    "chat.confirmDeleteChatTitle": "删除对话",
+    "chat.confirmDeleteChatDesc": "确定要删除整个对话及其全部历史消息吗？此操作无法撤销。",
+    "chat.confirmDeleteMsgTitle": "删除消息",
+    "chat.confirmDeleteMsgDesc": "确定要删除这条消息吗？此操作无法撤销。",
+    "chat.confirmDeleteBtn": "确认删除",
   },
   en: {
     // Navigation & Shell
@@ -920,6 +936,22 @@ export const messages = {
     "skills.addedToast": "Created skill \"{name}\"",
     "skills.uploadedToast": "Imported skill \"{name}\"",
     "skills.deletedToast": "Deleted custom skill",
+
+    // Cover Hero, Delete Confirmations & Popover Search
+    "overview.heroBadge": "Incremental Multimodal · Bi-Temporal RAG",
+    "overview.heroTitle": "DeltaRAG Knowledge Engine",
+    "settings.modelPopoverSearchPlaceholder": "Type keyword to filter models, or Enter for custom ID...",
+    "chat.alreadyNewChat": "You are already in a fresh conversation",
+    "chat.deleteMessage": "Delete",
+    "chat.chatDeleted": "Conversation deleted",
+    "chat.messageDeleted": "Message deleted",
+    "chat.webSearchUnconfigured": "Configure Tavily or Exa in Settings → Web Search first",
+    "chat.unconfiguredBadge": "Setup",
+    "chat.confirmDeleteChatTitle": "Delete conversation",
+    "chat.confirmDeleteChatDesc": "Delete this entire conversation and all its messages? This cannot be undone.",
+    "chat.confirmDeleteMsgTitle": "Delete message",
+    "chat.confirmDeleteMsgDesc": "Delete this message permanently? This cannot be undone.",
+    "chat.confirmDeleteBtn": "Delete",
   },
 } as const;
 

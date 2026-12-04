@@ -10,7 +10,13 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-from deltarag.engine.hasher import compute_embed_cache_key, phash_hamming_distance
+from deltarag.engine.hasher import (
+    compute_embed_cache_key,
+    compute_phash,
+    compute_text_exact_hash,
+    compute_visual_exact_hash,
+    phash_hamming_distance,
+)
 from deltarag.engine.toc_semantics import build_toc_node_vectors
 from deltarag.models import (
     ChunkRecord,
@@ -514,6 +520,21 @@ class DeltaDiffEngine:
             parsed = self.parser.parse_text(text_content, title=title, source_format=source_format)
         else:
             raise ValueError("Either file_path, text_content, or parsed_override must be provided.")
+
+        # Defensive invariant: guarantee every ParsedUnit carries a valid BLAKE3 exact_hash
+        # so custom parsers or `parsed_override` callers can never collide on empty cache keys.
+        for unit in parsed.units:
+            if not unit.exact_hash:
+                if unit.modality == "visual_region" and unit.image_bytes:
+                    unit.exact_hash = compute_visual_exact_hash(unit.image_bytes, unit.text_content)
+                    if not unit.perceptual_hash:
+                        try:
+                            unit.perceptual_hash = compute_phash(unit.image_bytes)
+                        except Exception:
+                            unit.perceptual_hash = None
+                else:
+                    unit.exact_hash = compute_text_exact_hash(unit.text_content)
+
         timings.parse_ms = round((time.perf_counter() - t_parse) * 1000.0, 2)
 
         # Stage 2: Occurrence-Aware Cryptographic BLAKE3 Exact-Hash Set Diff over Overlapping Facts

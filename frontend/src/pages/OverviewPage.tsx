@@ -102,29 +102,57 @@ export function OverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      {/* Header Row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-fg">{t("overview.title")}</h1>
-          <p className="mt-1 text-xs text-fg-muted">
-            {t("overview.subtitle", { collection: activeCollection })}
-          </p>
+      {/* Cinematic Prism Cover Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl border border-hairline bg-black text-white shadow-[0_8px_30px_rgba(0,0,0,0.16)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.5)]">
+        <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[1.15fr_1fr]">
+          <div className="relative z-10 space-y-3 p-6 sm:p-7">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 text-[11px] font-medium text-neutral-200">
+              <Sparkles className="h-3 w-3 text-emerald-400" />
+              <span>{t("overview.heroBadge")}</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+              {t("overview.heroTitle")}
+            </h1>
+            <p className="max-w-lg text-xs sm:text-[13px] leading-relaxed text-neutral-300">
+              {t("overview.subtitle", { collection: activeCollection })}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              <button
+                type="button"
+                onClick={() => navigate("/chat")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3.5 text-xs font-medium text-neutral-950 hover:bg-neutral-200 transition-colors cursor-pointer"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                {t("nav.chat")}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/playground")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/20 bg-white/8 px-3 text-xs font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {t("overview.goSearch")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDatasetsOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-transparent px-3 text-xs font-medium text-neutral-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t("datasets.title")}
+              </button>
+            </div>
+          </div>
+
+          <div className="relative flex items-center justify-center bg-black px-4 pb-5 md:py-3 md:pr-6">
+            <img
+              src="/deltarag-cover.png"
+              alt="DeltaRAG Prism Spectrum"
+              className="max-h-[190px] w-auto object-contain select-none"
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => navigate("/chat")}>
-            <MessageSquare className="h-3.5 w-3.5" />
-            {t("nav.chat")}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => navigate("/playground")}>
-            <Search className="h-3.5 w-3.5" />
-            {t("overview.goSearch")}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setDatasetsOpen(true)}>
-            <Sparkles className="h-3.5 w-3.5 text-delta-inserted" />
-            {t("datasets.title")}
-          </Button>
-        </div>
-      </div>
+      </section>
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

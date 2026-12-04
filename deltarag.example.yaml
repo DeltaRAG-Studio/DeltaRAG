@@ -1,0 +1,60 @@
+# DeltaRAG 配置文件模板
+# 复制为 deltarag.yaml 并按需修改；也可通过环境变量覆盖（前缀 DELTARAG_）
+
+storage:
+  # 可选: "postgres" (推荐生产，配合 docker-compose ParadeDB) | "sqlite" (零 Docker 本地快速演示)
+  backend: "sqlite"
+  postgres_dsn: "postgresql://deltarag:deltarag@localhost:5432/deltarag"
+  sqlite_path: "./data/deltarag.db"
+  cas_dir: "./data/blobs"
+  default_embedding_dim: 1024
+  churn_reindex_threshold: 0.25
+
+parser:
+  # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)
+  # 若未安装 docling 依赖，自动平滑回退到内置轻量解析以保证 Demo 可跑通
+  backend: "docling"
+  enable_page_skip: true
+  render_dpi: 150
+  min_text_chunk_chars: 60
+  max_text_chunk_chars: 1400
+
+models:
+  embedding:
+    # 可选: "dashscope" | "vllm" | "openai_compat" | "mock"
+    provider: "dashscope"
+    model: "qwen3-vl-embedding"          # vllm 示例: "Qwen/Qwen3-VL-Embedding-2B"
+    base_url: "https://dashscope.aliyuncs.com/api/v1"
+    api_key_env: "DASHSCOPE_API_KEY"
+    dimensions: 1024                     # MRL 维度（百炼与本地 Qwen3-VL 均原生支持 1024）
+    supports_vision: true
+    batch_size: 8
+    timeout_seconds: 60
+
+  reranker:
+    # 可选: "dashscope" | "vllm" | "openai_compat" | "none" | "mock"
+    provider: "dashscope"
+    model: "qwen3-vl-rerank"             # vllm 示例: "Qwen/Qwen3-VL-Reranker-2B"
+    base_url: "https://dashscope.aliyuncs.com/api/v1"
+    api_key_env: "DASHSCOPE_API_KEY"
+    supports_vision: true
+    top_n_candidates: 12
+    timeout_seconds: 60
+
+  llm:
+    # 仅用于可选查询阶段辅助（写入阶段严禁调用 LLM）
+    provider: "openai_compat"
+    model: "qwen-plus"
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    api_key_env: "DASHSCOPE_API_KEY"
+    timeout_seconds: 60
+
+server:
+  host: "127.0.0.1"
+  port: 8000
+  allow_local_provider_urls: true
+  admin_token_env: "DELTARAG_ADMIN_TOKEN"
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  serve_frontend_dist: true

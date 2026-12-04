@@ -1,0 +1,199 @@
+import { Columns2, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/primitives";
+import { useI18n } from "@/i18n";
+import { cn } from "@/lib/utils";
+
+interface VisualRegionCanvasProps {
+  currentUri: string | null;
+  prevUri?: string | null;
+  caption?: string;
+  phashDistance?: number | null;
+  matchScore?: number | null;
+}
+
+export function VisualRegionCanvas({
+  currentUri,
+  prevUri,
+  caption,
+  phashDistance,
+  matchScore,
+}: VisualRegionCanvasProps) {
+  const { t } = useI18n();
+  const [compareMode, setCompareMode] = useState<"side" | "slider">("side");
+  const [sliderPos, setSliderPos] = useState(50);
+  const [lightboxUri, setLightboxUri] = useState<string | null>(null);
+
+  const curSrc = currentUri ? `/${currentUri.replace(/^\//, "")}` : null;
+  const prevSrc = prevUri ? `/${prevUri.replace(/^\//, "")}` : null;
+  const hasPair = Boolean(curSrc && prevSrc && curSrc !== prevSrc);
+
+  return (
+    <div className="space-y-2">
+      {hasPair && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {matchScore != null && (
+              <Badge className="font-mono text-[10px]">
+                sim {(matchScore * 100).toFixed(1)}%
+              </Badge>
+            )}
+            {phashDistance != null && (
+              <Badge className="font-mono text-[10px]">Δ={phashDistance}/64</Badge>
+            )}
+          </div>
+          <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCompareMode("side");
+              }}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer",
+                compareMode === "side" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+              )}
+            >
+              <Columns2 className="h-3 w-3" /> {t("diff.sideBySide")}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCompareMode("slider");
+              }}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer",
+                compareMode === "slider" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+              )}
+            >
+              <SlidersHorizontal className="h-3 w-3" /> {t("diff.curtain")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hasPair && compareMode === "side" ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="overflow-hidden rounded-md border border-hairline bg-canvas">
+            <div className="flex items-center justify-between border-b border-hairline bg-sidebar px-2 py-1 text-[10px] font-medium text-fg-muted">
+              <span>{t("diff.before")}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxUri(prevSrc);
+                }}
+                className="hover:text-fg cursor-pointer"
+              >
+                <Maximize2 className="h-3 w-3" />
+              </button>
+            </div>
+            <img
+              src={prevSrc!}
+              alt={t("diff.before")}
+              className="w-full object-contain max-h-56"
+            />
+          </div>
+          <div className="overflow-hidden rounded-md border border-delta-inserted/35 bg-canvas">
+            <div className="flex items-center justify-between border-b border-hairline bg-sidebar px-2 py-1 text-[10px] font-medium text-delta-inserted">
+              <span>{t("diff.after")}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxUri(curSrc);
+                }}
+                className="hover:text-fg cursor-pointer"
+              >
+                <Maximize2 className="h-3 w-3" />
+              </button>
+            </div>
+            <img
+              src={curSrc!}
+              alt={t("diff.after")}
+              className="w-full object-contain max-h-56"
+            />
+          </div>
+        </div>
+      ) : hasPair && compareMode === "slider" ? (
+        <div
+          className="relative overflow-hidden rounded-md border border-hairline bg-canvas select-none"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <img src={curSrc!} alt={t("diff.after")} className="block w-full max-h-64 object-contain" />
+          <div
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
+          >
+            <img
+              src={prevSrc!}
+              alt={t("diff.before")}
+              className="block h-full w-full object-contain"
+            />
+          </div>
+          <div
+            className="pointer-events-none absolute inset-y-0 w-0.5 bg-delta-inserted"
+            style={{ left: `${sliderPos}%` }}
+          />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={sliderPos}
+            onChange={(e) => setSliderPos(Number(e.target.value))}
+            aria-label={t("diff.curtain")}
+            className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+          />
+          <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[10px] text-white">
+            {t("diff.before")}
+          </div>
+          <div className="pointer-events-none absolute right-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[10px] text-amber-300">
+            {t("diff.after")}
+          </div>
+        </div>
+      ) : curSrc ? (
+        <div className="group relative overflow-hidden rounded-md border border-hairline bg-canvas">
+          <img
+            src={curSrc}
+            alt={caption || "Visual"}
+            className="max-h-56 w-full object-contain"
+          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxUri(curSrc);
+            }}
+            className="absolute right-2 top-2 rounded-md border border-hairline bg-elevated/90 p-1.5 text-fg-secondary opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:text-fg cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      {lightboxUri && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-xs"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxUri(null);
+          }}
+        >
+          <button
+            type="button"
+            className="absolute right-5 top-5 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 cursor-pointer"
+            onClick={() => setLightboxUri(null)}
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxUri}
+            alt="Full view"
+            className="max-h-[88vh] max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

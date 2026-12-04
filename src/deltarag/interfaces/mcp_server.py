@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime
+from pathlib import Path
+
+try:
+    from mcp.server.mcpserver import MCPServer as _MCPServer
+except ImportError:
+    from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
+
+from deltarag.config import load_config
+from deltarag.engine.service import DeltaRAGService
+
+mcp = _MCPServer(
+    "DeltaRAG",
+    instructions=(
+        "DeltaRAG v0.2 is an LLM-free incremental multimodal RAG engine with three-partition "
+        "bi-temporal isolation (Active / Staged / History). Use `search_latest` for current "
+        "authoritative facts (0% stale/future contamination), `time_travel_search` for bi-temporal "
+        "audits (`at_time` valid time x `as_known_at` tx time), `compare_versions` for zero-vector "
+        "Merkle TOC + SPLIT/MERGE DAG diffs, and `browse_doc_tree` for structured TOC navigation."
+    ),
+)
+
+_service: DeltaRAGService | None = None
+
+
+async def _get_service() -> DeltaRAGService:
+    global _service
+    if _service is None:
+        _service = DeltaRAGService(load_config())
+        await _service.start()
+    return _service
+
+
+@mcp.tool()
+async def upsert_document(
+    collection: str = "default",
+    external_id: str = "",
+    content: str | None = None,
+    file_path: str | None = None,
+    title: str | None = None,
+    valid_from: str | None = None,
+    valid_to: str | None = None,
+    async_embed: bool = False,
+) -> str:
+    """Incrementally ingest or update a document (inline text/Markdown or local file path).
+
+    Uses BLAKE3 exact-hash diffing (0 LLM ingestion cost). Pass a future ISO-8601 `valid_from`
+    to stage future-effective policies cleanly into `chunks_staged` without polluting current search.
+    """
+    svc = await _get_service()
+    vf = datetime.fromisoformat(valid_from) if valid_from else None
+    vt = datetime.fromisoformat(valid_to) if valid_to else None
+
+    if file_path:
+        p = Path(file_path)
+        receipt = await svc.upsert_file(
+            collection_name=collection,
+            external_id=external_id or p.name,
+            file_path=p,
+            title=title or p.stem,
+            valid_from=vf,
+            valid_to=vt,
+            async_embed=async_embed,
+        )
+    elif content:
+        if not external_id:
+            raise ValueError("`external_id` is required when upserting inline `content`.")
+        receipt = await svc.upsert_text(
+            collection_name=collection,
+            external_id=external_id,
+            text_content=content,
+            title=title or external_id,
+            valid_from=vf,
+            valid_to=vt,
+            async_embed=async_embed,
+        )
+    else:
+        raise ValueError("Provide either `file_path` or `content`.")
+    return receipt.model_dump_json(indent=2)
+
+
+@mcp.tool()
+async def delete_document(
+    collection: str = "default",
+    external_id: str = "",
+    hard_delete: bool = False,
+) -> str:
+    """Delete a document from the active knowledge base with zero ghost residue.
+
+    By default (`hard_delete=False`), active chunks are atomically archived to cold history for time-travel audits.
+    Set `hard_delete=True` for permanent compliance purge (including unreferenced CAS images).
+    """
+    svc = await _get_service()
+    receipt = await svc.delete_document(
+        collection_name=collection,
+        external_id=external_id,
+        hard_delete=hard_delete,
+    )
+    return receipt.model_dump_json(indent=2)
+
+
+@mcp.tool()
+async def search_latest(
+    query: str,
+    collection: str = "default",
+    image_path: str | None = None,
+    top_k: int = 5,
+    mode: str = "accurate",
+    fusion_mode: str = "rrf",
+    tree_boost: bool = True,
+) -> str:
+    """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
+
+    Uses 3-way modality-stratified recall (Text Dense + Visual Dense + BM25), RRF or PoTAS
+    upper-tail calibration (`fusion_mode='potas'`), and Anti-Black-Hole Multi-Prototype TOC Soft Scoping.
+    """
+    svc = await _get_service()
+    img_bytes = Path(image_path).read_bytes() if image_path else None
+    lat_mode = "fast" if mode == "fast" else "accurate"
+    f_mode = "potas" if fusion_mode == "potas" else "rrf"
+    res = await svc.search(
+        collection_name=collection,
+        query=query,
+        image_bytes=img_bytes,
+        temporal_mode="latest",
+        latency_mode=lat_mode,
+        fusion_mode=f_mode,
+        tree_boost_enabled=tree_boost,
+        top_k=top_k,
+    )
+    return json.dumps(
+        {
+            "collection": res.collection,
+            "temporal_mode": res.temporal_mode,
+            "fusion_mode": res.fusion_mode,
+            "index_freshness": res.index_freshness,
+            "timings_ms": res.timings.model_dump(),
+            "results": [
+                {
+                    "score": h.final_score,
+                    "tree_prior_score": h.tree_prior_score,
+                    "doc_title": h.chunk.doc_title,
+                    "external_id": h.chunk.external_id,
+                    "version": h.chunk.version,
+                    "status": h.chunk.status,
+                    "section_path": h.chunk.section_path,
+                    "page_num": h.chunk.page_num,
+                    "modality": h.chunk.modality,
+                    "blob_uri": h.chunk.blob_uri,
+                    "cross_refs": [xr.model_dump() for xr in h.cross_refs],
+                    "context_envelope": h.context_envelope,
+                }
+                for h in res.hits
+            ],
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
+@mcp.tool()
+async def time_travel_search(
+    query: str,
+    at_time: str,
+    collection: str = "default",
+    as_known_at: str | None = None,
+    top_k: int = 5,
+) -> str:
+    """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
+
+    Optionally pass `as_known_at` (ISO-8601 transaction audit time) to reproduce what the system
+    knew before a retroactive correction was recorded.
+    """
+    svc = await _get_service()
+    ts_v = datetime.fromisoformat(at_time)
+    ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
+    res = await svc.search(
+        collection_name=collection,
+        query=query,
+        temporal_mode="point_in_time",
+        latency_mode="accurate",
+        at_time=ts_v,
+        at_tx_time=ts_tx,
+        top_k=top_k,
+    )
+    return json.dumps(
+        {
+            "collection": res.collection,
+            "at_time": ts_v.isoformat(),
+            "as_known_at": ts_tx.isoformat() if ts_tx else None,
+            "timings_ms": res.timings.model_dump(),
+            "results": [
+                {
+                    "score": h.final_score,
+                    "doc_title": h.chunk.doc_title,
+                    "version": h.chunk.version,
+                    "status": h.chunk.status,
+                    "valid_from": h.chunk.valid_from.isoformat(),
+                    "valid_to": h.chunk.valid_to.isoformat() if h.chunk.valid_to else None,
+                    "tx_from": h.chunk.tx_from.isoformat() if h.chunk.tx_from else None,
+                    "tx_to": h.chunk.tx_to.isoformat() if h.chunk.tx_to else None,
+                    "context_envelope": h.context_envelope,
+                }
+                for h in res.hits
+            ],
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
+@mcp.tool()
+async def compare_versions(
+    external_id: str,
+    collection: str = "default",
+    version_a: int | None = None,
+    version_b: int | None = None,
+) -> str:
+    """Compare two versions via zero-vector Merkle TOC Tree Diff + Evolution DAG (MODIFIED/SPLIT/MERGE)."""
+    svc = await _get_service()
+    diff = await svc.compare_versions(
+        collection_name=collection,
+        external_id=external_id,
+        version_a=version_a,
+        version_b=version_b,
+    )
+    return diff.model_dump_json(indent=2)
+
+
+@mcp.tool()
+async def browse_doc_tree(
+    external_id: str,
+    collection: str = "default",
+    version: int | None = None,
+    section_path: str = "",
+) -> str:
+    """PageIndex-style structured TOC tree navigation for a single document."""
+    svc = await _get_service()
+    tree_data = await svc.browse_doc_tree(
+        collection_name=collection,
+        external_id=external_id,
+        version=version,
+        section_path=section_path,
+    )
+    return json.dumps(tree_data, ensure_ascii=False, indent=2)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="DeltaRAG MCP Server")
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "streamable-http", "sse"],
+        default="stdio",
+    )
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8001)
+    args = parser.parse_args()
+
+    if args.transport == "stdio":
+        mcp.run(transport="stdio")
+    else:
+        mcp.settings.host = args.host
+        mcp.settings.port = args.port
+        mcp.run(transport=args.transport)
+
+
+if __name__ == "__main__":
+    main()

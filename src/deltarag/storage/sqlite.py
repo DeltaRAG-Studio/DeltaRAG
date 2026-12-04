@@ -1,0 +1,2214 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+import re
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import aiosqlite
+import numpy as np
+
+from deltarag.models import (
+    BBox,
+    ChunkRecord,
+    CollectionInfo,
+    ConcurrencyConflictError,
+    CrossRefEdge,
+    DiffEvent,
+    DiffSummary,
+    DocLineage,
+    DocVersion,
+    LineageEdge,
+    Modality,
+    TocNode,
+    TocNodeVector,
+)
+from deltarag.storage.base import StorageBackend
+from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+
+_TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
+_INF_ISO = "9999-12-31T23:59:59+00:00"
+
+
+def _to_iso(dt: datetime | None) -> str:
+    if dt is None:
+        return _INF_ISO
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat()
+
+
+def _from_iso(val: str | None) -> datetime | None:
+    if not val or val == _INF_ISO:
+        return None
+    dt = datetime.fromisoformat(val)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt
+
+
+def _pack_vec(vec: list[float] | None) -> bytes | None:
+    if vec is None:
+        return None
+    return np.asarray(vec, dtype=np.float32).tobytes()
+
+
+def _unpack_vec(blob: bytes | None) -> list[float] | None:
+    if blob is None:
+        return None
+    return np.frombuffer(blob, dtype=np.float32).tolist()
+
+
+def _bm25_score_rows(
+    query_text: str, rows: list[tuple[ChunkRecord, str]]
+) -> list[tuple[ChunkRecord, float]]:
+    """Lightweight CJK + English BM25 scorer over candidate texts."""
+    q_terms = _TOKEN_RE.findall(query_text.lower())
+    if not q_terms or not rows:
+        return []
+    q_set = list(dict.fromkeys(q_terms))
+
+    docs_tokens: list[list[str]] = []
+    df: dict[str, int] = {t: 0 for t in q_set}
+    total_len = 0
+    for _, text in rows:
+        toks = _TOKEN_RE.findall(text.lower())
+        docs_tokens.append(toks)
+        total_len += len(toks)
+        seen = set(toks)
+        for t in q_set:
+            if t in seen:
+                df[t] += 1
+
+    n_docs = len(rows)
+    avgdl = max(1.0, total_len / n_docs)
+    k1 = 1.5
+    b = 0.75
+
+    scored: list[tuple[ChunkRecord, float]] = []
+    for (chunk, _), toks in zip(rows, docs_tokens, strict=False):
+        if not toks:
+            continue
+        dl = len(toks)
+        tf_map: dict[str, int] = {}
+        for t in toks:
+            if t in df:
+                tf_map[t] = tf_map.get(t, 0) + 1
+        score = 0.0
+        for t in q_set:
+            tf = tf_map.get(t, 0)
+            if tf == 0:
+                continue
+            idf = math.log(1.0 + (n_docs - df[t] + 0.5) / (df[t] + 0.5))
+            score += idf * ((tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * dl / avgdl)))
+        if score > 0.0:
+            scored.append((chunk, round(score, 6)))
+
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return scored
+
+
+def _cosine_search_rows(
+    query_vec: list[float],
+    rows: list[tuple[ChunkRecord, bytes | None]],
+    top_k: int,
+) -> list[tuple[ChunkRecord, float]]:
+    q = np.asarray(query_vec, dtype=np.float32)
+    q_dim = q.shape[0]
+    valid: list[tuple[ChunkRecord, np.ndarray]] = []
+    for c, b in rows:
+        if b is None:
+            continue
+        arr = np.frombuffer(b, dtype=np.float32)
+        if arr.shape[0] == q_dim:
+            valid.append((c, arr))
+    if not valid:
+        return []
+    q_norm = float(np.linalg.norm(q))
+    if q_norm > 1e-12:
+        q = q / q_norm
+
+    mat = np.vstack([arr for _, arr in valid])
+    norms = np.linalg.norm(mat, axis=1, keepdims=True)
+    norms = np.where(norms > 1e-12, norms, 1.0)
+    sims = (mat / norms) @ q
+
+    top_idx = np.argsort(-sims)[:top_k]
+    return [(valid[int(i)][0], round(float(sims[int(i)]), 6)) for i in top_idx]
+
+
+class SqliteStorage(StorageBackend):
+    """Zero-Docker SQLite storage implementing full v0.2 Three-Partition Bi-Temporal contract."""
+
+    backend_name = "sqlite"
+
+    def __init__(self, db_path: str | Path, default_dim: int = 1024) -> None:
+        self.db_path = Path(db_path)
+        self.default_dim = default_dim
+        self._conn: aiosqlite.Connection | None = None
+        self._write_lock = asyncio.Lock()
+
+    @property
+    def conn(self) -> aiosqlite.Connection:
+        if self._conn is None:
+            raise RuntimeError("SqliteStorage not initialized; call await init() first.")
+        return self._conn
+
+    async def init(self) -> None:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = await aiosqlite.connect(str(self.db_path))
+        self._conn.row_factory = aiosqlite.Row
+        await self._conn.execute("PRAGMA journal_mode=WAL;")
+        await self._conn.execute("PRAGMA foreign_keys=ON;")
+        await self._conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS collections (
+                collection_id   TEXT PRIMARY KEY,
+                name            TEXT UNIQUE NOT NULL,
+                description     TEXT NOT NULL DEFAULT '',
+                embed_provider  TEXT NOT NULL,
+                embed_model     TEXT NOT NULL,
+                embedding_dim   INTEGER NOT NULL DEFAULT 1024,
+                churn_deletes   INTEGER NOT NULL DEFAULT 0,
+                created_at      TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS doc_lineages (
+                lineage_id        TEXT PRIMARY KEY,
+                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                external_id       TEXT NOT NULL,
+                title             TEXT NOT NULL,
+                source_format     TEXT NOT NULL DEFAULT 'md',
+                current_version   INTEGER NOT NULL DEFAULT 0,
+                is_deleted        INTEGER NOT NULL DEFAULT 0,
+                page_fingerprints TEXT NOT NULL DEFAULT '{}',
+                active_toc        TEXT NOT NULL DEFAULT '[]',
+                updated_at        TEXT NOT NULL,
+                UNIQUE (collection_id, external_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS doc_versions (
+                version_id        TEXT PRIMARY KEY,
+                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version           INTEGER NOT NULL,
+                committed_at      TEXT NOT NULL,
+                valid_from        TEXT NOT NULL,
+                valid_to          TEXT,
+                page_fingerprints TEXT NOT NULL DEFAULT '{}',
+                toc_tree          TEXT NOT NULL DEFAULT '[]',
+                diff_summary      TEXT NOT NULL DEFAULT '{}',
+                diff_events       TEXT NOT NULL DEFAULT '[]',
+                UNIQUE (lineage_id, version)
+            );
+
+            CREATE TABLE IF NOT EXISTS chunks_active (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                chunk_id        TEXT UNIQUE NOT NULL,
+                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                anchor_id       TEXT NOT NULL,
+                version         INTEGER NOT NULL,
+                generation      INTEGER NOT NULL DEFAULT 1,
+                modality        TEXT NOT NULL,
+                exact_hash      TEXT NOT NULL,
+                perceptual_hash TEXT,
+                section_path    TEXT NOT NULL DEFAULT '',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                hi_res_blob_uri TEXT,
+                page_num        INTEGER,
+                bbox            TEXT,
+                valid_from      TEXT NOT NULL,
+                valid_to        TEXT NOT NULL,
+                tx_from         TEXT NOT NULL,
+                tx_to           TEXT NOT NULL,
+                embed_status    TEXT NOT NULL DEFAULT 'READY',
+                embedding       BLOB
+            );
+
+            CREATE TABLE IF NOT EXISTS chunks_staged (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                chunk_id        TEXT UNIQUE NOT NULL,
+                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                anchor_id       TEXT NOT NULL,
+                version         INTEGER NOT NULL,
+                generation      INTEGER NOT NULL DEFAULT 1,
+                modality        TEXT NOT NULL,
+                exact_hash      TEXT NOT NULL,
+                perceptual_hash TEXT,
+                section_path    TEXT NOT NULL DEFAULT '',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                hi_res_blob_uri TEXT,
+                page_num        INTEGER,
+                bbox            TEXT,
+                valid_from      TEXT NOT NULL,
+                valid_to        TEXT NOT NULL,
+                tx_from         TEXT NOT NULL,
+                tx_to           TEXT NOT NULL,
+                embed_status    TEXT NOT NULL DEFAULT 'READY',
+                embedding       BLOB
+            );
+
+            CREATE TABLE IF NOT EXISTS chunks_history (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                chunk_id        TEXT UNIQUE NOT NULL,
+                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                anchor_id       TEXT NOT NULL,
+                version         INTEGER NOT NULL,
+                generation      INTEGER NOT NULL DEFAULT 1,
+                modality        TEXT NOT NULL,
+                exact_hash      TEXT NOT NULL,
+                perceptual_hash TEXT,
+                section_path    TEXT NOT NULL DEFAULT '',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                hi_res_blob_uri TEXT,
+                page_num        INTEGER,
+                bbox            TEXT,
+                valid_from      TEXT NOT NULL,
+                valid_to        TEXT NOT NULL,
+                tx_from         TEXT NOT NULL,
+                tx_to           TEXT NOT NULL,
+                embed_status    TEXT NOT NULL DEFAULT 'READY',
+                embedding       BLOB
+            );
+
+            CREATE TABLE IF NOT EXISTS chunk_lineage_edges (
+                edge_id           TEXT PRIMARY KEY,
+                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version           INTEGER NOT NULL,
+                parent_chunk_id   TEXT NOT NULL,
+                child_chunk_id    TEXT NOT NULL,
+                relation_type     TEXT NOT NULL,
+                similarity        REAL NOT NULL,
+                containment_score REAL,
+                parent_section    TEXT NOT NULL DEFAULT '',
+                child_section     TEXT NOT NULL DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS cross_ref_edges (
+                edge_id             TEXT PRIMARY KEY,
+                collection_id       TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id          TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version             INTEGER NOT NULL,
+                source_chunk_id     TEXT NOT NULL,
+                target_ref_text     TEXT NOT NULL,
+                target_section_path TEXT NOT NULL DEFAULT '',
+                ref_type            TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS toc_node_vectors (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version           INTEGER NOT NULL,
+                section_path      TEXT NOT NULL,
+                title             TEXT NOT NULL,
+                level             INTEGER NOT NULL,
+                keyphrases        TEXT NOT NULL DEFAULT '[]',
+                anchor_embedding  BLOB,
+                text_medoids      TEXT NOT NULL DEFAULT '[]',
+                visual_medoids    TEXT NOT NULL DEFAULT '[]',
+                UNIQUE (lineage_id, version, section_path)
+            );
+
+            CREATE TABLE IF NOT EXISTS blob_refs (
+                blob_uri        TEXT PRIMARY KEY,
+                sha256          TEXT UNIQUE NOT NULL,
+                byte_size       INTEGER NOT NULL,
+                ref_count       INTEGER NOT NULL DEFAULT 1,
+                created_at      TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS system_settings (
+                key             TEXT PRIMARY KEY,
+                value_json      TEXT NOT NULL,
+                updated_at      TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_conversations (
+                conversation_id TEXT PRIMARY KEY,
+                collection_name TEXT NOT NULL DEFAULT 'default',
+                title           TEXT NOT NULL DEFAULT 'New Chat',
+                model           TEXT NOT NULL DEFAULT '',
+                created_at      TEXT NOT NULL,
+                updated_at      TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_messages (
+                message_id       TEXT PRIMARY KEY,
+                conversation_id  TEXT NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
+                role             TEXT NOT NULL,
+                content          TEXT NOT NULL DEFAULT '',
+                thinking         TEXT NOT NULL DEFAULT '',
+                tool_calls_json  TEXT NOT NULL DEFAULT '[]',
+                attachments_json TEXT NOT NULL DEFAULT '[]',
+                model            TEXT NOT NULL DEFAULT '',
+                reasoning_effort TEXT NOT NULL DEFAULT 'medium',
+                created_at       TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_chat_msg_conv ON chat_messages(conversation_id, created_at);
+
+            CREATE TABLE IF NOT EXISTS doc_version_chunks (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version         INTEGER NOT NULL,
+                chunk_id        TEXT NOT NULL,
+                anchor_id       TEXT NOT NULL,
+                modality        TEXT NOT NULL,
+                exact_hash      TEXT NOT NULL,
+                perceptual_hash TEXT,
+                section_path    TEXT NOT NULL DEFAULT '',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                page_num        INTEGER,
+                bbox            TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_dvc_lin_ver ON doc_version_chunks(lineage_id, version);
+
+            CREATE TABLE IF NOT EXISTS embedding_cache (
+                cache_key         TEXT PRIMARY KEY,
+                model_fingerprint TEXT NOT NULL,
+                dimensions        INTEGER NOT NULL,
+                embedding         BLOB NOT NULL,
+                created_at        TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_active_col_mod ON chunks_active(collection_id, modality, embed_status);
+            CREATE INDEX IF NOT EXISTS idx_active_lin_hash ON chunks_active(lineage_id, exact_hash);
+            CREATE INDEX IF NOT EXISTS idx_active_anchor ON chunks_active(collection_id, anchor_id);
+            CREATE INDEX IF NOT EXISTS idx_staged_valid ON chunks_staged(collection_id, valid_from, valid_to);
+            CREATE INDEX IF NOT EXISTS idx_hist_bi_time ON chunks_history(collection_id, valid_from, valid_to, tx_from, tx_to);
+            CREATE INDEX IF NOT EXISTS idx_hist_anchor ON chunks_history(anchor_id, version);
+            CREATE INDEX IF NOT EXISTS idx_edges_lin_ver ON chunk_lineage_edges(lineage_id, version);
+            CREATE INDEX IF NOT EXISTS idx_xref_src ON cross_ref_edges(source_chunk_id);
+            CREATE INDEX IF NOT EXISTS idx_toc_vec_col ON toc_node_vectors(collection_id, lineage_id, version);
+            """
+        )
+        # Non-destructive schema migration for existing SQLite databases
+        cols_cur = await self._conn.execute("PRAGMA table_info(doc_versions)")
+        dv_cols = {r["name"] for r in await cols_cur.fetchall()}
+        if "page_fingerprints" not in dv_cols:
+            await self._conn.execute(
+                "ALTER TABLE doc_versions ADD COLUMN page_fingerprints TEXT NOT NULL DEFAULT '{}'"
+            )
+        await self._conn.commit()
+
+    async def close(self) -> None:
+        if self._conn is not None:
+            await self._conn.close()
+            self._conn = None
+
+    def _row_to_chunk(
+        self,
+        row: aiosqlite.Row,
+        *,
+        status: str,
+        include_embedding: bool = False,
+    ) -> ChunkRecord:
+        bbox = BBox.model_validate_json(row["bbox"]) if row["bbox"] else None
+        keys = row.keys()
+        vf = _from_iso(row["valid_from"])
+        assert vf is not None
+        vt = _from_iso(row["valid_to"]) if "valid_to" in keys else None
+        tf = _from_iso(row["tx_from"]) if "tx_from" in keys else vf
+        tt = _from_iso(row["tx_to"]) if "tx_to" in keys else None
+        return ChunkRecord(
+            chunk_id=row["chunk_id"],
+            collection_id=row["collection_id"],
+            lineage_id=row["lineage_id"],
+            anchor_id=row["anchor_id"],
+            version=row["version"],
+            generation=row["generation"] if "generation" in keys else 1,
+            modality=row["modality"],
+            exact_hash=row["exact_hash"],
+            perceptual_hash=row["perceptual_hash"],
+            section_path=row["section_path"] or "",
+            text_content=row["text_content"] or "",
+            blob_uri=row["blob_uri"],
+            hi_res_blob_uri=row["hi_res_blob_uri"] if "hi_res_blob_uri" in keys else None,
+            page_num=row["page_num"],
+            bbox=bbox,
+            valid_from=vf,
+            valid_to=vt,
+            tx_from=tf,
+            tx_to=tt,
+            status=status,  # type: ignore[arg-type]
+            embed_status=row["embed_status"] if "embed_status" in keys else "READY",
+            doc_title=row["doc_title"] if "doc_title" in keys else "",
+            external_id=row["external_id"] if "external_id" in keys else "",
+            embedding=_unpack_vec(row["embedding"]) if include_embedding else None,
+        )
+
+    async def _enrich_collection(self, row: aiosqlite.Row) -> CollectionInfo:
+        cid = row["collection_id"]
+        active_c = (
+            await (
+                await self.conn.execute(
+                    "SELECT COUNT(*) AS c FROM chunks_active WHERE collection_id = ?", (cid,)
+                )
+            ).fetchone()
+        )["c"]
+        staged_c = (
+            await (
+                await self.conn.execute(
+                    "SELECT COUNT(*) AS c FROM chunks_staged WHERE collection_id = ?", (cid,)
+                )
+            ).fetchone()
+        )["c"]
+        hist_c = (
+            await (
+                await self.conn.execute(
+                    "SELECT COUNT(*) AS c FROM chunks_history WHERE collection_id = ?", (cid,)
+                )
+            ).fetchone()
+        )["c"]
+        doc_c = (
+            await (
+                await self.conn.execute(
+                    "SELECT COUNT(*) AS c FROM doc_lineages WHERE collection_id = ? AND is_deleted = 0",
+                    (cid,),
+                )
+            ).fetchone()
+        )["c"]
+        created_at = _from_iso(row["created_at"])
+        assert created_at is not None
+        return CollectionInfo(
+            collection_id=cid,
+            name=row["name"],
+            description=row["description"],
+            embed_provider=row["embed_provider"],
+            embed_model=row["embed_model"],
+            embedding_dim=row["embedding_dim"],
+            churn_deletes=row["churn_deletes"],
+            active_chunks=active_c,
+            staged_chunks=staged_c,
+            history_chunks=hist_c,
+            document_count=doc_c,
+            created_at=created_at,
+        )
+
+    async def create_collection(
+        self,
+        name: str,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        description: str = "",
+    ) -> CollectionInfo:
+        async with self._write_lock:
+            existing = await self.get_collection(name)
+            if existing:
+                return existing
+            cid = str(uuid.uuid4())
+            now = _to_iso(datetime.now(UTC))
+            await self.conn.execute(
+                """
+                INSERT INTO collections (
+                    collection_id, name, description, embed_provider, embed_model, embedding_dim, churn_deletes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (cid, name, description, embed_provider, embed_model, embedding_dim, now),
+            )
+            await self.conn.commit()
+        col = await self.get_collection(name)
+        assert col is not None
+        return col
+
+    async def get_collection(self, name: str) -> CollectionInfo | None:
+        cur = await self.conn.execute("SELECT * FROM collections WHERE name = ?", (name,))
+        row = await cur.fetchone()
+        return await self._enrich_collection(row) if row else None
+
+    async def list_collections(self) -> list[CollectionInfo]:
+        cur = await self.conn.execute("SELECT * FROM collections ORDER BY created_at DESC")
+        return [await self._enrich_collection(r) for r in await cur.fetchall()]
+
+    async def delete_collection(self, name: str) -> list[str]:
+        async with self._write_lock:
+            col = await self.get_collection(name)
+            if not col:
+                return []
+            cur = await self.conn.execute(
+                """
+                SELECT blob_uri FROM chunks_active WHERE collection_id = ? AND blob_uri IS NOT NULL
+                UNION ALL
+                SELECT blob_uri FROM chunks_staged WHERE collection_id = ? AND blob_uri IS NOT NULL
+                UNION ALL
+                SELECT blob_uri FROM chunks_history WHERE collection_id = ? AND blob_uri IS NOT NULL
+                """,
+                (col.collection_id, col.collection_id, col.collection_id),
+            )
+            blobs = [r["blob_uri"] for r in await cur.fetchall()]
+            await self.conn.execute("DELETE FROM collections WHERE collection_id = ?", (col.collection_id,))
+            purged = await self._decrement_blobs(blobs)
+            await self.conn.commit()
+            return purged
+
+    async def _decrement_blobs(self, blob_uris: list[str]) -> list[str]:
+        purged: list[str] = []
+        counts: dict[str, int] = {}
+        for uri in blob_uris:
+            if uri:
+                counts[uri] = counts.get(uri, 0) + 1
+        for uri, cnt in counts.items():
+            await self.conn.execute(
+                "UPDATE blob_refs SET ref_count = ref_count - ? WHERE blob_uri = ?",
+                (cnt, uri),
+            )
+            row = await (
+                await self.conn.execute("SELECT ref_count FROM blob_refs WHERE blob_uri = ?", (uri,))
+            ).fetchone()
+            if row and row["ref_count"] <= 0:
+                await self.conn.execute("DELETE FROM blob_refs WHERE blob_uri = ?", (uri,))
+                purged.append(uri)
+        return purged
+
+    async def _row_to_lineage(self, row: aiosqlite.Row) -> DocLineage:
+        lid = row["lineage_id"]
+        mcur = await self.conn.execute(
+            "SELECT modality, COUNT(*) AS c FROM chunks_active WHERE lineage_id = ? GROUP BY modality",
+            (lid,),
+        )
+        mod_counts = {r["modality"]: r["c"] for r in await mcur.fetchall()}
+        scur = await self.conn.execute(
+            "SELECT COUNT(*) AS c FROM chunks_staged WHERE lineage_id = ?", (lid,)
+        )
+        staged_c = int((await scur.fetchone())["c"])
+        toc_raw = json.loads(row["active_toc"] or "[]")
+        upd = _from_iso(row["updated_at"])
+        assert upd is not None
+        return DocLineage(
+            lineage_id=lid,
+            collection_id=row["collection_id"],
+            external_id=row["external_id"],
+            title=row["title"],
+            source_format=row["source_format"],
+            current_version=row["current_version"],
+            is_deleted=bool(row["is_deleted"]),
+            page_fingerprints=json.loads(row["page_fingerprints"] or "{}"),
+            active_toc=[TocNode.model_validate(n) for n in toc_raw],
+            active_text_chunks=mod_counts.get("text", 0),
+            active_visual_chunks=mod_counts.get("visual_region", 0),
+            staged_chunks=staged_c,
+            updated_at=upd,
+        )
+
+    async def get_lineage_by_external_id(
+        self, collection_id: str, external_id: str
+    ) -> DocLineage | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM doc_lineages WHERE collection_id = ? AND external_id = ?",
+            (collection_id, external_id),
+        )
+        row = await cur.fetchone()
+        return await self._row_to_lineage(row) if row else None
+
+    async def get_lineage(self, lineage_id: str) -> DocLineage | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM doc_lineages WHERE lineage_id = ?", (lineage_id,)
+        )
+        row = await cur.fetchone()
+        return await self._row_to_lineage(row) if row else None
+
+    async def list_lineages(
+        self, collection_id: str, include_deleted: bool = True
+    ) -> list[DocLineage]:
+        sql = "SELECT * FROM doc_lineages WHERE collection_id = ?"
+        if not include_deleted:
+            sql += " AND is_deleted = 0"
+        sql += " ORDER BY updated_at DESC"
+        cur = await self.conn.execute(sql, (collection_id,))
+        return [await self._row_to_lineage(r) for r in await cur.fetchall()]
+
+    async def get_active_chunks_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
+        cur = await self.conn.execute(
+            """
+            SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+            FROM chunks_active c
+            JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+            WHERE c.lineage_id = ?
+            ORDER BY c.page_num ASC, c.id ASC
+            """,
+            (lineage_id,),
+        )
+        return [
+            self._row_to_chunk(r, status="CURRENT", include_embedding=True)
+            for r in await cur.fetchall()
+        ]
+
+    async def get_live_facts_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
+        out: list[ChunkRecord] = []
+        for table, status in [
+            ("chunks_active", "CURRENT"),
+            ("chunks_staged", "STAGED"),
+            ("chunks_history", "SUPERSEDED"),
+        ]:
+            cur = await self.conn.execute(
+                f"""
+                SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                FROM {table} c
+                JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                WHERE c.lineage_id = ? AND c.tx_to = ?
+                ORDER BY c.valid_from ASC, c.page_num ASC, c.id ASC
+                """,
+                (lineage_id, _INF_ISO),
+            )
+            out.extend(
+                self._row_to_chunk(r, status=status, include_embedding=True)
+                for r in await cur.fetchall()
+            )
+        return out
+
+    async def get_chunks_for_version(self, lineage_id: str, version: int) -> list[ChunkRecord]:
+        ver = await self.get_version(lineage_id, version)
+        if not ver:
+            return []
+        lin = await self.get_lineage(lineage_id)
+        doc_title = lin.title if lin else ""
+        external_id = lin.external_id if lin else ""
+        collection_id = lin.collection_id if lin else ""
+
+        cur = await self.conn.execute(
+            """
+            SELECT * FROM doc_version_chunks
+            WHERE lineage_id = ? AND version = ?
+            ORDER BY page_num ASC, id ASC
+            """,
+            (lineage_id, version),
+        )
+        snap_rows = await cur.fetchall()
+        if snap_rows:
+            return [
+                ChunkRecord(
+                    chunk_id=r["chunk_id"],
+                    collection_id=collection_id,
+                    lineage_id=lineage_id,
+                    anchor_id=r["anchor_id"],
+                    version=version,
+                    generation=version,
+                    modality=r["modality"],
+                    exact_hash=r["exact_hash"],
+                    perceptual_hash=r["perceptual_hash"],
+                    section_path=r["section_path"] or "",
+                    text_content=r["text_content"] or "",
+                    blob_uri=r["blob_uri"],
+                    page_num=r["page_num"],
+                    bbox=BBox.model_validate_json(r["bbox"]) if r["bbox"] else None,
+                    valid_from=ver.valid_from or ver.committed_at,
+                    valid_to=ver.valid_to,
+                    tx_from=ver.committed_at,
+                    status="CURRENT" if (lin and version == lin.current_version) else "SUPERSEDED",
+                    doc_title=doc_title,
+                    external_id=external_id,
+                )
+                for r in snap_rows
+            ]
+
+        # If this version genuinely had 0 units (e.g. empty document v2), return [] instead of falling back!
+        if ver.diff_summary.total_new_units == 0:
+            return []
+
+        # Legacy fallback for databases populated before doc_version_chunks existed
+        ts_tx = _to_iso(ver.committed_at)
+        out: list[ChunkRecord] = []
+        for table, status in [
+            ("chunks_active", "CURRENT"),
+            ("chunks_staged", "STAGED"),
+            ("chunks_history", "SUPERSEDED"),
+        ]:
+            cur = await self.conn.execute(
+                f"""
+                SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                FROM {table} c
+                JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                WHERE c.lineage_id = ? AND c.tx_from <= ? AND c.tx_to > ?
+                """,
+                (lineage_id, ts_tx, ts_tx),
+            )
+            out.extend(self._row_to_chunk(r, status=status) for r in await cur.fetchall())
+        out.sort(key=lambda c: (c.page_num or 0, c.section_path, c.chunk_id))
+        return out
+
+    async def _row_to_version(self, row: aiosqlite.Row) -> DocVersion:
+        edges = await self.list_lineage_edges(row["lineage_id"], row["version"])
+        committed = _from_iso(row["committed_at"])
+        assert committed is not None
+        return DocVersion(
+            version_id=row["version_id"],
+            lineage_id=row["lineage_id"],
+            version=row["version"],
+            committed_at=committed,
+            valid_from=_from_iso(row["valid_from"]),
+            valid_to=_from_iso(row["valid_to"]),
+            toc_tree=[TocNode.model_validate(n) for n in json.loads(row["toc_tree"] or "[]")],
+            diff_summary=DiffSummary.model_validate(json.loads(row["diff_summary"] or "{}")),
+            diff_events=[DiffEvent.model_validate(e) for e in json.loads(row["diff_events"] or "[]")],
+            lineage_edges=edges,
+        )
+
+    async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM doc_versions WHERE lineage_id = ? AND version = ?",
+            (lineage_id, version),
+        )
+        row = await cur.fetchone()
+        return await self._row_to_version(row) if row else None
+
+    async def list_versions(self, lineage_id: str) -> list[DocVersion]:
+        cur = await self.conn.execute(
+            "SELECT * FROM doc_versions WHERE lineage_id = ? ORDER BY version DESC",
+            (lineage_id,),
+        )
+        return [await self._row_to_version(r) for r in await cur.fetchall()]
+
+    async def list_lineage_edges(
+        self,
+        lineage_id: str,
+        version: int | None = None,
+        *,
+        from_version_exclusive: int | None = None,
+        to_version_inclusive: int | None = None,
+    ) -> list[LineageEdge]:
+        if from_version_exclusive is not None and to_version_inclusive is not None:
+            cur = await self.conn.execute(
+                """
+                SELECT * FROM chunk_lineage_edges
+                WHERE lineage_id = ? AND version > ? AND version <= ?
+                ORDER BY version ASC
+                """,
+                (lineage_id, from_version_exclusive, to_version_inclusive),
+            )
+        elif version is not None:
+            cur = await self.conn.execute(
+                "SELECT * FROM chunk_lineage_edges WHERE lineage_id = ? AND version = ?",
+                (lineage_id, version),
+            )
+        else:
+            cur = await self.conn.execute(
+                "SELECT * FROM chunk_lineage_edges WHERE lineage_id = ? ORDER BY version DESC",
+                (lineage_id,),
+            )
+        return [
+            LineageEdge(
+                edge_id=r["edge_id"],
+                parent_chunk_id=r["parent_chunk_id"],
+                child_chunk_id=r["child_chunk_id"],
+                relation_type=r["relation_type"],
+                similarity=float(r["similarity"]),
+                containment_score=float(r["containment_score"])
+                if r["containment_score"] is not None
+                else None,
+                parent_section=r["parent_section"],
+                child_section=r["child_section"],
+            )
+            for r in await cur.fetchall()
+        ]
+
+    async def get_cached_embeddings(self, cache_keys: list[str]) -> dict[str, list[float]]:
+        if not cache_keys:
+            return {}
+        unique_keys = list(dict.fromkeys(cache_keys))
+        placeholders = ",".join("?" for _ in unique_keys)
+        cur = await self.conn.execute(
+            f"SELECT cache_key, embedding FROM embedding_cache WHERE cache_key IN ({placeholders})",
+            unique_keys,
+        )
+        out: dict[str, list[float]] = {}
+        for r in await cur.fetchall():
+            vec = _unpack_vec(r["embedding"])
+            if vec is not None:
+                out[r["cache_key"]] = vec
+        return out
+
+    async def put_cached_embeddings(
+        self,
+        entries: list[tuple[str, str, int, list[float]]],
+    ) -> None:
+        if not entries:
+            return
+        now = _to_iso(datetime.now(UTC))
+        async with self._write_lock:
+            for key, model_fp, dim, vec in entries:
+                await self.conn.execute(
+                    """
+                    INSERT INTO embedding_cache (cache_key, model_fingerprint, dimensions, embedding, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(cache_key) DO NOTHING
+                    """,
+                    (key, model_fp, dim, _pack_vec(vec), now),
+                )
+            await self.conn.commit()
+
+    async def get_cross_refs_for_chunks(
+        self, chunk_ids: list[str]
+    ) -> dict[str, list[CrossRefEdge]]:
+        if not chunk_ids:
+            return {}
+        placeholders = ",".join("?" for _ in chunk_ids)
+        cur = await self.conn.execute(
+            f"SELECT * FROM cross_ref_edges WHERE source_chunk_id IN ({placeholders})",
+            chunk_ids,
+        )
+        out: dict[str, list[CrossRefEdge]] = {}
+        for r in await cur.fetchall():
+            edge = CrossRefEdge(
+                source_chunk_id=r["source_chunk_id"],
+                target_ref_text=r["target_ref_text"],
+                target_section_path=r["target_section_path"],
+                ref_type=r["ref_type"],
+            )
+            out.setdefault(edge.source_chunk_id, []).append(edge)
+        return out
+
+    async def get_recent_commits(
+        self, collection_id: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            """
+            SELECT v.version_id, v.lineage_id, v.version, v.committed_at, v.valid_from, v.diff_summary,
+                   l.external_id, l.title, l.source_format
+            FROM doc_versions v
+            JOIN doc_lineages l ON v.lineage_id = l.lineage_id
+            WHERE l.collection_id = ?
+            ORDER BY v.committed_at DESC
+            LIMIT ?
+            """,
+            (collection_id, limit),
+        )
+        return [
+            {
+                "version_id": r["version_id"],
+                "lineage_id": r["lineage_id"],
+                "external_id": r["external_id"],
+                "title": r["title"],
+                "source_format": r["source_format"],
+                "version": r["version"],
+                "committed_at": r["committed_at"],
+                "valid_from": r["valid_from"],
+                "diff_summary": json.loads(r["diff_summary"] or "{}"),
+            }
+            for r in await cur.fetchall()
+        ]
+
+    async def _insert_chunk_row(
+        self,
+        table: str,
+        *,
+        chunk_id: str,
+        collection_id: str,
+        lineage_id: str,
+        anchor_id: str,
+        version: int,
+        generation: int,
+        modality: str,
+        exact_hash: str,
+        perceptual_hash: str | None,
+        section_path: str,
+        text_content: str,
+        blob_uri: str | None,
+        hi_res_blob_uri: str | None,
+        page_num: int | None,
+        bbox_json: str | None,
+        valid_from_iso: str,
+        valid_to_iso: str,
+        tx_from_iso: str,
+        tx_to_iso: str,
+        embed_status: str,
+        embedding_blob: bytes | None,
+    ) -> None:
+        await self.conn.execute(
+            f"""
+            INSERT INTO {table} (
+                chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
+                exact_hash, perceptual_hash, section_path, text_content,
+                blob_uri, hi_res_blob_uri, page_num, bbox,
+                valid_from, valid_to, tx_from, tx_to, embed_status, embedding
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                chunk_id,
+                collection_id,
+                lineage_id,
+                anchor_id,
+                version,
+                generation,
+                modality,
+                exact_hash,
+                perceptual_hash,
+                section_path,
+                text_content,
+                blob_uri,
+                hi_res_blob_uri,
+                page_num,
+                bbox_json,
+                valid_from_iso,
+                valid_to_iso,
+                tx_from_iso,
+                tx_to_iso,
+                embed_status,
+                embedding_blob,
+            ),
+        )
+
+    async def _apply_interval_subtraction(
+        self,
+        *,
+        collection_id: str,
+        chunk_ids: list[str],
+        cut_vf: datetime,
+        cut_vt: datetime | None,
+        tx_now: datetime,
+    ) -> int:
+        """True Bi-Temporal closure: for each overlapping live (`tx_to = INF`) row in `chunk_ids`:
+        1. Close ONLY `tx_to = tx_now` in `chunks_history` (preserving original `[valid_from, valid_to)`!).
+        2. Emit non-empty residuals `old - intersection(old, [cut_vf, cut_vt))` with `tx = [tx_now, INF)`
+           routed to active / staged / history by `tx_now`, reusing the exact embedding blob.
+        Disjoint rows are left completely untouched.
+        """
+        if not chunk_ids:
+            return 0
+        ts_tx = _to_iso(tx_now)
+        placeholders = ",".join("?" for _ in chunk_ids)
+        active_removed = 0
+
+        for src_table in ("chunks_active", "chunks_staged", "chunks_history"):
+            cur = await self.conn.execute(
+                f"SELECT * FROM {src_table} WHERE chunk_id IN ({placeholders}) AND tx_to = ?",
+                [*chunk_ids, _INF_ISO],
+            )
+            rows = await cur.fetchall()
+            for r in rows:
+                old_vf = _from_iso(r["valid_from"])
+                assert old_vf is not None
+                old_vt = _from_iso(r["valid_to"])
+                residuals = subtract_valid(old_vf, old_vt, cut_vf, cut_vt)
+                if residuals is None:
+                    continue  # Disjoint: do not touch!
+
+                if src_table == "chunks_history":
+                    await self.conn.execute(
+                        "UPDATE chunks_history SET tx_to = ? WHERE chunk_id = ?",
+                        (ts_tx, r["chunk_id"]),
+                    )
+                else:
+                    # Archive original fact untouched on valid axis, closed ONLY on tx axis
+                    await self._insert_chunk_row(
+                        "chunks_history",
+                        chunk_id=r["chunk_id"],
+                        collection_id=r["collection_id"],
+                        lineage_id=r["lineage_id"],
+                        anchor_id=r["anchor_id"],
+                        version=int(r["version"]),
+                        generation=int(r["generation"]),
+                        modality=r["modality"],
+                        exact_hash=r["exact_hash"],
+                        perceptual_hash=r["perceptual_hash"],
+                        section_path=r["section_path"],
+                        text_content=r["text_content"],
+                        blob_uri=r["blob_uri"],
+                        hi_res_blob_uri=r["hi_res_blob_uri"],
+                        page_num=r["page_num"],
+                        bbox_json=r["bbox"],
+                        valid_from_iso=r["valid_from"],
+                        valid_to_iso=r["valid_to"],
+                        tx_from_iso=r["tx_from"],
+                        tx_to_iso=ts_tx,
+                        embed_status=r["embed_status"],
+                        embedding_blob=r["embedding"],
+                    )
+                    await self.conn.execute(
+                        f"DELETE FROM {src_table} WHERE chunk_id = ?", (r["chunk_id"],)
+                    )
+                    if src_table == "chunks_active":
+                        active_removed += 1
+
+                # Emit non-empty left/right residuals on new Tx axis [tx_now, INF)
+                for res_vf, res_vt in residuals:
+                    dest_table = partition_for_valid(res_vf, res_vt, tx_now)
+                    await self._insert_chunk_row(
+                        dest_table,
+                        chunk_id=str(uuid.uuid4()),
+                        collection_id=r["collection_id"],
+                        lineage_id=r["lineage_id"],
+                        anchor_id=r["anchor_id"],
+                        version=int(r["version"]),
+                        generation=int(r["generation"]),
+                        modality=r["modality"],
+                        exact_hash=r["exact_hash"],
+                        perceptual_hash=r["perceptual_hash"],
+                        section_path=r["section_path"],
+                        text_content=r["text_content"],
+                        blob_uri=r["blob_uri"],
+                        hi_res_blob_uri=r["hi_res_blob_uri"],
+                        page_num=r["page_num"],
+                        bbox_json=r["bbox"],
+                        valid_from_iso=_to_iso(res_vf),
+                        valid_to_iso=_to_iso(res_vt),
+                        tx_from_iso=ts_tx,
+                        tx_to_iso=_INF_ISO,
+                        embed_status=r["embed_status"],
+                        embedding_blob=r["embedding"],
+                    )
+                    for b_uri in (r["blob_uri"], r["hi_res_blob_uri"]):
+                        if b_uri:
+                            await self.conn.execute(
+                                "UPDATE blob_refs SET ref_count = ref_count + 1 WHERE blob_uri = ?",
+                                (b_uri,),
+                            )
+
+        if active_removed > 0:
+            await self.conn.execute(
+                "UPDATE collections SET churn_deletes = churn_deletes + ? WHERE collection_id = ?",
+                (active_removed, collection_id),
+            )
+        return active_removed
+
+    async def commit_delta(
+        self,
+        *,
+        collection_id: str,
+        external_id: str,
+        title: str,
+        source_format: str,
+        page_fingerprints: dict[str, str],
+        toc_tree: list[TocNode],
+        toc_vectors: list[TocNodeVector],
+        diff_summary: DiffSummary,
+        diff_events: list[DiffEvent],
+        lineage_edges: list[LineageEdge],
+        cross_refs: list[CrossRefEdge],
+        expired_chunk_ids: list[str],
+        shifted_updates: list[dict[str, Any]],
+        inserted_chunks: list[ChunkRecord],
+        new_blobs: list[tuple[str, str, int]],
+        committed_at: datetime,
+        valid_from: datetime,
+        valid_to: datetime | None = None,
+        is_staged: bool = False,
+        expected_base_version: int | None = None,
+        version_snapshot_chunks: list[ChunkRecord] | None = None,
+        use_commit_time_as_valid_from: bool = False,
+    ) -> tuple[DocLineage, int]:
+        _ = is_staged
+        toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
+        fps_json = json.dumps(page_fingerprints, ensure_ascii=False)
+
+        async with self._write_lock:
+            try:
+                cur = await self.conn.execute(
+                    "SELECT * FROM doc_lineages WHERE collection_id = ? AND external_id = ?",
+                    (collection_id, external_id),
+                )
+                existing = await cur.fetchone()
+                actual_base = int(existing["current_version"]) if existing else 0
+                if expected_base_version is not None and actual_base != expected_base_version:
+                    raise ConcurrencyConflictError(
+                        f"Optimistic concurrency conflict on '{external_id}': "
+                        f"expected base v{expected_base_version}, found v{actual_base}."
+                    )
+
+                # Authoritative monotonic commit timestamp stamped INSIDE the write lock
+                # (prevents slow upserts from backdating tx_from into the past!)
+                tx_now = max(datetime.now(UTC), ensure_utc(committed_at))
+                if existing and existing["updated_at"]:
+                    prev_upd = _from_iso(existing["updated_at"])
+                    if prev_upd is not None and tx_now <= prev_upd:
+                        tx_now = prev_upd + timedelta(microseconds=1)
+
+                eff_vf = tx_now if use_commit_time_as_valid_from else ensure_utc(valid_from)
+                eff_vt = ensure_utc(valid_to) if valid_to is not None else None
+                if eff_vt is not None and eff_vt <= eff_vf:
+                    eff_vf = ensure_utc(valid_from)
+
+                ts_tx = _to_iso(tx_now)
+                ts_vf = _to_iso(eff_vf)
+                ts_vt = _to_iso(eff_vt)
+
+                covers_now = partition_for_valid(eff_vf, eff_vt, tx_now) == "chunks_active"
+
+                if existing:
+                    lineage_id = existing["lineage_id"]
+                    new_ver = actual_base + 1
+                    if covers_now:
+                        await self.conn.execute(
+                            """
+                            UPDATE doc_lineages
+                            SET title = ?, source_format = ?, current_version = ?, is_deleted = 0,
+                                page_fingerprints = ?, active_toc = ?, updated_at = ?
+                            WHERE lineage_id = ?
+                            """,
+                            (title, source_format, new_ver, fps_json, toc_json, ts_tx, lineage_id),
+                        )
+                    else:
+                        await self.conn.execute(
+                            """
+                            UPDATE doc_lineages
+                            SET title = ?, current_version = ?, updated_at = ?
+                            WHERE lineage_id = ?
+                            """,
+                            (title, new_ver, ts_tx, lineage_id),
+                        )
+                else:
+                    lineage_id = str(uuid.uuid4())
+                    new_ver = 1
+                    await self.conn.execute(
+                        """
+                        INSERT INTO doc_lineages (
+                            lineage_id, collection_id, external_id, title, source_format,
+                            current_version, is_deleted, page_fingerprints, active_toc, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, ?)
+                        """,
+                        (
+                            lineage_id,
+                            collection_id,
+                            external_id,
+                            title,
+                            source_format,
+                            fps_json,
+                            toc_json,
+                            ts_tx,
+                        ),
+                    )
+
+                # Register CAS blob refs
+                for uri, sha, size in new_blobs:
+                    await self.conn.execute(
+                        """
+                        INSERT INTO blob_refs (blob_uri, sha256, byte_size, ref_count, created_at)
+                        VALUES (?, ?, ?, 1, ?)
+                        ON CONFLICT(blob_uri) DO UPDATE SET ref_count = ref_count + 1
+                        """,
+                        (uri, sha, size, ts_tx),
+                    )
+
+                # 1. Exact Bi-Temporal interval subtraction for expired / superseded / shifted facts
+                await self._apply_interval_subtraction(
+                    collection_id=collection_id,
+                    chunk_ids=expired_chunk_ids,
+                    cut_vf=eff_vf,
+                    cut_vt=eff_vt,
+                    tx_now=tx_now,
+                )
+
+                # Legacy shifted_updates (only if caller explicitly passed in-place metadata shifts)
+                for upd in shifted_updates:
+                    bbox_json = upd["bbox"].model_dump_json() if upd.get("bbox") else None
+                    await self.conn.execute(
+                        "UPDATE chunks_active SET page_num = ?, section_path = ?, bbox = ? WHERE chunk_id = ?",
+                        (upd.get("page_num"), upd.get("section_path", ""), bbox_json, upd["chunk_id"]),
+                    )
+
+                # 2. Route & insert new facts into active / staged / history by [valid_from, valid_to) vs tx_now
+                for ch in inserted_chunks:
+                    ch_vf = eff_vf if use_commit_time_as_valid_from else ensure_utc(ch.valid_from)
+                    ch_vt = eff_vt if use_commit_time_as_valid_from else (ensure_utc(ch.valid_to) if ch.valid_to is not None else None)
+                    dest_tbl = partition_for_valid(ch_vf, ch_vt, tx_now)
+                    await self._insert_chunk_row(
+                        dest_tbl,
+                        chunk_id=ch.chunk_id,
+                        collection_id=collection_id,
+                        lineage_id=lineage_id,
+                        anchor_id=ch.anchor_id,
+                        version=new_ver,
+                        generation=ch.generation,
+                        modality=ch.modality,
+                        exact_hash=ch.exact_hash,
+                        perceptual_hash=ch.perceptual_hash,
+                        section_path=ch.section_path,
+                        text_content=ch.text_content,
+                        blob_uri=ch.blob_uri,
+                        hi_res_blob_uri=ch.hi_res_blob_uri,
+                        page_num=ch.page_num,
+                        bbox_json=ch.bbox.model_dump_json() if ch.bbox else None,
+                        valid_from_iso=_to_iso(ch_vf),
+                        valid_to_iso=_to_iso(ch_vt),
+                        tx_from_iso=ts_tx,
+                        tx_to_iso=_INF_ISO,
+                        embed_status=ch.embed_status,
+                        embedding_blob=_pack_vec(ch.embedding),
+                    )
+
+                # 3. Immutable per-version member snapshot (`doc_version_chunks`)
+                if version_snapshot_chunks:
+                    for snap in version_snapshot_chunks:
+                        await self.conn.execute(
+                            """
+                            INSERT INTO doc_version_chunks (
+                                lineage_id, version, chunk_id, anchor_id, modality,
+                                exact_hash, perceptual_hash, section_path, text_content,
+                                blob_uri, page_num, bbox
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                lineage_id,
+                                new_ver,
+                                snap.chunk_id,
+                                snap.anchor_id,
+                                snap.modality,
+                                snap.exact_hash,
+                                snap.perceptual_hash,
+                                snap.section_path,
+                                snap.text_content,
+                                snap.blob_uri,
+                                snap.page_num,
+                                snap.bbox.model_dump_json() if snap.bbox else None,
+                            ),
+                        )
+
+                # 4. Evolution DAG edges
+                for edge in lineage_edges:
+                    await self.conn.execute(
+                        """
+                        INSERT INTO chunk_lineage_edges (
+                            edge_id, collection_id, lineage_id, version,
+                            parent_chunk_id, child_chunk_id, relation_type,
+                            similarity, containment_score, parent_section, child_section
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            edge.edge_id,
+                            collection_id,
+                            lineage_id,
+                            new_ver,
+                            edge.parent_chunk_id,
+                            edge.child_chunk_id,
+                            edge.relation_type,
+                            edge.similarity,
+                            edge.containment_score,
+                            edge.parent_section,
+                            edge.child_section,
+                        ),
+                    )
+
+                # 5. Cross-Reference & Amendment Edges
+                for xref in cross_refs:
+                    await self.conn.execute(
+                        """
+                        INSERT INTO cross_ref_edges (
+                            edge_id, collection_id, lineage_id, version,
+                            source_chunk_id, target_ref_text, target_section_path, ref_type
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(uuid.uuid4()),
+                            collection_id,
+                            lineage_id,
+                            new_ver,
+                            xref.source_chunk_id,
+                            xref.target_ref_text,
+                            xref.target_section_path,
+                            xref.ref_type,
+                        ),
+                    )
+
+                # 6. Multi-Prototype TOC Node Vectors
+                for tv in toc_vectors:
+                    await self.conn.execute(
+                        """
+                        INSERT INTO toc_node_vectors (
+                            collection_id, lineage_id, version, section_path, title, level,
+                            keyphrases, anchor_embedding, text_medoids, visual_medoids
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(lineage_id, version, section_path) DO UPDATE SET
+                            keyphrases = excluded.keyphrases,
+                            anchor_embedding = excluded.anchor_embedding,
+                            text_medoids = excluded.text_medoids,
+                            visual_medoids = excluded.visual_medoids
+                        """,
+                        (
+                            collection_id,
+                            lineage_id,
+                            new_ver,
+                            tv.section_path,
+                            tv.title,
+                            tv.level,
+                            json.dumps(tv.keyphrases, ensure_ascii=False),
+                            _pack_vec(tv.anchor_embedding),
+                            json.dumps(tv.text_medoids),
+                            json.dumps(tv.visual_medoids),
+                        ),
+                    )
+
+                # 7. Immutable version audit snapshot (including page_fingerprints for staged activation sync!)
+                await self.conn.execute(
+                    """
+                    INSERT INTO doc_versions (
+                        version_id, lineage_id, version, committed_at, valid_from, valid_to,
+                        page_fingerprints, toc_tree, diff_summary, diff_events
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(uuid.uuid4()),
+                        lineage_id,
+                        new_ver,
+                        ts_tx,
+                        ts_vf,
+                        ts_vt if eff_vt is not None else None,
+                        fps_json,
+                        toc_json,
+                        diff_summary.model_dump_json(),
+                        json.dumps([e.model_dump() for e in diff_events], ensure_ascii=False),
+                    ),
+                )
+
+                await self.conn.commit()
+            except BaseException:
+                await asyncio.shield(self.conn.rollback())
+                raise
+
+        lineage = await self.get_lineage(lineage_id)
+        assert lineage is not None
+        return lineage, new_ver
+
+    async def cas_write_embedding(
+        self,
+        *,
+        chunk_id: str,
+        generation: int,
+        exact_hash: str,
+        embedding: list[float],
+        is_staged: bool = False,
+        anchor_id: str | None = None,
+    ) -> bool:
+        """Cross-partition Compare-And-Swap write: updates matching live fact AND any split residuals."""
+        _ = is_staged
+        packed = _pack_vec(embedding)
+        updated = 0
+        async with self._write_lock:
+            for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
+                if anchor_id:
+                    cur = await self.conn.execute(
+                        f"""
+                        UPDATE {tbl}
+                        SET embedding = ?, embed_status = 'READY'
+                        WHERE (chunk_id = ? OR anchor_id = ?)
+                          AND generation = ? AND exact_hash = ? AND tx_to = ?
+                        """,
+                        (packed, chunk_id, anchor_id, generation, exact_hash, _INF_ISO),
+                    )
+                else:
+                    cur = await self.conn.execute(
+                        f"""
+                        UPDATE {tbl}
+                        SET embedding = ?, embed_status = 'READY'
+                        WHERE chunk_id = ? AND generation = ? AND exact_hash = ? AND tx_to = ?
+                        """,
+                        (packed, chunk_id, generation, exact_hash, _INF_ISO),
+                    )
+                updated += cur.rowcount
+            await self.conn.commit()
+        return updated >= 1
+
+    async def filter_active_chunk_ids(
+        self,
+        collection_id: str,
+        chunk_ids: list[str],
+        *,
+        as_of_valid: datetime | None = None,
+    ) -> set[str]:
+        if not chunk_ids:
+            return set()
+        ts_now = _to_iso(as_of_valid or datetime.now(UTC))
+        unique_ids = list(dict.fromkeys(chunk_ids))
+        placeholders = ",".join("?" for _ in unique_ids)
+        cur = await self.conn.execute(
+            f"""
+            SELECT c.chunk_id
+            FROM chunks_active c
+            JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+            WHERE c.collection_id = ?
+              AND l.is_deleted = 0
+              AND c.tx_to = ?
+              AND c.valid_from <= ? AND c.valid_to > ?
+              AND c.chunk_id IN ({placeholders})
+            """,
+            [collection_id, _INF_ISO, ts_now, ts_now, *unique_ids],
+        )
+        return {r["chunk_id"] for r in await cur.fetchall()}
+
+    async def get_active_version_for_lineage(
+        self, lineage_id: str, as_of: datetime | None = None
+    ) -> int | None:
+        ts_now = _to_iso(as_of or datetime.now(UTC))
+        cur = await self.conn.execute(
+            """
+            SELECT version FROM doc_versions
+            WHERE lineage_id = ?
+              AND valid_from <= ?
+              AND (valid_to IS NULL OR valid_to > ?)
+            ORDER BY version DESC
+            LIMIT 1
+            """,
+            (lineage_id, ts_now, ts_now),
+        )
+        row = await cur.fetchone()
+        if row and row["version"] is not None:
+            return int(row["version"])
+        cur2 = await self.conn.execute(
+            "SELECT MAX(version) AS v FROM chunks_active WHERE lineage_id = ?",
+            (lineage_id,),
+        )
+        row2 = await cur2.fetchone()
+        return int(row2["v"]) if row2 and row2["v"] is not None else None
+
+    async def activate_due_staged(self, now: datetime) -> int:
+        """Idempotent projection refresh for wall-clock `now`:
+        1. Fast-path read check avoids write lock when nothing is due.
+        2. Moves active chunks whose `valid_to <= now` -> `chunks_history` (keeping `tx_to = INF`).
+        3. Moves staged chunks whose `valid_to <= now` -> `chunks_history` (late activation!).
+        4. Promotes staged chunks whose `valid_from <= now < valid_to` -> `chunks_active`.
+        5. Syncs BOTH `active_toc` AND `page_fingerprints` from the newly active version's snapshot.
+        """
+        ts_now = _to_iso(now)
+
+        # Fast-path read check (zero write lock overhead on normal queries when nothing is due)
+        due_s = await (
+            await self.conn.execute(
+                "SELECT 1 FROM chunks_staged WHERE valid_from <= ? AND tx_to = ? LIMIT 1",
+                (ts_now, _INF_ISO),
+            )
+        ).fetchone()
+        exp_a = await (
+            await self.conn.execute(
+                "SELECT 1 FROM chunks_active WHERE valid_to <= ? AND tx_to = ? LIMIT 1",
+                (ts_now, _INF_ISO),
+            )
+        ).fetchone()
+        if due_s is None and exp_a is None:
+            return 0
+
+        affected_lineages: set[str] = set()
+        promoted_total = 0
+
+        async with self._write_lock:
+            try:
+                # 1. Retire active rows whose valid window ended by `now`
+                exp_active = await (
+                    await self.conn.execute(
+                        "SELECT * FROM chunks_active WHERE valid_to <= ? AND tx_to = ?",
+                        (ts_now, _INF_ISO),
+                    )
+                ).fetchall()
+                for r in exp_active:
+                    affected_lineages.add(r["lineage_id"])
+                    await self._insert_chunk_row(
+                        "chunks_history",
+                        chunk_id=r["chunk_id"],
+                        collection_id=r["collection_id"],
+                        lineage_id=r["lineage_id"],
+                        anchor_id=r["anchor_id"],
+                        version=int(r["version"]),
+                        generation=int(r["generation"]),
+                        modality=r["modality"],
+                        exact_hash=r["exact_hash"],
+                        perceptual_hash=r["perceptual_hash"],
+                        section_path=r["section_path"],
+                        text_content=r["text_content"],
+                        blob_uri=r["blob_uri"],
+                        hi_res_blob_uri=r["hi_res_blob_uri"],
+                        page_num=r["page_num"],
+                        bbox_json=r["bbox"],
+                        valid_from_iso=r["valid_from"],
+                        valid_to_iso=r["valid_to"],
+                        tx_from_iso=r["tx_from"],
+                        tx_to_iso=r["tx_to"],
+                        embed_status=r["embed_status"],
+                        embedding_blob=r["embedding"],
+                    )
+                    await self.conn.execute(
+                        "DELETE FROM chunks_active WHERE chunk_id = ?", (r["chunk_id"],)
+                    )
+
+                # 2. Process all due rows in chunks_staged (`valid_from <= now`)
+                due_staged = await (
+                    await self.conn.execute(
+                        "SELECT * FROM chunks_staged WHERE valid_from <= ? AND tx_to = ?",
+                        (ts_now, _INF_ISO),
+                    )
+                ).fetchall()
+                for r in due_staged:
+                    affected_lineages.add(r["lineage_id"])
+                    dest = "chunks_history" if r["valid_to"] <= ts_now else "chunks_active"
+                    await self._insert_chunk_row(
+                        dest,
+                        chunk_id=r["chunk_id"],
+                        collection_id=r["collection_id"],
+                        lineage_id=r["lineage_id"],
+                        anchor_id=r["anchor_id"],
+                        version=int(r["version"]),
+                        generation=int(r["generation"]),
+                        modality=r["modality"],
+                        exact_hash=r["exact_hash"],
+                        perceptual_hash=r["perceptual_hash"],
+                        section_path=r["section_path"],
+                        text_content=r["text_content"],
+                        blob_uri=r["blob_uri"],
+                        hi_res_blob_uri=r["hi_res_blob_uri"],
+                        page_num=r["page_num"],
+                        bbox_json=r["bbox"],
+                        valid_from_iso=r["valid_from"],
+                        valid_to_iso=r["valid_to"],
+                        tx_from_iso=r["tx_from"],
+                        tx_to_iso=r["tx_to"],
+                        embed_status=r["embed_status"],
+                        embedding_blob=r["embedding"],
+                    )
+                    await self.conn.execute(
+                        "DELETE FROM chunks_staged WHERE chunk_id = ?", (r["chunk_id"],)
+                    )
+                    if dest == "chunks_active":
+                        promoted_total += 1
+
+                # 3. Sync BOTH active_toc AND page_fingerprints from authoritative active doc_version!
+                for lid in affected_lineages:
+                    dv = await (
+                        await self.conn.execute(
+                            """
+                            SELECT toc_tree, page_fingerprints FROM doc_versions
+                            WHERE lineage_id = ?
+                              AND valid_from <= ?
+                              AND (valid_to IS NULL OR valid_to > ?)
+                            ORDER BY version DESC
+                            LIMIT 1
+                            """,
+                            (lid, ts_now, ts_now),
+                        )
+                    ).fetchone()
+                    if dv:
+                        await self.conn.execute(
+                            """
+                            UPDATE doc_lineages
+                            SET active_toc = ?, page_fingerprints = ?, updated_at = ?
+                            WHERE lineage_id = ?
+                            """,
+                            (dv["toc_tree"], dv["page_fingerprints"] or "{}", ts_now, lid),
+                        )
+                    else:
+                        await self.conn.execute(
+                            "UPDATE doc_lineages SET page_fingerprints = '{}', updated_at = ? WHERE lineage_id = ?",
+                            (ts_now, lid),
+                        )
+
+                if affected_lineages:
+                    await self.conn.commit()
+            except BaseException:
+                await asyncio.shield(self.conn.rollback())
+                raise
+        return promoted_total
+
+    async def soft_delete_lineage(self, lineage_id: str, deleted_at: datetime) -> int:
+        async with self._write_lock:
+            try:
+                row = await (
+                    await self.conn.execute(
+                        "SELECT collection_id, current_version, updated_at FROM doc_lineages WHERE lineage_id = ?",
+                        (lineage_id,),
+                    )
+                ).fetchone()
+                if not row:
+                    return 0
+                collection_id = row["collection_id"]
+                del_ts = max(datetime.now(UTC), ensure_utc(deleted_at))
+                if row["updated_at"]:
+                    prev_upd = _from_iso(row["updated_at"])
+                    if prev_upd is not None and del_ts <= prev_upd:
+                        del_ts = prev_upd + timedelta(microseconds=1)
+                ts = _to_iso(del_ts)
+
+                live_ids: list[str] = []
+                for tbl in ("chunks_active", "chunks_staged"):
+                    cur = await self.conn.execute(
+                        f"SELECT chunk_id FROM {tbl} WHERE lineage_id = ? AND tx_to = ?",
+                        (lineage_id, _INF_ISO),
+                    )
+                    live_ids.extend(r["chunk_id"] for r in await cur.fetchall())
+
+                moved = await self._apply_interval_subtraction(
+                    collection_id=collection_id,
+                    chunk_ids=live_ids,
+                    cut_vf=del_ts,
+                    cut_vt=None,
+                    tx_now=del_ts,
+                )
+                # Advance current_version so concurrent in-flight upserts fail optimistic concurrency & retry!
+                await self.conn.execute(
+                    """
+                    UPDATE doc_lineages
+                    SET is_deleted = 1, current_version = current_version + 1,
+                        page_fingerprints = '{}', updated_at = ?
+                    WHERE lineage_id = ?
+                    """,
+                    (ts, lineage_id),
+                )
+                await self.conn.commit()
+                return moved
+            except BaseException:
+                await asyncio.shield(self.conn.rollback())
+                raise
+
+    async def hard_delete_lineage(self, lineage_id: str) -> tuple[int, list[str]]:
+        async with self._write_lock:
+            try:
+                cur = await self.conn.execute(
+                    """
+                    SELECT blob_uri FROM chunks_active WHERE lineage_id = ? AND blob_uri IS NOT NULL
+                    UNION ALL
+                    SELECT blob_uri FROM chunks_staged WHERE lineage_id = ? AND blob_uri IS NOT NULL
+                    UNION ALL
+                    SELECT blob_uri FROM chunks_history WHERE lineage_id = ? AND blob_uri IS NOT NULL
+                    """,
+                    (lineage_id, lineage_id, lineage_id),
+                )
+                blobs = [r["blob_uri"] for r in await cur.fetchall()]
+
+                total = 0
+                for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
+                    r = await (
+                        await self.conn.execute(
+                            f"SELECT COUNT(*) AS c FROM {tbl} WHERE lineage_id = ?", (lineage_id,)
+                        )
+                    ).fetchone()
+                    total += int(r["c"])
+
+                await self.conn.execute("DELETE FROM doc_lineages WHERE lineage_id = ?", (lineage_id,))
+                purged = await self._decrement_blobs(blobs)
+                await self.conn.commit()
+                return total, purged
+            except BaseException:
+                await asyncio.shield(self.conn.rollback())
+                raise
+
+    async def vector_search_active(
+        self,
+        collection_id: str,
+        query_vec: list[float],
+        top_k: int = 20,
+        *,
+        modality: Modality | None = None,
+        as_of_valid: datetime | None = None,
+    ) -> list[tuple[ChunkRecord, float]]:
+        ts_now = _to_iso(as_of_valid or datetime.now(UTC))
+        sql = """
+            SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+            FROM chunks_active c
+            JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+            WHERE c.collection_id = ?
+              AND c.embed_status = 'READY'
+              AND c.valid_from <= ? AND c.valid_to > ?
+        """
+        params: list[Any] = [collection_id, ts_now, ts_now]
+        if modality is not None:
+            sql += " AND c.modality = ?"
+            params.append(modality)
+        cur = await self.conn.execute(sql, params)
+        rows = await cur.fetchall()
+        pairs = [(self._row_to_chunk(r, status="CURRENT"), r["embedding"]) for r in rows]
+        return _cosine_search_rows(query_vec, pairs, top_k)
+
+    async def bm25_search_active(
+        self,
+        collection_id: str,
+        query_text: str,
+        top_k: int = 20,
+        *,
+        as_of_valid: datetime | None = None,
+    ) -> list[tuple[ChunkRecord, float]]:
+        ts_now = _to_iso(as_of_valid or datetime.now(UTC))
+        cur = await self.conn.execute(
+            """
+            SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+            FROM chunks_active c
+            JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+            WHERE c.collection_id = ?
+              AND c.valid_from <= ? AND c.valid_to > ?
+            """,
+            (collection_id, ts_now, ts_now),
+        )
+        rows = await cur.fetchall()
+        pairs = [
+            (
+                self._row_to_chunk(r, status="CURRENT"),
+                f"{r['section_path'] or ''} {r['text_content'] or ''}",
+            )
+            for r in rows
+        ]
+        return _bm25_score_rows(query_text, pairs)[:top_k]
+
+    async def search_point_in_time(
+        self,
+        collection_id: str,
+        query_vec: list[float],
+        query_text: str,
+        at_valid_time: datetime,
+        *,
+        at_tx_time: datetime | None = None,
+        top_k: int = 20,
+    ) -> tuple[
+        list[tuple[ChunkRecord, float]],
+        list[tuple[ChunkRecord, float]],
+        list[tuple[ChunkRecord, float]],
+    ]:
+        ts_v = _to_iso(at_valid_time)
+        ts_tx = _to_iso(at_tx_time) if at_tx_time is not None else None
+
+        text_pairs: list[tuple[ChunkRecord, bytes | None]] = []
+        vis_pairs: list[tuple[ChunkRecord, bytes | None]] = []
+        lex_pairs: list[tuple[ChunkRecord, str]] = []
+
+        for table, status in [
+            ("chunks_active", "CURRENT"),
+            ("chunks_staged", "STAGED"),
+            ("chunks_history", "SUPERSEDED"),
+        ]:
+            if ts_tx is not None:
+                # Audit query: what was valid at ts_v AS KNOWN BY SYSTEM at ts_tx
+                sql = f"""
+                    SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                    FROM {table} c
+                    JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                    WHERE c.collection_id = ?
+                      AND c.valid_from <= ? AND c.valid_to > ?
+                      AND c.tx_from <= ? AND c.tx_to > ?
+                """
+                params: list[Any] = [collection_id, ts_v, ts_v, ts_tx, ts_tx]
+            else:
+                # Business valid-time query: latest system truth (`tx_to = INF`) valid at ts_v
+                sql = f"""
+                    SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                    FROM {table} c
+                    JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                    WHERE c.collection_id = ?
+                      AND c.valid_from <= ? AND c.valid_to > ?
+                      AND c.tx_to = ?
+                """
+                params = [collection_id, ts_v, ts_v, _INF_ISO]
+
+            cur = await self.conn.execute(sql, params)
+            for r in await cur.fetchall():
+                ch = self._row_to_chunk(r, status=status)
+                if ch.embed_status == "READY":
+                    if ch.modality == "visual_region":
+                        vis_pairs.append((ch, r["embedding"]))
+                    else:
+                        text_pairs.append((ch, r["embedding"]))
+                lex_pairs.append((ch, f"{r['section_path'] or ''} {r['text_content'] or ''}"))
+
+        return (
+            _cosine_search_rows(query_vec, text_pairs, top_k),
+            _cosine_search_rows(query_vec, vis_pairs, top_k),
+            _bm25_score_rows(query_text, lex_pairs)[:top_k],
+        )
+
+    async def get_active_toc_vectors(self, collection_id: str) -> list[TocNodeVector]:
+        cur = await self.conn.execute(
+            """
+            SELECT tv.*
+            FROM toc_node_vectors tv
+            JOIN (
+                SELECT ca.lineage_id, MAX(ca.version) AS active_ver
+                FROM chunks_active ca
+                JOIN doc_lineages l ON ca.lineage_id = l.lineage_id
+                WHERE ca.collection_id = ? AND l.is_deleted = 0
+                GROUP BY ca.lineage_id
+            ) act ON tv.lineage_id = act.lineage_id AND tv.version = act.active_ver
+            WHERE tv.collection_id = ?
+            """,
+            (collection_id, collection_id),
+        )
+        out: list[TocNodeVector] = []
+        for r in await cur.fetchall():
+            out.append(
+                TocNodeVector(
+                    lineage_id=r["lineage_id"],
+                    collection_id=r["collection_id"],
+                    version=r["version"],
+                    section_path=r["section_path"],
+                    title=r["title"],
+                    level=r["level"],
+                    keyphrases=json.loads(r["keyphrases"] or "[]"),
+                    anchor_embedding=_unpack_vec(r["anchor_embedding"]),
+                    text_medoids=json.loads(r["text_medoids"] or "[]"),
+                    visual_medoids=json.loads(r["visual_medoids"] or "[]"),
+                )
+            )
+        return out
+
+    async def get_chunks_by_sections(
+        self,
+        collection_id: str,
+        section_keys: list[tuple[str, str]],
+        *,
+        as_of_valid: datetime | None = None,
+        limit_per_section: int = 2,
+    ) -> list[ChunkRecord]:
+        if not section_keys:
+            return []
+        ts_now = _to_iso(as_of_valid or datetime.now(UTC))
+        out: list[ChunkRecord] = []
+        seen: set[str] = set()
+        for lid, sec_path in section_keys:
+            cur = await self.conn.execute(
+                """
+                SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                FROM chunks_active c
+                JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                WHERE c.collection_id = ?
+                  AND c.lineage_id = ?
+                  AND (c.section_path = ? OR c.section_path LIKE ?)
+                  AND c.valid_from <= ? AND c.valid_to > ?
+                  AND c.tx_to = ?
+                ORDER BY c.page_num ASC, c.id ASC
+                LIMIT ?
+                """,
+                (collection_id, lid, sec_path, f"{sec_path} > %", ts_now, ts_now, _INF_ISO, limit_per_section),
+            )
+            for r in await cur.fetchall():
+                ch = self._row_to_chunk(r, status="CURRENT")
+                if ch.chunk_id not in seen:
+                    seen.add(ch.chunk_id)
+                    out.append(ch)
+        return out
+
+    async def upsert_toc_vectors_for_version(
+        self,
+        *,
+        collection_id: str,
+        lineage_id: str,
+        version: int,
+        toc_vectors: list[TocNodeVector],
+    ) -> None:
+        if not toc_vectors:
+            return
+        async with self._write_lock:
+            for tv in toc_vectors:
+                await self.conn.execute(
+                    """
+                    INSERT INTO toc_node_vectors (
+                        collection_id, lineage_id, version, section_path, title, level,
+                        keyphrases, anchor_embedding, text_medoids, visual_medoids
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(lineage_id, version, section_path) DO UPDATE SET
+                        keyphrases = excluded.keyphrases,
+                        anchor_embedding = excluded.anchor_embedding,
+                        text_medoids = excluded.text_medoids,
+                        visual_medoids = excluded.visual_medoids
+                    """,
+                    (
+                        collection_id,
+                        lineage_id,
+                        version,
+                        tv.section_path,
+                        tv.title,
+                        tv.level,
+                        json.dumps(tv.keyphrases, ensure_ascii=False),
+                        _pack_vec(tv.anchor_embedding),
+                        json.dumps(tv.text_medoids),
+                        json.dumps(tv.visual_medoids),
+                    ),
+                )
+            await self.conn.commit()
+
+    async def has_pending_embeddings(self, collection_id: str) -> bool:
+        row = await (
+            await self.conn.execute(
+                "SELECT 1 FROM chunks_active WHERE collection_id = ? AND embed_status = 'PENDING' LIMIT 1",
+                (collection_id,),
+            )
+        ).fetchone()
+        return row is not None
+
+    async def get_anchor_chain(self, collection_id: str, anchor_id: str) -> list[ChunkRecord]:
+        out: list[ChunkRecord] = []
+        for table, status in [
+            ("chunks_history", "SUPERSEDED"),
+            ("chunks_active", "CURRENT"),
+            ("chunks_staged", "STAGED"),
+        ]:
+            cur = await self.conn.execute(
+                f"""
+                SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+                FROM {table} c
+                JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                WHERE c.collection_id = ? AND c.anchor_id = ?
+                """,
+                (collection_id, anchor_id),
+            )
+            out.extend(self._row_to_chunk(r, status=status) for r in await cur.fetchall())
+        out.sort(key=lambda c: (c.version, c.valid_from))
+        return out
+
+    async def get_section_chunks(
+        self, lineage_id: str, version: int, section_path_prefix: str = ""
+    ) -> list[ChunkRecord]:
+        chunks = await self.get_chunks_for_version(lineage_id, version)
+        if not section_path_prefix:
+            return chunks
+        pref = section_path_prefix.strip().lower()
+        return [c for c in chunks if c.section_path.lower().startswith(pref)]
+
+    async def compact_index(self, collection_id: str) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE collections SET churn_deletes = 0 WHERE collection_id = ?",
+                (collection_id,),
+            )
+            await self.conn.commit()
+            await self.conn.execute("ANALYZE;")
+        elapsed = (time.perf_counter() - t0) * 1000.0
+        return {
+            "backend": "sqlite",
+            "action": "ANALYZE + reset churn counter",
+            "elapsed_ms": round(elapsed, 2),
+        }
+
+    async def update_collection_embed_spec(
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+    ) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                UPDATE collections
+                SET embed_provider = ?, embed_model = ?, embedding_dim = ?
+                WHERE collection_id = ?
+                """,
+                (embed_provider, embed_model, embedding_dim, collection_id),
+            )
+            await self.conn.commit()
+
+    async def get_setting(self, key: str) -> tuple[dict[str, Any], datetime] | None:
+        cur = await self.conn.execute(
+            "SELECT value_json, updated_at FROM system_settings WHERE key = ?",
+            (key,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            return None
+        updated = _from_iso(row["updated_at"]) or datetime.now(UTC)
+        return json.loads(row["value_json"] or "{}"), updated
+
+    async def put_setting(self, key: str, value: dict[str, Any]) -> datetime:
+        now = datetime.now(UTC)
+        payload = json.dumps(value, ensure_ascii=False)
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO system_settings (key, value_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = excluded.updated_at
+                """,
+                (key, payload, _to_iso(now)),
+            )
+            await self.conn.commit()
+        return now
+
+    async def create_conversation(
+        self,
+        *,
+        conversation_id: str,
+        collection_name: str,
+        title: str,
+        model: str = "",
+    ) -> dict[str, Any]:
+        now = _to_iso(datetime.now(UTC))
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO chat_conversations (
+                    conversation_id, collection_name, title, model, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (conversation_id, collection_name, title, model, now, now),
+            )
+            await self.conn.commit()
+        return {
+            "conversation_id": conversation_id,
+            "collection_name": collection_name,
+            "title": title,
+            "model": model,
+            "created_at": now,
+            "updated_at": now,
+            "message_count": 0,
+        }
+
+    async def list_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            """
+            SELECT c.*, COUNT(m.message_id) AS message_count
+            FROM chat_conversations c
+            LEFT JOIN chat_messages m ON c.conversation_id = m.conversation_id
+            GROUP BY c.conversation_id
+            ORDER BY c.updated_at DESC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        return [
+            {
+                "conversation_id": r["conversation_id"],
+                "collection_name": r["collection_name"],
+                "title": r["title"],
+                "model": r["model"],
+                "created_at": r["created_at"],
+                "updated_at": r["updated_at"],
+                "message_count": int(r["message_count"]),
+            }
+            for r in await cur.fetchall()
+        ]
+
+    async def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM chat_conversations WHERE conversation_id = ?",
+            (conversation_id,),
+        )
+        r = await cur.fetchone()
+        if not r:
+            return None
+        return {
+            "conversation_id": r["conversation_id"],
+            "collection_name": r["collection_name"],
+            "title": r["title"],
+            "model": r["model"],
+            "created_at": r["created_at"],
+            "updated_at": r["updated_at"],
+        }
+
+    async def update_conversation(
+        self,
+        conversation_id: str,
+        *,
+        title: str | None = None,
+        model: str | None = None,
+        collection_name: str | None = None,
+    ) -> dict[str, Any] | None:
+        async with self._write_lock:
+            existing = await self.get_conversation(conversation_id)
+            if not existing:
+                return None
+            new_title = title if title is not None else existing["title"]
+            new_model = model if model is not None else existing["model"]
+            new_col = collection_name if collection_name is not None else existing["collection_name"]
+            now = _to_iso(datetime.now(UTC))
+            await self.conn.execute(
+                """
+                UPDATE chat_conversations
+                SET title = ?, model = ?, collection_name = ?, updated_at = ?
+                WHERE conversation_id = ?
+                """,
+                (new_title, new_model, new_col, now, conversation_id),
+            )
+            await self.conn.commit()
+        return {
+            **existing,
+            "title": new_title,
+            "model": new_model,
+            "collection_name": new_col,
+            "updated_at": now,
+        }
+
+    async def delete_conversation(self, conversation_id: str) -> bool:
+        async with self._write_lock:
+            cur = await self.conn.execute(
+                "DELETE FROM chat_conversations WHERE conversation_id = ?",
+                (conversation_id,),
+            )
+            await self.conn.commit()
+            return cur.rowcount > 0
+
+    async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            """
+            SELECT * FROM chat_messages
+            WHERE conversation_id = ?
+            ORDER BY created_at ASC, rowid ASC
+            """,
+            (conversation_id,),
+        )
+        return [
+            {
+                "message_id": r["message_id"],
+                "conversation_id": r["conversation_id"],
+                "role": r["role"],
+                "content": r["content"],
+                "thinking": r["thinking"],
+                "tool_calls": json.loads(r["tool_calls_json"] or "[]"),
+                "attachments": json.loads(r["attachments_json"] or "[]"),
+                "model": r["model"],
+                "reasoning_effort": r["reasoning_effort"],
+                "created_at": r["created_at"],
+            }
+            for r in await cur.fetchall()
+        ]
+
+    async def append_chat_message(
+        self,
+        *,
+        message_id: str,
+        conversation_id: str,
+        role: str,
+        content: str,
+        thinking: str = "",
+        tool_calls: list[dict[str, Any]] | None = None,
+        attachments: list[dict[str, Any]] | None = None,
+        model: str = "",
+        reasoning_effort: str = "medium",
+    ) -> dict[str, Any]:
+        now = _to_iso(datetime.now(UTC))
+        tc = tool_calls or []
+        att = attachments or []
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO chat_messages (
+                    message_id, conversation_id, role, content, thinking,
+                    tool_calls_json, attachments_json, model, reasoning_effort, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    message_id,
+                    conversation_id,
+                    role,
+                    content,
+                    thinking,
+                    json.dumps(tc, ensure_ascii=False),
+                    json.dumps(att, ensure_ascii=False),
+                    model,
+                    reasoning_effort,
+                    now,
+                ),
+            )
+            await self.conn.execute(
+                "UPDATE chat_conversations SET updated_at = ? WHERE conversation_id = ?",
+                (now, conversation_id),
+            )
+            await self.conn.commit()
+        return {
+            "message_id": message_id,
+            "conversation_id": conversation_id,
+            "role": role,
+            "content": content,
+            "thinking": thinking,
+            "tool_calls": tc,
+            "attachments": att,
+            "model": model,
+            "reasoning_effort": reasoning_effort,
+            "created_at": now,
+        }

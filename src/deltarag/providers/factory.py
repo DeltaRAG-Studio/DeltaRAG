@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import time
+
+from deltarag.config import DeltaRAGConfig, EmbeddingModelConfig, RerankerModelConfig
+from deltarag.models import ProviderHealth
+from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput, NoOpReranker
+from deltarag.providers.dashscope import DashScopeMultimodalEmbedder, DashScopeMultimodalReranker
+from deltarag.providers.mock import MockMultimodalEmbedder, MockMultimodalReranker
+from deltarag.providers.openai_compat import OpenAICompatEmbedder, OpenAICompatReranker
+from deltarag.providers.vllm import VLLMMultimodalEmbedder, VLLMMultimodalReranker
+
+
+def create_embedder(cfg: EmbeddingModelConfig) -> BaseEmbedder:
+    if cfg.provider == "dashscope":
+        return DashScopeMultimodalEmbedder(cfg)
+    if cfg.provider == "vllm":
+        return VLLMMultimodalEmbedder(cfg)
+    if cfg.provider == "openai_compat":
+        return OpenAICompatEmbedder(cfg)
+    if cfg.provider == "mock":
+        return MockMultimodalEmbedder(dimensions=cfg.dimensions, model_name=cfg.model)
+    raise ValueError(f"Unsupported embedding provider: {cfg.provider}")
+
+
+def create_reranker(cfg: RerankerModelConfig) -> BaseReranker:
+    if cfg.provider == "dashscope":
+        return DashScopeMultimodalReranker(cfg)
+    if cfg.provider == "vllm":
+        return VLLMMultimodalReranker(cfg)
+    if cfg.provider == "openai_compat":
+        return OpenAICompatReranker(cfg)
+    if cfg.provider == "mock":
+        return MockMultimodalReranker(model_name=cfg.model)
+    if cfg.provider == "none":
+        return NoOpReranker()
+    raise ValueError(f"Unsupported reranker provider: {cfg.provider}")
+
+
+def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
+    """Static configuration health report (does not make network calls)."""
+    results: list[ProviderHealth] = []
+
+    emb = cfg.models.embedding
+    emb_needs_key = emb.provider in {"dashscope", "openai_compat"}
+    emb_configured = (not emb_needs_key) or bool(emb.resolved_api_key())
+    results.append(
+        ProviderHealth(
+            role="embedding",
+            provider=emb.provider,
+            model=emb.model,
+            base_url=emb.base_url if emb.provider != "mock" else "local://mock",
+            dimensions=emb.dimensions,
+            supports_vision=emb.supports_vision if emb.provider != "openai_compat" else False,
+            configured=emb_configured,
+            status="ready" if emb_configured else "unconfigured",
+            detail="" if emb_configured else "API key not set (configure in Settings UI or ENV)",
+        )
+    )
+
+    rr = cfg.models.reranker
+    rr_needs_key = rr.provider in {"dashscope", "openai_compat"}
+    rr_configured = (not rr_needs_key) or bool(rr.resolved_api_key())
+    results.append(
+        ProviderHealth(
+            role="reranker",
+            provider=rr.provider,
+            model=rr.model if rr.provider != "none" else "disabled",
+            base_url=rr.base_url if rr.provider not in {"mock", "none"} else f"local://{rr.provider}",
+            supports_vision=rr.supports_vision if rr.provider in {"dashscope", "vllm", "mock"} else False,
+            configured=rr_configured,
+            status="ready" if rr_configured else "unconfigured",
+            detail="" if rr_configured else "API key not set (configure in Settings UI or ENV)",
+        )
+    )
+
+    llm = cfg.models.llm
+    llm_needs_key = llm.provider == "openai_compat"
+    llm_configured = llm.provider != "none" and ((not llm_needs_key) or bool(llm.resolved_api_key()))
+    results.append(
+        ProviderHealth(
+            role="llm",
+            provider=llm.provider,
+            model=llm.model,
+            base_url=llm.base_url,
+            supports_vision=False,
+            configured=llm_configured,
+            status="ready" if llm_configured else "unconfigured",
+            detail="Optional (never used during ingestion)"
+            if llm_configured
+            else "Optional — configure in Settings UI if needed",
+        )
+    )
+    return results
+
+
+async def ping_embedder(embedder: BaseEmbedder) -> tuple[bool, float, str]:
+    t0 = time.perf_counter()
+    try:
+        vec = await embedder.embed_query(ModalInput(text="DeltaRAG health ping"))
+        ms = (time.perf_counter() - t0) * 1000.0
+        return True, round(ms, 2), f"OK ({len(vec)}d vector)"
+    except Exception as exc:
+        ms = (time.perf_counter() - t0) * 1000.0
+        return False, round(ms, 2), str(exc)

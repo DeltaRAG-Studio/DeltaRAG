@@ -1,0 +1,457 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+Modality = Literal["text", "visual_region"]
+ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
+EmbedStatus = Literal["PENDING", "READY"]
+DiffAction = Literal["reused", "shifted", "inserted", "expired"]
+LineageRelation = Literal["modified", "shifted", "split", "merged"]
+CrossRefType = Literal["internal_section", "table_fig", "amendment"]
+SearchTemporalMode = Literal["latest", "point_in_time", "timeline_diff"]
+SearchLatencyMode = Literal["fast", "accurate"]
+FusionMode = Literal["rrf", "potas"]
+
+
+class ConcurrencyConflictError(RuntimeError):
+    """Raised when optimistic base_version check fails during concurrent delta commit."""
+
+
+class VersionChunkMember(BaseModel):
+    """Immutable snapshot binding a document version to a chunk fact and its exact position."""
+
+    chunk_id: str
+    anchor_id: str
+    modality: Modality
+    exact_hash: str
+    section_path: str = ""
+    page_num: int | None = None
+    bbox: BBox | None = None
+    source_pages: list[int] = Field(default_factory=list)
+
+
+class BBox(BaseModel):
+    l: float
+    t: float
+    r: float
+    b: float
+
+
+class TocNode(BaseModel):
+    node_id: str
+    title: str
+    level: int
+    section_path: str
+    page_num: int | None = None
+    node_hash: str
+    chunk_count: int = 0
+    visual_count: int = 0
+    keyphrases: list[str] = Field(default_factory=list)
+    children: list[TocNode] = Field(default_factory=list)
+
+
+class TocNodeVector(BaseModel):
+    """Anti-Black-Hole Zero-LLM TOC Node representation (Anchor + Modality-Stratified Medoids)."""
+
+    lineage_id: str
+    collection_id: str
+    version: int
+    section_path: str
+    title: str
+    level: int
+    keyphrases: list[str] = Field(default_factory=list)
+    anchor_embedding: list[float] | None = None
+    text_medoids: list[list[float]] = Field(default_factory=list)
+    visual_medoids: list[list[float]] = Field(default_factory=list)
+
+
+class ParsedUnit(BaseModel):
+    """Unified intermediate representation emitted by any parser (Docling / MinerU / Fallback)."""
+
+    modality: Modality
+    section_path: str = ""
+    text_content: str = ""
+    page_num: int | None = None
+    bbox: BBox | None = None
+    image_bytes: bytes | None = Field(default=None, exclude=True)
+    hi_res_image_bytes: bytes | None = Field(default=None, exclude=True)
+    exact_hash: str = ""
+    perceptual_hash: str | None = None
+    blob_uri: str | None = None
+    hi_res_blob_uri: str | None = None
+    stitched_from_pages: list[int] = Field(default_factory=list)
+
+
+class LineageEdge(BaseModel):
+    """Cross-version evolution DAG edge supporting 1:1 MODIFIED, 1:N SPLIT, and N:1 MERGE."""
+
+    edge_id: str
+    parent_chunk_id: str
+    child_chunk_id: str
+    relation_type: LineageRelation
+    similarity: float
+    containment_score: float | None = None
+    parent_section: str = ""
+    child_section: str = ""
+
+
+class CrossRefEdge(BaseModel):
+    """Zero-LLM deterministic cross-reference or explicit amendment pointer extracted at ingest."""
+
+    source_chunk_id: str
+    target_ref_text: str
+    target_section_path: str = ""
+    ref_type: CrossRefType = "internal_section"
+
+
+class CollectionInfo(BaseModel):
+    collection_id: str
+    name: str
+    description: str = ""
+    embed_provider: str
+    embed_model: str
+    embedding_dim: int = 1024
+    churn_deletes: int = 0
+    active_chunks: int = 0
+    staged_chunks: int = 0
+    history_chunks: int = 0
+    document_count: int = 0
+    created_at: datetime
+
+
+class DocLineage(BaseModel):
+    lineage_id: str
+    collection_id: str
+    external_id: str
+    title: str
+    source_format: str = "md"
+    current_version: int = 0
+    is_deleted: bool = False
+    page_fingerprints: dict[str, str] = Field(default_factory=dict)
+    active_toc: list[TocNode] = Field(default_factory=list)
+    active_text_chunks: int = 0
+    active_visual_chunks: int = 0
+    staged_chunks: int = 0
+    updated_at: datetime
+
+
+class StageTimings(BaseModel):
+    page_skip_ms: float = 0.0
+    parse_ms: float = 0.0
+    diff_ms: float = 0.0
+    embed_ms: float = 0.0
+    align_ms: float = 0.0
+    commit_ms: float = 0.0
+    total_ms: float = 0.0
+
+
+class DiffSummary(BaseModel):
+    reused: int = 0
+    shifted: int = 0
+    inserted: int = 0
+    expired: int = 0
+    splits: int = 0
+    merges: int = 0
+    total_new_units: int = 0
+    pages_total: int = 0
+    pages_skipped: int = 0
+    reuse_ratio: float = 0.0
+    llm_tokens_used: int = 0
+    staged: bool = False
+    embed_status: EmbedStatus = "READY"
+    timings: StageTimings = Field(default_factory=StageTimings)
+
+
+class DiffEvent(BaseModel):
+    action: DiffAction
+    modality: Modality
+    chunk_id: str
+    anchor_id: str
+    section_path: str = ""
+    page_num: int | None = None
+    prev_page_num: int | None = None
+    exact_hash: str
+    perceptual_hash: str | None = None
+    text_preview: str = ""
+    prev_text_preview: str | None = None
+    blob_uri: str | None = None
+    prev_blob_uri: str | None = None
+    bbox: BBox | None = None
+    anchor_match_score: float | None = None
+    phash_distance: int | None = None
+    relation_type: LineageRelation | None = None
+    related_chunk_ids: list[str] = Field(default_factory=list)
+
+
+class DocVersion(BaseModel):
+    version_id: str
+    lineage_id: str
+    version: int
+    committed_at: datetime
+    valid_from: datetime | None = None
+    valid_to: datetime | None = None
+    toc_tree: list[TocNode] = Field(default_factory=list)
+    diff_summary: DiffSummary = Field(default_factory=DiffSummary)
+    diff_events: list[DiffEvent] = Field(default_factory=list)
+    lineage_edges: list[LineageEdge] = Field(default_factory=list)
+
+
+class ChunkRecord(BaseModel):
+    chunk_id: str
+    collection_id: str
+    lineage_id: str
+    anchor_id: str
+    version: int
+    generation: int = 1
+    modality: Modality
+    exact_hash: str
+    perceptual_hash: str | None = None
+    section_path: str = ""
+    text_content: str = ""
+    blob_uri: str | None = None
+    hi_res_blob_uri: str | None = None
+    page_num: int | None = None
+    bbox: BBox | None = None
+    # True Bi-Temporal Dual Axes: valid_period (business) x tx_period (system)
+    valid_from: datetime
+    valid_to: datetime | None = None
+    tx_from: datetime | None = None
+    tx_to: datetime | None = None
+    status: ChunkStatus = "CURRENT"
+    embed_status: EmbedStatus = "READY"
+    doc_title: str = ""
+    external_id: str = ""
+    embedding: list[float] | None = Field(default=None, exclude=True)
+
+
+class DiffReceipt(BaseModel):
+    collection: str
+    lineage_id: str
+    external_id: str
+    title: str
+    version: int
+    committed_at: datetime
+    valid_from: datetime
+    valid_to: datetime | None = None
+    staged: bool = False
+    summary: DiffSummary
+    events: list[DiffEvent] = Field(default_factory=list)
+    lineage_edges: list[LineageEdge] = Field(default_factory=list)
+    cross_refs: list[CrossRefEdge] = Field(default_factory=list)
+    toc_tree: list[TocNode] = Field(default_factory=list)
+
+
+class DeleteReceipt(BaseModel):
+    collection: str
+    lineage_id: str
+    external_id: str
+    hard_delete: bool
+    archived_or_deleted_chunks: int
+    blobs_purged: int = 0
+    elapsed_ms: float
+
+
+class SearchTimings(BaseModel):
+    embed_ms: float = 0.0
+    tree_prior_ms: float = 0.0
+    recall_ms: float = 0.0
+    rerank_ms: float = 0.0
+    total_ms: float = 0.0
+
+
+class SearchHit(BaseModel):
+    chunk: ChunkRecord
+    vector_score: float | None = None
+    visual_score: float | None = None
+    bm25_score: float | None = None
+    tree_prior_score: float | None = None
+    rrf_score: float
+    rerank_score: float | None = None
+    final_score: float
+    context_envelope: str
+    evolution_chain: list[ChunkRecord] = Field(default_factory=list)
+    cross_refs: list[CrossRefEdge] = Field(default_factory=list)
+
+
+class SearchResponse(BaseModel):
+    collection: str
+    query: str
+    temporal_mode: SearchTemporalMode
+    latency_mode: SearchLatencyMode
+    fusion_mode: FusionMode = "rrf"
+    tree_boost_enabled: bool = True
+    index_freshness: Literal["ready", "partial_pending"] = "ready"
+    at_time: datetime | None = None
+    at_tx_time: datetime | None = None
+    hits: list[SearchHit] = Field(default_factory=list)
+    timings: SearchTimings = Field(default_factory=SearchTimings)
+
+
+TocDiffStatus = Literal["unchanged", "added", "removed", "modified", "shifted"]
+
+
+class TocDiffNode(BaseModel):
+    section_path: str
+    title: str
+    level: int
+    status: TocDiffStatus
+    page_a: int | None = None
+    page_b: int | None = None
+    hash_a: str | None = None
+    hash_b: str | None = None
+    renamed_from: str | None = None
+    children: list[TocDiffNode] = Field(default_factory=list)
+
+
+class AnchorEvolutionPair(BaseModel):
+    anchor_id: str
+    modality: Modality
+    section_path: str
+    change_type: Literal["modified", "added", "removed", "shifted", "split", "merged"]
+    before: ChunkRecord | None = None
+    after: ChunkRecord | None = None
+
+
+class VersionCompareResult(BaseModel):
+    collection: str
+    lineage_id: str
+    external_id: str
+    title: str
+    version_a: int
+    version_b: int
+    toc_diff: list[TocDiffNode] = Field(default_factory=list)
+    anchor_changes: list[AnchorEvolutionPair] = Field(default_factory=list)
+    lineage_edges: list[LineageEdge] = Field(default_factory=list)
+    summary: dict[str, int] = Field(default_factory=dict)
+
+
+class ProviderHealth(BaseModel):
+    role: Literal["embedding", "reranker", "llm"]
+    provider: str
+    model: str
+    base_url: str
+    dimensions: int | None = None
+    supports_vision: bool = False
+    configured: bool = True
+    latency_ms: float | None = None
+    status: Literal["ready", "unconfigured", "error"] = "ready"
+    detail: str = ""
+
+
+class SystemHealth(BaseModel):
+    status: Literal["ok", "degraded"] = "ok"
+    version: str = "0.2.0"
+    storage_backend: str
+    parser_backend: str
+    docling_available: bool
+    embedding_dim: int
+    cas_blob_count: int = 0
+    cas_total_bytes: int = 0
+    providers: list[ProviderHealth] = Field(default_factory=list)
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProviderRoleSettingsView(BaseModel):
+    provider: str
+    model: str
+    base_url: str
+    dimensions: int | None = None
+    supports_vision: bool = False
+    batch_size: int | None = None
+    top_n_candidates: int | None = None
+    timeout_seconds: float = 60.0
+    api_key_env: str = ""
+    has_api_key: bool = False
+    api_key_masked: str = ""
+    api_key_source: Literal["ui", "env", "none"] = "none"
+
+
+class ParserSettingsView(BaseModel):
+    backend: Literal["docling", "mineru"] = "docling"
+    enable_page_skip: bool = True
+    render_dpi: int = 150
+    min_text_chunk_chars: int = 60
+    max_text_chunk_chars: int = 1400
+
+
+class EngineDefaultsView(BaseModel):
+    default_fusion_mode: FusionMode = "potas"
+    default_tree_boost: bool = True
+    default_async_embed: bool = False
+
+
+class SecurityPostureView(BaseModel):
+    bind_host: str
+    encryption_enabled: bool = True
+    master_key_source: Literal["env", "file"] = "file"
+    admin_token_required: bool = False
+    allow_local_provider_urls: bool = True
+
+
+class CollectionCompatibilityWarning(BaseModel):
+    collection_name: str
+    collection_provider: str
+    collection_model: str
+    collection_dim: int
+    chunk_count: int
+
+
+class SystemSettingsResponse(BaseModel):
+    embedding: ProviderRoleSettingsView
+    reranker: ProviderRoleSettingsView
+    llm: ProviderRoleSettingsView
+    parser: ParserSettingsView
+    engine: EngineDefaultsView
+    security: SecurityPostureView
+    updated_at: datetime | None = None
+    collection_warnings: list[CollectionCompatibilityWarning] = Field(default_factory=list)
+
+
+class ProviderRoleUpdate(BaseModel):
+    provider: str
+    model: str
+    base_url: str
+    api_key: str | None = None
+    clear_api_key: bool = False
+    dimensions: int | None = Field(default=None, ge=64, le=4096)
+    supports_vision: bool | None = None
+    batch_size: int | None = Field(default=None, ge=1, le=64)
+    top_n_candidates: int | None = Field(default=None, ge=1, le=100)
+    timeout_seconds: float | None = Field(default=None, ge=3.0, le=300.0)
+
+
+class SystemSettingsUpdateRequest(BaseModel):
+    embedding: ProviderRoleUpdate | None = None
+    reranker: ProviderRoleUpdate | None = None
+    llm: ProviderRoleUpdate | None = None
+    parser: ParserSettingsView | None = None
+    engine: EngineDefaultsView | None = None
+
+
+class TestConnectionRequest(BaseModel):
+    role: Literal["embedding", "reranker", "llm"]
+    provider: str
+    model: str
+    base_url: str
+    api_key: str | None = None
+    dimensions: int = Field(default=1024, ge=64, le=4096)
+    supports_vision: bool = True
+    timeout_seconds: float = Field(default=15.0, ge=3.0, le=120.0)
+
+
+class TestConnectionResponse(BaseModel):
+    ok: bool
+    role: Literal["embedding", "reranker", "llm"]
+    provider: str
+    model: str
+    latency_ms: float
+    dimensions: int | None = None
+    detail: str = ""
+
+
+def ensure_uuid_str(val: UUID | str) -> str:
+    return str(val)

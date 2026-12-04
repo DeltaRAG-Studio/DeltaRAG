@@ -1,0 +1,367 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from datetime import datetime
+from typing import Any
+
+from deltarag.models import (
+    ChunkRecord,
+    CollectionInfo,
+    CrossRefEdge,
+    DiffEvent,
+    DiffSummary,
+    DocLineage,
+    DocVersion,
+    LineageEdge,
+    Modality,
+    TocNode,
+    TocNodeVector,
+)
+
+
+class StorageBackend(ABC):
+    """Unified v0.2 Three-Partition Bi-Temporal Storage Contract (PostgreSQL + SQLite)."""
+
+    backend_name: str
+
+    @abstractmethod
+    async def init(self) -> None:
+        ...
+
+    @abstractmethod
+    async def close(self) -> None:
+        ...
+
+    # --- Collections ---
+
+    @abstractmethod
+    async def create_collection(
+        self,
+        name: str,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        description: str = "",
+    ) -> CollectionInfo:
+        ...
+
+    @abstractmethod
+    async def get_collection(self, name: str) -> CollectionInfo | None:
+        ...
+
+    @abstractmethod
+    async def list_collections(self) -> list[CollectionInfo]:
+        ...
+
+    @abstractmethod
+    async def delete_collection(self, name: str) -> list[str]:
+        ...
+
+    @abstractmethod
+    async def update_collection_embed_spec(
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+    ) -> None:
+        ...
+
+    # --- Encrypted System Settings (Shared by REST Studio & MCP Server) ---
+
+    @abstractmethod
+    async def get_setting(self, key: str) -> tuple[dict[str, Any], datetime] | None:
+        ...
+
+    @abstractmethod
+    async def put_setting(self, key: str, value: dict[str, Any]) -> datetime:
+        ...
+
+    # --- Chat Conversations & Messages ---
+
+    @abstractmethod
+    async def create_conversation(
+        self,
+        *,
+        conversation_id: str,
+        collection_name: str,
+        title: str,
+        model: str = "",
+    ) -> dict[str, Any]:
+        ...
+
+    @abstractmethod
+    async def list_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
+        ...
+
+    @abstractmethod
+    async def update_conversation(
+        self,
+        conversation_id: str,
+        *,
+        title: str | None = None,
+        model: str | None = None,
+        collection_name: str | None = None,
+    ) -> dict[str, Any] | None:
+        ...
+
+    @abstractmethod
+    async def delete_conversation(self, conversation_id: str) -> bool:
+        ...
+
+    @abstractmethod
+    async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def append_chat_message(
+        self,
+        *,
+        message_id: str,
+        conversation_id: str,
+        role: str,
+        content: str,
+        thinking: str = "",
+        tool_calls: list[dict[str, Any]] | None = None,
+        attachments: list[dict[str, Any]] | None = None,
+        model: str = "",
+        reasoning_effort: str = "medium",
+    ) -> dict[str, Any]:
+        ...
+
+    # --- Lineages, Versions & Evolution DAG ---
+
+    @abstractmethod
+    async def get_lineage_by_external_id(
+        self, collection_id: str, external_id: str
+    ) -> DocLineage | None:
+        ...
+
+    @abstractmethod
+    async def get_lineage(self, lineage_id: str) -> DocLineage | None:
+        ...
+
+    @abstractmethod
+    async def list_lineages(
+        self, collection_id: str, include_deleted: bool = True
+    ) -> list[DocLineage]:
+        ...
+
+    @abstractmethod
+    async def get_active_chunks_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
+        """Returns active chunks INCLUDING their embedding vectors for Anchor/DAG alignment."""
+
+    @abstractmethod
+    async def get_live_facts_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
+        """Returns ALL current-truth (`tx_to = INF`) facts across active/staged/history for interval subtraction."""
+
+    @abstractmethod
+    async def get_chunks_for_version(
+        self, lineage_id: str, version: int
+    ) -> list[ChunkRecord]:
+        ...
+
+    @abstractmethod
+    async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
+        ...
+
+    @abstractmethod
+    async def list_versions(self, lineage_id: str) -> list[DocVersion]:
+        ...
+
+    @abstractmethod
+    async def list_lineage_edges(
+        self,
+        lineage_id: str,
+        version: int | None = None,
+        *,
+        from_version_exclusive: int | None = None,
+        to_version_inclusive: int | None = None,
+    ) -> list[LineageEdge]:
+        ...
+
+    @abstractmethod
+    async def get_cached_embeddings(self, cache_keys: list[str]) -> dict[str, list[float]]:
+        ...
+
+    @abstractmethod
+    async def put_cached_embeddings(
+        self,
+        entries: list[tuple[str, str, int, list[float]]],
+    ) -> None:
+        ...
+
+    @abstractmethod
+    async def get_cross_refs_for_chunks(
+        self, chunk_ids: list[str]
+    ) -> dict[str, list[CrossRefEdge]]:
+        ...
+
+    @abstractmethod
+    async def get_recent_commits(
+        self, collection_id: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        ...
+
+    # --- Atomic Delta Mutations & Three-Partition Bi-Temporal Lifecycle ---
+
+    @abstractmethod
+    async def commit_delta(
+        self,
+        *,
+        collection_id: str,
+        external_id: str,
+        title: str,
+        source_format: str,
+        page_fingerprints: dict[str, str],
+        toc_tree: list[TocNode],
+        toc_vectors: list[TocNodeVector],
+        diff_summary: DiffSummary,
+        diff_events: list[DiffEvent],
+        lineage_edges: list[LineageEdge],
+        cross_refs: list[CrossRefEdge],
+        expired_chunk_ids: list[str],
+        shifted_updates: list[dict[str, Any]],
+        inserted_chunks: list[ChunkRecord],
+        new_blobs: list[tuple[str, str, int]],
+        committed_at: datetime,
+        valid_from: datetime,
+        valid_to: datetime | None = None,
+        is_staged: bool = False,
+        expected_base_version: int | None = None,
+        version_snapshot_chunks: list[ChunkRecord] | None = None,
+        use_commit_time_as_valid_from: bool = False,
+    ) -> tuple[DocLineage, int]:
+        ...
+
+    @abstractmethod
+    async def cas_write_embedding(
+        self,
+        *,
+        chunk_id: str,
+        generation: int,
+        exact_hash: str,
+        embedding: list[float],
+        is_staged: bool = False,
+        anchor_id: str | None = None,
+    ) -> bool:
+        """Compare-And-Swap write for async embedding workers. Updates split residuals too."""
+
+    @abstractmethod
+    async def filter_active_chunk_ids(
+        self,
+        collection_id: str,
+        chunk_ids: list[str],
+        *,
+        as_of_valid: datetime | None = None,
+    ) -> set[str]:
+        """Verify chunk IDs are still live in chunks_active (protects in-flight search from concurrent deletes)."""
+
+    @abstractmethod
+    async def get_active_version_for_lineage(self, lineage_id: str) -> int | None:
+        """Return highest version currently active in chunks_active for this lineage (if any)."""
+
+    @abstractmethod
+    async def activate_due_staged(self, now: datetime) -> int:
+        """Idempotently promote due future-effective chunks from chunks_staged -> chunks_active."""
+
+    @abstractmethod
+    async def soft_delete_lineage(self, lineage_id: str, deleted_at: datetime) -> int:
+        ...
+
+    @abstractmethod
+    async def hard_delete_lineage(self, lineage_id: str) -> tuple[int, list[str]]:
+        ...
+
+    # --- Retrieval (Modality-Stratified + True Bi-Temporal + TOC Multi-Prototype) ---
+
+    @abstractmethod
+    async def vector_search_active(
+        self,
+        collection_id: str,
+        query_vec: list[float],
+        top_k: int = 20,
+        *,
+        modality: Modality | None = None,
+        as_of_valid: datetime | None = None,
+    ) -> list[tuple[ChunkRecord, float]]:
+        ...
+
+    @abstractmethod
+    async def bm25_search_active(
+        self,
+        collection_id: str,
+        query_text: str,
+        top_k: int = 20,
+        *,
+        as_of_valid: datetime | None = None,
+    ) -> list[tuple[ChunkRecord, float]]:
+        ...
+
+    @abstractmethod
+    async def search_point_in_time(
+        self,
+        collection_id: str,
+        query_vec: list[float],
+        query_text: str,
+        at_valid_time: datetime,
+        *,
+        at_tx_time: datetime | None = None,
+        top_k: int = 20,
+    ) -> tuple[
+        list[tuple[ChunkRecord, float]],
+        list[tuple[ChunkRecord, float]],
+        list[tuple[ChunkRecord, float]],
+    ]:
+        """Return (text_vec_hits, visual_vec_hits, lexical_hits) valid at (at_valid_time, at_tx_time)."""
+
+    @abstractmethod
+    async def get_active_toc_vectors(self, collection_id: str) -> list[TocNodeVector]:
+        """Return multi-prototype TOC node vectors for active lineages in this collection."""
+
+    @abstractmethod
+    async def get_chunks_by_sections(
+        self,
+        collection_id: str,
+        section_keys: list[tuple[str, str]],
+        *,
+        as_of_valid: datetime | None = None,
+        limit_per_section: int = 2,
+    ) -> list[ChunkRecord]:
+        """Fetch bounded active chunks from TOC-matched (lineage_id, section_path) sections."""
+
+    @abstractmethod
+    async def upsert_toc_vectors_for_version(
+        self,
+        *,
+        collection_id: str,
+        lineage_id: str,
+        version: int,
+        toc_vectors: list[TocNodeVector],
+    ) -> None:
+        ...
+
+    @abstractmethod
+    async def has_pending_embeddings(self, collection_id: str) -> bool:
+        ...
+
+    @abstractmethod
+    async def get_anchor_chain(
+        self, collection_id: str, anchor_id: str
+    ) -> list[ChunkRecord]:
+        ...
+
+    @abstractmethod
+    async def get_section_chunks(
+        self, lineage_id: str, version: int, section_path_prefix: str = ""
+    ) -> list[ChunkRecord]:
+        ...
+
+    @abstractmethod
+    async def compact_index(self, collection_id: str) -> dict[str, Any]:
+        ...

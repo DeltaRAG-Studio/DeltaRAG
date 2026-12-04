@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field
+
+
+class StorageConfig(BaseModel):
+    backend: Literal["postgres", "sqlite"] = "sqlite"
+    postgres_dsn: str = "postgresql://deltarag:deltarag@localhost:5432/deltarag"
+    sqlite_path: str = "./data/deltarag.db"
+    cas_dir: str = "./data/blobs"
+    default_embedding_dim: int = 1024
+    churn_reindex_threshold: float = 0.25
+
+
+class ParserConfig(BaseModel):
+    backend: Literal["docling", "mineru"] = "docling"
+    enable_page_skip: bool = True
+    render_dpi: int = 150
+    min_text_chunk_chars: int = 60
+    max_text_chunk_chars: int = 1400
+
+
+class EmbeddingModelConfig(BaseModel):
+    provider: Literal["dashscope", "vllm", "openai_compat", "mock"] = "mock"
+    model: str = "qwen3-vl-embedding"
+    base_url: str = "https://dashscope.aliyuncs.com/api/v1"
+    api_key: str | None = None
+    api_key_env: str = "DASHSCOPE_API_KEY"
+    dimensions: int = 1024
+    supports_vision: bool = True
+    batch_size: int = 8
+    timeout_seconds: float = 60.0
+
+    def resolved_api_key(self) -> str:
+        if self.api_key:
+            return self.api_key
+        return os.getenv(self.api_key_env, "")
+
+
+class RerankerModelConfig(BaseModel):
+    provider: Literal["dashscope", "vllm", "openai_compat", "none", "mock"] = "mock"
+    model: str = "qwen3-vl-rerank"
+    base_url: str = "https://dashscope.aliyuncs.com/api/v1"
+    api_key: str | None = None
+    api_key_env: str = "DASHSCOPE_API_KEY"
+    supports_vision: bool = True
+    top_n_candidates: int = 12
+    timeout_seconds: float = 60.0
+
+    def resolved_api_key(self) -> str:
+        if self.api_key:
+            return self.api_key
+        return os.getenv(self.api_key_env, "")
+
+
+class LLMModelConfig(BaseModel):
+    provider: Literal["openai_compat", "vllm", "none"] = "openai_compat"
+    model: str = "qwen-plus"
+    base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    api_key: str | None = None
+    api_key_env: str = "DASHSCOPE_API_KEY"
+    timeout_seconds: float = 60.0
+
+    def resolved_api_key(self) -> str:
+        if self.api_key:
+            return self.api_key
+        return os.getenv(self.api_key_env, "")
+
+
+class ModelsConfig(BaseModel):
+    embedding: EmbeddingModelConfig = Field(default_factory=EmbeddingModelConfig)
+    reranker: RerankerModelConfig = Field(default_factory=RerankerModelConfig)
+    llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
+
+
+class EngineDefaultsConfig(BaseModel):
+    default_fusion_mode: Literal["rrf", "potas"] = "potas"
+    default_tree_boost: bool = True
+    default_async_embed: bool = False
+
+
+class ServerConfig(BaseModel):
+    host: str = "127.0.0.1"
+    port: int = 8000
+    allow_local_provider_urls: bool = True
+    admin_token_env: str = "DELTARAG_ADMIN_TOKEN"
+    cors_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:4173",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+        ]
+    )
+    serve_frontend_dist: bool = True
+
+    def resolved_admin_token(self) -> str:
+        return os.getenv(self.admin_token_env, "").strip()
+
+
+class DeltaRAGConfig(BaseModel):
+    storage: StorageConfig = Field(default_factory=StorageConfig)
+    parser: ParserConfig = Field(default_factory=ParserConfig)
+    models: ModelsConfig = Field(default_factory=ModelsConfig)
+    engine: EngineDefaultsConfig = Field(default_factory=EngineDefaultsConfig)
+    server: ServerConfig = Field(default_factory=ServerConfig)
+
+
+def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
+    """Apply DELTARAG_* environment variable overrides."""
+    if v := os.getenv("DELTARAG_STORAGE_BACKEND"):
+        cfg.storage.backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_POSTGRES_DSN"):
+        cfg.storage.postgres_dsn = v
+    if v := os.getenv("DELTARAG_SQLITE_PATH"):
+        cfg.storage.sqlite_path = v
+    if v := os.getenv("DELTARAG_CAS_DIR"):
+        cfg.storage.cas_dir = v
+    if v := os.getenv("DELTARAG_EMBEDDING_DIM"):
+        dim = int(v)
+        cfg.storage.default_embedding_dim = dim
+        cfg.models.embedding.dimensions = dim
+
+    if v := os.getenv("DELTARAG_EMBED_PROVIDER"):
+        cfg.models.embedding.provider = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_EMBED_MODEL"):
+        cfg.models.embedding.model = v
+    if v := os.getenv("DELTARAG_EMBED_BASE_URL"):
+        cfg.models.embedding.base_url = v
+
+    if v := os.getenv("DELTARAG_RERANK_PROVIDER"):
+        cfg.models.reranker.provider = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_RERANK_MODEL"):
+        cfg.models.reranker.model = v
+    if v := os.getenv("DELTARAG_RERANK_BASE_URL"):
+        cfg.models.reranker.base_url = v
+
+    if v := os.getenv("DELTARAG_PARSER_BACKEND"):
+        cfg.parser.backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_HOST"):
+        cfg.server.host = v
+    if v := os.getenv("DELTARAG_PORT"):
+        cfg.server.port = int(v)
+
+    return cfg
+
+
+def load_config(config_path: str | Path | None = None) -> DeltaRAGConfig:
+    """Load DeltaRAGConfig from YAML file if present, with env overrides.
+
+    If `deltarag.yaml` exists, loads it; otherwise defaults to SQLite + mock/env-driven
+    settings so local demos start cleanly without failing on missing API keys.
+    If DASHSCOPE_API_KEY is present and no YAML was found, auto-enables DashScope.
+    """
+    explicit = config_path or os.getenv("DELTARAG_CONFIG")
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(Path(explicit))
+    else:
+        candidates.append(Path("deltarag.yaml"))
+
+    raw: dict = {}
+    loaded_file = False
+    for path in candidates:
+        if path.exists():
+            with path.open("r", encoding="utf-8") as f:
+                raw = yaml.safe_load(f) or {}
+            loaded_file = True
+            break
+
+    cfg = DeltaRAGConfig.model_validate(raw)
+    if not loaded_file and os.getenv("DASHSCOPE_API_KEY"):
+        cfg.models.embedding.provider = "dashscope"
+        cfg.models.reranker.provider = "dashscope"
+
+    cfg = _apply_env_overrides(cfg)
+    cfg.storage.default_embedding_dim = cfg.models.embedding.dimensions
+    return cfg

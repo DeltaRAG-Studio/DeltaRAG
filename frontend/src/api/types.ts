@@ -1,0 +1,490 @@
+export type Modality = "text" | "visual_region";
+export type ChunkStatus = "CURRENT" | "STAGED" | "SUPERSEDED";
+export type EmbedStatus = "PENDING" | "READY";
+export type DiffAction = "reused" | "shifted" | "inserted" | "expired";
+export type LineageRelation = "modified" | "split" | "merged";
+export type SearchTemporalMode = "latest" | "point_in_time" | "timeline_diff";
+export type SearchLatencyMode = "fast" | "accurate";
+export type FusionMode = "rrf" | "potas";
+export type TocDiffStatus = "unchanged" | "added" | "removed" | "modified" | "shifted";
+
+export interface LineageEdge {
+  edge_id: string;
+  parent_chunk_id: string;
+  child_chunk_id: string;
+  relation_type: LineageRelation;
+  similarity: number;
+  containment_score: number | null;
+  parent_section: string;
+  child_section: string;
+}
+
+export interface CrossRefEdge {
+  source_chunk_id: string;
+  target_ref_text: string;
+  target_section_path: string;
+  ref_type: "internal_section" | "table_fig" | "amendment";
+}
+
+export interface BBox {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+}
+
+export interface TocNode {
+  node_id: string;
+  title: string;
+  level: number;
+  section_path: string;
+  page_num: number | null;
+  node_hash: string;
+  chunk_count: number;
+  visual_count: number;
+  children: TocNode[];
+}
+
+export interface CollectionInfo {
+  collection_id: string;
+  name: string;
+  description: string;
+  embed_provider: string;
+  embed_model: string;
+  embedding_dim: number;
+  churn_deletes: number;
+  active_chunks: number;
+  staged_chunks?: number;
+  history_chunks: number;
+  document_count: number;
+  created_at: string;
+}
+
+export interface DocLineage {
+  lineage_id: string;
+  collection_id: string;
+  external_id: string;
+  title: string;
+  source_format: string;
+  current_version: number;
+  is_deleted: boolean;
+  page_fingerprints: Record<string, string>;
+  active_toc: TocNode[];
+  active_text_chunks: number;
+  active_visual_chunks: number;
+  updated_at: string;
+}
+
+export interface StageTimings {
+  page_skip_ms: number;
+  parse_ms: number;
+  diff_ms: number;
+  embed_ms: number;
+  align_ms: number;
+  commit_ms: number;
+  total_ms: number;
+}
+
+export interface DiffSummary {
+  reused: number;
+  shifted: number;
+  inserted: number;
+  expired: number;
+  total_new_units: number;
+  pages_total: number;
+  pages_skipped: number;
+  reuse_ratio: number;
+  llm_tokens_used: number;
+  timings: StageTimings;
+}
+
+export interface DiffEvent {
+  action: DiffAction;
+  modality: Modality;
+  chunk_id: string;
+  anchor_id: string;
+  section_path: string;
+  page_num: number | null;
+  prev_page_num: number | null;
+  exact_hash: string;
+  perceptual_hash: string | null;
+  text_preview: string;
+  prev_text_preview: string | null;
+  blob_uri: string | null;
+  prev_blob_uri: string | null;
+  bbox: BBox | null;
+  anchor_match_score: number | null;
+  phash_distance: number | null;
+  relation_type?: LineageRelation | null;
+  related_chunk_ids?: string[];
+}
+
+export interface DocVersion {
+  version_id: string;
+  lineage_id: string;
+  version: number;
+  committed_at: string;
+  toc_tree: TocNode[];
+  diff_summary: DiffSummary;
+  diff_events: DiffEvent[];
+}
+
+export interface ChunkRecord {
+  chunk_id: string;
+  collection_id: string;
+  lineage_id: string;
+  anchor_id: string;
+  version: number;
+  modality: Modality;
+  exact_hash: string;
+  perceptual_hash: string | null;
+  section_path: string;
+  text_content: string;
+  blob_uri: string | null;
+  page_num: number | null;
+  bbox: BBox | null;
+  valid_from: string;
+  valid_to: string | null;
+  status: ChunkStatus;
+  doc_title: string;
+  external_id: string;
+}
+
+export interface DiffReceipt {
+  collection: string;
+  lineage_id: string;
+  external_id: string;
+  title: string;
+  version: number;
+  committed_at: string;
+  summary: DiffSummary;
+  events: DiffEvent[];
+  toc_tree: TocNode[];
+}
+
+export interface DeleteReceipt {
+  collection: string;
+  lineage_id: string;
+  external_id: string;
+  hard_delete: boolean;
+  archived_or_deleted_chunks: number;
+  blobs_purged: number;
+  elapsed_ms: number;
+}
+
+export interface SearchTimings {
+  embed_ms: number;
+  recall_ms: number;
+  rerank_ms: number;
+  total_ms: number;
+}
+
+export interface SearchHit {
+  chunk: ChunkRecord;
+  vector_score: number | null;
+  visual_score?: number | null;
+  bm25_score: number | null;
+  tree_prior_score?: number | null;
+  rrf_score: number;
+  rerank_score: number | null;
+  final_score: number;
+  context_envelope: string;
+  evolution_chain: ChunkRecord[];
+  cross_refs?: CrossRefEdge[];
+}
+
+export interface SearchResponse {
+  collection: string;
+  query: string;
+  temporal_mode: SearchTemporalMode;
+  latency_mode: SearchLatencyMode;
+  fusion_mode?: FusionMode;
+  tree_boost_enabled?: boolean;
+  index_freshness?: "ready" | "partial_pending";
+  at_time: string | null;
+  at_tx_time?: string | null;
+  hits: SearchHit[];
+  timings: SearchTimings;
+}
+
+export interface TocDiffNode {
+  section_path: string;
+  title: string;
+  level: number;
+  status: TocDiffStatus;
+  page_a: number | null;
+  page_b: number | null;
+  hash_a: string | null;
+  hash_b: string | null;
+  children: TocDiffNode[];
+}
+
+export interface AnchorEvolutionPair {
+  anchor_id: string;
+  modality: Modality;
+  section_path: string;
+  change_type: "modified" | "added" | "removed" | "shifted";
+  before: ChunkRecord | null;
+  after: ChunkRecord | null;
+}
+
+export interface VersionCompareResult {
+  collection: string;
+  lineage_id: string;
+  external_id: string;
+  title: string;
+  version_a: number;
+  version_b: number;
+  toc_diff: TocDiffNode[];
+  anchor_changes: AnchorEvolutionPair[];
+  summary: Record<string, number>;
+}
+
+export interface BrowseTreeResponse {
+  collection: string;
+  lineage_id: string;
+  external_id: string;
+  title: string;
+  version: number;
+  section_path: string;
+  toc_tree: TocNode[];
+  chunks: ChunkRecord[];
+}
+
+export interface RecentCommitItem {
+  version_id: string;
+  lineage_id: string;
+  external_id: string;
+  title: string;
+  source_format: string;
+  version: number;
+  committed_at: string;
+  diff_summary: DiffSummary;
+}
+
+export interface ProviderHealth {
+  role: "embedding" | "reranker" | "llm";
+  provider: string;
+  model: string;
+  base_url: string;
+  dimensions: number | null;
+  supports_vision: boolean;
+  configured: boolean;
+  latency_ms: number | null;
+  status: "ready" | "unconfigured" | "error";
+  detail: string;
+}
+
+export interface SystemHealth {
+  status: "ok" | "degraded";
+  version: string;
+  storage_backend: string;
+  parser_backend: string;
+  docling_available: boolean;
+  embedding_dim: number;
+  cas_blob_count: number;
+  cas_total_bytes: number;
+  providers: ProviderHealth[];
+}
+
+export interface McpHarnessItem {
+  id: string;
+  name: string;
+  kind: "deeplink_and_local" | "local" | "deeplink" | "cli";
+  deeplink?: string;
+  config_path?: string;
+  cli_command?: string;
+  can_local_install: boolean;
+}
+
+export interface McpConfigResponse {
+  shared_db_credentials?: boolean;
+  stdio: Record<string, unknown>;
+  streamable_http: Record<string, unknown>;
+  harnesses?: McpHarnessItem[];
+  tools: {
+    name: string;
+    description: string;
+    params: string[];
+  }[];
+}
+
+export interface SampleDatasetInfo {
+  id: string;
+  title_zh: string;
+  title_en: string;
+  desc_zh: string;
+  desc_en: string;
+  docs_count: number;
+  commits_count: number;
+  tags: string[];
+}
+
+export type ReasoningEffort = "off" | "low" | "medium" | "high";
+
+export interface ChatModelOption {
+  id: string;
+  label: string;
+  supports_vision: boolean;
+  supports_thinking: boolean;
+}
+
+export interface ChatSkillOption {
+  id: string;
+  name_zh: string;
+  name_en: string;
+  desc_zh: string;
+  desc_en: string;
+}
+
+export interface ChatToolOption {
+  name: string;
+  description: string;
+}
+
+export interface ChatMetaResponse {
+  default_model: string;
+  llm_configured: boolean;
+  models: ChatModelOption[];
+  skills: ChatSkillOption[];
+  tools: ChatToolOption[];
+}
+
+export interface ChatConversation {
+  conversation_id: string;
+  collection_name: string;
+  title: string;
+  model: string;
+  created_at: string;
+  updated_at: string;
+  message_count?: number;
+}
+
+export interface ChatAttachmentMeta {
+  name: string;
+  mime_type: string;
+  kind: "image" | "document";
+  preview_uri?: string;
+  size?: number;
+  indexed_to_kb?: boolean;
+}
+
+export interface ChatToolCallRecord {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  result?: Record<string, unknown>;
+  latency_ms?: number;
+  status: "running" | "done" | "error";
+}
+
+export interface ChatMessage {
+  message_id: string;
+  conversation_id: string;
+  role: "user" | "assistant";
+  content: string;
+  thinking: string;
+  tool_calls: ChatToolCallRecord[];
+  attachments: ChatAttachmentMeta[];
+  model: string;
+  reasoning_effort: ReasoningEffort;
+  created_at: string;
+}
+
+export interface ProviderRoleSettingsView {
+  provider: string;
+  model: string;
+  base_url: string;
+  dimensions: number | null;
+  supports_vision: boolean;
+  batch_size: number | null;
+  top_n_candidates: number | null;
+  timeout_seconds: number;
+  api_key_env: string;
+  has_api_key: boolean;
+  api_key_masked: string;
+  api_key_source: "ui" | "env" | "none";
+}
+
+export interface ParserSettingsView {
+  backend: "docling" | "mineru";
+  enable_page_skip: boolean;
+  render_dpi: number;
+  min_text_chunk_chars: number;
+  max_text_chunk_chars: number;
+}
+
+export interface EngineDefaultsView {
+  default_fusion_mode: FusionMode;
+  default_tree_boost: boolean;
+  default_async_embed: boolean;
+}
+
+export interface SecurityPostureView {
+  bind_host: string;
+  encryption_enabled: boolean;
+  master_key_source: "env" | "file";
+  admin_token_required: boolean;
+  allow_local_provider_urls: boolean;
+}
+
+export interface CollectionCompatibilityWarning {
+  collection_name: string;
+  collection_provider: string;
+  collection_model: string;
+  collection_dim: number;
+  chunk_count: number;
+}
+
+export interface SystemSettingsResponse {
+  embedding: ProviderRoleSettingsView;
+  reranker: ProviderRoleSettingsView;
+  llm: ProviderRoleSettingsView;
+  parser: ParserSettingsView;
+  engine: EngineDefaultsView;
+  security: SecurityPostureView;
+  updated_at: string | null;
+  collection_warnings: CollectionCompatibilityWarning[];
+}
+
+export interface ProviderRoleUpdate {
+  provider: string;
+  model: string;
+  base_url: string;
+  api_key?: string | null;
+  clear_api_key?: boolean;
+  dimensions?: number | null;
+  supports_vision?: boolean | null;
+  batch_size?: number | null;
+  top_n_candidates?: number | null;
+  timeout_seconds?: number | null;
+}
+
+export interface SystemSettingsUpdateRequest {
+  embedding?: ProviderRoleUpdate;
+  reranker?: ProviderRoleUpdate;
+  llm?: ProviderRoleUpdate;
+  parser?: ParserSettingsView;
+  engine?: EngineDefaultsView;
+}
+
+export interface TestConnectionRequest {
+  role: "embedding" | "reranker" | "llm";
+  provider: string;
+  model: string;
+  base_url: string;
+  api_key?: string | null;
+  dimensions?: number;
+  supports_vision?: boolean;
+  timeout_seconds?: number;
+}
+
+export interface TestConnectionResponse {
+  ok: boolean;
+  role: "embedding" | "reranker" | "llm";
+  provider: string;
+  model: string;
+  latency_ms: number;
+  dimensions: number | null;
+  detail: string;
+}

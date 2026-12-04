@@ -1,0 +1,758 @@
+from __future__ import annotations
+
+import base64
+import json
+import time
+import uuid
+from collections.abc import AsyncIterator
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+import httpx
+
+if TYPE_CHECKING:
+    from deltarag.engine.service import DeltaRAGService
+
+
+AVAILABLE_SKILLS: list[dict[str, Any]] = [
+    {
+        "id": "kb_researcher",
+        "name_zh": "知识库深度检索",
+        "name_en": "KB Deep Research",
+        "desc_zh": "优先调用知识库 MCP 工具检索，并附带文档标题、版本与章节引用。",
+        "desc_en": "Prioritize KB MCP tools and cite document title, version, and section.",
+        "prompt": (
+            "When answering questions that may relate to the user's documents, always call "
+            "`search_latest` or `list_documents` first. Ground every factual claim in retrieved "
+            "snippets and cite `[Document Title · vN · Section]`."
+        ),
+    },
+    {
+        "id": "version_analyst",
+        "name_zh": "版本差异与审计",
+        "name_en": "Version Diff Analyst",
+        "desc_zh": "善于对比文档不同版本的变化，追踪条款修订与历史时间点状态。",
+        "desc_en": "Compare versions with `compare_versions` and audit historical states.",
+        "prompt": (
+            "For questions about changes, history, or audits, call `list_documents`, "
+            "`compare_versions`, or `time_travel_search`, then summarize differences in a "
+            "concise Markdown table."
+        ),
+    },
+    {
+        "id": "diagram_architect",
+        "name_zh": "Mermaid 图表绘制",
+        "name_en": "Diagram Architect",
+        "desc_zh": "自动用 Mermaid 流程图、时序图或架构图直观呈现复杂结构。",
+        "desc_en": "Visualize architectures and flows using fenced ```mermaid diagrams.",
+        "prompt": (
+            "When explaining architectures, workflows, timelines, or relationships, include a "
+            "clean fenced ```mermaid diagram (flowchart, sequenceDiagram, or stateDiagram-v2). "
+            "Quote node labels containing parentheses or special characters."
+        ),
+    },
+    {
+        "id": "math_analyst",
+        "name_zh": "公式与定量分析",
+        "name_en": "Quantitative & LaTeX",
+        "desc_zh": "使用 KaTeX LaTeX 数学公式和对比表格输出清晰的定量计算过程。",
+        "desc_en": "Present quantitative calculations with LaTeX formulas and tables.",
+        "prompt": (
+            "For quantitative, financial, or performance calculations, show formulas using "
+            "standard LaTeX math (`$...$` inline, `$$...$$` display) and clean Markdown tables."
+        ),
+    },
+]
+
+
+MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_latest",
+            "description": (
+                "Search the active knowledge base collection for current valid text and visual "
+                "regions (charts, tables, diagrams). Always returns latest non-stale content."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Search query in Chinese or English"},
+                    "top_k": {"type": "integer", "default": 5, "minimum": 1, "maximum": 12},
+                    "use_attached_image": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "Set true if the user attached an image to match visually.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_documents",
+            "description": "List all documents in the active knowledge base collection with their external_id, title, and current version.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "time_travel_search",
+            "description": "Search knowledge that was valid at a specific historical ISO-8601 timestamp.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "at_time": {
+                        "type": "string",
+                        "description": "ISO-8601 timestamp, e.g. 2026-12-01T00:00:00Z",
+                    },
+                    "top_k": {"type": "integer", "default": 5},
+                },
+                "required": ["query", "at_time"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "compare_versions",
+            "description": "Compare two versions of a document by external_id to inspect TOC and content changes.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "external_id": {"type": "string", "description": "Document external_id"},
+                    "version_a": {"type": "integer", "description": "Base version number"},
+                    "version_b": {"type": "integer", "description": "Target version number"},
+                },
+                "required": ["external_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "browse_doc_tree",
+            "description": "Inspect a document's hierarchical table of contents and read chunks under a section.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "external_id": {"type": "string"},
+                    "section_path": {"type": "string", "default": ""},
+                    "version": {"type": "integer"},
+                },
+                "required": ["external_id"],
+            },
+        },
+    },
+]
+
+
+def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]]:
+    """Build a curated model list for the chat model switcher based on configured LLM endpoint."""
+    llm_cfg = service.cfg.models.llm
+    base = (llm_cfg.base_url or "").lower()
+    active_model = llm_cfg.model or "qwen-plus"
+
+    models: list[dict[str, Any]] = []
+
+    def _add(model_id: str, label: str, vision: bool = False, thinking: bool = True) -> None:
+        if not any(m["id"] == model_id for m in models):
+            models.append(
+                {
+                    "id": model_id,
+                    "label": label,
+                    "supports_vision": vision,
+                    "supports_thinking": thinking,
+                }
+            )
+
+    _add(
+        active_model,
+        active_model,
+        vision=any(k in active_model.lower() for k in ("vl", "4o", "gemini", "claude", "qvq")),
+        thinking=True,
+    )
+
+    if "dashscope" in base:
+        _add("qwen-plus", "Qwen Plus", vision=False, thinking=True)
+        _add("qwen3-max", "Qwen3 Max", vision=False, thinking=True)
+        _add("qwen3.5-plus", "Qwen 3.5 Plus", vision=True, thinking=True)
+        _add("qwen-vl-max", "Qwen VL Max (Vision)", vision=True, thinking=False)
+        _add("qwen-turbo", "Qwen Turbo", vision=False, thinking=True)
+        _add("deepseek-r1", "DeepSeek R1", vision=False, thinking=True)
+        _add("deepseek-v3", "DeepSeek V3", vision=False, thinking=False)
+    elif "siliconflow" in base:
+        _add("deepseek-ai/DeepSeek-V3", "DeepSeek V3", vision=False, thinking=False)
+        _add("deepseek-ai/DeepSeek-R1", "DeepSeek R1", vision=False, thinking=True)
+        _add("Qwen/Qwen2.5-VL-72B-Instruct", "Qwen2.5 VL 72B", vision=True, thinking=False)
+    elif "openai.com" in base:
+        _add("gpt-4o", "GPT-4o", vision=True, thinking=False)
+        _add("o3-mini", "o3-mini", vision=False, thinking=True)
+
+    return models
+
+
+def _build_chat_endpoint_url(base_url: str) -> str:
+    clean = base_url.rstrip("/")
+    if clean.endswith("/chat/completions"):
+        return clean
+    if clean.endswith("/v1"):
+        return f"{clean}/chat/completions"
+    return f"{clean}/v1/chat/completions"
+
+
+async def execute_mcp_tool(
+    service: DeltaRAGService,
+    *,
+    collection_name: str,
+    tool_name: str,
+    arguments: dict[str, Any],
+    attached_image_bytes: bytes | None = None,
+) -> dict[str, Any]:
+    """Execute one of DeltaRAG's MCP tools and return a compact JSON-serializable result."""
+    t0 = time.perf_counter()
+    try:
+        if tool_name == "search_latest":
+            query = str(arguments.get("query", "")).strip()
+            top_k = max(1, min(12, int(arguments.get("top_k", 5))))
+            use_img = bool(arguments.get("use_attached_image", False))
+            res = await service.search(
+                collection_name=collection_name,
+                query=query,
+                image_bytes=attached_image_bytes if use_img else None,
+                temporal_mode="latest",
+                latency_mode="accurate",
+                fusion_mode=service.cfg.engine.default_fusion_mode,
+                tree_boost_enabled=service.cfg.engine.default_tree_boost,
+                top_k=top_k,
+            )
+            hits_compact = [
+                {
+                    "doc_title": h.chunk.doc_title or h.chunk.external_id,
+                    "external_id": h.chunk.external_id,
+                    "version": h.chunk.version,
+                    "section": h.chunk.section_path,
+                    "page": h.chunk.page_num,
+                    "modality": h.chunk.modality,
+                    "blob_uri": h.chunk.blob_uri,
+                    "score": round(h.final_score, 4),
+                    "text": h.chunk.text_content[:900],
+                }
+                for h in res.hits
+            ]
+            return {
+                "ok": True,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"{len(hits_compact)} hits in {res.timings.total_ms:.0f}ms",
+                "hits": hits_compact,
+            }
+
+        if tool_name == "list_documents":
+            docs = await service.list_documents(collection_name, include_deleted=False)
+            items = [
+                {
+                    "external_id": d.external_id,
+                    "title": d.title,
+                    "version": d.current_version,
+                    "format": d.source_format,
+                    "text_chunks": d.active_text_chunks,
+                    "visual_chunks": d.active_visual_chunks,
+                }
+                for d in docs
+            ]
+            return {
+                "ok": True,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"{len(items)} documents",
+                "documents": items,
+            }
+
+        if tool_name == "time_travel_search":
+            query = str(arguments.get("query", "")).strip()
+            at_raw = str(arguments.get("at_time", "")).strip()
+            at_dt = datetime.fromisoformat(at_raw)
+            top_k = max(1, min(12, int(arguments.get("top_k", 5))))
+            res = await service.search(
+                collection_name=collection_name,
+                query=query,
+                temporal_mode="point_in_time",
+                at_time=at_dt,
+                top_k=top_k,
+            )
+            hits_compact = [
+                {
+                    "doc_title": h.chunk.doc_title or h.chunk.external_id,
+                    "version": h.chunk.version,
+                    "status": h.chunk.status,
+                    "section": h.chunk.section_path,
+                    "valid_from": h.chunk.valid_from.isoformat(),
+                    "text": h.chunk.text_content[:800],
+                }
+                for h in res.hits
+            ]
+            return {
+                "ok": True,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"{len(hits_compact)} historical hits",
+                "hits": hits_compact,
+            }
+
+        if tool_name == "compare_versions":
+            ext_id = str(arguments.get("external_id", "")).strip()
+            va = arguments.get("version_a")
+            vb = arguments.get("version_b")
+            cmp = await service.compare_versions(
+                collection_name=collection_name,
+                external_id=ext_id,
+                version_a=int(va) if va is not None else None,
+                version_b=int(vb) if vb is not None else None,
+            )
+            changes = [
+                {
+                    "change_type": ch.change_type,
+                    "section": ch.section_path,
+                    "before": ch.before.text_content[:400] if ch.before else None,
+                    "after": ch.after.text_content[:400] if ch.after else None,
+                }
+                for ch in cmp.anchor_changes[:12]
+            ]
+            return {
+                "ok": True,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"v{cmp.version_a} → v{cmp.version_b} ({len(cmp.anchor_changes)} changes)",
+                "version_a": cmp.version_a,
+                "version_b": cmp.version_b,
+                "counts": cmp.summary,
+                "changes": changes,
+            }
+
+        if tool_name == "browse_doc_tree":
+            ext_id = str(arguments.get("external_id", "")).strip()
+            sec = str(arguments.get("section_path", "")).strip()
+            ver = arguments.get("version")
+            tree = await service.browse_doc_tree(
+                collection_name=collection_name,
+                external_id=ext_id,
+                version=int(ver) if ver is not None else None,
+                section_path=sec,
+            )
+            return {
+                "ok": True,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"v{tree['version']} · {len(tree['chunks'])} chunks",
+                "title": tree["title"],
+                "version": tree["version"],
+                "sections": [n["section_path"] for n in tree["toc_tree"][:20]],
+                "chunks": [
+                    {"section": c["section_path"], "text": c["text_content"][:500]}
+                    for c in tree["chunks"][:10]
+                ],
+            }
+
+        return {
+            "ok": False,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "error": f"Unknown tool: {tool_name}",
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "error": str(exc),
+        }
+
+
+async def stream_chat_turn(
+    service: DeltaRAGService,
+    *,
+    conversation_id: str,
+    collection_name: str,
+    user_content: str,
+    model_override: str | None = None,
+    reasoning_effort: str = "medium",
+    enabled_tools: list[str] | None = None,
+    enabled_skills: list[str] | None = None,
+    attachments: list[dict[str, Any]] | None = None,
+    image_data_uris: list[str] | None = None,
+    attached_image_bytes: bytes | None = None,
+    attachment_context_text: str = "",
+) -> AsyncIterator[dict[str, Any]]:
+    """Run an agentic streaming chat turn with MCP tool calling, thinking stream, and persistence."""
+    llm_cfg = service.cfg.models.llm
+    active_model = (model_override or "").strip() or llm_cfg.model or "qwen-plus"
+    api_key = llm_cfg.resolved_api_key()
+
+    # Persist user message first
+    user_msg_id = str(uuid.uuid4())
+    await service.storage.append_chat_message(
+        message_id=user_msg_id,
+        conversation_id=conversation_id,
+        role="user",
+        content=user_content,
+        attachments=attachments or [],
+        model=active_model,
+        reasoning_effort=reasoning_effort,
+    )
+
+    # Auto-title new conversations from the first user prompt
+    conv = await service.storage.get_conversation(conversation_id)
+    if conv and conv["title"] in {"New Chat", "新对话", ""}:
+        short_title = user_content.strip().splitlines()[0][:36] or "New Chat"
+        await service.storage.update_conversation(
+            conversation_id, title=short_title, model=active_model
+        )
+
+    history = await service.storage.list_chat_messages(conversation_id)
+
+    # Active MCP tool definitions
+    tool_filter = set(enabled_tools) if enabled_tools is not None else {
+        "search_latest",
+        "list_documents",
+        "time_travel_search",
+        "compare_versions",
+        "browse_doc_tree",
+    }
+    active_tool_defs = [
+        td for td in MCP_TOOL_SCHEMAS if td["function"]["name"] in tool_filter
+    ]
+
+    # Active Skills prompt assembly
+    skill_ids = set(enabled_skills or ["kb_researcher"])
+    skill_prompts = [s["prompt"] for s in AVAILABLE_SKILLS if s["id"] in skill_ids]
+    system_prompt = (
+        f"You are DeltaRAG AI Assistant connected to knowledge base collection `{collection_name}`.\n"
+        "Respond in the same language as the user. Use clean Markdown, GFM tables, syntax-highlighted "
+        "code blocks, LaTeX math (`$...$` / `$$...$$`), and ```mermaid diagrams whenever helpful.\n"
+        + ("\n".join(f"- {p}" for p in skill_prompts))
+    )
+
+    # If Chat LLM is not configured or disabled, run direct KB MCP search gracefully
+    if llm_cfg.provider == "none" or (llm_cfg.provider == "openai_compat" and not api_key):
+        executed_tools: list[dict[str, Any]] = []
+        if "search_latest" in tool_filter:
+            tc_id = f"call_{uuid.uuid4().hex[:8]}"
+            args = {"query": user_content, "top_k": 5, "use_attached_image": bool(attached_image_bytes)}
+            yield {"type": "tool_call", "id": tc_id, "name": "search_latest", "arguments": args}
+            result = await execute_mcp_tool(
+                service,
+                collection_name=collection_name,
+                tool_name="search_latest",
+                arguments=args,
+                attached_image_bytes=attached_image_bytes,
+            )
+            executed_tools.append(
+                {
+                    "id": tc_id,
+                    "name": "search_latest",
+                    "arguments": args,
+                    "result": result,
+                    "latency_ms": result.get("latency_ms", 0),
+                    "status": "done" if result.get("ok") else "error",
+                }
+            )
+            yield {"type": "tool_result", "id": tc_id, "name": "search_latest", "result": result}
+            hits = result.get("hits", [])
+            if hits:
+                lines = [
+                    "未检测到可用的对话模型（可在 **设置 → 模型服务** 中配置对话模型以开启完整 AI 综合回答）。以下是通过 `search_latest` 检索到的相关知识片段：\n"
+                ]
+                for idx, h in enumerate(hits, 1):
+                    lines.append(
+                        f"**{idx}. {h['doc_title']}** (`v{h['version']}` · {h['section']})\n> {h['text'][:320]}\n"
+                    )
+                fallback_text = "\n".join(lines)
+            else:
+                fallback_text = (
+                    "当前未配置对话模型，且知识库中暂无匹配内容。请先在 **设置 → 模型服务** 中配置对话模型并上传文档。"
+                )
+        else:
+            fallback_text = "当前未配置对话模型，请先在 **设置 → 模型服务** 中启用并配置对话模型。"
+
+        yield {"type": "content", "delta": fallback_text}
+        asst_id = str(uuid.uuid4())
+        saved = await service.storage.append_chat_message(
+            message_id=asst_id,
+            conversation_id=conversation_id,
+            role="assistant",
+            content=fallback_text,
+            tool_calls=executed_tools,
+            model=active_model,
+            reasoning_effort=reasoning_effort,
+        )
+        yield {"type": "done", "message": saved}
+        return
+
+    # Build OpenAI messages list from recent conversation history
+    openai_messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+    for msg in history[-16:-1]:
+        openai_messages.append({"role": msg["role"], "content": msg["content"]})
+
+    # Latest user message (supports multimodal image_url + parsed document text)
+    full_user_text = user_content
+    if attachment_context_text:
+        full_user_text = f"{user_content}\n\n[Attached Document Content]\n{attachment_context_text[:8000]}"
+
+    if image_data_uris:
+        parts: list[dict[str, Any]] = [{"type": "text", "text": full_user_text}]
+        for uri in image_data_uris[:3]:
+            parts.append({"type": "image_url", "image_url": {"url": uri}})
+        openai_messages.append({"role": "user", "content": parts})
+    else:
+        openai_messages.append({"role": "user", "content": full_user_text})
+
+    endpoint_url = _build_chat_endpoint_url(llm_cfg.base_url)
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    is_dashscope = "dashscope.aliyuncs.com" in llm_cfg.base_url.lower()
+
+    full_thinking = ""
+    full_content = ""
+    recorded_tools: list[dict[str, Any]] = []
+
+    async with httpx.AsyncClient(timeout=max(60.0, llm_cfg.timeout_seconds)) as client:
+        for _round in range(5):
+            payload: dict[str, Any] = {
+                "model": active_model,
+                "messages": openai_messages,
+                "stream": True,
+            }
+            if active_tool_defs:
+                payload["tools"] = active_tool_defs
+                payload["tool_choice"] = "auto"
+
+            # Thinking effort mapping (DashScope Qwen3/Plus vs OpenAI/vLLM)
+            if is_dashscope:
+                if reasoning_effort == "off":
+                    payload["enable_thinking"] = False
+                else:
+                    budget_map = {"low": 1024, "medium": 4096, "high": 10000}
+                    payload["enable_thinking"] = True
+                    payload["thinking_budget"] = budget_map.get(reasoning_effort, 4096)
+            elif reasoning_effort in {"low", "medium", "high"}:
+                payload["reasoning_effort"] = reasoning_effort
+
+            round_content = ""
+            round_tool_calls: dict[int, dict[str, str]] = {}
+            in_think_tag = False
+            tag_buf = ""
+
+            async def _open_stream(req_payload: dict[str, Any]):
+                return client.stream("POST", endpoint_url, headers=headers, json=req_payload)
+
+            stream_cm = await _open_stream(payload)
+            async with stream_cm as resp:
+                if resp.status_code == 400 and (
+                    "enable_thinking" in payload or "reasoning_effort" in payload
+                ):
+                    # Retry seamlessly without provider-specific reasoning params
+                    await resp.aread()
+                    payload.pop("enable_thinking", None)
+                    payload.pop("thinking_budget", None)
+                    payload.pop("reasoning_effort", None)
+                    retry_cm = await _open_stream(payload)
+                    async with retry_cm as resp2:
+                        if resp2.status_code >= 400:
+                            err_body = (await resp2.aread()).decode("utf-8", errors="ignore")[:300]
+                            yield {
+                                "type": "error",
+                                "message": f"HTTP {resp2.status_code}: {err_body}",
+                            }
+                            return
+                        async for raw_line in resp2.aiter_lines():
+                            async for ev in _parse_sse_line(
+                                raw_line, round_tool_calls
+                            ):
+                                if ev["kind"] == "thinking":
+                                    full_thinking += ev["text"]
+                                    yield {"type": "thinking", "delta": ev["text"]}
+                                elif ev["kind"] == "content":
+                                    round_content += ev["text"]
+                                    full_content += ev["text"]
+                                    yield {"type": "content", "delta": ev["text"]}
+                elif resp.status_code >= 400:
+                    err_body = (await resp.aread()).decode("utf-8", errors="ignore")[:300]
+                    yield {"type": "error", "message": f"HTTP {resp.status_code}: {err_body}"}
+                    return
+                else:
+                    async for raw_line in resp.aiter_lines():
+                        async for ev in _parse_sse_line(raw_line, round_tool_calls):
+                            if ev["kind"] == "thinking":
+                                full_thinking += ev["text"]
+                                yield {"type": "thinking", "delta": ev["text"]}
+                            elif ev["kind"] == "content":
+                                text = ev["text"]
+                                # Also split inline <think>...</think> if emitted in content
+                                tag_buf += text
+                                while tag_buf:
+                                    if not in_think_tag:
+                                        idx = tag_buf.find("<think>")
+                                        if idx != -1:
+                                            before = tag_buf[:idx]
+                                            if before:
+                                                round_content += before
+                                                full_content += before
+                                                yield {"type": "content", "delta": before}
+                                            tag_buf = tag_buf[idx + 7 :]
+                                            in_think_tag = True
+                                        elif len(tag_buf) > 7 and "<" not in tag_buf[-7:]:
+                                            round_content += tag_buf
+                                            full_content += tag_buf
+                                            yield {"type": "content", "delta": tag_buf}
+                                            tag_buf = ""
+                                        else:
+                                            break
+                                    else:
+                                        idx = tag_buf.find("</think>")
+                                        if idx != -1:
+                                            th = tag_buf[:idx]
+                                            if th:
+                                                full_thinking += th
+                                                yield {"type": "thinking", "delta": th}
+                                            tag_buf = tag_buf[idx + 8 :]
+                                            in_think_tag = False
+                                        elif len(tag_buf) > 8 and "<" not in tag_buf[-8:]:
+                                            full_thinking += tag_buf
+                                            yield {"type": "thinking", "delta": tag_buf}
+                                            tag_buf = ""
+                                        else:
+                                            break
+                    if tag_buf:
+                        if in_think_tag:
+                            full_thinking += tag_buf
+                            yield {"type": "thinking", "delta": tag_buf}
+                        else:
+                            round_content += tag_buf
+                            full_content += tag_buf
+                            yield {"type": "content", "delta": tag_buf}
+
+            if not round_tool_calls:
+                break
+
+            # Execute streamed MCP tool calls and feed results back to LLM
+            ordered_calls = [round_tool_calls[k] for k in sorted(round_tool_calls)]
+            assistant_tc_msg: dict[str, Any] = {
+                "role": "assistant",
+                "content": round_content or None,
+                "tool_calls": [
+                    {
+                        "id": tc["id"],
+                        "type": "function",
+                        "function": {"name": tc["name"], "arguments": tc["arguments"]},
+                    }
+                    for tc in ordered_calls
+                ],
+            }
+            openai_messages.append(assistant_tc_msg)
+
+            for tc in ordered_calls:
+                try:
+                    parsed_args = json.loads(tc["arguments"] or "{}")
+                except json.JSONDecodeError:
+                    parsed_args = {}
+                yield {
+                    "type": "tool_call",
+                    "id": tc["id"],
+                    "name": tc["name"],
+                    "arguments": parsed_args,
+                }
+                result = await execute_mcp_tool(
+                    service,
+                    collection_name=collection_name,
+                    tool_name=tc["name"],
+                    arguments=parsed_args,
+                    attached_image_bytes=attached_image_bytes,
+                )
+                recorded_tools.append(
+                    {
+                        "id": tc["id"],
+                        "name": tc["name"],
+                        "arguments": parsed_args,
+                        "result": result,
+                        "latency_ms": result.get("latency_ms", 0),
+                        "status": "done" if result.get("ok") else "error",
+                    }
+                )
+                yield {
+                    "type": "tool_result",
+                    "id": tc["id"],
+                    "name": tc["name"],
+                    "result": result,
+                }
+                openai_messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc["id"],
+                        "content": json.dumps(result, ensure_ascii=False),
+                    }
+                )
+
+    asst_id = str(uuid.uuid4())
+    saved = await service.storage.append_chat_message(
+        message_id=asst_id,
+        conversation_id=conversation_id,
+        role="assistant",
+        content=full_content,
+        thinking=full_thinking,
+        tool_calls=recorded_tools,
+        model=active_model,
+        reasoning_effort=reasoning_effort,
+    )
+    yield {"type": "done", "message": saved}
+
+
+async def _parse_sse_line(
+    raw_line: str,
+    tool_calls_acc: dict[int, dict[str, str]],
+) -> AsyncIterator[dict[str, str]]:
+    line = raw_line.strip()
+    if not line or not line.startswith("data:"):
+        return
+    data_str = line[5:].strip()
+    if not data_str or data_str == "[DONE]":
+        return
+    try:
+        chunk = json.loads(data_str)
+    except json.JSONDecodeError:
+        return
+
+    choices = chunk.get("choices") or []
+    if not choices:
+        return
+    delta = choices[0].get("delta") or {}
+
+    reasoning = delta.get("reasoning_content") or delta.get("reasoning")
+    if reasoning:
+        yield {"kind": "thinking", "text": str(reasoning)}
+
+    content = delta.get("content")
+    if content:
+        yield {"kind": "content", "text": str(content)}
+
+    for tc in delta.get("tool_calls") or []:
+        idx = int(tc.get("index", 0))
+        entry = tool_calls_acc.setdefault(
+            idx,
+            {
+                "id": tc.get("id") or f"call_{uuid.uuid4().hex[:8]}",
+                "name": "",
+                "arguments": "",
+            },
+        )
+        if tc.get("id"):
+            entry["id"] = tc["id"]
+        fn = tc.get("function") or {}
+        if fn.get("name"):
+            entry["name"] += fn["name"]
+        if fn.get("arguments"):
+            entry["arguments"] += fn["arguments"]
+
+
+def encode_image_data_uri(raw_bytes: bytes, mime_type: str = "image/png") -> str:
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
+    return f"data:{mime_type};base64,{b64}"

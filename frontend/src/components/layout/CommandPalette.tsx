@@ -1,3 +1,4 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import {
@@ -39,8 +40,6 @@ export function CommandPalette() {
     enabled: commandOpen,
   });
 
-  if (!commandOpen) return null;
-
   const go = (path: string) => {
     setCommandOpen(false);
     navigate(path);
@@ -61,15 +60,12 @@ export function CommandPalette() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 pt-[16vh] backdrop-blur-[2px]"
-      onClick={() => setCommandOpen(false)}
-    >
-      <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <Command className="flex flex-col">
+    <DialogPrimitive.Root open={commandOpen} onOpenChange={setCommandOpen}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="dialog-overlay-anim fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content className="dialog-content-anim fixed left-1/2 top-[38%] z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-2xl focus:outline-none">
+          <DialogPrimitive.Title className="sr-only">Command Palette</DialogPrimitive.Title>
+          <Command className="flex flex-col">
           <div className="flex items-center border-b border-hairline px-3">
             <Search className="mr-2 h-4 w-4 text-fg-muted" />
             <Command.Input
@@ -92,7 +88,7 @@ export function CommandPalette() {
               className="px-1.5 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted"
             >
               <Command.Item
-                onSelect={() => go("/")}
+                onSelect={() => go("/overview")}
                 className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
               >
                 <Activity className="h-3.5 w-3.5 text-fg-muted" />
@@ -239,7 +235,8 @@ export function CommandPalette() {
             </Command.Group>
           </Command.List>
         </Command>
-      </div>
-    </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

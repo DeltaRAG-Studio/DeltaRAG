@@ -2,6 +2,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  Building2,
   Check,
   ChevronDown,
   Command as CommandIcon,
@@ -9,7 +10,10 @@ import {
   FolderGit2,
   GitBranch,
   Globe,
+  Home,
   Layers,
+  LogIn,
+  LogOut,
   MessageSquare,
   Monitor,
   Moon,
@@ -17,6 +21,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Shield,
   Sun,
   Upload,
   User,
@@ -38,6 +43,8 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
+import { useChatStreamStore } from "@/stores/chatStreamStore";
 import {
   applyThemeToDom,
   useWorkspaceStore,
@@ -47,7 +54,7 @@ import { CommandPalette } from "./CommandPalette";
 import { UploadDocumentModal } from "./UploadDocumentModal";
 
 const NAV_ITEMS: { to: string; key: MessageKey; icon: typeof Activity; exact: boolean }[] = [
-  { to: "/", key: "nav.overview", icon: Activity, exact: true },
+  { to: "/overview", key: "nav.overview", icon: Activity, exact: true },
   { to: "/chat", key: "nav.chat", icon: MessageSquare, exact: false },
   { to: "/documents", key: "nav.documents", icon: FileDiff, exact: false },
   { to: "/playground", key: "nav.playground", icon: Search, exact: false },
@@ -75,6 +82,14 @@ export function AppShell() {
   const [newColOpen, setNewColOpen] = useState(false);
   const [newColName, setNewColName] = useState("");
   const [newColDesc, setNewColDesc] = useState("");
+
+  const activeStreamsCount = useChatStreamStore((s) => s.activeCount);
+  const { currentUser, activeTenant, tenants, refresh: refreshAuth, logout, switchTenant } =
+    useAuthStore();
+
+  useEffect(() => {
+    void refreshAuth();
+  }, [refreshAuth]);
 
   // Sync system color scheme live when theme === "system"
   useEffect(() => {
@@ -125,7 +140,7 @@ export function AppShell() {
   });
 
   const pageTitle = (() => {
-    if (location.pathname === "/") return t("page.overview");
+    if (location.pathname === "/overview" || location.pathname === "/") return t("page.overview");
     if (location.pathname.startsWith("/chat")) return t("page.chat");
     if (location.pathname.startsWith("/diff/")) return t("page.diff");
     if (location.pathname.startsWith("/documents")) return t("page.documents");
@@ -171,7 +186,7 @@ export function AppShell() {
         >
           <button
             type="button"
-            onClick={() => (sidebarCollapsed ? toggleSidebar() : navigate("/"))}
+            onClick={() => (sidebarCollapsed ? toggleSidebar() : navigate("/overview"))}
             className={cn(
               "flex items-center gap-2.5 text-left cursor-pointer group rounded-xl transition-colors",
               sidebarCollapsed && "p-1.5 hover:bg-muted/80",
@@ -217,7 +232,7 @@ export function AppShell() {
                 <DropdownMenu.Content
                   align="start"
                   sideOffset={6}
-                  className="z-50 w-[208px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                  className="popover-anim z-50 w-[208px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                 >
                   <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                     {t("shell.collections")}
@@ -258,6 +273,7 @@ export function AppShell() {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const label = t(item.key);
+            const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
             return (
               <NavLink
                 key={item.to}
@@ -266,7 +282,7 @@ export function AppShell() {
                 title={sidebarCollapsed ? label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all",
+                    "relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all",
                     isActive
                       ? "bg-muted/90 text-fg shadow-2xs"
                       : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
@@ -274,39 +290,166 @@ export function AppShell() {
                   )
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                <span className="relative flex shrink-0">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {showStreamingDot && sidebarCollapsed && (
+                    <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-delta-reused animate-pulse" />
+                  )}
+                </span>
+                {!sidebarCollapsed && (
+                  <span className="flex flex-1 items-center justify-between min-w-0">
+                    <span className="truncate">{label}</span>
+                    {showStreamingDot && (
+                      <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-delta-reused/15 px-1.5 py-0.5 text-[10px] font-medium text-delta-reused">
+                        <span className="h-1.5 w-1.5 rounded-full bg-delta-reused animate-pulse" />
+                        {activeStreamsCount}
+                      </span>
+                    )}
+                  </span>
+                )}
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Bottom-Left Placeholder User Avatar */}
+        {/* Bottom-Left Multi-Tenant User Avatar & RBAC Menu */}
         <div className="border-t border-hairline p-2">
-          <button
-            type="button"
-            onClick={() => navigate("/settings")}
-            title={sidebarCollapsed ? t("shell.localUser") : t("shell.userWorkspaceHint")}
-            className={cn(
-              "flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-muted/70 cursor-pointer",
-              sidebarCollapsed && "justify-center px-0",
-            )}
-          >
-            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-neutral-800 to-neutral-600 text-white dark:from-neutral-200 dark:to-neutral-400 dark:text-neutral-950 shadow-2xs">
-              <User className="h-4 w-4" />
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-delta-reused" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12.5px] font-medium text-fg leading-tight">
-                  {t("shell.localUser")}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                title={
+                  sidebarCollapsed
+                    ? currentUser?.username ?? t("shell.localUser")
+                    : t("shell.userWorkspaceHint")
+                }
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-muted/70 cursor-pointer",
+                  sidebarCollapsed && "justify-center px-0",
+                )}
+              >
+                <div
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white shadow-2xs"
+                  style={{
+                    backgroundColor: currentUser?.avatar_color ?? "#27272a",
+                  }}
+                >
+                  {currentUser ? (
+                    <span>{currentUser.username.slice(0, 2).toUpperCase()}</span>
+                  ) : (
+                    <User className="h-4 w-4" />
+                  )}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-delta-reused" />
                 </div>
-                <div className="truncate text-[10.5px] text-fg-muted leading-tight mt-0.5">
-                  {t("shell.localWorkspace")}
+                {!sidebarCollapsed && (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[12.5px] font-medium text-fg leading-tight">
+                        {currentUser?.username ?? t("shell.localUser")}
+                      </span>
+                      {currentUser && (
+                        <span className="shrink-0 rounded bg-muted px-1 py-0.2 font-mono text-[9.5px] uppercase text-fg-muted">
+                          {currentUser.role}
+                        </span>
+                      )}
+                    </div>
+                    <div className="truncate text-[10.5px] text-fg-muted leading-tight mt-0.5">
+                      {activeTenant?.name ?? t("shell.localWorkspace")}
+                    </div>
+                  </div>
+                )}
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                side="top"
+                align="start"
+                sideOffset={8}
+                className="popover-anim z-50 w-56 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl space-y-1"
+              >
+                <div className="px-2 py-1.5 border-b border-hairline">
+                  <div className="text-xs font-semibold text-fg truncate">
+                    {currentUser?.username ?? t("shell.localUser")}
+                  </div>
+                  <div className="text-[10.5px] text-fg-muted truncate">
+                    {currentUser?.email ?? t("shell.localWorkspace")}
+                  </div>
                 </div>
-              </div>
-            )}
-          </button>
+
+                {tenants.length > 0 && currentUser && (
+                  <div className="py-0.5">
+                    <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
+                      {t("rbac.workspaces")}
+                    </div>
+                    {tenants.map((tn) => (
+                      <DropdownMenu.Item
+                        key={tn.tenant_id}
+                        onSelect={async () => {
+                          try {
+                            await switchTenant(tn.tenant_id);
+                            toast.success(t("rbac.switchedTenant", { name: tn.name }));
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : String(err));
+                          }
+                        }}
+                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Building2 className="h-3.5 w-3.5 text-fg-muted shrink-0" />
+                          <span className="truncate">{tn.name}</span>
+                        </span>
+                        {activeTenant?.tenant_id === tn.tenant_id && (
+                          <Check className="h-3.5 w-3.5 text-delta-reused shrink-0" />
+                        )}
+                      </DropdownMenu.Item>
+                    ))}
+                  </div>
+                )}
+
+                <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+
+                <DropdownMenu.Item
+                  onSelect={() => navigate("/settings")}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                >
+                  <Shield className="h-3.5 w-3.5 text-fg-muted" />
+                  <span>{t("rbac.teamAndSettings")}</span>
+                </DropdownMenu.Item>
+
+                <DropdownMenu.Item
+                  onSelect={() => navigate("/")}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                >
+                  <Home className="h-3.5 w-3.5 text-fg-muted" />
+                  <span>{t("landing.visitLanding")}</span>
+                </DropdownMenu.Item>
+
+                <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+
+                {currentUser ? (
+                  <DropdownMenu.Item
+                    onSelect={async () => {
+                      await logout();
+                      toast.success(t("auth.signedOut"));
+                      navigate("/");
+                    }}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-delta-danger outline-none hover:bg-delta-danger/10 cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>{t("auth.signOut")}</span>
+                  </DropdownMenu.Item>
+                ) : (
+                  <DropdownMenu.Item
+                    onSelect={() => navigate("/")}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-fg-muted" />
+                    <span>{t("auth.signInOrUp")}</span>
+                  </DropdownMenu.Item>
+                )}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       </aside>
 

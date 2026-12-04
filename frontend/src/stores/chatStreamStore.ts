@@ -1,0 +1,353 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { create } from "zustand";
+import { api } from "@/api/client";
+import type { ChatMessage, ChatToolCallRecord, ReasoningEffort } from "@/api/types";
+
+/** Global navigation hook registered by App.tsx so background toast actions can SPA-navigate cleanly */
+let globalNavigateFn: ((to: string) => void) | null = null;
+export function registerGlobalNavigate(fn: (to: string) => void) {
+  globalNavigateFn = fn;
+}
+
+export interface ActiveStreamState {
+  conversationId: string;
+  conversationTitle: string;
+  userMsg: ChatMessage;
+  assistantMsg: ChatMessage;
+  isStreaming: boolean;
+  thinkingStartedAt: number | null;
+  thinkDurationSec: number;
+  followUps: string[];
+  finishedAt: number | null;
+}
+
+interface StartStreamParams {
+  conversationId: string;
+  conversationTitle: string;
+  collectionName: string;
+  message: string;
+  model: string;
+  reasoningEffort: ReasoningEffort;
+  enabledTools: string[];
+  enabledSkills: string[];
+  files: File[];
+  saveToKb: boolean;
+  queryClient: QueryClient;
+  toastLabels: {
+    replyReadyTitle: string;
+    replyReadyDesc: string;
+    viewNow: string;
+  };
+}
+
+interface ChatStreamStore {
+  streams: Record<string, ActiveStreamState>;
+  activeCount: number;
+  startStream: (params: StartStreamParams) => Promise<void>;
+  stopStream: (conversationId: string) => Promise<void>;
+  clearCompletedStream: (conversationId: string) => void;
+}
+
+const controllers = new Map<string, AbortController>();
+
+function recountActive(streams: Record<string, ActiveStreamState>): number {
+  return Object.values(streams).filter((s) => s.isStreaming).length;
+}
+
+export const useChatStreamStore = create<ChatStreamStore>((set) => ({
+  streams: {},
+  activeCount: 0,
+
+  clearCompletedStream: (conversationId) =>
+    set((state) => {
+      const entry = state.streams[conversationId];
+      if (!entry || entry.isStreaming) return state;
+      const next = { ...state.streams };
+      delete next[conversationId];
+      return { streams: next, activeCount: recountActive(next) };
+    }),
+
+  stopStream: async (conversationId) => {
+    controllers.get(conversationId)?.abort();
+    controllers.delete(conversationId);
+    try {
+      await api.stopChatStream(conversationId);
+    } catch {
+      // ignore
+    }
+    set((state) => {
+      const entry = state.streams[conversationId];
+      if (!entry) return state;
+      const next = {
+        ...state.streams,
+        [conversationId]: {
+          ...entry,
+          isStreaming: false,
+          thinkingStartedAt: null,
+          finishedAt: Date.now(),
+        },
+      };
+      return { streams: next, activeCount: recountActive(next) };
+    });
+  },
+
+  startStream: async (params) => {
+    const {
+      conversationId,
+      conversationTitle,
+      collectionName,
+      message,
+      model,
+      reasoningEffort,
+      enabledTools,
+      enabledSkills,
+      files,
+      saveToKb,
+      queryClient,
+      toastLabels,
+    } = params;
+
+    const nowIso = new Date().toISOString();
+    const userMsg: ChatMessage = {
+      message_id: `tmp-u-${Date.now()}`,
+      conversation_id: conversationId,
+      role: "user",
+      content: message,
+      thinking: "",
+      tool_calls: [],
+      attachments: files.map((f) => ({
+        name: f.name,
+        mime_type: f.type,
+        kind: f.type.startsWith("image/") ? "image" : "document",
+        preview_uri: f.type.startsWith("image/") ? URL.createObjectURL(f) : undefined,
+        size: f.size,
+      })),
+      model,
+      reasoning_effort: reasoningEffort,
+      created_at: nowIso,
+    };
+
+    const tempAsstId = `tmp-a-${Date.now()}`;
+    const assistantMsg: ChatMessage = {
+      message_id: tempAsstId,
+      conversation_id: conversationId,
+      role: "assistant",
+      content: "",
+      thinking: "",
+      tool_calls: [],
+      attachments: [],
+      model,
+      reasoning_effort: reasoningEffort,
+      created_at: nowIso,
+    };
+
+    set((state) => {
+      const next: Record<string, ActiveStreamState> = {
+        ...state.streams,
+        [conversationId]: {
+          conversationId,
+          conversationTitle,
+          userMsg,
+          assistantMsg,
+          isStreaming: true,
+          thinkingStartedAt: null,
+          thinkDurationSec: 0,
+          followUps: [],
+          finishedAt: null,
+        },
+      };
+      return { streams: next, activeCount: recountActive(next) };
+    });
+
+    const fd = new FormData();
+    fd.append("message", message || "Analyze the attached files.");
+    fd.append("collection_name", collectionName);
+    fd.append("model", model);
+    fd.append("reasoning_effort", reasoningEffort);
+    fd.append("enabled_tools", JSON.stringify(enabledTools));
+    fd.append("enabled_skills", JSON.stringify(enabledSkills));
+    fd.append("save_attachments_to_kb", String(saveToKb));
+    for (const f of files) {
+      fd.append("files", f);
+    }
+
+    const controller = new AbortController();
+    controllers.set(conversationId, controller);
+    let latestTitle = conversationTitle;
+    let completedNormally = false;
+
+    const patchStream = (updater: (cur: ActiveStreamState) => ActiveStreamState) => {
+      set((state) => {
+        const cur = state.streams[conversationId];
+        if (!cur) return state;
+        const next = { ...state.streams, [conversationId]: updater(cur) };
+        return { streams: next, activeCount: recountActive(next) };
+      });
+    };
+
+    try {
+      const resp = await fetch(
+        `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/stream`,
+        {
+          method: "POST",
+          body: fd,
+          signal: controller.signal,
+        },
+      );
+
+      if (!resp.ok || !resp.body) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const ev = JSON.parse(jsonStr);
+            if (ev.type === "thinking") {
+              patchStream((cur) => {
+                const startedAt = cur.thinkingStartedAt ?? Date.now();
+                return {
+                  ...cur,
+                  thinkingStartedAt: startedAt,
+                  thinkDurationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
+                  assistantMsg: {
+                    ...cur.assistantMsg,
+                    thinking: cur.assistantMsg.thinking + String(ev.delta || ""),
+                  },
+                };
+              });
+            } else if (ev.type === "content") {
+              patchStream((cur) => {
+                const dur =
+                  cur.thinkingStartedAt !== null
+                    ? Math.max(1, Math.round((Date.now() - cur.thinkingStartedAt) / 1000))
+                    : cur.thinkDurationSec;
+                return {
+                  ...cur,
+                  thinkingStartedAt: null,
+                  thinkDurationSec: dur,
+                  assistantMsg: {
+                    ...cur.assistantMsg,
+                    content: cur.assistantMsg.content + String(ev.delta || ""),
+                  },
+                };
+              });
+            } else if (ev.type === "tool_call") {
+              const tc: ChatToolCallRecord = {
+                id: ev.id,
+                name: ev.name,
+                arguments: ev.arguments || {},
+                status: "running",
+              };
+              patchStream((cur) => ({
+                ...cur,
+                assistantMsg: {
+                  ...cur.assistantMsg,
+                  tool_calls: [...cur.assistantMsg.tool_calls, tc],
+                },
+              }));
+            } else if (ev.type === "tool_result") {
+              patchStream((cur) => ({
+                ...cur,
+                assistantMsg: {
+                  ...cur.assistantMsg,
+                  tool_calls: cur.assistantMsg.tool_calls.map((tc) =>
+                    tc.id === ev.id
+                      ? {
+                          ...tc,
+                          result: ev.result,
+                          latency_ms: ev.result?.latency_ms,
+                          status: ev.result?.ok === false ? "error" : "done",
+                        }
+                      : tc,
+                  ),
+                },
+              }));
+            } else if (ev.type === "title" && typeof ev.title === "string") {
+              latestTitle = ev.title;
+              patchStream((cur) => ({ ...cur, conversationTitle: ev.title }));
+              queryClient.invalidateQueries({ queryKey: ["chat-conversations"] });
+            } else if (ev.type === "follow_ups" && Array.isArray(ev.questions)) {
+              const qs = ev.questions.filter(
+                (q: unknown): q is string => typeof q === "string" && q.trim().length > 0,
+              );
+              patchStream((cur) => ({ ...cur, followUps: qs }));
+            } else if (ev.type === "error") {
+              toast.error(String(ev.message || "Chat error"));
+              patchStream((cur) => ({
+                ...cur,
+                assistantMsg: {
+                  ...cur.assistantMsg,
+                  content:
+                    cur.assistantMsg.content ||
+                    `> Error: ${String(ev.message || "Request failed")}`,
+                },
+              }));
+            } else if (ev.type === "done" && ev.message) {
+              completedNormally = true;
+              patchStream((cur) => ({
+                ...cur,
+                assistantMsg: ev.message,
+              }));
+            }
+          } catch {
+            // ignore malformed SSE fragment
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      controllers.delete(conversationId);
+      patchStream((cur) => ({
+        ...cur,
+        isStreaming: false,
+        thinkingStartedAt: null,
+        finishedAt: Date.now(),
+      }));
+      queryClient.invalidateQueries({ queryKey: ["chat-conversations"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", conversationId] });
+      if (saveToKb) {
+        queryClient.invalidateQueries({ queryKey: ["documents", collectionName] });
+        queryClient.invalidateQueries({ queryKey: ["collections"] });
+      }
+
+      // If user navigated away from Chat while stream ran in background, send a prominent clickable Toast!
+      const isCurrentlyOnChat = window.location.pathname.startsWith("/chat");
+      if (completedNormally && !isCurrentlyOnChat) {
+        toast.success(toastLabels.replyReadyTitle, {
+          description: latestTitle || toastLabels.replyReadyDesc,
+          duration: 6000,
+          action: {
+            label: toastLabels.viewNow,
+            onClick: () => {
+              const dest = `/chat?conv=${encodeURIComponent(conversationId)}`;
+              if (globalNavigateFn) {
+                globalNavigateFn(dest);
+              } else {
+                window.location.assign(dest);
+              }
+            },
+          },
+        });
+      }
+    }
+  },
+}));

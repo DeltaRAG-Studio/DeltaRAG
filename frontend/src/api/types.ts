@@ -607,3 +607,45 @@ export interface CustomSkillCreateRequest {
   prompt: string;
   enabled?: boolean;
 }
+
+export type UserRole = "admin" | "member" | "viewer" | "pending";
+
+export interface TenantView {
+  tenant_id: string;
+  name: string;
+  slug: string;
+  plan: "personal" | "team" | "enterprise";
+  created_at: string;
+}
+
+export interface UserView {
+  user_id: string;
+  email: string;
+  username: string;
+  role: UserRole;
+  tenant_id: string;
+  tenant_ids: string[];
+  avatar_color: string;
+  is_active: boolean;
+  permissions: string[];
+  created_at: string;
+}
+
+export interface AuthStatusResponse {
+  initialized: boolean;
+  total_users: number;
+  total_tenants: number;
+  allow_open_signup: boolean;
+  default_signup_role: "member" | "viewer" | "pending";
+  current_user: UserView | null;
+  active_tenant: TenantView | null;
+  tenants: TenantView[];
+}
+
+export interface InfrastructureItem {
+  id: string;
+  name: string;
+  active: boolean;
+  mode: string;
+  endpoint: string;
+}

@@ -3,27 +3,23 @@ import { create } from "zustand";
 export type ThemePreference = "system" | "light" | "dark";
 export type LocalePreference = "system" | "zh" | "en";
 
-interface WorkspaceState {
-  activeCollection: string;
-  setActiveCollection: (name: string) => void;
+function readBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
 
-  theme: ThemePreference;
-  setTheme: (theme: ThemePreference) => void;
-
-  locale: LocalePreference;
-  setLocale: (locale: LocalePreference) => void;
-
-  sidebarCollapsed: boolean;
-  toggleSidebar: () => void;
-
-  commandOpen: boolean;
-  setCommandOpen: (open: boolean) => void;
-
-  uploadOpen: boolean;
-  uploadPresetExternalId: string | null;
-  uploadPresetTitle: string | null;
-  openUploadModal: (externalId?: string | null, title?: string | null) => void;
-  closeUploadModal: () => void;
+function writeBool(key: string, val: boolean) {
+  try {
+    localStorage.setItem(key, String(val));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function getInitialTheme(): ThemePreference {
@@ -46,6 +42,16 @@ function getInitialLocale(): LocalePreference {
   return "system";
 }
 
+function getInitialCollection(): string {
+  try {
+    const saved = localStorage.getItem("deltarag-active-collection");
+    if (saved && saved.trim()) return saved;
+  } catch {
+    // ignore
+  }
+  return "default";
+}
+
 export function applyThemeToDom(pref: ThemePreference) {
   const dark =
     pref === "dark" ||
@@ -53,9 +59,45 @@ export function applyThemeToDom(pref: ThemePreference) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
+interface WorkspaceState {
+  activeCollection: string;
+  setActiveCollection: (name: string) => void;
+
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
+
+  locale: LocalePreference;
+  setLocale: (locale: LocalePreference) => void;
+
+  sidebarCollapsed: boolean;
+  toggleSidebar: () => void;
+
+  chatHistoryOpen: boolean;
+  setChatHistoryOpen: (open: boolean) => void;
+
+  chatJumpRailOpen: boolean;
+  setChatJumpRailOpen: (open: boolean) => void;
+
+  commandOpen: boolean;
+  setCommandOpen: (open: boolean) => void;
+
+  uploadOpen: boolean;
+  uploadPresetExternalId: string | null;
+  uploadPresetTitle: string | null;
+  openUploadModal: (externalId?: string | null, title?: string | null) => void;
+  closeUploadModal: () => void;
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
-  activeCollection: "default",
-  setActiveCollection: (name) => set({ activeCollection: name }),
+  activeCollection: getInitialCollection(),
+  setActiveCollection: (name) => {
+    try {
+      localStorage.setItem("deltarag-active-collection", name);
+    } catch {
+      // ignore
+    }
+    set({ activeCollection: name });
+  },
 
   theme: getInitialTheme(),
   setTheme: (theme) => {
@@ -78,8 +120,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
     set({ locale });
   },
 
-  sidebarCollapsed: false,
-  toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+  sidebarCollapsed: readBool("deltarag-sidebar-collapsed", false),
+  toggleSidebar: () =>
+    set((s) => {
+      const next = !s.sidebarCollapsed;
+      writeBool("deltarag-sidebar-collapsed", next);
+      return { sidebarCollapsed: next };
+    }),
+
+  chatHistoryOpen: readBool("deltarag-chat-history-open", true),
+  setChatHistoryOpen: (open) => {
+    writeBool("deltarag-chat-history-open", open);
+    set({ chatHistoryOpen: open });
+  },
+
+  chatJumpRailOpen: readBool("deltarag-chat-jump-open", false),
+  setChatJumpRailOpen: (open) => {
+    writeBool("deltarag-chat-jump-open", open);
+    set({ chatJumpRailOpen: open });
+  },
 
   commandOpen: false,
   setCommandOpen: (open) => set({ commandOpen: open }),

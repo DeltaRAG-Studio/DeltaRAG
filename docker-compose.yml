@@ -1,4 +1,5 @@
 services:
+  # PostgreSQL 17 + ParadeDB (pgvector + BM25) — primary relational + lexical + vector store
   paradedb:
     image: paradedb/paradedb:latest
     container_name: deltarag-paradedb
@@ -18,5 +19,53 @@ services:
       timeout: 5s
       retries: 10
 
+  # RustFS — high-performance Rust S3-compatible object store for CAS visual blobs & uploads
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: deltarag-rustfs
+    profiles: ["enterprise"]
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-deltarag}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "${RUSTFS_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs_data:/data
+
+  # Qdrant — dedicated distributed vector search engine with bi-temporal & tenant payload filtering
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: deltarag-qdrant
+    profiles: ["enterprise"]
+    restart: unless-stopped
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  # Redis 7 — distributed embedding cache, RBAC session store & background LLM stream pub/sub bus
+  redis:
+    image: redis:7-alpine
+    container_name: deltarag-redis
+    profiles: ["enterprise"]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 volumes:
   paradedb_data:
+  rustfs_data:
+  qdrant_data:
+  redis_data:

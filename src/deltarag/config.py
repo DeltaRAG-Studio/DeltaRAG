@@ -16,6 +16,44 @@ class StorageConfig(BaseModel):
     default_embedding_dim: int = 1024
     churn_reindex_threshold: float = 0.25
 
+    # Pluggable Object Store (Local CAS vs RustFS / S3-compatible)
+    object_store_backend: Literal["local", "rustfs_s3"] = "local"
+    s3_endpoint_url: str = "http://127.0.0.1:9000"
+    s3_bucket: str = "deltarag-blobs"
+    s3_region: str = "us-east-1"
+    s3_access_key: str | None = None
+    s3_secret_key: str | None = None
+    s3_access_key_env: str = "RUSTFS_ACCESS_KEY"
+    s3_secret_key_env: str = "RUSTFS_SECRET_KEY"
+
+    # Pluggable Vector Store (Embedded SQLite/pgvector vs external Qdrant)
+    vector_backend: Literal["embedded", "pgvector", "qdrant"] = "embedded"
+    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_api_key: str | None = None
+    qdrant_api_key_env: str = "QDRANT_API_KEY"
+    qdrant_collection_prefix: str = "deltarag_"
+
+    # Pluggable Cache & Stream Event Bus (In-Memory vs Redis)
+    cache_backend: Literal["memory", "redis"] = "memory"
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    redis_prefix: str = "deltarag:"
+
+    def resolved_s3_access_key(self) -> str:
+        return self.s3_access_key or os.getenv(self.s3_access_key_env, "")
+
+    def resolved_s3_secret_key(self) -> str:
+        return self.s3_secret_key or os.getenv(self.s3_secret_key_env, "")
+
+    def resolved_qdrant_api_key(self) -> str:
+        return self.qdrant_api_key or os.getenv(self.qdrant_api_key_env, "")
+
+
+class AuthConfig(BaseModel):
+    enabled: bool = True
+    allow_open_signup: bool = True
+    default_signup_role: Literal["member", "viewer", "pending"] = "member"
+    session_ttl_hours: int = 168  # 7 days
+
 
 class ParserConfig(BaseModel):
     backend: Literal["docling", "mineru"] = "docling"
@@ -131,6 +169,7 @@ class DeltaRAGConfig(BaseModel):
     models: ModelsConfig = Field(default_factory=ModelsConfig)
     engine: EngineDefaultsConfig = Field(default_factory=EngineDefaultsConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
 
 
 def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
@@ -143,6 +182,20 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.storage.sqlite_path = v
     if v := os.getenv("DELTARAG_CAS_DIR"):
         cfg.storage.cas_dir = v
+    if v := os.getenv("DELTARAG_OBJECT_STORE"):
+        cfg.storage.object_store_backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_S3_ENDPOINT"):
+        cfg.storage.s3_endpoint_url = v
+    if v := os.getenv("DELTARAG_S3_BUCKET"):
+        cfg.storage.s3_bucket = v
+    if v := os.getenv("DELTARAG_VECTOR_BACKEND"):
+        cfg.storage.vector_backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_QDRANT_URL"):
+        cfg.storage.qdrant_url = v
+    if v := os.getenv("DELTARAG_CACHE_BACKEND"):
+        cfg.storage.cache_backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_REDIS_URL"):
+        cfg.storage.redis_url = v
     if v := os.getenv("DELTARAG_EMBEDDING_DIM"):
         dim = int(v)
         cfg.storage.default_embedding_dim = dim

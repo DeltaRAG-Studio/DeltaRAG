@@ -30,12 +30,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type {
   ChatConversation,
-  ChatMessage,
   ChatToolCallRecord,
   ReasoningEffort,
 } from "@/api/types";
@@ -49,10 +48,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
+import { useChatStreamStore } from "@/stores/chatStreamStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 function groupConversationsByTime(
@@ -367,18 +366,30 @@ function AssistantActions({
 
 export function ChatPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const qc = useQueryClient();
   const { locale, t } = useI18n();
-  const { activeCollection } = useWorkspaceStore();
+  const {
+    activeCollection,
+    chatHistoryOpen: historyOpen,
+    setChatHistoryOpen: setHistoryOpen,
+    chatJumpRailOpen: showJumpRail,
+    setChatJumpRailOpen: setShowJumpRail,
+  } = useWorkspaceStore();
 
-  const [historyOpen, setHistoryOpen] = useState(true);
-  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const streams = useChatStreamStore((s) => s.streams);
+  const startStream = useChatStreamStore((s) => s.startStream);
+  const stopStream = useChatStreamStore((s) => s.stopStream);
+  const clearCompletedStream = useChatStreamStore((s) => s.clearCompletedStream);
+
+  const [activeConvId, setActiveConvId] = useState<string | null>(
+    () => searchParams.get("conv") || null,
+  );
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
 
   const [input, setInput] = useState("");
   const [selectedModel, setSelectedModel] = useState("");
-  const [customModelInput, setCustomModelInput] = useState("");
   const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("medium");
   const [enabledTools, setEnabledTools] = useState<string[]>([
     "search_latest",
@@ -393,29 +404,35 @@ export function ChatPage() {
   ]);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [saveToKb, setSaveToKb] = useState(false);
-  const [showJumpRail, setShowJumpRail] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
 
-  const [localMessages, setLocalMessages] = useState<ChatMessage[]>([]);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [thinkDurations, setThinkDurations] = useState<Record<string, number>>({});
-  const [followUps, setFollowUps] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<{
     kind: "conversation" | "message";
     id: string;
     preview: string;
   } | null>(null);
+  const [tickSec, setTickSec] = useState(0);
   const toolsSyncedRef = useRef(false);
 
-  const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scrollBottomRef = useRef<HTMLDivElement>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dragDepthRef = useRef(0);
-  const thinkStartRef = useRef<{ id: string; startedAt: number } | null>(null);
+
+  const activeStream = activeConvId ? streams[activeConvId] : undefined;
+  const isStreaming = Boolean(activeStream?.isStreaming);
+
+  // Sync ?conv= deep-link parameter from background completion toast click
+  useEffect(() => {
+    const convParam = searchParams.get("conv");
+    if (convParam) {
+      setActiveConvId(convParam);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Preview object URLs for attached images (cleaned up automatically)
   const attachmentPreviews = useMemo(
@@ -446,17 +463,50 @@ export function ChatPage() {
     queryFn: api.listConversations,
   });
 
-  const { data: fetchedMessages } = useQuery({
+  const { data: fetchedMessages = [] } = useQuery({
     queryKey: ["chat-messages", activeConvId],
     queryFn: () => api.listChatMessages(activeConvId!),
-    enabled: Boolean(activeConvId) && !isStreaming,
+    enabled: Boolean(activeConvId),
   });
 
+  // Merge persisted messages + active background stream buffer seamlessly
+  const localMessages = useMemo(() => {
+    if (!activeStream) return fetchedMessages;
+    const base = fetchedMessages;
+    const alreadyPersisted =
+      !activeStream.isStreaming &&
+      base.some((m) => m.message_id === activeStream.assistantMsg.message_id);
+    if (alreadyPersisted) return base;
+    return [...base, activeStream.userMsg, activeStream.assistantMsg];
+  }, [activeStream, fetchedMessages]);
+
+  const followUps = activeStream?.followUps ?? [];
+
+  // Clean up finished stream overlay once persisted messages include the final assistant message
   useEffect(() => {
-    if (chatMeta?.default_model && !selectedModel) {
-      setSelectedModel(chatMeta.default_model);
+    if (
+      activeConvId &&
+      activeStream &&
+      !activeStream.isStreaming &&
+      fetchedMessages.some((m) => m.message_id === activeStream.assistantMsg.message_id) &&
+      activeStream.followUps.length === 0
+    ) {
+      clearCompletedStream(activeConvId);
     }
-  }, [chatMeta?.default_model, selectedModel]);
+  }, [activeConvId, activeStream, fetchedMessages, clearCompletedStream]);
+
+  // Sync selected model strictly to configured models
+  useEffect(() => {
+    if (!chatMeta) return;
+    const configured = chatMeta.models ?? [];
+    if (configured.length === 0) {
+      setSelectedModel("");
+      return;
+    }
+    if (!selectedModel || !configured.some((m) => m.id === selectedModel)) {
+      setSelectedModel(chatMeta.default_model || configured[0].id);
+    }
+  }, [chatMeta, selectedModel]);
 
   // Auto-enable newly configured web_search and external MCP tools once metadata arrives
   useEffect(() => {
@@ -471,25 +521,14 @@ export function ChatPage() {
     }
   }, [conversations, activeConvId]);
 
+  // Live thinking timer tick while streaming
   useEffect(() => {
-    if (fetchedMessages && !isStreaming) {
-      setLocalMessages(fetchedMessages);
-      setFollowUps([]);
-    }
-  }, [fetchedMessages, isStreaming]);
-
-  // Live thinking timer tick (1s)
-  useEffect(() => {
-    if (!isStreaming) return;
-    const id = setInterval(() => {
-      const ref = thinkStartRef.current;
-      if (ref) {
-        const sec = Math.max(1, Math.round((Date.now() - ref.startedAt) / 1000));
-        setThinkDurations((prev) => ({ ...prev, [ref.id]: sec }));
-      }
+    if (!activeStream?.isStreaming || !activeStream.thinkingStartedAt) return;
+    const id = window.setInterval(() => {
+      setTickSec(Math.max(1, Math.round((Date.now() - activeStream.thinkingStartedAt!) / 1000)));
     }, 500);
-    return () => clearInterval(id);
-  }, [isStreaming]);
+    return () => window.clearInterval(id);
+  }, [activeStream?.isStreaming, activeStream?.thinkingStartedAt]);
 
   const scrollToBottom = useCallback((smooth = true) => {
     scrollBottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
@@ -518,7 +557,6 @@ export function ChatPage() {
     onSuccess: (conv) => {
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
       setActiveConvId(conv.conversation_id);
-      setLocalMessages([]);
       textareaRef.current?.focus();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -539,8 +577,6 @@ export function ChatPage() {
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
       if (activeConvId === deletedId) {
         setActiveConvId(null);
-        setLocalMessages([]);
-        setFollowUps([]);
       }
       setDeleteConfirm(null);
       toast.success(t("chat.chatDeleted"));
@@ -551,9 +587,8 @@ export function ChatPage() {
   const deleteMsgMutation = useMutation({
     mutationFn: ({ convId, msgId }: { convId: string; msgId: string }) =>
       api.deleteChatMessage(convId, msgId),
-    onSuccess: (_res, { msgId }) => {
-      setLocalMessages((prev) => prev.filter((m) => m.message_id !== msgId));
-      setFollowUps([]);
+    onSuccess: () => {
+      if (activeConvId) clearCompletedStream(activeConvId);
       qc.invalidateQueries({ queryKey: ["chat-messages", activeConvId] });
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
       setDeleteConfirm(null);
@@ -564,17 +599,17 @@ export function ChatPage() {
 
   /** Prevent creating duplicate empty new conversations */
   const handleNewChat = () => {
-    if (isStreaming || createConvMutation.isPending) return;
+    if (createConvMutation.isPending) return;
     if (localMessages.length === 0 && activeConvId) {
       toast(t("chat.alreadyNewChat"));
       textareaRef.current?.focus();
       return;
     }
-    const existingEmpty = conversations.find((c) => (c.message_count ?? 0) === 0);
+    const existingEmpty = conversations.find(
+      (c) => (c.message_count ?? 0) === 0 && !streams[c.conversation_id]?.isStreaming,
+    );
     if (existingEmpty) {
       setActiveConvId(existingEmpty.conversation_id);
-      setLocalMessages([]);
-      setFollowUps([]);
       textareaRef.current?.focus();
       return;
     }
@@ -601,9 +636,9 @@ export function ChatPage() {
   };
 
   const handleStop = () => {
-    abortRef.current?.abort();
-    setIsStreaming(false);
-    thinkStartRef.current = null;
+    if (activeConvId) {
+      void stopStream(activeConvId);
+    }
   };
 
   const handleSend = async (presetPrompt?: string) => {
@@ -611,6 +646,8 @@ export function ChatPage() {
     if ((!text && attachedFiles.length === 0) || isStreaming) return;
 
     let convId = activeConvId;
+    let convTitle =
+      conversations.find((c) => c.conversation_id === convId)?.title || text.slice(0, 36);
     if (!convId) {
       const created = await api.createConversation({
         collection_name: activeCollection,
@@ -618,6 +655,7 @@ export function ChatPage() {
         model: selectedModel || chatMeta?.default_model || "",
       });
       convId = created.conversation_id;
+      convTitle = created.title;
       setActiveConvId(convId);
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
     }
@@ -626,198 +664,27 @@ export function ChatPage() {
     setInput("");
     setAttachedFiles([]);
     setShowScrollBtn(false);
+    setTickSec(0);
 
-    const nowIso = new Date().toISOString();
-    const optimisticUser: ChatMessage = {
-      message_id: `tmp-u-${Date.now()}`,
-      conversation_id: convId,
-      role: "user",
-      content: text,
-      thinking: "",
-      tool_calls: [],
-      attachments: filesToSend.map((f) => ({
-        name: f.name,
-        mime_type: f.type,
-        kind: f.type.startsWith("image/") ? "image" : "document",
-        preview_uri: f.type.startsWith("image/") ? URL.createObjectURL(f) : undefined,
-        size: f.size,
-      })),
-      model: selectedModel,
-      reasoning_effort: reasoningEffort,
-      created_at: nowIso,
-    };
-
-    const tempAsstId = `tmp-a-${Date.now()}`;
-    const optimisticAsst: ChatMessage = {
-      message_id: tempAsstId,
-      conversation_id: convId,
-      role: "assistant",
-      content: "",
-      thinking: "",
-      tool_calls: [],
-      attachments: [],
-      model: selectedModel,
-      reasoning_effort: reasoningEffort,
-      created_at: nowIso,
-    };
-
-    thinkStartRef.current = null;
-    setFollowUps([]);
-    setLocalMessages((prev) => [...prev, optimisticUser, optimisticAsst]);
-    setIsStreaming(true);
-
-    const fd = new FormData();
-    fd.append("message", text || "Analyze the attached files.");
-    fd.append("collection_name", activeCollection);
-    fd.append("model", selectedModel || chatMeta?.default_model || "");
-    fd.append("reasoning_effort", reasoningEffort);
-    fd.append("enabled_tools", JSON.stringify(enabledTools));
-    fd.append("enabled_skills", JSON.stringify(enabledSkills));
-    fd.append("save_attachments_to_kb", String(saveToKb));
-    for (const f of filesToSend) {
-      fd.append("files", f);
-    }
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const resp = await fetch(`/api/v1/chat/conversations/${encodeURIComponent(convId)}/stream`, {
-        method: "POST",
-        body: fd,
-        signal: controller.signal,
-      });
-
-      if (!resp.ok || !resp.body) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith("data:")) continue;
-          const jsonStr = line.slice(5).trim();
-          if (!jsonStr) continue;
-          try {
-            const ev = JSON.parse(jsonStr);
-            if (ev.type === "thinking") {
-              if (!thinkStartRef.current) {
-                thinkStartRef.current = { id: tempAsstId, startedAt: Date.now() };
-              }
-              setLocalMessages((prev) =>
-                prev.map((m) =>
-                  m.message_id === tempAsstId
-                    ? { ...m, thinking: m.thinking + String(ev.delta || "") }
-                    : m,
-                ),
-              );
-            } else if (ev.type === "content") {
-              if (thinkStartRef.current?.id === tempAsstId) {
-                const sec = Math.max(
-                  1,
-                  Math.round((Date.now() - thinkStartRef.current.startedAt) / 1000),
-                );
-                setThinkDurations((prev) => ({ ...prev, [tempAsstId]: sec }));
-                thinkStartRef.current = null;
-              }
-              setLocalMessages((prev) =>
-                prev.map((m) =>
-                  m.message_id === tempAsstId
-                    ? { ...m, content: m.content + String(ev.delta || "") }
-                    : m,
-                ),
-              );
-            } else if (ev.type === "tool_call") {
-              const tc: ChatToolCallRecord = {
-                id: ev.id,
-                name: ev.name,
-                arguments: ev.arguments || {},
-                status: "running",
-              };
-              setLocalMessages((prev) =>
-                prev.map((m) =>
-                  m.message_id === tempAsstId
-                    ? { ...m, tool_calls: [...m.tool_calls, tc] }
-                    : m,
-                ),
-              );
-            } else if (ev.type === "tool_result") {
-              setLocalMessages((prev) =>
-                prev.map((m) =>
-                  m.message_id === tempAsstId
-                    ? {
-                        ...m,
-                        tool_calls: m.tool_calls.map((tc) =>
-                          tc.id === ev.id
-                            ? {
-                                ...tc,
-                                result: ev.result,
-                                latency_ms: ev.result?.latency_ms,
-                                status: ev.result?.ok === false ? "error" : "done",
-                              }
-                            : tc,
-                        ),
-                      }
-                    : m,
-                ),
-              );
-            } else if (ev.type === "error") {
-              toast.error(String(ev.message || "Chat error"));
-              setLocalMessages((prev) =>
-                prev.map((m) =>
-                  m.message_id === tempAsstId
-                    ? {
-                        ...m,
-                        content:
-                          m.content || `> Error: ${String(ev.message || "Request failed")}`,
-                      }
-                    : m,
-                ),
-              );
-            } else if (ev.type === "title" && typeof ev.title === "string") {
-              qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-            } else if (ev.type === "follow_ups" && Array.isArray(ev.questions)) {
-              setFollowUps(
-                ev.questions.filter((q: unknown): q is string => typeof q === "string" && q.trim().length > 0),
-              );
-            } else if (ev.type === "done" && ev.message) {
-              const finalId = ev.message.message_id;
-              setThinkDurations((prev) =>
-                prev[tempAsstId] ? { ...prev, [finalId]: prev[tempAsstId] } : prev,
-              );
-              setLocalMessages((prev) =>
-                prev.map((m) => (m.message_id === tempAsstId ? ev.message : m)),
-              );
-            }
-          } catch {
-            // ignore malformed SSE fragment
-          }
-        }
-      }
-    } catch (err) {
-      if ((err as Error).name !== "AbortError") {
-        toast.error(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      setIsStreaming(false);
-      thinkStartRef.current = null;
-      abortRef.current = null;
-      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-      if (saveToKb) {
-        qc.invalidateQueries({ queryKey: ["documents", activeCollection] });
-        qc.invalidateQueries({ queryKey: ["collections"] });
-      }
-    }
+    // Fire stream inside global store so leaving /chat NEVER aborts generation!
+    void startStream({
+      conversationId: convId,
+      conversationTitle: convTitle || t("chat.newChat"),
+      collectionName: activeCollection,
+      message: text,
+      model: selectedModel || chatMeta?.default_model || "",
+      reasoningEffort,
+      enabledTools,
+      enabledSkills,
+      files: filesToSend,
+      saveToKb,
+      queryClient: qc,
+      toastLabels: {
+        replyReadyTitle: t("chat.bgReplyReady"),
+        replyReadyDesc: t("chat.bgReplyDesc"),
+        viewNow: t("chat.bgReplyView"),
+      },
+    });
   };
 
   const effortOptions: { id: ReasoningEffort; label: string }[] = [
@@ -907,9 +774,7 @@ export function ChatPage() {
                   return (
                     <div
                       key={conv.conversation_id}
-                      onClick={() => {
-                        if (!isStreaming) setActiveConvId(conv.conversation_id);
-                      }}
+                      onClick={() => setActiveConvId(conv.conversation_id)}
                       className={cn(
                         "group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors cursor-pointer",
                         active
@@ -948,7 +813,11 @@ export function ChatPage() {
                       ) : (
                         <>
                           <div className="flex items-center gap-2 min-w-0">
-                            <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted/80" />
+                            {streams[conv.conversation_id]?.isStreaming ? (
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-delta-reused animate-pulse" />
+                            ) : (
+                              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted/80" />
+                            )}
                             <span className="truncate">{conv.title}</span>
                           </div>
                           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1135,7 +1004,13 @@ export function ChatPage() {
                           toolCalls={msg.tool_calls}
                           isThinkingLive={isLastStreaming && !msg.content}
                           isStreaming={isLastStreaming}
-                          elapsedSec={thinkDurations[msg.message_id] ?? 0}
+                          elapsedSec={
+                            isLastStreaming
+                              ? tickSec || (activeStream?.thinkDurationSec ?? 0)
+                              : activeStream && msg.message_id === activeStream.assistantMsg.message_id
+                                ? activeStream.thinkDurationSec
+                                : 0
+                          }
                         />
 
                         {/* Rendered Markdown / LaTeX / Code / Streaming-Safe Mermaid */}
@@ -1340,7 +1215,7 @@ export function ChatPage() {
                       <DropdownMenu.Content
                         align="start"
                         sideOffset={6}
-                        className="z-50 w-40 rounded-xl border border-hairline-strong bg-elevated p-1 shadow-xl"
+                        className="popover-anim z-50 w-40 rounded-xl border border-hairline-strong bg-elevated p-1 shadow-xl"
                       >
                         {effortOptions.map((opt) => (
                           <DropdownMenu.Item
@@ -1394,7 +1269,7 @@ export function ChatPage() {
                     )}
                   </button>
 
-                  {/* Model Switcher Pill */}
+                  {/* Configured-Only Model Switcher Pill */}
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
                       <button
@@ -1402,8 +1277,10 @@ export function ChatPage() {
                         className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-transparent px-3 text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
                       >
                         <Cpu className="h-3.5 w-3.5 text-fg-muted" />
-                        <span className="max-w-[140px] truncate font-mono text-[11.5px]">
-                          {selectedModel || chatMeta?.default_model || "qwen3.5-plus"}
+                        <span className="max-w-[150px] truncate font-mono text-[11.5px]">
+                          {selectedModel ||
+                            chatMeta?.models?.[0]?.id ||
+                            t("chat.modelUnconfigured")}
                         </span>
                         <ChevronDown className="h-3 w-3 text-fg-muted" />
                       </button>
@@ -1412,42 +1289,39 @@ export function ChatPage() {
                       <DropdownMenu.Content
                         align="start"
                         sideOffset={6}
-                        className="z-50 w-64 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl space-y-1"
+                        className="popover-anim z-50 w-64 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl space-y-1"
                       >
                         <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
-                          {t("chat.model")}
+                          {t("chat.configuredModels")}
                         </div>
-                        <div className="max-h-56 overflow-y-auto space-y-0.5">
-                          {(chatMeta?.models ?? []).map((m) => (
-                            <DropdownMenu.Item
-                              key={m.id}
-                              onSelect={() => setSelectedModel(m.id)}
-                              className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
-                            >
-                              <span className="truncate font-mono text-[11.5px]">{m.label}</span>
-                              {selectedModel === m.id && (
-                                <Check className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
-                              )}
-                            </DropdownMenu.Item>
-                          ))}
-                        </div>
-                        <div className="border-t border-hairline pt-1.5 px-1">
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              if (customModelInput.trim()) {
-                                setSelectedModel(customModelInput.trim());
-                                setCustomModelInput("");
-                              }
-                            }}
+                        {(chatMeta?.models ?? []).length === 0 ? (
+                          <div className="px-2.5 py-2 text-xs text-fg-muted">
+                            {t("chat.noConfiguredModels")}
+                          </div>
+                        ) : (
+                          <div className="max-h-56 overflow-y-auto space-y-0.5">
+                            {(chatMeta?.models ?? []).map((m) => (
+                              <DropdownMenu.Item
+                                key={m.id}
+                                onSelect={() => setSelectedModel(m.id)}
+                                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                              >
+                                <span className="truncate font-mono text-[11.5px]">{m.label}</span>
+                                {selectedModel === m.id && (
+                                  <Check className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
+                                )}
+                              </DropdownMenu.Item>
+                            ))}
+                          </div>
+                        )}
+                        <div className="border-t border-hairline pt-1">
+                          <DropdownMenu.Item
+                            onSelect={() => navigate("/settings")}
+                            className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-fg-secondary outline-none hover:bg-muted hover:text-fg cursor-pointer"
                           >
-                            <Input
-                              value={customModelInput}
-                              onChange={(e) => setCustomModelInput(e.target.value)}
-                              placeholder={t("chat.customModel")}
-                              className="h-7 rounded-lg font-mono text-[11px]"
-                            />
-                          </form>
+                            <span>{t("chat.manageModelsInSettings")}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </DropdownMenu.Item>
                         </div>
                       </DropdownMenu.Content>
                     </DropdownMenu.Portal>
@@ -1476,7 +1350,7 @@ export function ChatPage() {
                       <DropdownMenu.Content
                         align="start"
                         sideOffset={6}
-                        className="z-50 w-72 rounded-xl border border-hairline-strong bg-elevated p-2 shadow-xl space-y-2"
+                        className="popover-anim z-50 w-72 rounded-xl border border-hairline-strong bg-elevated p-2 shadow-xl space-y-2"
                       >
                         <div>
                           <div className="px-1.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
@@ -1563,7 +1437,7 @@ export function ChatPage() {
                     <button
                       type="button"
                       title={t("chat.quickJump")}
-                      onClick={() => setShowJumpRail((v) => !v)}
+                      onClick={() => setShowJumpRail(!showJumpRail)}
                       className={cn(
                         "hidden xl:inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer",
                         showJumpRail && "bg-muted text-fg",

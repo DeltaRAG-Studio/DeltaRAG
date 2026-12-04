@@ -20,13 +20,13 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from deltarag import __version__
+from deltarag.auth import SESSION_COOKIE_NAME, RoleType, has_permission
 from deltarag.config import load_config
 from deltarag.engine.chat_engine import (
     AVAILABLE_SKILLS,
     encode_image_data_uri,
     list_all_chat_skills,
     list_all_chat_tools,
-    stream_chat_turn,
     suggested_models_for_config,
 )
 from deltarag.engine.demo_seed import list_sample_datasets
@@ -59,6 +59,38 @@ from deltarag.models import (
 
 class ToggleEnabledRequest(BaseModel):
     enabled: bool
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+    username: str = Field(min_length=2, max_length=48)
+    password: str = Field(min_length=6, max_length=128)
+    tenant_name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class CreateTenantRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    plan: str = "team"
+
+
+class SwitchTenantRequest(BaseModel):
+    tenant_id: str = Field(min_length=1)
+
+
+class AdminUpdateUserRequest(BaseModel):
+    role: RoleType | None = None
+    is_active: bool | None = None
+    tenant_id: str | None = None
+
+
+class AdminPolicyUpdateRequest(BaseModel):
+    allow_open_signup: bool | None = None
+    default_signup_role: str | None = None
 
 
 class CreateCollectionRequest(BaseModel):
@@ -181,6 +213,143 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.get("/api/v1/system/health", response_model=SystemHealth)
     async def system_health(probe: bool = Query(default=False)) -> SystemHealth:
         return await svc.health(probe_embedder=probe)
+
+    @app.get("/api/v1/system/infrastructure")
+    async def system_infrastructure() -> list[dict[str, Any]]:
+        return svc.infrastructure_status()
+
+    # --- Multi-Tenant Auth & RBAC (OpenWebUI + WeKnora Hybrid) ---
+
+    def _extract_session_token(request: Request) -> str | None:
+        cookie = request.cookies.get(SESSION_COOKIE_NAME)
+        if cookie:
+            return cookie.strip()
+        auth_h = request.headers.get("Authorization", "")
+        if auth_h.lower().startswith("bearer "):
+            return auth_h[7:].strip()
+        return None
+
+    async def _require_admin_user(request: Request) -> dict[str, Any] | None:
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if not status["initialized"]:
+            return None
+        user = status["current_user"]
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if not has_permission(user["role"], "users:manage"):
+            raise HTTPException(status_code=403, detail="Admin role required.")
+        return user
+
+    @app.get("/api/v1/auth/status")
+    async def auth_status(request: Request) -> dict[str, Any]:
+        return await svc.rbac.get_status(_extract_session_token(request))
+
+    @app.post("/api/v1/auth/register")
+    async def auth_register(req: RegisterRequest, response: Response) -> dict[str, Any]:
+        try:
+            user, token = await svc.rbac.register(
+                email=req.email,
+                username=req.username,
+                password=req.password,
+                tenant_name=req.tenant_name,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            max_age=svc.cfg.auth.session_ttl_hours * 3600,
+        )
+        return {"user": user, "token": token}
+
+    @app.post("/api/v1/auth/login")
+    async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:
+        try:
+            user, token = await svc.rbac.login(email=req.email, password=req.password)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            max_age=svc.cfg.auth.session_ttl_hours * 3600,
+        )
+        return {"user": user, "token": token}
+
+    @app.post("/api/v1/auth/logout")
+    async def auth_logout(request: Request, response: Response) -> dict[str, Any]:
+        await svc.rbac.logout(_extract_session_token(request))
+        response.delete_cookie(SESSION_COOKIE_NAME)
+        return {"ok": True}
+
+    @app.post("/api/v1/auth/switch-tenant")
+    async def auth_switch_tenant(req: SwitchTenantRequest, request: Request) -> dict[str, Any]:
+        token = _extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            tenant = await svc.rbac.switch_tenant(token, req.tenant_id)
+            return {"active_tenant": tenant}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/api/v1/tenants")
+    async def list_tenants(request: Request) -> list[dict[str, Any]]:
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        return list(status["tenants"])
+
+    @app.post("/api/v1/tenants")
+    async def create_tenant(req: CreateTenantRequest, request: Request) -> dict[str, Any]:
+        user = await _require_admin_user(request)
+        try:
+            return await svc.rbac.create_tenant(
+                name=req.name,
+                plan=req.plan,
+                owner_user_id=user["user_id"] if user else None,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v1/admin/users")
+    async def admin_list_users(request: Request) -> list[dict[str, Any]]:
+        await _require_admin_user(request)
+        return await svc.rbac.list_users()
+
+    @app.patch("/api/v1/admin/users/{user_id}")
+    async def admin_update_user(
+        user_id: str, req: AdminUpdateUserRequest, request: Request
+    ) -> dict[str, Any]:
+        await _require_admin_user(request)
+        try:
+            return await svc.rbac.update_user(
+                user_id,
+                role=req.role,
+                is_active=req.is_active,
+                tenant_id=req.tenant_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.patch("/api/v1/admin/policy")
+    async def admin_update_policy(
+        req: AdminPolicyUpdateRequest, request: Request
+    ) -> dict[str, Any]:
+        await _require_admin_user(request)
+        return await svc.rbac.update_policy(
+            allow_open_signup=req.allow_open_signup,
+            default_signup_role=req.default_signup_role,
+        )
 
     @app.get(
         "/api/v1/system/settings",
@@ -692,25 +861,27 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                     }
                 )
 
+        stream_id = svc.stream_broker.start_turn(
+            svc,
+            conversation_id=conversation_id,
+            kwargs={
+                "collection_name": collection_name,
+                "user_content": message,
+                "model_override": model or None,
+                "reasoning_effort": reasoning_effort,
+                "enabled_tools": tools_list,
+                "enabled_skills": skills_list,
+                "attachments": attachments_meta,
+                "image_data_uris": image_uris,
+                "attached_image_bytes": first_img_bytes,
+                "attachment_context_text": "\n\n".join(doc_texts),
+            },
+        )
+
         async def _sse_generator():
-            try:
-                async for ev in stream_chat_turn(
-                    svc,
-                    conversation_id=conversation_id,
-                    collection_name=collection_name,
-                    user_content=message,
-                    model_override=model or None,
-                    reasoning_effort=reasoning_effort,
-                    enabled_tools=tools_list,
-                    enabled_skills=skills_list,
-                    attachments=attachments_meta,
-                    image_data_uris=image_uris,
-                    attached_image_bytes=first_img_bytes,
-                    attachment_context_text="\n\n".join(doc_texts),
-                ):
-                    yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
-            except Exception as exc:
-                yield f"data: {json.dumps({'type': 'error', 'message': str(exc)}, ensure_ascii=False)}\n\n"
+            yield f"data: {json.dumps({'type': 'stream_started', 'stream_id': stream_id}, ensure_ascii=False)}\n\n"
+            async for ev in svc.stream_broker.subscribe(stream_id):
+                yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(
             _sse_generator(),
@@ -720,6 +891,16 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 "X-Accel-Buffering": "no",
             },
         )
+
+    @app.post("/api/v1/chat/conversations/{conversation_id}/stop")
+    async def stop_chat_stream(conversation_id: str) -> dict[str, Any]:
+        cancelled = await svc.stream_broker.cancel_conversation(conversation_id)
+        return {"conversation_id": conversation_id, "cancelled": cancelled}
+
+    @app.get("/api/v1/chat/conversations/{conversation_id}/active-stream")
+    async def get_active_chat_stream(conversation_id: str) -> dict[str, Any]:
+        snap = await svc.stream_broker.get_active_stream(conversation_id)
+        return {"active": bool(snap and snap["active"]), "snapshot": snap}
 
     # --- Collections ---
 

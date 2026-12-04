@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from deltarag import __version__
+from deltarag.auth import RBACManager
 from deltarag.config import (
     DeltaRAGConfig,
     EmbeddingModelConfig,
@@ -18,6 +19,7 @@ from deltarag.config import (
     WebSearchConfig,
     load_config,
 )
+from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.extensions import (
@@ -68,6 +70,11 @@ from deltarag.providers.factory import (
     ping_embedder,
 )
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
+from deltarag.storage.adapters import (
+    InMemoryEventBus,
+    RedisEventBus,
+    inspect_infrastructure_readiness,
+)
 from deltarag.storage.cas import LocalCAS
 from deltarag.storage.factory import create_storage
 
@@ -88,6 +95,15 @@ class DeltaRAGService:
         self.storage = create_storage(self.cfg.storage)
         self.cas = LocalCAS(self.cfg.storage.cas_dir)
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
+        self.rbac = RBACManager(
+            self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
+        )
+        self.event_bus: InMemoryEventBus = (
+            RedisEventBus(self.cfg.storage.redis_url, prefix=self.cfg.storage.redis_prefix)
+            if self.cfg.storage.cache_backend == "redis"
+            else InMemoryEventBus()
+        )
+        self.stream_broker = ChatStreamBroker(self.event_bus)
         self.parser = create_parser(self.cfg.parser)
         self.embedder = create_embedder(self.cfg.models.embedding)
         self.reranker = create_reranker(self.cfg.models.reranker)
@@ -1443,6 +1459,9 @@ class DeltaRAGService:
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
         return await self.storage.compact_index(col.collection_id)
+
+    def infrastructure_status(self) -> list[dict[str, Any]]:
+        return inspect_infrastructure_readiness(self.cfg.storage)
 
     async def health(self, probe_embedder: bool = False) -> SystemHealth:
         providers = inspect_providers_config(self.cfg)

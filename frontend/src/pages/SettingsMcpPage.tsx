@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   BookOpen,
+  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -24,11 +25,13 @@ import {
   RotateCcw,
   Save,
   Server,
+  Shield,
   Sliders,
   Sparkles,
   Terminal,
   Trash2,
   Upload,
+  Users,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -43,6 +46,7 @@ import type {
   SystemSettingsResponse,
   SystemSettingsUpdateRequest,
   TestConnectionResponse,
+  UserRole,
 } from "@/api/types";
 import { HarnessLogo } from "@/components/mcp/HarnessLogos";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
@@ -60,6 +64,7 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn, formatBytes, formatMs } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
@@ -391,6 +396,68 @@ export function SettingsMcpPage() {
     queryKey: ["skills-list", adminToken],
     queryFn: () => api.listSkills(adminToken || undefined),
     retry: false,
+  });
+
+  const { data: infraItems = [] } = useQuery({
+    queryKey: ["system-infrastructure"],
+    queryFn: api.getInfrastructure,
+  });
+
+  const {
+    initialized: rbacInitialized,
+    currentUser,
+    tenants,
+    allowOpenSignup,
+    defaultSignupRole,
+    refresh: refreshAuth,
+  } = useAuthStore();
+  const [newTenantName, setNewTenantName] = useState("");
+  const [newTenantPlan, setNewTenantPlan] = useState<"personal" | "team" | "enterprise">("team");
+
+  const { data: adminUsers = [], refetch: refetchAdminUsers } = useQuery({
+    queryKey: ["admin-users", currentUser?.user_id],
+    queryFn: api.listAdminUsers,
+    enabled: !rbacInitialized || currentUser?.role === "admin",
+    retry: false,
+  });
+
+  const createTenantMutation = useMutation({
+    mutationFn: () =>
+      api.createTenant({ name: newTenantName.trim(), plan: newTenantPlan }),
+    onSuccess: async (tn) => {
+      setNewTenantName("");
+      await refreshAuth();
+      toast.success(t("rbac.tenantCreated", { name: tn.name }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({
+      userId,
+      role,
+      is_active,
+    }: {
+      userId: string;
+      role?: UserRole;
+      is_active?: boolean;
+    }) => api.updateAdminUser(userId, { role, is_active }),
+    onSuccess: async () => {
+      await refetchAdminUsers();
+      await refreshAuth();
+      toast.success(t("rbac.userUpdated"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const updatePolicyMutation = useMutation({
+    mutationFn: (payload: { allow_open_signup?: boolean; default_signup_role?: string }) =>
+      api.updateAdminPolicy(payload),
+    onSuccess: async () => {
+      await refreshAuth();
+      toast.success(t("settings.savedToast"));
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   useEffect(() => {
@@ -888,6 +955,9 @@ export function SettingsMcpPage() {
           </TabsTrigger>
           <TabsTrigger value="skills">
             <BookOpen className="h-3.5 w-3.5" /> {t("settings.tabSkills")}
+          </TabsTrigger>
+          <TabsTrigger value="rbac">
+            <Shield className="h-3.5 w-3.5" /> {t("settings.tabRbac")}
           </TabsTrigger>
         </TabsList>
 
@@ -1475,6 +1545,40 @@ export function SettingsMcpPage() {
                   />
                   {t("settings.compactBtn", { collection: activeCollection })}
                 </Button>
+              </section>
+
+              {/* Enterprise Pluggable Infrastructure Readiness (PostgreSQL / RustFS / Qdrant / Redis) */}
+              <section className="pt-6 space-y-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-fg">{t("infra.title")}</h2>
+                  <p className="mt-0.5 text-xs text-fg-muted">{t("infra.subtitle")}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {infraItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-hairline bg-sidebar/25 p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-medium text-fg">{item.name}</span>
+                        <Badge
+                          className={cn(
+                            "text-[10px]",
+                            item.active
+                              ? "border-delta-reused/35 bg-delta-reused/12 text-delta-reused"
+                              : "text-fg-muted",
+                          )}
+                        >
+                          {item.active ? t("infra.active") : t("infra.ready")}
+                        </Badge>
+                      </div>
+                      <div className="text-[11px] text-fg-muted">{item.mode}</div>
+                      <div className="truncate font-mono text-[10.5px] text-fg-secondary">
+                        {item.endpoint}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </section>
             </div>
           )}
@@ -2197,6 +2301,208 @@ export function SettingsMcpPage() {
                 );
               })}
             </div>
+          </section>
+        </TabsContent>
+
+        {/* ==================== TAB 5: MULTI-TENANT & RBAC ==================== */}
+        <TabsContent value="rbac" className="divide-y divide-hairline space-y-6">
+          {/* Role Matrix Summary */}
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-fg">{t("rbac.title")}</h2>
+              <p className="mt-0.5 text-xs text-fg-muted">{t("rbac.subtitle")}</p>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { role: "Admin", desc: t("rbac.roleAdminDesc"), cls: "text-delta-reused" },
+                { role: "Member", desc: t("rbac.roleMemberDesc"), cls: "text-delta-shifted" },
+                { role: "Viewer", desc: t("rbac.roleViewerDesc"), cls: "text-fg-secondary" },
+                { role: "Pending", desc: t("rbac.rolePendingDesc"), cls: "text-delta-inserted" },
+              ].map((r) => (
+                <div
+                  key={r.role}
+                  className="rounded-xl border border-hairline bg-sidebar/25 p-3 space-y-1"
+                >
+                  <div className={cn("font-mono text-xs font-semibold", r.cls)}>{r.role}</div>
+                  <p className="text-[11px] leading-relaxed text-fg-muted">{r.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Signup Policy (Admin control) */}
+          <section className="pt-6 space-y-3">
+            <h2 className="text-sm font-semibold text-fg">{t("rbac.policyTitle")}</h2>
+            <div className="flex flex-wrap items-center gap-6">
+              <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowOpenSignup}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) =>
+                    updatePolicyMutation.mutate({ allow_open_signup: e.target.checked })
+                  }
+                  className="h-3.5 w-3.5 rounded accent-fg"
+                />
+                {t("rbac.allowOpenSignup")}
+              </label>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-fg-secondary">{t("rbac.defaultRole")}</span>
+                <select
+                  className="h-7 rounded-md border border-hairline bg-canvas px-2 text-xs text-fg"
+                  value={defaultSignupRole}
+                  disabled={rbacInitialized && currentUser?.role !== "admin"}
+                  onChange={(e) =>
+                    updatePolicyMutation.mutate({ default_signup_role: e.target.value })
+                  }
+                >
+                  <option value="member">member</option>
+                  <option value="viewer">viewer</option>
+                  <option value="pending">pending (approval)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Tenant Workspaces */}
+          <section className="pt-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4 text-fg-muted" />
+                  {t("rbac.workspaces")} ({tenants.length})
+                </h2>
+                <p className="mt-0.5 text-xs text-fg-muted">{t("rbac.workspacesSub")}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {tenants.map((tn) => (
+                <div
+                  key={tn.tenant_id}
+                  className="flex items-center justify-between rounded-xl border border-hairline bg-sidebar/25 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium text-fg">{tn.name}</div>
+                    <div className="truncate font-mono text-[10.5px] text-fg-muted">
+                      {tn.slug}
+                    </div>
+                  </div>
+                  <Badge className="font-mono text-[10px] uppercase">{tn.plan}</Badge>
+                </div>
+              ))}
+            </div>
+
+            {(!rbacInitialized || currentUser?.role === "admin") && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newTenantName.trim()) createTenantMutation.mutate();
+                }}
+                className="flex flex-wrap items-center gap-2 pt-1"
+              >
+                <Input
+                  value={newTenantName}
+                  onChange={(e) => setNewTenantName(e.target.value)}
+                  placeholder={t("rbac.newTenantPlaceholder")}
+                  className="max-w-xs"
+                />
+                <select
+                  className="h-8 rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
+                  value={newTenantPlan}
+                  onChange={(e) =>
+                    setNewTenantPlan(e.target.value as "personal" | "team" | "enterprise")
+                  }
+                >
+                  <option value="personal">personal</option>
+                  <option value="team">team</option>
+                  <option value="enterprise">enterprise</option>
+                </select>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="sm"
+                  disabled={!newTenantName.trim() || createTenantMutation.isPending}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t("rbac.createTenant")}
+                </Button>
+              </form>
+            )}
+          </section>
+
+          {/* Users & Role Management */}
+          <section className="pt-6 space-y-3">
+            <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-fg-muted" />
+              {t("rbac.usersTitle")} ({adminUsers.length})
+            </h2>
+
+            {adminUsers.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-hairline px-4 py-6 text-center text-xs text-fg-muted">
+                {t("rbac.usersEmpty")}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {adminUsers.map((u) => (
+                  <div
+                    key={u.user_id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-sidebar/25 px-3.5 py-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                        style={{ backgroundColor: u.avatar_color }}
+                      >
+                        {u.username.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-medium text-fg truncate">
+                          {u.username}
+                        </div>
+                        <div className="text-[11px] text-fg-muted truncate">{u.email}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={u.role}
+                        disabled={rbacInitialized && currentUser?.role !== "admin"}
+                        onChange={(e) =>
+                          updateUserMutation.mutate({
+                            userId: u.user_id,
+                            role: e.target.value as UserRole,
+                          })
+                        }
+                        className="h-7 rounded-md border border-hairline bg-canvas px-2 font-mono text-xs text-fg"
+                      >
+                        <option value="admin">admin</option>
+                        <option value="member">member</option>
+                        <option value="viewer">viewer</option>
+                        <option value="pending">pending</option>
+                      </select>
+
+                      <label className="inline-flex items-center gap-1.5 text-xs text-fg-secondary cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={u.is_active}
+                          disabled={rbacInitialized && currentUser?.role !== "admin"}
+                          onChange={(e) =>
+                            updateUserMutation.mutate({
+                              userId: u.user_id,
+                              is_active: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 rounded accent-fg"
+                        />
+                        <span>{u.is_active ? t("common.enabled") : t("common.disabled")}</span>
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         </TabsContent>
       </Tabs>

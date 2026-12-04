@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { applyLocaleToDom } from "@/i18n";
 import { ChatPage } from "@/pages/ChatPage";
 import { DiffWorkbenchPage } from "@/pages/DiffWorkbenchPage";
 import { DocumentsPage } from "@/pages/DocumentsPage";
+import { LandingPage } from "@/pages/LandingPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { SearchPlaygroundPage } from "@/pages/SearchPlaygroundPage";
 import { SettingsMcpPage } from "@/pages/SettingsMcpPage";
 import { TreeExplorerPage } from "@/pages/TreeExplorerPage";
+import { registerGlobalNavigate } from "@/stores/chatStreamStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 const queryClient = new QueryClient({
@@ -23,6 +25,14 @@ const queryClient = new QueryClient({
   },
 });
 
+function GlobalNavBridge() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    registerGlobalNavigate((to) => navigate(to));
+  }, [navigate]);
+  return null;
+}
+
 export function App() {
   const theme = useWorkspaceStore((s) => s.theme);
   const locale = useWorkspaceStore((s) => s.locale);
@@ -34,9 +44,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <GlobalNavBridge />
         <Routes>
+          <Route path="/" element={<LandingPage />} />
           <Route element={<AppShell />}>
-            <Route path="/" element={<OverviewPage />} />
+            <Route path="/overview" element={<OverviewPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />
@@ -44,29 +56,31 @@ export function App() {
             <Route path="/tree" element={<TreeExplorerPage />} />
             <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
             <Route path="/settings" element={<SettingsMcpPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
       <Toaster
         theme={theme}
-        position="top-right"
-        offset="56px"
+        position="top-center"
+        offset="18px"
         visibleToasts={3}
-        duration={2600}
+        duration={3600}
+        richColors
         toastOptions={{
           style: {
-            width: "fit-content",
-            maxWidth: "300px",
-            padding: "8px 12px",
-            fontSize: "12px",
-            minHeight: "unset",
+            minWidth: "320px",
+            maxWidth: "480px",
+            padding: "12px 16px",
+            fontSize: "13.5px",
           },
           classNames: {
             toast:
-              "border border-hairline-strong bg-elevated text-fg font-sans shadow-md rounded-lg gap-2",
-            title: "text-[12px] font-medium leading-snug",
-            description: "text-[11px] text-fg-muted leading-snug",
+              "border border-hairline-strong bg-elevated text-fg font-sans shadow-2xl rounded-xl gap-3",
+            title: "text-[13.5px] font-semibold leading-snug",
+            description: "text-[12px] text-fg-secondary leading-snug mt-0.5",
+            actionButton:
+              "!bg-accent !text-accent-fg !rounded-lg !px-3 !py-1.5 !text-xs !font-medium !cursor-pointer",
           },
         }}
       />

@@ -233,15 +233,15 @@ class TemporalRetrievalEngine:
             for ch, s in text_vec_hits:
                 e = _ensure(ch)
                 e["vector_score"] = s
-                e["fused"] += 0.45 * cal_text.get(ch.chunk_id, 0.0)
+                e["fused"] += 0.72 * cal_text.get(ch.chunk_id, 0.0)
             for ch, s in vis_vec_hits:
                 e = _ensure(ch)
                 e["visual_score"] = s
-                e["fused"] += 0.45 * cal_vis.get(ch.chunk_id, 0.0)
+                e["fused"] += 0.72 * cal_vis.get(ch.chunk_id, 0.0)
             for ch, s in lex_hits:
                 e = _ensure(ch)
                 e["bm25_score"] = s
-                w = 0.72 if ch.embed_status == "PENDING" else 0.35
+                w = 0.72 if ch.embed_status == "PENDING" else 0.28
                 e["fused"] += w * cal_bm25.get(ch.chunk_id, 0.0)
         else:
             rrf_k = 60.0

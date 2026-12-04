@@ -1,4 +1,5 @@
 import type {
+  AuthStatusResponse,
   BrowseTreeResponse,
   ChatConversation,
   ChatMessage,
@@ -15,6 +16,7 @@ import type {
   ExternalMcpServerView,
   FetchModelsRequest,
   FetchModelsResponse,
+  InfrastructureItem,
   McpConfigResponse,
   RecentCommitItem,
   SampleDatasetInfo,
@@ -25,8 +27,11 @@ import type {
   SystemHealth,
   SystemSettingsResponse,
   SystemSettingsUpdateRequest,
+  TenantView,
   TestConnectionRequest,
   TestConnectionResponse,
+  UserRole,
+  UserView,
   VersionCompareResult,
 } from "./types";
 
@@ -59,6 +64,74 @@ export const api = {
   // System
   getHealth: (probe = false) =>
     request<SystemHealth>(`/api/v1/system/health?probe=${probe ? "true" : "false"}`),
+
+  getInfrastructure: () => request<InfrastructureItem[]>("/api/v1/system/infrastructure"),
+
+  // Multi-Tenant Auth & RBAC
+  getAuthStatus: () => request<AuthStatusResponse>("/api/v1/auth/status"),
+
+  register: (payload: {
+    email: string;
+    username: string;
+    password: string;
+    tenant_name?: string;
+  }) =>
+    request<{ user: UserView; token: string }>("/api/v1/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  login: (payload: { email: string; password: string }) =>
+    request<{ user: UserView; token: string }>("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  logout: () => request<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+
+  switchTenant: (tenantId: string) =>
+    request<{ active_tenant: TenantView }>("/api/v1/auth/switch-tenant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenant_id: tenantId }),
+    }),
+
+  createTenant: (payload: { name: string; plan?: string }) =>
+    request<TenantView>("/api/v1/tenants", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  listAdminUsers: () => request<UserView[]>("/api/v1/admin/users"),
+
+  updateAdminUser: (
+    userId: string,
+    payload: { role?: UserRole; is_active?: boolean; tenant_id?: string },
+  ) =>
+    request<UserView>(`/api/v1/admin/users/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  updateAdminPolicy: (payload: {
+    allow_open_signup?: boolean;
+    default_signup_role?: string;
+  }) =>
+    request<{ allow_open_signup: boolean; default_signup_role: string }>("/api/v1/admin/policy", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  stopChatStream: (conversationId: string) =>
+    request<{ conversation_id: string; cancelled: boolean }>(
+      `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/stop`,
+      { method: "POST" },
+    ),
 
   getMcpConfig: () => request<McpConfigResponse>("/api/v1/system/mcp-config"),
 

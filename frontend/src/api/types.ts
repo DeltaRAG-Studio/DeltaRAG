@@ -335,16 +335,23 @@ export interface ChatSkillOption {
   name_en: string;
   desc_zh: string;
   desc_en: string;
+  builtin?: boolean;
 }
 
 export interface ChatToolOption {
   name: string;
   description: string;
+  source?: "builtin_mcp" | "web_search" | "external_mcp";
+  provider?: string;
+  server_name?: string;
 }
 
 export interface ChatMetaResponse {
   default_model: string;
+  default_utility_model?: string;
   llm_configured: boolean;
+  web_search_configured?: boolean;
+  web_search_provider?: "none" | "tavily" | "exa";
   models: ChatModelOption[];
   skills: ChatSkillOption[];
   tools: ChatToolOption[];
@@ -394,6 +401,7 @@ export interface ChatMessage {
 export interface ProviderRoleSettingsView {
   provider: string;
   model: string;
+  default_model?: string;
   base_url: string;
   dimensions: number | null;
   supports_vision: boolean;
@@ -404,6 +412,28 @@ export interface ProviderRoleSettingsView {
   has_api_key: boolean;
   api_key_masked: string;
   api_key_source: "ui" | "env" | "none";
+}
+
+export interface WebSearchSettingsView {
+  provider: "none" | "tavily" | "exa";
+  base_url: string;
+  max_results: number;
+  search_depth: "basic" | "advanced";
+  timeout_seconds: number;
+  api_key_env: string;
+  has_api_key: boolean;
+  api_key_masked: string;
+  api_key_source: "ui" | "env" | "none";
+}
+
+export interface WebSearchSettingsUpdate {
+  provider: "none" | "tavily" | "exa";
+  base_url?: string;
+  api_key?: string | null;
+  clear_api_key?: boolean;
+  max_results?: number;
+  search_depth?: "basic" | "advanced";
+  timeout_seconds?: number;
 }
 
 export interface ParserSettingsView {
@@ -440,6 +470,7 @@ export interface SystemSettingsResponse {
   embedding: ProviderRoleSettingsView;
   reranker: ProviderRoleSettingsView;
   llm: ProviderRoleSettingsView;
+  web_search: WebSearchSettingsView;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
   security: SecurityPostureView;
@@ -450,6 +481,7 @@ export interface SystemSettingsResponse {
 export interface ProviderRoleUpdate {
   provider: string;
   model: string;
+  default_model?: string | null;
   base_url: string;
   api_key?: string | null;
   clear_api_key?: boolean;
@@ -464,12 +496,13 @@ export interface SystemSettingsUpdateRequest {
   embedding?: ProviderRoleUpdate;
   reranker?: ProviderRoleUpdate;
   llm?: ProviderRoleUpdate;
+  web_search?: WebSearchSettingsUpdate;
   parser?: ParserSettingsView;
   engine?: EngineDefaultsView;
 }
 
 export interface TestConnectionRequest {
-  role: "embedding" | "reranker" | "llm";
+  role: "embedding" | "reranker" | "llm" | "web_search";
   provider: string;
   model: string;
   base_url: string;
@@ -481,10 +514,96 @@ export interface TestConnectionRequest {
 
 export interface TestConnectionResponse {
   ok: boolean;
-  role: "embedding" | "reranker" | "llm";
+  role: "embedding" | "reranker" | "llm" | "web_search";
   provider: string;
   model: string;
   latency_ms: number;
   dimensions: number | null;
   detail: string;
+}
+
+export interface FetchModelsRequest {
+  role: "embedding" | "reranker" | "llm";
+  provider: string;
+  base_url: string;
+  api_key?: string | null;
+  timeout_seconds?: number;
+}
+
+export interface RemoteModelItem {
+  id: string;
+  owned_by?: string;
+}
+
+export interface FetchModelsResponse {
+  ok: boolean;
+  source: "remote" | "curated" | "fallback";
+  models: RemoteModelItem[];
+  detail: string;
+}
+
+export interface ExternalMcpToolDef {
+  name: string;
+  description: string;
+  inputSchema?: Record<string, unknown>;
+}
+
+export interface ExternalMcpServerView {
+  id: string;
+  name: string;
+  transport: "http" | "stdio";
+  url: string;
+  command: string;
+  args: string[];
+  has_auth_token: boolean;
+  auth_token_masked: string;
+  enabled: boolean;
+  status: "untested" | "connected" | "error";
+  last_error: string;
+  tools: ExternalMcpToolDef[];
+  updated_at: string;
+}
+
+export interface ExternalMcpServerCreateRequest {
+  name: string;
+  transport: "http" | "stdio";
+  url?: string;
+  command?: string;
+  args?: string[];
+  auth_token?: string | null;
+  enabled?: boolean;
+}
+
+export interface BuiltinSkillView {
+  id: string;
+  name_zh: string;
+  name_en: string;
+  desc_zh: string;
+  desc_en: string;
+  prompt: string;
+  builtin: true;
+  enabled: boolean;
+}
+
+export interface CustomSkillView {
+  id: string;
+  name: string;
+  description: string;
+  prompt: string;
+  source_filename: string;
+  enabled: boolean;
+  builtin: false;
+  updated_at: string;
+}
+
+export interface SkillsListResponse {
+  builtin: BuiltinSkillView[];
+  custom: CustomSkillView[];
+}
+
+export interface CustomSkillCreateRequest {
+  name: string;
+  description?: string;
+  prompt: string;
+  enabled?: boolean;
 }

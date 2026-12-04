@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, FileText, GitCompare, Image as ImageIcon } from "lucide-react";
+import { ChevronDown, FileText, GitCompare, Image as ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { TocDiffNode, TocNode } from "@/api/types";
-import { Badge, Card, DeltaBadge } from "@/components/ui/primitives";
+import { Badge, Card, Collapsible, DeltaBadge } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -46,7 +46,12 @@ function TocTreeItem({
               }}
               className="p-0.5 text-fg-muted hover:text-fg cursor-pointer"
             >
-              {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              <ChevronDown
+                className={cn(
+                  "h-3 w-3 transition-transform duration-200",
+                  !open && "-rotate-90",
+                )}
+              />
             </button>
           ) : (
             <span className="w-4" />
@@ -64,18 +69,20 @@ function TocTreeItem({
         </div>
       </div>
 
-      {hasChildren && open && (
-        <div className="mt-0.5 space-y-0.5">
-          {node.children.map((ch) => (
-            <TocTreeItem
-              key={ch.section_path}
-              node={ch}
-              selectedPath={selectedPath}
-              onSelect={onSelect}
-              depth={depth + 1}
-            />
-          ))}
-        </div>
+      {hasChildren && (
+        <Collapsible open={open}>
+          <div className="mt-0.5 space-y-0.5">
+            {node.children.map((ch) => (
+              <TocTreeItem
+                key={ch.section_path}
+                node={ch}
+                selectedPath={selectedPath}
+                onSelect={onSelect}
+                depth={depth + 1}
+              />
+            ))}
+          </div>
+        </Collapsible>
       )}
     </div>
   );

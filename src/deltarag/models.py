@@ -358,6 +358,7 @@ class SystemHealth(BaseModel):
 class ProviderRoleSettingsView(BaseModel):
     provider: str
     model: str
+    default_model: str = ""
     base_url: str
     dimensions: int | None = None
     supports_vision: bool = False
@@ -368,6 +369,28 @@ class ProviderRoleSettingsView(BaseModel):
     has_api_key: bool = False
     api_key_masked: str = ""
     api_key_source: Literal["ui", "env", "none"] = "none"
+
+
+class WebSearchSettingsView(BaseModel):
+    provider: Literal["none", "tavily", "exa"] = "none"
+    base_url: str = "https://api.tavily.com"
+    max_results: int = 5
+    search_depth: Literal["basic", "advanced"] = "basic"
+    timeout_seconds: float = 20.0
+    api_key_env: str = "TAVILY_API_KEY"
+    has_api_key: bool = False
+    api_key_masked: str = ""
+    api_key_source: Literal["ui", "env", "none"] = "none"
+
+
+class WebSearchSettingsUpdate(BaseModel):
+    provider: Literal["none", "tavily", "exa"]
+    base_url: str = ""
+    api_key: str | None = None
+    clear_api_key: bool = False
+    max_results: int | None = Field(default=None, ge=1, le=20)
+    search_depth: Literal["basic", "advanced"] | None = None
+    timeout_seconds: float | None = Field(default=None, ge=3.0, le=120.0)
 
 
 class ParserSettingsView(BaseModel):
@@ -404,6 +427,7 @@ class SystemSettingsResponse(BaseModel):
     embedding: ProviderRoleSettingsView
     reranker: ProviderRoleSettingsView
     llm: ProviderRoleSettingsView
+    web_search: WebSearchSettingsView
     parser: ParserSettingsView
     engine: EngineDefaultsView
     security: SecurityPostureView
@@ -414,6 +438,7 @@ class SystemSettingsResponse(BaseModel):
 class ProviderRoleUpdate(BaseModel):
     provider: str
     model: str
+    default_model: str | None = None
     base_url: str
     api_key: str | None = None
     clear_api_key: bool = False
@@ -428,15 +453,16 @@ class SystemSettingsUpdateRequest(BaseModel):
     embedding: ProviderRoleUpdate | None = None
     reranker: ProviderRoleUpdate | None = None
     llm: ProviderRoleUpdate | None = None
+    web_search: WebSearchSettingsUpdate | None = None
     parser: ParserSettingsView | None = None
     engine: EngineDefaultsView | None = None
 
 
 class TestConnectionRequest(BaseModel):
-    role: Literal["embedding", "reranker", "llm"]
+    role: Literal["embedding", "reranker", "llm", "web_search"]
     provider: str
-    model: str
-    base_url: str
+    model: str = ""
+    base_url: str = ""
     api_key: str | None = None
     dimensions: int = Field(default=1024, ge=64, le=4096)
     supports_vision: bool = True
@@ -445,12 +471,75 @@ class TestConnectionRequest(BaseModel):
 
 class TestConnectionResponse(BaseModel):
     ok: bool
-    role: Literal["embedding", "reranker", "llm"]
+    role: Literal["embedding", "reranker", "llm", "web_search"]
     provider: str
     model: str
     latency_ms: float
     dimensions: int | None = None
     detail: str = ""
+
+
+class FetchModelsRequest(BaseModel):
+    role: Literal["embedding", "reranker", "llm"] = "llm"
+    provider: str
+    base_url: str
+    api_key: str | None = None
+    timeout_seconds: float = Field(default=12.0, ge=3.0, le=60.0)
+
+
+class FetchModelsResponse(BaseModel):
+    ok: bool
+    models: list[dict[str, Any]] = Field(default_factory=list)
+    source: Literal["remote", "curated", "fallback"] = "remote"
+    detail: str = ""
+
+
+class ExternalMcpServerCreateRequest(BaseModel):
+    id: str | None = None
+    name: str
+    transport: Literal["http", "stdio"] = "http"
+    url: str = ""
+    command: str = ""
+    args: list[str] = Field(default_factory=list)
+    auth_token: str | None = None
+    clear_auth_token: bool = False
+    enabled: bool = True
+
+
+class ExternalMcpServerView(BaseModel):
+    id: str
+    name: str
+    transport: Literal["http", "stdio"] = "http"
+    url: str = ""
+    command: str = ""
+    args: list[str] = Field(default_factory=list)
+    has_auth_token: bool = False
+    auth_token_masked: str = ""
+    enabled: bool = True
+    status: Literal["untested", "connected", "error"] = "untested"
+    last_error: str = ""
+    tools: list[dict[str, Any]] = Field(default_factory=list)
+    updated_at: str = ""
+
+
+class CustomSkillCreateRequest(BaseModel):
+    id: str | None = None
+    name: str
+    description: str = ""
+    prompt: str
+    source_filename: str = ""
+    enabled: bool = True
+
+
+class CustomSkillView(BaseModel):
+    id: str
+    name: str
+    description: str = ""
+    prompt: str
+    source_filename: str = ""
+    enabled: bool = True
+    builtin: bool = False
+    updated_at: str = ""
 
 
 def ensure_uuid_str(val: UUID | str) -> str:

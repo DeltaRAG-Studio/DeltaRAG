@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import os
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,21 +15,33 @@ from deltarag.config import (
     DeltaRAGConfig,
     EmbeddingModelConfig,
     RerankerModelConfig,
+    WebSearchConfig,
     load_config,
 )
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
+from deltarag.engine.extensions import (
+    execute_web_search,
+    parse_uploaded_skill_file,
+    probe_external_mcp_server,
+)
 from deltarag.engine.retrieval import TemporalRetrievalEngine
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.models import (
     ChunkRecord,
     CollectionCompatibilityWarning,
     CollectionInfo,
+    CustomSkillCreateRequest,
+    CustomSkillView,
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
     DocVersion,
     EngineDefaultsView,
+    ExternalMcpServerCreateRequest,
+    ExternalMcpServerView,
+    FetchModelsRequest,
+    FetchModelsResponse,
     FusionMode,
     ParserSettingsView,
     ProviderRoleSettingsView,
@@ -43,6 +56,7 @@ from deltarag.models import (
     TestConnectionResponse,
     TocNode,
     VersionCompareResult,
+    WebSearchSettingsView,
 )
 from deltarag.parsers.base import ParseResult
 from deltarag.parsers.factory import create_parser, is_docling_available
@@ -58,9 +72,12 @@ from deltarag.storage.cas import LocalCAS
 from deltarag.storage.factory import create_storage
 
 RUNTIME_SETTINGS_KEY = "runtime_config"
+EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
+CUSTOM_SKILLS_SETTINGS_KEY = "custom_skills"
 _VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "openai_compat", "mock"}
 _VALID_RERANK_PROVIDERS = {"dashscope", "vllm", "openai_compat", "none", "mock"}
 _VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "none"}
+_VALID_WEB_SEARCH_PROVIDERS = {"none", "tavily", "exa"}
 
 
 class DeltaRAGService:
@@ -191,12 +208,29 @@ class DeltaRAGService:
                 self.cfg.models.llm.provider = llm_data["provider"]
             if llm_data.get("model"):
                 self.cfg.models.llm.model = str(llm_data["model"])
+            if llm_data.get("default_model") is not None:
+                self.cfg.models.llm.default_model = str(llm_data["default_model"])
             if llm_data.get("base_url"):
                 self.cfg.models.llm.base_url = str(llm_data["base_url"])
             if llm_data.get("timeout_seconds") is not None:
                 self.cfg.models.llm.timeout_seconds = float(llm_data["timeout_seconds"])
             enc_key = llm_data.get("api_key_enc")
             self.cfg.models.llm.api_key = self.secret_box.decrypt(enc_key) or None
+
+        ws_data = data.get("web_search")
+        if isinstance(ws_data, dict):
+            if ws_data.get("provider") in _VALID_WEB_SEARCH_PROVIDERS:
+                self.cfg.models.web_search.provider = ws_data["provider"]
+            if ws_data.get("base_url"):
+                self.cfg.models.web_search.base_url = str(ws_data["base_url"])
+            if ws_data.get("max_results") is not None:
+                self.cfg.models.web_search.max_results = int(ws_data["max_results"])
+            if ws_data.get("search_depth") in {"basic", "advanced"}:
+                self.cfg.models.web_search.search_depth = ws_data["search_depth"]
+            if ws_data.get("timeout_seconds") is not None:
+                self.cfg.models.web_search.timeout_seconds = float(ws_data["timeout_seconds"])
+            enc_key = ws_data.get("api_key_enc")
+            self.cfg.models.web_search.api_key = self.secret_box.decrypt(enc_key) or None
 
         parser_data = data.get("parser")
         if isinstance(parser_data, dict):
@@ -268,10 +302,30 @@ class DeltaRAGService:
         return ProviderRoleSettingsView(
             provider=m.provider,
             model=m.model,
+            default_model=m.default_model,
             base_url=m.base_url,
             supports_vision=False,
             timeout_seconds=m.timeout_seconds,
             api_key_env=m.api_key_env,
+            has_api_key=bool(resolved),
+            api_key_masked=mask_secret(resolved),
+            api_key_source=source,
+        )
+
+    def _mask_web_search_view(self) -> WebSearchSettingsView:
+        ws = self.cfg.models.web_search
+        env_name = "EXA_API_KEY" if ws.provider == "exa" else ws.api_key_env
+        env_val = os.getenv(env_name, "").strip()
+        ui_val = (ws.api_key or "").strip()
+        source: Any = "ui" if ui_val else ("env" if env_val else "none")
+        resolved = ui_val or env_val
+        return WebSearchSettingsView(
+            provider=ws.provider,
+            base_url=ws.base_url,
+            max_results=ws.max_results,
+            search_depth=ws.search_depth,
+            timeout_seconds=ws.timeout_seconds,
+            api_key_env=env_name,
             has_api_key=bool(resolved),
             api_key_masked=mask_secret(resolved),
             api_key_source=source,
@@ -307,6 +361,7 @@ class DeltaRAGService:
             embedding=self._mask_role_view("embedding"),
             reranker=self._mask_role_view("reranker"),
             llm=self._mask_role_view("llm"),
+            web_search=self._mask_web_search_view(),
             parser=ParserSettingsView(
                 backend=self.cfg.parser.backend,
                 enable_page_skip=self.cfg.parser.enable_page_skip,
@@ -441,6 +496,8 @@ class DeltaRAGService:
 
             self.cfg.models.llm.provider = upd.provider  # type: ignore[assignment]
             self.cfg.models.llm.model = upd.model.strip()
+            if upd.default_model is not None:
+                self.cfg.models.llm.default_model = upd.default_model.strip()
             self.cfg.models.llm.base_url = base_url
             if upd.timeout_seconds is not None:
                 self.cfg.models.llm.timeout_seconds = upd.timeout_seconds
@@ -449,8 +506,48 @@ class DeltaRAGService:
             stored["llm"] = {
                 "provider": self.cfg.models.llm.provider,
                 "model": self.cfg.models.llm.model,
+                "default_model": self.cfg.models.llm.default_model,
                 "base_url": self.cfg.models.llm.base_url,
                 "timeout_seconds": self.cfg.models.llm.timeout_seconds,
+                "api_key_enc": new_enc,
+            }
+
+        if req.web_search is not None:
+            wsu = req.web_search
+            if wsu.provider not in _VALID_WEB_SEARCH_PROVIDERS:
+                raise ValueError(f"Unsupported web search provider: {wsu.provider}")
+            default_ws_url = "https://api.exa.ai" if wsu.provider == "exa" else "https://api.tavily.com"
+            ws_base = (wsu.base_url or "").strip() or default_ws_url
+            if wsu.provider != "none":
+                ws_base = validate_provider_base_url(ws_base, allow_local=allow_local)
+
+            prev_enc = (stored.get("web_search") or {}).get("api_key_enc", "")
+            if wsu.clear_api_key:
+                new_enc = ""
+                live_key = None
+            elif wsu.api_key is not None and wsu.api_key.strip():
+                live_key = wsu.api_key.strip()
+                new_enc = self.secret_box.encrypt(live_key)
+            else:
+                new_enc = prev_enc
+                live_key = self.secret_box.decrypt(prev_enc) or self.cfg.models.web_search.api_key
+
+            self.cfg.models.web_search.provider = wsu.provider
+            self.cfg.models.web_search.base_url = ws_base
+            if wsu.max_results is not None:
+                self.cfg.models.web_search.max_results = wsu.max_results
+            if wsu.search_depth is not None:
+                self.cfg.models.web_search.search_depth = wsu.search_depth
+            if wsu.timeout_seconds is not None:
+                self.cfg.models.web_search.timeout_seconds = wsu.timeout_seconds
+            self.cfg.models.web_search.api_key = live_key
+
+            stored["web_search"] = {
+                "provider": self.cfg.models.web_search.provider,
+                "base_url": self.cfg.models.web_search.base_url,
+                "max_results": self.cfg.models.web_search.max_results,
+                "search_depth": self.cfg.models.web_search.search_depth,
+                "timeout_seconds": self.cfg.models.web_search.timeout_seconds,
                 "api_key_enc": new_enc,
             }
 
@@ -613,6 +710,48 @@ class DeltaRAGService:
             finally:
                 await reranker.close()
 
+        if req.role == "web_search":
+            if req.provider not in _VALID_WEB_SEARCH_PROVIDERS:
+                raise ValueError(f"Unsupported web search provider: {req.provider}")
+            if req.provider == "none":
+                return TestConnectionResponse(
+                    ok=True,
+                    role="web_search",
+                    provider="none",
+                    model="disabled",
+                    latency_ms=0.0,
+                    detail="Web search disabled",
+                )
+            effective_key = _resolve_test_key(
+                self.cfg.models.web_search.provider,
+                self.cfg.models.web_search.base_url,
+                self.cfg.models.web_search.resolved_api_key(),
+            )
+            default_ws_url = "https://api.exa.ai" if req.provider == "exa" else "https://api.tavily.com"
+            tmp_ws = WebSearchConfig(
+                provider=req.provider,  # type: ignore[arg-type]
+                base_url=base_url or default_ws_url,
+                api_key=effective_key or None,
+                api_key_env=self.cfg.models.web_search.api_key_env,
+                max_results=2,
+                timeout_seconds=req.timeout_seconds,
+            )
+            res = await execute_web_search(
+                tmp_ws,
+                "DeltaRAG incremental retrieval",
+                max_results=2,
+                allow_local=allow_local,
+            )
+            ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            return TestConnectionResponse(
+                ok=bool(res.get("ok")),
+                role="web_search",
+                provider=req.provider,
+                model=req.provider,
+                latency_ms=ms,
+                detail=str(res.get("summary") if res.get("ok") else res.get("error") or "Connection failed"),
+            )
+
         # role == "llm"
         if req.provider not in _VALID_LLM_PROVIDERS:
             raise ValueError(f"Unsupported LLM provider: {req.provider}")
@@ -673,6 +812,341 @@ class DeltaRAGService:
                     latency_ms=ms,
                     detail=_format_exc(exc),
                 )
+
+    async def fetch_provider_models(
+        self, req: FetchModelsRequest
+    ) -> FetchModelsResponse:
+        """Fetch live models via OpenAI-compatible GET /models, mapping DashScope native URLs automatically."""
+        allow_local = self.cfg.server.allow_local_provider_urls
+        provider = req.provider.strip()
+        if provider in {"mock", "none"}:
+            return FetchModelsResponse(ok=True, source="curated", models=[], detail="No remote models for mock/none")
+
+        raw_base = req.base_url.strip()
+        if not raw_base:
+            return FetchModelsResponse(ok=False, source="fallback", models=[], detail="Base URL is empty")
+
+        base_url = validate_provider_base_url(raw_base, allow_local=allow_local)
+
+        # Resolve saved key safely (only reuse stored key if provider & base_url match saved config,
+        # or if DashScope native/compatible-mode shares the same dashscope host)
+        role_cfg = getattr(self.cfg.models, req.role)
+        saved_key = role_cfg.resolved_api_key()
+        saved_base = (role_cfg.base_url or "").rstrip("/")
+        if req.api_key and req.api_key.strip():
+            effective_key = req.api_key.strip()
+        elif (req.provider == role_cfg.provider and base_url == saved_base) or (
+            "dashscope.aliyuncs.com" in base_url.lower()
+            and "dashscope.aliyuncs.com" in saved_base.lower()
+        ):
+            effective_key = saved_key
+        else:
+            effective_key = ""
+
+        # Build GET /models URL
+        lower = base_url.lower()
+        if "dashscope.aliyuncs.com/api/v1" in lower:
+            models_url = "https://dashscope.aliyuncs.com/compatible-mode/v1/models"
+        elif base_url.endswith("/models"):
+            models_url = base_url
+        elif base_url.endswith("/chat/completions"):
+            models_url = base_url[: -len("/chat/completions")] + "/models"
+        elif base_url.endswith("/embeddings"):
+            models_url = base_url[: -len("/embeddings")] + "/models"
+        elif base_url.endswith("/rerank"):
+            models_url = base_url[: -len("/rerank")] + "/models"
+        elif base_url.endswith(("/v1", "/compatible-mode/v1")):
+            models_url = f"{base_url}/models"
+        else:
+            models_url = f"{base_url}/v1/models"
+
+        headers: dict[str, str] = {"Accept": "application/json"}
+        if effective_key:
+            headers["Authorization"] = f"Bearer {effective_key}"
+
+        try:
+            async with httpx.AsyncClient(timeout=req.timeout_seconds) as client:
+                resp = await client.get(models_url, headers=headers)
+                resp.raise_for_status()
+                payload = resp.json()
+            raw_list = payload.get("data") if isinstance(payload, dict) else payload
+            if not isinstance(raw_list, list):
+                raw_list = []
+
+            seen: set[str] = set()
+            models: list[dict[str, Any]] = []
+            for item in raw_list:
+                if isinstance(item, str):
+                    mid = item.strip()
+                    owned = ""
+                elif isinstance(item, dict):
+                    mid = str(item.get("id") or item.get("model") or "").strip()
+                    owned = str(item.get("owned_by") or "")
+                else:
+                    continue
+                if not mid or mid in seen:
+                    continue
+                seen.add(mid)
+                models.append({"id": mid, "owned_by": owned})
+
+            # Sort smartly by role relevance so matching models appear near the top
+            def _role_rank(m: dict[str, Any]) -> tuple[int, str]:
+                low = m["id"].lower()
+                if req.role == "embedding":
+                    if "embed" in low or "bge" in low or "e5" in low or "jina" in low:
+                        return (0, low)
+                    return (1, low)
+                if req.role == "reranker":
+                    if "rerank" in low or "gte-rerank" in low:
+                        return (0, low)
+                    return (1, low)
+                if "embed" in low or "rerank" in low or "tts" in low or "asr" in low or "whisper" in low:
+                    return (2, low)
+                return (0, low)
+
+            models.sort(key=_role_rank)
+            return FetchModelsResponse(
+                ok=True,
+                source="remote",
+                models=models,
+                detail=f"Loaded {len(models)} models from {models_url}",
+            )
+        except Exception as exc:
+            detail = (
+                f"HTTP {exc.response.status_code}: {exc.response.text[:160]}"
+                if isinstance(exc, httpx.HTTPStatusError)
+                else str(exc)[:200]
+            )
+            return FetchModelsResponse(
+                ok=False,
+                source="fallback",
+                models=[],
+                detail=detail,
+            )
+
+    # --- External MCP Servers ---
+
+    async def _load_external_mcp_raw(self) -> list[dict[str, Any]]:
+        row = await self.storage.get_setting(EXTERNAL_MCP_SETTINGS_KEY)
+        if not row:
+            return []
+        data, _ = row
+        raw_items = data.get("items") if isinstance(data, dict) else data
+        if not isinstance(raw_items, list):
+            return []
+        return [item for item in raw_items if isinstance(item, dict)]
+
+    async def _save_external_mcp_raw(self, items: list[dict[str, Any]]) -> None:
+        await self.storage.put_setting(EXTERNAL_MCP_SETTINGS_KEY, {"items": items})
+
+    def _mask_external_mcp(self, item: dict[str, Any]) -> ExternalMcpServerView:
+        token_enc = str(item.get("auth_token_enc") or "")
+        plain = self.secret_box.decrypt(token_enc) if token_enc else ""
+        return ExternalMcpServerView(
+            id=str(item.get("id") or ""),
+            name=str(item.get("name") or ""),
+            transport=item.get("transport") if item.get("transport") in {"http", "stdio"} else "http",
+            url=str(item.get("url") or ""),
+            command=str(item.get("command") or ""),
+            args=[str(a) for a in (item.get("args") or [])],
+            has_auth_token=bool(plain),
+            auth_token_masked=mask_secret(plain) if plain else "",
+            enabled=bool(item.get("enabled", True)),
+            status=item.get("status") if item.get("status") in {"untested", "connected", "error"} else "untested",
+            last_error=str(item.get("last_error") or ""),
+            tools=list(item.get("tools") or []),
+            updated_at=str(item.get("updated_at") or ""),
+        )
+
+    async def list_external_mcp_servers(self) -> list[ExternalMcpServerView]:
+        raw = await self._load_external_mcp_raw()
+        return [self._mask_external_mcp(item) for item in raw]
+
+    async def get_enabled_external_mcp_servers_decrypted(self) -> list[dict[str, Any]]:
+        raw = await self._load_external_mcp_raw()
+        out: list[dict[str, Any]] = []
+        for item in raw:
+            if not item.get("enabled", True):
+                continue
+            token_enc = str(item.get("auth_token_enc") or "")
+            out.append(
+                {
+                    "id": str(item.get("id") or ""),
+                    "name": str(item.get("name") or ""),
+                    "transport": item.get("transport", "http"),
+                    "url": str(item.get("url") or ""),
+                    "command": str(item.get("command") or ""),
+                    "args": [str(a) for a in (item.get("args") or [])],
+                    "auth_token": self.secret_box.decrypt(token_enc) if token_enc else "",
+                    "tools": list(item.get("tools") or []),
+                }
+            )
+        return out
+
+    async def create_external_mcp_server(
+        self, req: ExternalMcpServerCreateRequest
+    ) -> ExternalMcpServerView:
+        allow_local = self.cfg.server.allow_local_provider_urls
+        clean_url = ""
+        if req.transport == "http":
+            if not req.url.strip():
+                raise ValueError("HTTP MCP server requires a valid URL.")
+            clean_url = validate_provider_base_url(req.url.strip(), allow_local=allow_local)
+        else:
+            if not req.command.strip():
+                raise ValueError("Stdio MCP server requires a command.")
+
+        server_id = f"mcp_{uuid.uuid4().hex[:10]}"
+        token_plain = (req.auth_token or "").strip()
+        token_enc = self.secret_box.encrypt(token_plain) if token_plain else ""
+        now_iso = datetime.now(UTC).isoformat()
+
+        entry: dict[str, Any] = {
+            "id": server_id,
+            "name": req.name.strip(),
+            "transport": req.transport,
+            "url": clean_url,
+            "command": req.command.strip(),
+            "args": [a.strip() for a in req.args if a.strip()],
+            "auth_token_enc": token_enc,
+            "enabled": req.enabled,
+            "status": "untested",
+            "last_error": "",
+            "tools": [],
+            "updated_at": now_iso,
+        }
+        items = await self._load_external_mcp_raw()
+        items.append(entry)
+        await self._save_external_mcp_raw(items)
+        return self._mask_external_mcp(entry)
+
+    async def toggle_external_mcp_server(
+        self, server_id: str, enabled: bool
+    ) -> ExternalMcpServerView:
+        items = await self._load_external_mcp_raw()
+        for item in items:
+            if item.get("id") == server_id:
+                item["enabled"] = enabled
+                item["updated_at"] = datetime.now(UTC).isoformat()
+                await self._save_external_mcp_raw(items)
+                return self._mask_external_mcp(item)
+        raise KeyError(f"External MCP server '{server_id}' not found.")
+
+    async def delete_external_mcp_server(self, server_id: str) -> bool:
+        items = await self._load_external_mcp_raw()
+        remaining = [item for item in items if item.get("id") != server_id]
+        if len(remaining) == len(items):
+            return False
+        await self._save_external_mcp_raw(remaining)
+        return True
+
+    async def test_external_mcp_server(self, server_id: str) -> ExternalMcpServerView:
+        items = await self._load_external_mcp_raw()
+        for item in items:
+            if item.get("id") == server_id:
+                token_enc = str(item.get("auth_token_enc") or "")
+                token_plain = self.secret_box.decrypt(token_enc) if token_enc else ""
+                ok, tools, detail = await probe_external_mcp_server(
+                    transport=str(item.get("transport") or "http"),
+                    url=str(item.get("url") or ""),
+                    command=str(item.get("command") or ""),
+                    args=[str(a) for a in (item.get("args") or [])],
+                    auth_token=token_plain,
+                    allow_local=self.cfg.server.allow_local_provider_urls,
+                )
+                item["status"] = "connected" if ok else "error"
+                item["last_error"] = "" if ok else detail
+                if ok:
+                    item["tools"] = tools
+                item["updated_at"] = datetime.now(UTC).isoformat()
+                await self._save_external_mcp_raw(items)
+                return self._mask_external_mcp(item)
+        raise KeyError(f"External MCP server '{server_id}' not found.")
+
+    # --- Custom Skills ---
+
+    async def _load_custom_skills_raw(self) -> list[dict[str, Any]]:
+        row = await self.storage.get_setting(CUSTOM_SKILLS_SETTINGS_KEY)
+        if not row:
+            return []
+        data, _ = row
+        raw_items = data.get("items") if isinstance(data, dict) else data
+        if not isinstance(raw_items, list):
+            return []
+        return [item for item in raw_items if isinstance(item, dict)]
+
+    async def _save_custom_skills_raw(self, items: list[dict[str, Any]]) -> None:
+        await self.storage.put_setting(CUSTOM_SKILLS_SETTINGS_KEY, {"items": items})
+
+    def _to_skill_view(self, item: dict[str, Any]) -> CustomSkillView:
+        return CustomSkillView(
+            id=str(item.get("id") or ""),
+            name=str(item.get("name") or ""),
+            description=str(item.get("description") or ""),
+            prompt=str(item.get("prompt") or ""),
+            source_filename=str(item.get("source_filename") or ""),
+            enabled=bool(item.get("enabled", True)),
+            builtin=False,
+            updated_at=str(item.get("updated_at") or ""),
+        )
+
+    async def list_custom_skills(self) -> list[CustomSkillView]:
+        raw = await self._load_custom_skills_raw()
+        return [self._to_skill_view(item) for item in raw]
+
+    async def create_custom_skill(
+        self, req: CustomSkillCreateRequest, *, source_filename: str = ""
+    ) -> CustomSkillView:
+        skill_id = f"skill_{uuid.uuid4().hex[:10]}"
+        entry = {
+            "id": skill_id,
+            "name": req.name.strip(),
+            "description": req.description.strip(),
+            "prompt": req.prompt.strip(),
+            "source_filename": source_filename,
+            "enabled": req.enabled,
+            "updated_at": datetime.now(UTC).isoformat(),
+        }
+        items = await self._load_custom_skills_raw()
+        items.append(entry)
+        await self._save_custom_skills_raw(items)
+        return self._to_skill_view(entry)
+
+    async def upload_custom_skill(
+        self, filename: str, raw_text: str
+    ) -> CustomSkillView:
+        name, description, prompt = parse_uploaded_skill_file(filename, raw_text)
+        if not prompt.strip():
+            raise ValueError("Uploaded skill file is empty.")
+        return await self.create_custom_skill(
+            CustomSkillCreateRequest(
+                name=name[:120],
+                description=description[:240],
+                prompt=prompt[:12000],
+                enabled=True,
+            ),
+            source_filename=filename,
+        )
+
+    async def toggle_custom_skill(
+        self, skill_id: str, enabled: bool
+    ) -> CustomSkillView:
+        items = await self._load_custom_skills_raw()
+        for item in items:
+            if item.get("id") == skill_id:
+                item["enabled"] = enabled
+                item["updated_at"] = datetime.now(UTC).isoformat()
+                await self._save_custom_skills_raw(items)
+                return self._to_skill_view(item)
+        raise KeyError(f"Custom skill '{skill_id}' not found.")
+
+    async def delete_custom_skill(self, skill_id: str) -> bool:
+        items = await self._load_custom_skills_raw()
+        remaining = [item for item in items if item.get("id") != skill_id]
+        if len(remaining) == len(items):
+            return False
+        await self._save_custom_skills_raw(remaining)
+        return True
 
     # --- Collections ---
 

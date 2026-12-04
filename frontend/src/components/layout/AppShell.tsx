@@ -14,12 +14,12 @@ import {
   Monitor,
   Moon,
   PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Search,
   Settings2,
   Sun,
   Upload,
+  User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -109,6 +109,8 @@ export function AppShell() {
     staleTime: 30_000,
   });
 
+  const embedProvider = health?.providers.find((p) => p.role === "embedding");
+
   const createColMutation = useMutation({
     mutationFn: () => api.createCollection(newColName.trim(), newColDesc.trim()),
     onSuccess: (col) => {
@@ -121,8 +123,6 @@ export function AppShell() {
     },
     onError: (err: Error) => toast.error(err.message),
   });
-
-  const embedProvider = health?.providers.find((p) => p.role === "embedding");
 
   const pageTitle = (() => {
     if (location.pathname === "/") return t("page.overview");
@@ -162,7 +162,7 @@ export function AppShell() {
           sidebarCollapsed ? "w-[62px]" : "w-[228px]",
         )}
       >
-        {/* Brand Row with New Theme-Inverting Logo */}
+        {/* Brand Row — clicking logo when collapsed expands the sidebar */}
         <div
           className={cn(
             "flex h-13 shrink-0 items-center px-3",
@@ -171,9 +171,12 @@ export function AppShell() {
         >
           <button
             type="button"
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2.5 text-left cursor-pointer group"
-            title="DeltaRAG"
+            onClick={() => (sidebarCollapsed ? toggleSidebar() : navigate("/"))}
+            className={cn(
+              "flex items-center gap-2.5 text-left cursor-pointer group rounded-xl transition-colors",
+              sidebarCollapsed && "p-1.5 hover:bg-muted/80",
+            )}
+            title={sidebarCollapsed ? t("shell.expandSidebar") : "DeltaRAG"}
           >
             <BrandLogo className="h-7 w-7 shrink-0 transition-transform duration-150 group-hover:scale-105" />
             {!sidebarCollapsed && (
@@ -278,19 +281,33 @@ export function AppShell() {
           })}
         </nav>
 
-        {/* Bottom Expand Trigger when Collapsed */}
-        {sidebarCollapsed && (
-          <div className="flex justify-center border-t border-hairline py-2.5">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="rounded-lg p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-              title={t("shell.expandSidebar")}
-            >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+        {/* Bottom-Left Placeholder User Avatar */}
+        <div className="border-t border-hairline p-2">
+          <button
+            type="button"
+            onClick={() => navigate("/settings")}
+            title={sidebarCollapsed ? t("shell.localUser") : t("shell.userWorkspaceHint")}
+            className={cn(
+              "flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-muted/70 cursor-pointer",
+              sidebarCollapsed && "justify-center px-0",
+            )}
+          >
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-neutral-800 to-neutral-600 text-white dark:from-neutral-200 dark:to-neutral-400 dark:text-neutral-950 shadow-2xs">
+              <User className="h-4 w-4" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-delta-reused" />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] font-medium text-fg leading-tight">
+                  {t("shell.localUser")}
+                </div>
+                <div className="truncate text-[10.5px] text-fg-muted leading-tight mt-0.5">
+                  {t("shell.localWorkspace")}
+                </div>
+              </div>
+            )}
+          </button>
+        </div>
       </aside>
 
       {/* Right Main Floating Workspace Container */}

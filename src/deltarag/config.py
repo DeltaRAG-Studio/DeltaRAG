@@ -61,6 +61,7 @@ class RerankerModelConfig(BaseModel):
 class LLMModelConfig(BaseModel):
     provider: Literal["openai_compat", "vllm", "none"] = "openai_compat"
     model: str = "qwen3.5-plus"
+    default_model: str = ""
     base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     api_key: str | None = None
     api_key_env: str = "DASHSCOPE_API_KEY"
@@ -71,11 +72,31 @@ class LLMModelConfig(BaseModel):
             return self.api_key
         return os.getenv(self.api_key_env, "")
 
+    def resolved_default_model(self) -> str:
+        return (self.default_model or "").strip() or self.model
+
+
+class WebSearchConfig(BaseModel):
+    provider: Literal["none", "tavily", "exa"] = "none"
+    base_url: str = "https://api.tavily.com"
+    api_key: str | None = None
+    api_key_env: str = "TAVILY_API_KEY"
+    max_results: int = 5
+    search_depth: Literal["basic", "advanced"] = "basic"
+    timeout_seconds: float = 20.0
+
+    def resolved_api_key(self) -> str:
+        if self.api_key:
+            return self.api_key
+        env_name = "EXA_API_KEY" if self.provider == "exa" else self.api_key_env
+        return os.getenv(env_name, "")
+
 
 class ModelsConfig(BaseModel):
     embedding: EmbeddingModelConfig = Field(default_factory=EmbeddingModelConfig)
     reranker: RerankerModelConfig = Field(default_factory=RerankerModelConfig)
     llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
+    web_search: WebSearchConfig = Field(default_factory=WebSearchConfig)
 
 
 class EngineDefaultsConfig(BaseModel):

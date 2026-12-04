@@ -23,8 +23,9 @@ from deltarag import __version__
 from deltarag.config import load_config
 from deltarag.engine.chat_engine import (
     AVAILABLE_SKILLS,
-    MCP_TOOL_SCHEMAS,
     encode_image_data_uri,
+    list_all_chat_skills,
+    list_all_chat_tools,
     stream_chat_turn,
     suggested_models_for_config,
 )
@@ -33,10 +34,16 @@ from deltarag.engine.service import DeltaRAGService
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
+    CustomSkillCreateRequest,
+    CustomSkillView,
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
     DocVersion,
+    ExternalMcpServerCreateRequest,
+    ExternalMcpServerView,
+    FetchModelsRequest,
+    FetchModelsResponse,
     FusionMode,
     SearchLatencyMode,
     SearchResponse,
@@ -48,6 +55,10 @@ from deltarag.models import (
     TestConnectionResponse,
     VersionCompareResult,
 )
+
+
+class ToggleEnabledRequest(BaseModel):
+    enabled: bool
 
 
 class CreateCollectionRequest(BaseModel):
@@ -204,6 +215,147 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             return await svc.test_provider_connection(req)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post(
+        "/api/v1/system/settings/fetch-models",
+        response_model=FetchModelsResponse,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def fetch_provider_models(
+        req: FetchModelsRequest,
+    ) -> FetchModelsResponse:
+        try:
+            return await svc.fetch_provider_models(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # --- External MCP Servers ---
+
+    @app.get(
+        "/api/v1/mcp/external",
+        response_model=list[ExternalMcpServerView],
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def list_external_mcp() -> list[ExternalMcpServerView]:
+        return await svc.list_external_mcp_servers()
+
+    @app.post(
+        "/api/v1/mcp/external",
+        response_model=ExternalMcpServerView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def create_external_mcp(
+        req: ExternalMcpServerCreateRequest,
+    ) -> ExternalMcpServerView:
+        try:
+            return await svc.create_external_mcp_server(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.patch(
+        "/api/v1/mcp/external/{server_id}",
+        response_model=ExternalMcpServerView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def toggle_external_mcp(
+        server_id: str, req: ToggleEnabledRequest
+    ) -> ExternalMcpServerView:
+        try:
+            return await svc.toggle_external_mcp_server(server_id, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.delete(
+        "/api/v1/mcp/external/{server_id}",
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def delete_external_mcp(server_id: str) -> dict[str, Any]:
+        deleted = await svc.delete_external_mcp_server(server_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="External MCP server not found.")
+        return {"deleted": server_id}
+
+    @app.post(
+        "/api/v1/mcp/external/{server_id}/test",
+        response_model=ExternalMcpServerView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def test_external_mcp(server_id: str) -> ExternalMcpServerView:
+        try:
+            return await svc.test_external_mcp_server(server_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    # --- Skills Management (Built-in + Custom Uploaded/Created) ---
+
+    @app.get(
+        "/api/v1/skills",
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def list_skills() -> dict[str, Any]:
+        custom = await svc.list_custom_skills()
+        return {
+            "builtin": [
+                {
+                    "id": s["id"],
+                    "name_zh": s["name_zh"],
+                    "name_en": s["name_en"],
+                    "desc_zh": s["desc_zh"],
+                    "desc_en": s["desc_en"],
+                    "prompt": s["prompt"],
+                    "builtin": True,
+                    "enabled": True,
+                }
+                for s in AVAILABLE_SKILLS
+            ],
+            "custom": [c.model_dump(mode="json") for c in custom],
+        }
+
+    @app.post(
+        "/api/v1/skills",
+        response_model=CustomSkillView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def create_skill(req: CustomSkillCreateRequest) -> CustomSkillView:
+        return await svc.create_custom_skill(req)
+
+    @app.post(
+        "/api/v1/skills/upload",
+        response_model=CustomSkillView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def upload_skill(file: UploadFile = File(...)) -> CustomSkillView:
+        raw_bytes = await file.read()
+        if not raw_bytes:
+            raise HTTPException(status_code=400, detail="Uploaded skill file is empty.")
+        if len(raw_bytes) > 256 * 1024:
+            raise HTTPException(status_code=400, detail="Skill file exceeds 256 KB limit.")
+        raw_text = raw_bytes.decode("utf-8", errors="replace")
+        try:
+            return await svc.upload_custom_skill(file.filename or "SKILL.md", raw_text)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.patch(
+        "/api/v1/skills/{skill_id}",
+        response_model=CustomSkillView,
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def toggle_skill(skill_id: str, req: ToggleEnabledRequest) -> CustomSkillView:
+        try:
+            return await svc.toggle_custom_skill(skill_id, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.delete(
+        "/api/v1/skills/{skill_id}",
+        dependencies=[Depends(_require_settings_access)],
+    )
+    async def delete_skill(skill_id: str) -> dict[str, Any]:
+        deleted = await svc.delete_custom_skill(skill_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Custom skill not found.")
+        return {"deleted": skill_id}
 
     @app.post("/api/v1/system/activate-staged")
     async def activate_staged() -> dict[str, int]:
@@ -380,13 +532,20 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
     @app.get("/api/v1/chat/meta")
     async def chat_meta() -> dict[str, Any]:
+        all_skills = await list_all_chat_skills(svc)
+        all_tools, _ = await list_all_chat_tools(svc)
+        ws_cfg = svc.cfg.models.web_search
         return {
             "default_model": svc.cfg.models.llm.model,
+            "default_utility_model": svc.cfg.models.llm.resolved_default_model(),
             "llm_configured": svc.cfg.models.llm.provider != "none"
             and (
                 svc.cfg.models.llm.provider == "vllm"
                 or bool(svc.cfg.models.llm.resolved_api_key())
             ),
+            "web_search_configured": ws_cfg.provider != "none"
+            and bool(ws_cfg.resolved_api_key()),
+            "web_search_provider": ws_cfg.provider,
             "models": suggested_models_for_config(svc),
             "skills": [
                 {
@@ -395,16 +554,11 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                     "name_en": s["name_en"],
                     "desc_zh": s["desc_zh"],
                     "desc_en": s["desc_en"],
+                    "builtin": bool(s.get("builtin", True)),
                 }
-                for s in AVAILABLE_SKILLS
+                for s in all_skills
             ],
-            "tools": [
-                {
-                    "name": td["function"]["name"],
-                    "description": td["function"]["description"],
-                }
-                for td in MCP_TOOL_SCHEMAS
-            ],
+            "tools": all_tools,
         }
 
     @app.get("/api/v1/chat/conversations")

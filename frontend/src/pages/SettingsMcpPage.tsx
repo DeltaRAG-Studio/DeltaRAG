@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   Copy,
   Cpu,
@@ -10,11 +12,14 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileCode2,
   FolderCheck,
+  Globe,
   KeyRound,
   Layers,
   Loader2,
   Plug,
+  Plus,
   RefreshCw,
   RotateCcw,
   Save,
@@ -23,14 +28,16 @@ import {
   Sparkles,
   Terminal,
   Trash2,
+  Upload,
   XCircle,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type {
   EngineDefaultsView,
+  ExternalMcpServerView,
   McpHarnessItem,
   ParserSettingsView,
   SystemSettingsResponse,
@@ -38,15 +45,18 @@ import type {
   TestConnectionResponse,
 } from "@/api/types";
 import { HarnessLogo } from "@/components/mcp/HarnessLogos";
+import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import {
   Badge,
   Button,
   Card,
+  Collapsible,
   Input,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  Textarea,
 } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn, formatBytes, formatMs } from "@/lib/utils";
@@ -54,10 +64,12 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
 type RoleKey = "embedding" | "reranker" | "llm";
+type TestRoleKey = RoleKey | "web_search";
 
 interface RoleDraft {
   provider: string;
   model: string;
+  default_model: string;
   base_url: string;
   api_key: string;
   clear_api_key: boolean;
@@ -68,10 +80,21 @@ interface RoleDraft {
   timeout_seconds: number;
 }
 
+interface WebSearchDraft {
+  provider: "none" | "tavily" | "exa";
+  base_url: string;
+  api_key: string;
+  clear_api_key: boolean;
+  max_results: number;
+  search_depth: "basic" | "advanced";
+  timeout_seconds: number;
+}
+
 interface SettingsDraft {
   embedding: RoleDraft;
   reranker: RoleDraft;
   llm: RoleDraft;
+  web_search: WebSearchDraft;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
 }
@@ -87,6 +110,41 @@ interface PresetDef {
   reranker: Partial<RoleDraft>;
   llm: Partial<RoleDraft>;
 }
+
+const FALLBACK_MODELS: Record<RoleKey, string[]> = {
+  embedding: [
+    "qwen3-vl-embedding",
+    "text-embedding-v4",
+    "text-embedding-v3",
+    "Qwen/Qwen3-VL-Embedding-2B",
+    "Qwen/Qwen3-Embedding-8B",
+    "BAAI/bge-m3",
+    "text-embedding-3-large",
+    "text-embedding-3-small",
+  ],
+  reranker: [
+    "qwen3-vl-rerank",
+    "gte-rerank-v2",
+    "Qwen/Qwen3-VL-Reranker-2B",
+    "Qwen/Qwen3-Reranker-4B",
+    "BAAI/bge-reranker-v2-m3",
+  ],
+  llm: [
+    "qwen3.5-plus",
+    "qwen3.5-flash",
+    "qwen3.8-max",
+    "qwen3-max",
+    "deepseek-chat",
+    "deepseek-reasoner",
+    "deepseek-v3.2",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
+    "claude-sonnet-4-6",
+    "claude-opus-4-6",
+    "gemini-3.8-flash",
+  ],
+};
 
 const PRESETS: PresetDef[] = [
   {
@@ -114,6 +172,7 @@ const PRESETS: PresetDef[] = [
     llm: {
       provider: "openai_compat",
       model: "qwen3.5-plus",
+      default_model: "qwen3.5-flash",
       base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
     },
   },
@@ -142,6 +201,7 @@ const PRESETS: PresetDef[] = [
     llm: {
       provider: "vllm",
       model: "Qwen/Qwen3.8-27B",
+      default_model: "Qwen/Qwen3.8-27B",
       base_url: "http://127.0.0.1:8003/v1",
     },
   },
@@ -170,6 +230,7 @@ const PRESETS: PresetDef[] = [
     llm: {
       provider: "openai_compat",
       model: "deepseek-ai/DeepSeek-V3.2",
+      default_model: "Qwen/Qwen3.8-27B",
       base_url: "https://api.siliconflow.cn/v1",
     },
   },
@@ -198,6 +259,7 @@ const PRESETS: PresetDef[] = [
     llm: {
       provider: "none",
       model: "disabled",
+      default_model: "",
       base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
     },
   },
@@ -211,6 +273,7 @@ function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
     embedding: {
       provider: s.embedding.provider,
       model: s.embedding.model,
+      default_model: "",
       base_url: s.embedding.base_url,
       api_key: "",
       clear_api_key: false,
@@ -223,6 +286,7 @@ function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
     reranker: {
       provider: s.reranker.provider,
       model: s.reranker.model,
+      default_model: "",
       base_url: s.reranker.base_url,
       api_key: "",
       clear_api_key: false,
@@ -235,6 +299,7 @@ function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
     llm: {
       provider: s.llm.provider,
       model: s.llm.model,
+      default_model: s.llm.default_model ?? "",
       base_url: s.llm.base_url,
       api_key: "",
       clear_api_key: false,
@@ -244,6 +309,15 @@ function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       top_n_candidates: 12,
       timeout_seconds: s.llm.timeout_seconds,
     },
+    web_search: {
+      provider: s.web_search?.provider ?? "none",
+      base_url: s.web_search?.base_url ?? "https://api.tavily.com",
+      api_key: "",
+      clear_api_key: false,
+      max_results: s.web_search?.max_results ?? 5,
+      search_depth: s.web_search?.search_depth ?? "basic",
+      timeout_seconds: s.web_search?.timeout_seconds ?? 20,
+    },
     parser: { ...s.parser },
     engine: { ...s.engine },
   };
@@ -252,7 +326,7 @@ function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
 export function SettingsMcpPage() {
   const queryClient = useQueryClient();
   const { activeCollection } = useWorkspaceStore();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string>("");
@@ -261,10 +335,30 @@ export function SettingsMcpPage() {
   const [shareApiKey, setShareApiKey] = useState(true);
   const [sharedKeyInput, setSharedKeyInput] = useState("");
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
-  const [testResults, setTestResults] = useState<Partial<Record<RoleKey, TestConnectionResponse>>>(
-    {},
-  );
-  const [testingRole, setTestingRole] = useState<RoleKey | null>(null);
+  const [testResults, setTestResults] = useState<
+    Partial<Record<TestRoleKey, TestConnectionResponse>>
+  >({});
+  const [testingRole, setTestingRole] = useState<TestRoleKey | null>(null);
+
+  // External MCP state
+  const [addMcpOpen, setAddMcpOpen] = useState(false);
+  const [mcpName, setMcpName] = useState("");
+  const [mcpTransport, setMcpTransport] = useState<"http" | "stdio">("http");
+  const [mcpUrl, setMcpUrl] = useState("");
+  const [mcpCommand, setMcpCommand] = useState("");
+  const [mcpArgsText, setMcpArgsText] = useState("");
+  const [mcpToken, setMcpToken] = useState("");
+  const [expandedMcpIds, setExpandedMcpIds] = useState<Record<string, boolean>>({});
+  const [testingMcpId, setTestingMcpId] = useState<string | null>(null);
+  const [manualMcpOpen, setManualMcpOpen] = useState(false);
+
+  // Skills state
+  const [addSkillOpen, setAddSkillOpen] = useState(false);
+  const [skillName, setSkillName] = useState("");
+  const [skillDesc, setSkillDesc] = useState("");
+  const [skillPrompt, setSkillPrompt] = useState("");
+  const [expandedSkillIds, setExpandedSkillIds] = useState<Record<string, boolean>>({});
+  const skillFileRef = useRef<HTMLInputElement>(null);
 
   const {
     data: settings,
@@ -285,6 +379,18 @@ export function SettingsMcpPage() {
   const { data: mcpCfg } = useQuery({
     queryKey: ["mcp-config"],
     queryFn: api.getMcpConfig,
+  });
+
+  const { data: externalMcps = [] } = useQuery({
+    queryKey: ["external-mcp", adminToken],
+    queryFn: () => api.listExternalMcp(adminToken || undefined),
+    retry: false,
+  });
+
+  const { data: skillsData } = useQuery({
+    queryKey: ["skills-list", adminToken],
+    queryFn: () => api.listSkills(adminToken || undefined),
+    retry: false,
   });
 
   useEffect(() => {
@@ -309,6 +415,7 @@ export function SettingsMcpPage() {
       queryClient.invalidateQueries({ queryKey: ["system-health"] });
       queryClient.invalidateQueries({ queryKey: ["collections"] });
       queryClient.invalidateQueries({ queryKey: ["mcp-config"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
       toast.success(t("settings.savedToast"));
     },
     onError: (err: Error) => toast.error(err.message),
@@ -317,6 +424,143 @@ export function SettingsMcpPage() {
   const compactMutation = useMutation({
     mutationFn: () => api.compactCollection(activeCollection),
     onSuccess: (res) => toast.success(t("overview.compacted", { ms: formatMs(res.elapsed_ms) })),
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  // External MCP mutations
+  const createMcpMutation = useMutation({
+    mutationFn: () =>
+      api.createExternalMcp(
+        {
+          name: mcpName.trim(),
+          transport: mcpTransport,
+          url: mcpTransport === "http" ? mcpUrl.trim() : "",
+          command: mcpTransport === "stdio" ? mcpCommand.trim() : "",
+          args:
+            mcpTransport === "stdio"
+              ? mcpArgsText
+                  .split(/\s+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [],
+          auth_token: mcpToken.trim() || undefined,
+          enabled: true,
+        },
+        adminToken || undefined,
+      ),
+    onSuccess: async (created) => {
+      setMcpName("");
+      setMcpUrl("");
+      setMcpCommand("");
+      setMcpArgsText("");
+      setMcpToken("");
+      setAddMcpOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      toast.success(t("mcp.extAddedToast", { name: created.name }));
+      // Auto-probe newly added MCP server to discover tools
+      setTestingMcpId(created.id);
+      try {
+        await api.testExternalMcp(created.id, adminToken || undefined);
+        queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
+        queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      } finally {
+        setTestingMcpId(null);
+      }
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const toggleMcpMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      api.toggleExternalMcp(id, enabled, adminToken || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteMcpMutation = useMutation({
+    mutationFn: (id: string) => api.deleteExternalMcp(id, adminToken || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      toast.success(t("mcp.extDeletedToast"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const handleTestExternalMcp = async (srv: ExternalMcpServerView) => {
+    setTestingMcpId(srv.id);
+    try {
+      const updated = await api.testExternalMcp(srv.id, adminToken || undefined);
+      queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      if (updated.status === "connected") {
+        toast.success(t("mcp.extTestOk", { name: srv.name, count: updated.tools.length }));
+        setExpandedMcpIds((prev) => ({ ...prev, [srv.id]: true }));
+      } else {
+        toast.error(updated.last_error || t("mcp.extTestFail"));
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTestingMcpId(null);
+    }
+  };
+
+  // Skills mutations
+  const createSkillMutation = useMutation({
+    mutationFn: () =>
+      api.createSkill(
+        {
+          name: skillName.trim(),
+          description: skillDesc.trim(),
+          prompt: skillPrompt.trim(),
+          enabled: true,
+        },
+        adminToken || undefined,
+      ),
+    onSuccess: (created) => {
+      setSkillName("");
+      setSkillDesc("");
+      setSkillPrompt("");
+      setAddSkillOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["skills-list"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      toast.success(t("skills.addedToast", { name: created.name }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const uploadSkillMutation = useMutation({
+    mutationFn: (file: File) => api.uploadSkill(file, adminToken || undefined),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ["skills-list"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      toast.success(t("skills.uploadedToast", { name: created.name }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const toggleSkillMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      api.toggleSkill(id, enabled, adminToken || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["skills-list"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteSkillMutation = useMutation({
+    mutationFn: (id: string) => api.deleteSkill(id, adminToken || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["skills-list"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      toast.success(t("skills.deletedToast"));
+    },
     onError: (err: Error) => toast.error(err.message),
   });
 
@@ -346,6 +590,17 @@ export function SettingsMcpPage() {
       return {
         ...prev,
         [role]: { ...prev[role], ...patch },
+      };
+    });
+    setIsDirty(true);
+  };
+
+  const updateWebSearch = (patch: Partial<WebSearchDraft>) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        web_search: { ...prev.web_search, ...patch },
       };
     });
     setIsDirty(true);
@@ -431,6 +686,48 @@ export function SettingsMcpPage() {
     }
   };
 
+  const handleTestWebSearch = async () => {
+    if (!draft) return;
+    const ws = draft.web_search;
+    setTestingRole("web_search");
+    try {
+      const res = await api.testConnection(
+        {
+          role: "web_search",
+          provider: ws.provider,
+          model: ws.provider,
+          base_url: ws.base_url,
+          api_key: ws.api_key.trim() || undefined,
+          timeout_seconds: Math.min(25, ws.timeout_seconds),
+        },
+        adminToken || undefined,
+      );
+      setTestResults((prev) => ({ ...prev, web_search: res }));
+      if (res.ok) {
+        toast.success(t("settings.testOk", { ms: formatMs(res.latency_ms) }));
+      } else {
+        toast.error(t("settings.testFail", { msg: res.detail }));
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setTestResults((prev) => ({
+        ...prev,
+        web_search: {
+          ok: false,
+          role: "web_search",
+          provider: ws.provider,
+          model: ws.provider,
+          latency_ms: 0,
+          dimensions: null,
+          detail: msg,
+        },
+      }));
+      toast.error(msg);
+    } finally {
+      setTestingRole(null);
+    }
+  };
+
   const handleSaveAll = () => {
     if (!draft) return;
     const payload: SystemSettingsUpdateRequest = {
@@ -458,10 +755,20 @@ export function SettingsMcpPage() {
       llm: {
         provider: draft.llm.provider,
         model: draft.llm.model,
+        default_model: draft.llm.default_model,
         base_url: draft.llm.base_url,
         api_key: resolveKeyForRole("llm"),
         clear_api_key: draft.llm.clear_api_key,
         timeout_seconds: draft.llm.timeout_seconds,
+      },
+      web_search: {
+        provider: draft.web_search.provider,
+        base_url: draft.web_search.base_url,
+        api_key: draft.web_search.api_key.trim() || undefined,
+        clear_api_key: draft.web_search.clear_api_key,
+        max_results: draft.web_search.max_results,
+        search_depth: draft.web_search.search_depth,
+        timeout_seconds: draft.web_search.timeout_seconds,
       },
       parser: draft.parser,
       engine: draft.engine,
@@ -515,7 +822,7 @@ export function SettingsMcpPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-6 py-6">
       {/* Header with inline Save / Reset */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -550,7 +857,7 @@ export function SettingsMcpPage() {
 
       {/* Collection Vector Compatibility Notice */}
       {settings && settings.collection_warnings.length > 0 && (
-        <Card className="border-delta-inserted/40 bg-delta-inserted/8 p-3.5">
+        <div className="rounded-lg border border-delta-inserted/40 bg-delta-inserted/8 p-3.5">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-delta-inserted" />
             <div className="space-y-1 text-xs">
@@ -565,10 +872,10 @@ export function SettingsMcpPage() {
               </div>
             </div>
           </div>
-        </Card>
+        </div>
       )}
 
-      <Tabs defaultValue="providers" className="space-y-5">
+      <Tabs defaultValue="providers" className="space-y-6">
         <TabsList>
           <TabsTrigger value="providers">
             <Cpu className="h-3.5 w-3.5" /> {t("settings.tabModels")}
@@ -579,19 +886,22 @@ export function SettingsMcpPage() {
           <TabsTrigger value="mcp">
             <Plug className="h-3.5 w-3.5" /> {t("settings.tabMcp")}
           </TabsTrigger>
+          <TabsTrigger value="skills">
+            <BookOpen className="h-3.5 w-3.5" /> {t("settings.tabSkills")}
+          </TabsTrigger>
         </TabsList>
 
-        {/* ==================== TAB 1: MODELS ==================== */}
-        <TabsContent value="providers" className="space-y-5">
+        {/* ==================== TAB 1: MODELS & WEB SEARCH ==================== */}
+        <TabsContent value="providers" className="space-y-6">
           {loadingSettings || !draft || !settings ? (
-            <Card className="flex items-center justify-center gap-2 p-10 text-xs text-fg-muted">
+            <div className="flex items-center justify-center gap-2 py-12 text-xs text-fg-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               {t("settings.loading")}
-            </Card>
+            </div>
           ) : (
-            <>
+            <div className="divide-y divide-hairline space-y-6">
               {/* Presets */}
-              <div className="space-y-2">
+              <section className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-fg-secondary">
                     {t("settings.presetsTitle")}
@@ -608,10 +918,10 @@ export function SettingsMcpPage() {
                         type="button"
                         onClick={() => applyPreset(preset)}
                         className={cn(
-                          "group flex flex-col items-start gap-1.5 rounded-lg border p-3.5 text-left transition-all cursor-pointer",
+                          "group flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-all cursor-pointer",
                           active
                             ? "border-fg/40 bg-elevated ring-1 ring-fg/15"
-                            : "border-hairline bg-card hover:border-hairline-strong hover:bg-elevated/60",
+                            : "border-hairline bg-sidebar/30 hover:border-hairline-strong hover:bg-sidebar/70",
                         )}
                       >
                         <div className="flex w-full items-center justify-between">
@@ -640,68 +950,70 @@ export function SettingsMcpPage() {
                     );
                   })}
                 </div>
-              </div>
 
-              {/* Shared API Key */}
-              {draft.embedding.provider !== "mock" && (
-                <Card className="p-4 space-y-3">
-                  <label className="flex items-center gap-2 text-xs font-medium text-fg cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={shareApiKey}
-                      onChange={(e) => {
-                        setShareApiKey(e.target.checked);
-                        if (!e.target.checked) setSharedKeyInput("");
-                      }}
-                      className="h-3.5 w-3.5 rounded accent-fg"
-                    />
-                    <KeyRound className="h-3.5 w-3.5 text-fg-muted" />
-                    {t("settings.shareKeyLabel")}
-                  </label>
-
-                  {shareApiKey && (
-                    <div className="relative max-w-lg">
-                      <Input
-                        type={showKey.shared ? "text" : "password"}
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder={
-                          settings.embedding.has_api_key
-                            ? t("settings.shareKeySavedPlaceholder", {
-                                mask: settings.embedding.api_key_masked,
-                              })
-                            : t("settings.shareKeyPlaceholder")
-                        }
-                        value={sharedKeyInput}
+                {/* Shared API Key (flat inline strip) */}
+                {draft.embedding.provider !== "mock" && (
+                  <div className="pt-2 space-y-2.5">
+                    <label className="flex items-center gap-2 text-xs font-medium text-fg cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={shareApiKey}
                         onChange={(e) => {
-                          setSharedKeyInput(e.target.value);
-                          setIsDirty(true);
+                          setShareApiKey(e.target.checked);
+                          if (!e.target.checked) setSharedKeyInput("");
                         }}
-                        className="pr-9 font-mono text-xs"
+                        className="h-3.5 w-3.5 rounded accent-fg"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowKey((s) => ({ ...s, shared: !s.shared }))}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
-                      >
-                        {showKey.shared ? (
-                          <EyeOff className="h-3.5 w-3.5" />
-                        ) : (
-                          <Eye className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </Card>
-              )}
+                      <KeyRound className="h-3.5 w-3.5 text-fg-muted" />
+                      {t("settings.shareKeyLabel")}
+                    </label>
+
+                    <Collapsible open={shareApiKey}>
+                      <div className="relative max-w-lg pb-1">
+                        <Input
+                          type={showKey.shared ? "text" : "password"}
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder={
+                            settings.embedding.has_api_key
+                              ? t("settings.shareKeySavedPlaceholder", {
+                                  mask: settings.embedding.api_key_masked,
+                                })
+                              : t("settings.shareKeyPlaceholder")
+                          }
+                          value={sharedKeyInput}
+                          onChange={(e) => {
+                            setSharedKeyInput(e.target.value);
+                            setIsDirty(true);
+                          }}
+                          className="pr-9 font-mono text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowKey((s) => ({ ...s, shared: !s.shared }))}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
+                        >
+                          {showKey.shared ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </Collapsible>
+                  </div>
+                )}
+              </section>
 
               {/* Role 1: Embedding */}
-              <RoleConfigCard
+              <RoleConfigSection
                 role="embedding"
                 title={t("settings.roleEmbedding")}
                 subtitle={t("settings.roleEmbeddingSub")}
                 draft={draft.embedding}
                 serverView={settings.embedding}
+                resolvedApiKey={resolveKeyForRole("embedding")}
+                adminToken={adminToken || undefined}
                 providers={[
                   { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
                   { value: "vllm", label: "Local vLLM" },
@@ -720,12 +1032,14 @@ export function SettingsMcpPage() {
               />
 
               {/* Role 2: Reranker */}
-              <RoleConfigCard
+              <RoleConfigSection
                 role="reranker"
                 title={t("settings.roleReranker")}
                 subtitle={t("settings.roleRerankerSub")}
                 draft={draft.reranker}
                 serverView={settings.reranker}
+                resolvedApiKey={resolveKeyForRole("reranker")}
+                adminToken={adminToken || undefined}
                 providers={[
                   { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
                   { value: "vllm", label: "Local vLLM" },
@@ -748,13 +1062,15 @@ export function SettingsMcpPage() {
                 testResult={testResults.reranker}
               />
 
-              {/* Role 3: Optional Chat Model */}
-              <RoleConfigCard
+              {/* Role 3: Chat LLM + Default Utility Model */}
+              <RoleConfigSection
                 role="llm"
                 title={t("settings.roleLlm")}
                 subtitle={t("settings.roleLlmSub")}
                 draft={draft.llm}
                 serverView={settings.llm}
+                resolvedApiKey={resolveKeyForRole("llm")}
+                adminToken={adminToken || undefined}
                 providers={[
                   { value: "openai_compat", label: "OpenAI-Compatible" },
                   { value: "vllm", label: "Local vLLM" },
@@ -768,15 +1084,214 @@ export function SettingsMcpPage() {
                 testing={testingRole === "llm"}
                 testResult={testResults.llm}
               />
-            </>
+
+              {/* Role 4: Web Search (Tavily / Exa) */}
+              <section className="pt-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-fg-muted" />
+                      <h2 className="text-sm font-semibold text-fg">
+                        {t("settings.webSearchTitle")}
+                      </h2>
+                      {settings.web_search?.has_api_key &&
+                        draft.web_search.provider !== "none" &&
+                        !draft.web_search.clear_api_key && (
+                          <Badge className="border-delta-reused/30 bg-delta-reused/10 font-mono text-[10px] text-delta-reused">
+                            {settings.web_search.api_key_source === "ui"
+                              ? `${t("settings.savedBadge")}: ${settings.web_search.api_key_masked}`
+                              : `${t("settings.envBadge")}: ${settings.web_search.api_key_masked}`}
+                          </Badge>
+                        )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-fg-muted">
+                      {t("settings.webSearchSub")}
+                    </p>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={testingRole === "web_search"}
+                    onClick={handleTestWebSearch}
+                  >
+                    {testingRole === "web_search" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="h-3.5 w-3.5" />
+                    )}
+                    {testingRole === "web_search" ? t("settings.testing") : t("settings.test")}
+                  </Button>
+                </div>
+
+                {testResults.web_search && (
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs",
+                      testResults.web_search.ok
+                        ? "border-delta-reused/30 bg-delta-reused/10 text-delta-reused"
+                        : "border-delta-danger/30 bg-delta-danger/10 text-delta-danger",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      {testResults.web_search.ok ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span className="break-all">{testResults.web_search.detail}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px]">
+                      {formatMs(testResults.web_search.latency_ms)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("settings.webSearchProvider")}
+                    </label>
+                    <select
+                      className={SELECT_CLS}
+                      value={draft.web_search.provider}
+                      onChange={(e) => {
+                        const p = e.target.value as "none" | "tavily" | "exa";
+                        updateWebSearch({
+                          provider: p,
+                          base_url:
+                            p === "exa" ? "https://api.exa.ai" : "https://api.tavily.com",
+                        });
+                      }}
+                    >
+                      <option value="none">{t("settings.webSearchNone")}</option>
+                      <option value="tavily">Tavily Search</option>
+                      <option value="exa">Exa Search</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("settings.webSearchMaxResults")}
+                    </label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={15}
+                      disabled={draft.web_search.provider === "none"}
+                      value={draft.web_search.max_results}
+                      onChange={(e) =>
+                        updateWebSearch({ max_results: Number(e.target.value) || 5 })
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("settings.webSearchDepth")}
+                    </label>
+                    <select
+                      className={SELECT_CLS}
+                      disabled={draft.web_search.provider !== "tavily"}
+                      value={draft.web_search.search_depth}
+                      onChange={(e) =>
+                        updateWebSearch({
+                          search_depth: e.target.value as "basic" | "advanced",
+                        })
+                      }
+                    >
+                      <option value="basic">Basic (Fast)</option>
+                      <option value="advanced">Advanced (Deep)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <Collapsible open={draft.web_search.provider !== "none"}>
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-1">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-medium text-fg-secondary">
+                        {t("settings.baseUrl")}
+                      </label>
+                      <Input
+                        className="font-mono text-xs"
+                        value={draft.web_search.base_url}
+                        onChange={(e) => updateWebSearch({ base_url: e.target.value })}
+                        placeholder={
+                          draft.web_search.provider === "exa"
+                            ? "https://api.exa.ai"
+                            : "https://api.tavily.com"
+                        }
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-medium text-fg-secondary">
+                          {t("settings.apiKey")}
+                        </label>
+                        {settings.web_search?.api_key_source === "ui" &&
+                          !draft.web_search.clear_api_key && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateWebSearch({ api_key: "", clear_api_key: true })
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] text-delta-danger hover:underline cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" /> {t("settings.clearKey")}
+                            </button>
+                          )}
+                      </div>
+                      <div className="relative">
+                        <Input
+                          type={showKey.web_search ? "text" : "password"}
+                          autoComplete="off"
+                          spellCheck={false}
+                          className="pr-9 font-mono text-xs"
+                          value={draft.web_search.api_key}
+                          onChange={(e) =>
+                            updateWebSearch({
+                              api_key: e.target.value,
+                              clear_api_key: false,
+                            })
+                          }
+                          placeholder={
+                            settings.web_search?.has_api_key && !draft.web_search.clear_api_key
+                              ? t("settings.apiKeySavedPlaceholder", {
+                                  mask: settings.web_search.api_key_masked,
+                                })
+                              : draft.web_search.provider === "exa"
+                                ? "exa-..."
+                                : "tvly-..."
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowKey((s) => ({ ...s, web_search: !s.web_search }))
+                          }
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
+                        >
+                          {showKey.web_search ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </Collapsible>
+              </section>
+            </div>
           )}
         </TabsContent>
 
         {/* ==================== TAB 2: ENGINE & PARSER ==================== */}
-        <TabsContent value="engine" className="space-y-5">
+        <TabsContent value="engine" className="space-y-6">
           {draft && (
-            <>
-              <Card className="p-5 space-y-4">
+            <div className="divide-y divide-hairline space-y-6">
+              <section className="space-y-4">
                 <div>
                   <h2 className="text-sm font-semibold text-fg">{t("settings.parserTitle")}</h2>
                   <p className="text-xs text-fg-muted">{t("settings.parserSub")}</p>
@@ -866,9 +1381,9 @@ export function SettingsMcpPage() {
                   />
                   {t("settings.pageSkip")}
                 </label>
-              </Card>
+              </section>
 
-              <Card className="p-5 space-y-4">
+              <section className="pt-6 space-y-4">
                 <div>
                   <h2 className="text-sm font-semibold text-fg">
                     {t("settings.retrievalTitle")}
@@ -936,9 +1451,9 @@ export function SettingsMcpPage() {
                     </label>
                   </div>
                 </div>
-              </Card>
+              </section>
 
-              <Card className="flex flex-wrap items-center justify-between gap-4 p-4">
+              <section className="flex flex-wrap items-center justify-between gap-4 pt-6">
                 <div className="flex items-center gap-2.5 text-xs text-fg-secondary">
                   <Database className="h-4 w-4 text-fg-muted" />
                   <span>
@@ -960,16 +1475,283 @@ export function SettingsMcpPage() {
                   />
                   {t("settings.compactBtn", { collection: activeCollection })}
                 </Button>
-              </Card>
-            </>
+              </section>
+            </div>
           )}
         </TabsContent>
 
-        {/* ==================== TAB 3: MCP ==================== */}
-        <TabsContent value="mcp" className="space-y-5">
-          {/* One-Click Client Setup Grid with Brand Logos */}
+        {/* ==================== TAB 3: MCP (EXTERNAL + BUILT-IN HARNESSES) ==================== */}
+        <TabsContent value="mcp" className="divide-y divide-hairline space-y-6">
+          {/* Section A: External MCP Servers */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-fg">{t("mcp.externalTitle")}</h2>
+                <p className="mt-0.5 text-xs text-fg-muted">{t("mcp.externalSub")}</p>
+              </div>
+              <Button
+                variant={addMcpOpen ? "ghost" : "primary"}
+                size="sm"
+                onClick={() => setAddMcpOpen((v) => !v)}
+              >
+                <Plus
+                  className={cn(
+                    "h-3.5 w-3.5 transition-transform duration-200",
+                    addMcpOpen && "rotate-45",
+                  )}
+                />
+                {addMcpOpen ? t("shell.cancel") : t("mcp.addExternal")}
+              </Button>
+            </div>
+
+            {/* Smooth Collapsible Add External MCP Form */}
+            <Collapsible open={addMcpOpen}>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!mcpName.trim()) return;
+                  createMcpMutation.mutate();
+                }}
+                className="rounded-xl border border-hairline bg-sidebar/40 p-4 space-y-3.5 mb-2"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("mcp.extName")}
+                    </label>
+                    <Input
+                      required
+                      value={mcpName}
+                      onChange={(e) => setMcpName(e.target.value)}
+                      placeholder="e.g. GitHub / Notion / Context7"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("mcp.extTransport")}
+                    </label>
+                    <select
+                      className={SELECT_CLS}
+                      value={mcpTransport}
+                      onChange={(e) => setMcpTransport(e.target.value as "http" | "stdio")}
+                    >
+                      <option value="http">Streamable HTTP / SSE</option>
+                      <option value="stdio">Local Stdio Process</option>
+                    </select>
+                  </div>
+                </div>
+
+                {mcpTransport === "http" ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-medium text-fg-secondary">
+                        {t("mcp.extUrl")}
+                      </label>
+                      <Input
+                        required
+                        className="font-mono text-xs"
+                        value={mcpUrl}
+                        onChange={(e) => setMcpUrl(e.target.value)}
+                        placeholder="https://mcp.example.com/mcp"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-medium text-fg-secondary">
+                        {t("mcp.extToken")}
+                      </label>
+                      <Input
+                        type="password"
+                        className="font-mono text-xs"
+                        value={mcpToken}
+                        onChange={(e) => setMcpToken(e.target.value)}
+                        placeholder={t("settings.apiKeyOptional")}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-medium text-fg-secondary">
+                        {t("mcp.extCommand")}
+                      </label>
+                      <Input
+                        required
+                        className="font-mono text-xs"
+                        value={mcpCommand}
+                        onChange={(e) => setMcpCommand(e.target.value)}
+                        placeholder="npx or uvx"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-medium text-fg-secondary">
+                        {t("mcp.extArgs")}
+                      </label>
+                      <Input
+                        className="font-mono text-xs"
+                        value={mcpArgsText}
+                        onChange={(e) => setMcpArgsText(e.target.value)}
+                        placeholder="-y @modelcontextprotocol/server-filesystem /tmp"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setAddMcpOpen(false)}>
+                    {t("shell.cancel")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={createMcpMutation.isPending}
+                  >
+                    {createMcpMutation.isPending && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    )}
+                    {t("mcp.extSaveConnect")}
+                  </Button>
+                </div>
+              </form>
+            </Collapsible>
+
+            {/* List of External MCP Servers */}
+            {externalMcps.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-hairline px-4 py-6 text-center text-xs text-fg-muted">
+                {t("mcp.externalEmpty")}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {externalMcps.map((srv) => {
+                  const open = Boolean(expandedMcpIds[srv.id]);
+                  const probing = testingMcpId === srv.id;
+                  return (
+                    <div
+                      key={srv.id}
+                      className="rounded-xl border border-hairline bg-sidebar/25 overflow-hidden"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              srv.status === "connected"
+                                ? "bg-delta-reused"
+                                : srv.status === "error"
+                                  ? "bg-delta-danger"
+                                  : "bg-fg-muted/50",
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-medium text-fg truncate">
+                                {srv.name}
+                              </span>
+                              <Badge className="font-mono text-[10px] uppercase">
+                                {srv.transport}
+                              </Badge>
+                              <span className="text-[11px] text-fg-muted">
+                                {t("mcp.extToolCount", { count: srv.tools.length })}
+                              </span>
+                            </div>
+                            <div className="truncate font-mono text-[11px] text-fg-muted">
+                              {srv.transport === "http"
+                                ? srv.url
+                                : `${srv.command} ${srv.args.join(" ")}`.trim()}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <label className="inline-flex items-center gap-1.5 px-2 text-xs text-fg-secondary cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={srv.enabled}
+                              onChange={(e) =>
+                                toggleMcpMutation.mutate({
+                                  id: srv.id,
+                                  enabled: e.target.checked,
+                                })
+                              }
+                              className="h-3.5 w-3.5 rounded accent-fg"
+                            />
+                            <span>{srv.enabled ? t("common.enabled") : t("common.disabled")}</span>
+                          </label>
+
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={probing}
+                            onClick={() => handleTestExternalMcp(srv)}
+                          >
+                            {probing ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Zap className="h-3 w-3" />
+                            )}
+                            {t("mcp.extProbe")}
+                          </Button>
+
+                          {srv.tools.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedMcpIds((prev) => ({ ...prev, [srv.id]: !prev[srv.id] }))
+                              }
+                              className="rounded-md p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                            >
+                              <ChevronDown
+                                className={cn(
+                                  "h-3.5 w-3.5 transition-transform duration-200",
+                                  !open && "-rotate-90",
+                                )}
+                              />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => deleteMcpMutation.mutate(srv.id)}
+                            className="rounded-md p-1.5 text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {srv.last_error && (
+                        <div className="border-t border-hairline bg-delta-danger/8 px-3.5 py-1.5 text-[11px] text-delta-danger">
+                          {srv.last_error}
+                        </div>
+                      )}
+
+                      <Collapsible open={open && srv.tools.length > 0}>
+                        <div className="border-t border-hairline bg-canvas/60 px-3.5 py-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                          {srv.tools.map((tool) => (
+                            <div
+                              key={tool.name}
+                              className="rounded-md bg-sidebar/50 px-2.5 py-1.5 text-[11px]"
+                            >
+                              <div className="font-mono font-medium text-fg">{tool.name}</div>
+                              {tool.description && (
+                                <p className="line-clamp-2 text-fg-muted mt-0.5">
+                                  {tool.description}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </Collapsible>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Section B: Expose DeltaRAG to External AI Clients */}
           {mcpCfg?.harnesses && mcpCfg.harnesses.length > 0 && (
-            <Card className="p-5 space-y-4">
+            <section className="pt-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-fg">{t("mcp.quickInstall")}</h2>
@@ -987,10 +1769,10 @@ export function SettingsMcpPage() {
                 {mcpCfg.harnesses.map((h) => (
                   <div
                     key={h.id}
-                    className="flex flex-col justify-between gap-3 rounded-lg border border-hairline bg-canvas p-3.5 hover:border-hairline-strong transition-colors"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-hairline bg-sidebar/25 p-3.5 hover:border-hairline-strong transition-colors"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-card text-fg">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline bg-canvas text-fg">
                         <HarnessLogo id={h.id} className="h-4.5 w-4.5" />
                       </div>
                       <div className="min-w-0">
@@ -1046,110 +1828,392 @@ export function SettingsMcpPage() {
                   </div>
                 ))}
               </div>
-            </Card>
+            </section>
           )}
 
-          {/* Manual JSON Config + Tools Catalog */}
-          <Card className="p-5 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-fg">{t("mcp.manualConfig")}</h2>
-              <p className="text-xs text-fg-muted">{t("settings.mcpSub")}</p>
-            </div>
-
-            <Tabs defaultValue="stdio">
-              <TabsList>
-                <TabsTrigger value="stdio">
-                  <Terminal className="h-3.5 w-3.5" /> {t("settings.mcpStdio")}
-                </TabsTrigger>
-                <TabsTrigger value="http">{t("settings.mcpHttp")}</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="stdio" className="mt-3">
-                <div className="relative">
-                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-canvas p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
-                    {JSON.stringify(mcpCfg?.stdio ?? {}, null, 2)}
-                  </pre>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="absolute right-2.5 top-2.5"
-                    onClick={() => copyJson("stdio", mcpCfg?.stdio)}
-                  >
-                    {copiedKey === "stdio" ? (
-                      <Check className="h-3.5 w-3.5 text-delta-reused" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    {copiedKey === "stdio" ? t("settings.copied") : t("settings.copy")}
-                  </Button>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="http" className="mt-3 space-y-2">
-                <div className="rounded-md border border-hairline bg-sidebar px-3 py-2 font-mono text-[11px] text-fg-secondary">
-                  uv run deltarag-mcp --transport streamable-http --port 8001
-                </div>
-                <div className="relative">
-                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-canvas p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
-                    {JSON.stringify(mcpCfg?.streamable_http ?? {}, null, 2)}
-                  </pre>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="absolute right-2.5 top-2.5"
-                    onClick={() => copyJson("http", mcpCfg?.streamable_http)}
-                  >
-                    {copiedKey === "http" ? (
-                      <Check className="h-3.5 w-3.5 text-delta-reused" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    {copiedKey === "http" ? t("settings.copied") : t("settings.copy")}
-                  </Button>
-                </div>
-              </TabsContent>
-            </Tabs>
-
-            <div className="pt-2">
-              <div className="mb-2.5 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
-                {t("settings.mcpTools", { count: mcpCfg?.tools.length ?? 6 })}
+          {/* Section C: Collapsible Manual JSON & Built-in Tools Reference */}
+          <section className="pt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => setManualMcpOpen((v) => !v)}
+              className="flex w-full items-center justify-between text-left cursor-pointer group"
+            >
+              <div>
+                <h2 className="text-sm font-semibold text-fg">{t("mcp.manualConfig")}</h2>
+                <p className="text-xs text-fg-muted">{t("settings.mcpSub")}</p>
               </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {(mcpCfg?.tools ?? []).map((tool) => (
-                  <div
-                    key={tool.name}
-                    className="rounded-md border border-hairline bg-canvas p-3 space-y-1.5"
-                  >
-                    <div className="font-mono text-xs font-semibold text-fg">{tool.name}</div>
-                    <p className="text-[11.5px] leading-relaxed text-fg-muted">
-                      {tool.description}
-                    </p>
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {tool.params.map((pm) => (
-                        <Badge key={pm} className="font-mono text-[10px]">
-                          {pm}
-                        </Badge>
-                      ))}
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-fg-muted transition-transform duration-200 group-hover:text-fg",
+                  !manualMcpOpen && "-rotate-90",
+                )}
+              />
+            </button>
+
+            <Collapsible open={manualMcpOpen}>
+              <div className="space-y-4 pt-2">
+                <Tabs defaultValue="stdio">
+                  <TabsList>
+                    <TabsTrigger value="stdio">
+                      <Terminal className="h-3.5 w-3.5" /> {t("settings.mcpStdio")}
+                    </TabsTrigger>
+                    <TabsTrigger value="http">{t("settings.mcpHttp")}</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="stdio" className="mt-3">
+                    <div className="relative">
+                      <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
+                        {JSON.stringify(mcpCfg?.stdio ?? {}, null, 2)}
+                      </pre>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="absolute right-2.5 top-2.5"
+                        onClick={() => copyJson("stdio", mcpCfg?.stdio)}
+                      >
+                        {copiedKey === "stdio" ? (
+                          <Check className="h-3.5 w-3.5 text-delta-reused" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedKey === "stdio" ? t("settings.copied") : t("settings.copy")}
+                      </Button>
                     </div>
+                  </TabsContent>
+
+                  <TabsContent value="http" className="mt-3 space-y-2">
+                    <div className="rounded-md border border-hairline bg-sidebar/40 px-3 py-2 font-mono text-[11px] text-fg-secondary">
+                      uv run deltarag-mcp --transport streamable-http --port 8001
+                    </div>
+                    <div className="relative">
+                      <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
+                        {JSON.stringify(mcpCfg?.streamable_http ?? {}, null, 2)}
+                      </pre>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="absolute right-2.5 top-2.5"
+                        onClick={() => copyJson("http", mcpCfg?.streamable_http)}
+                      >
+                        {copiedKey === "http" ? (
+                          <Check className="h-3.5 w-3.5 text-delta-reused" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedKey === "http" ? t("settings.copied") : t("settings.copy")}
+                      </Button>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+
+                <div className="pt-1">
+                  <div className="mb-2.5 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
+                    {t("settings.mcpTools", { count: mcpCfg?.tools.length ?? 6 })}
                   </div>
-                ))}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {(mcpCfg?.tools ?? []).map((tool) => (
+                      <div
+                        key={tool.name}
+                        className="rounded-lg border border-hairline bg-sidebar/20 p-3 space-y-1.5"
+                      >
+                        <div className="font-mono text-xs font-semibold text-fg">{tool.name}</div>
+                        <p className="text-[11.5px] leading-relaxed text-fg-muted">
+                          {tool.description}
+                        </p>
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {tool.params.map((pm) => (
+                            <Badge key={pm} className="font-mono text-[10px]">
+                              {pm}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Collapsible>
+          </section>
+        </TabsContent>
+
+        {/* ==================== TAB 4: SKILLS ==================== */}
+        <TabsContent value="skills" className="divide-y divide-hairline space-y-6">
+          {/* Custom Skills (Upload + Manual Create) */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-fg">{t("skills.customTitle")}</h2>
+                <p className="mt-0.5 text-xs text-fg-muted">{t("skills.customSub")}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={skillFileRef}
+                  type="file"
+                  accept=".md,.markdown,.txt,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadSkillMutation.mutate(f);
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={uploadSkillMutation.isPending}
+                  onClick={() => skillFileRef.current?.click()}
+                >
+                  {uploadSkillMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  {t("skills.uploadBtn")}
+                </Button>
+                <Button
+                  variant={addSkillOpen ? "ghost" : "primary"}
+                  size="sm"
+                  onClick={() => setAddSkillOpen((v) => !v)}
+                >
+                  <Plus
+                    className={cn(
+                      "h-3.5 w-3.5 transition-transform duration-200",
+                      addSkillOpen && "rotate-45",
+                    )}
+                  />
+                  {addSkillOpen ? t("shell.cancel") : t("skills.createBtn")}
+                </Button>
               </div>
             </div>
-          </Card>
+
+            <Collapsible open={addSkillOpen}>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!skillName.trim() || !skillPrompt.trim()) return;
+                  createSkillMutation.mutate();
+                }}
+                className="rounded-xl border border-hairline bg-sidebar/40 p-4 space-y-3 mb-2"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("skills.nameLabel")}
+                    </label>
+                    <Input
+                      required
+                      value={skillName}
+                      onChange={(e) => setSkillName(e.target.value)}
+                      placeholder={t("skills.namePlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-medium text-fg-secondary">
+                      {t("skills.descLabel")}
+                    </label>
+                    <Input
+                      value={skillDesc}
+                      onChange={(e) => setSkillDesc(e.target.value)}
+                      placeholder={t("skills.descPlaceholder")}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium text-fg-secondary">
+                    {t("skills.promptLabel")}
+                  </label>
+                  <Textarea
+                    required
+                    rows={4}
+                    value={skillPrompt}
+                    onChange={(e) => setSkillPrompt(e.target.value)}
+                    placeholder={t("skills.promptPlaceholder")}
+                    className="font-mono text-xs"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setAddSkillOpen(false)}
+                  >
+                    {t("shell.cancel")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={createSkillMutation.isPending}
+                  >
+                    {createSkillMutation.isPending && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    )}
+                    {t("skills.saveBtn")}
+                  </Button>
+                </div>
+              </form>
+            </Collapsible>
+
+            {(skillsData?.custom ?? []).length === 0 ? (
+              <div className="rounded-xl border border-dashed border-hairline px-4 py-6 text-center text-xs text-fg-muted">
+                {t("skills.customEmpty")}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {(skillsData?.custom ?? []).map((sk) => {
+                  const open = Boolean(expandedSkillIds[sk.id]);
+                  return (
+                    <div
+                      key={sk.id}
+                      className="rounded-xl border border-hairline bg-sidebar/25 overflow-hidden"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedSkillIds((prev) => ({ ...prev, [sk.id]: !prev[sk.id] }))
+                          }
+                          className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
+                        >
+                          <FileCode2 className="h-4 w-4 shrink-0 text-fg-muted" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[13px] font-medium text-fg truncate">
+                                {sk.name}
+                              </span>
+                              {sk.source_filename && (
+                                <Badge className="font-mono text-[10px]">
+                                  {sk.source_filename}
+                                </Badge>
+                              )}
+                            </div>
+                            {sk.description && (
+                              <div className="truncate text-[11.5px] text-fg-muted">
+                                {sk.description}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <label className="inline-flex items-center gap-1.5 px-2 text-xs text-fg-secondary cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={sk.enabled}
+                              onChange={(e) =>
+                                toggleSkillMutation.mutate({
+                                  id: sk.id,
+                                  enabled: e.target.checked,
+                                })
+                              }
+                              className="h-3.5 w-3.5 rounded accent-fg"
+                            />
+                            <span>{sk.enabled ? t("common.enabled") : t("common.disabled")}</span>
+                          </label>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedSkillIds((prev) => ({ ...prev, [sk.id]: !prev[sk.id] }))
+                            }
+                            className="rounded-md p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                          >
+                            <ChevronDown
+                              className={cn(
+                                "h-3.5 w-3.5 transition-transform duration-200",
+                                !open && "-rotate-90",
+                              )}
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => deleteSkillMutation.mutate(sk.id)}
+                            className="rounded-md p-1.5 text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <Collapsible open={open}>
+                        <pre className="border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-fg-secondary whitespace-pre-wrap font-mono max-h-56 overflow-y-auto">
+                          {sk.prompt}
+                        </pre>
+                      </Collapsible>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Built-in Skills */}
+          <section className="pt-6 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-fg">{t("skills.builtinTitle")}</h2>
+              <p className="mt-0.5 text-xs text-fg-muted">{t("skills.builtinSub")}</p>
+            </div>
+            <div className="space-y-2">
+              {(skillsData?.builtin ?? []).map((sk) => {
+                const open = Boolean(expandedSkillIds[sk.id]);
+                return (
+                  <div
+                    key={sk.id}
+                    className="rounded-xl border border-hairline bg-sidebar/20 overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSkillIds((prev) => ({ ...prev, [sk.id]: !prev[sk.id] }))
+                      }
+                      className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-muted/40 transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-medium text-fg">
+                            {locale === "zh" ? sk.name_zh : sk.name_en}
+                          </span>
+                          <Badge className="text-[10px]">{t("skills.builtinBadge")}</Badge>
+                        </div>
+                        <div className="text-[11.5px] text-fg-muted mt-0.5">
+                          {locale === "zh" ? sk.desc_zh : sk.desc_en}
+                        </div>
+                      </div>
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform duration-200",
+                          !open && "-rotate-90",
+                        )}
+                      />
+                    </button>
+                    <Collapsible open={open}>
+                      <pre className="border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-fg-secondary whitespace-pre-wrap font-mono">
+                        {sk.prompt}
+                      </pre>
+                    </Collapsible>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-/* ---------------- Per-Role Provider Card ---------------- */
+/* ---------------- Per-Role Provider Section (Flat Single-Plane) ---------------- */
 
-interface RoleConfigCardProps {
+interface RoleConfigSectionProps {
   role: RoleKey;
   title: string;
   subtitle: string;
   draft: RoleDraft;
   serverView: SystemSettingsResponse[RoleKey];
+  resolvedApiKey?: string;
+  adminToken?: string;
   providers: { value: string; label: string }[];
   hideKeyInput: boolean;
   showKey: boolean;
@@ -1160,12 +2224,14 @@ interface RoleConfigCardProps {
   testResult?: TestConnectionResponse;
 }
 
-function RoleConfigCard({
+function RoleConfigSection({
   role,
   title,
   subtitle,
   draft,
   serverView,
+  resolvedApiKey,
+  adminToken,
   providers,
   hideKeyInput,
   showKey,
@@ -1174,14 +2240,14 @@ function RoleConfigCard({
   onTest,
   testing,
   testResult,
-}: RoleConfigCardProps) {
+}: RoleConfigSectionProps) {
   const { t } = useI18n();
   const isDisabled = draft.provider === "none";
   const isMock = draft.provider === "mock";
   const needsEndpoint = !isDisabled && !isMock;
 
   return (
-    <Card className="p-5 space-y-4">
+    <section className="pt-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -1275,12 +2341,16 @@ function RoleConfigCard({
           <label className="text-[11px] font-medium text-fg-secondary">
             {t("settings.model")}
           </label>
-          <Input
-            disabled={isDisabled}
-            className="font-mono text-xs"
+          <ModelCombobox
+            role={role}
+            provider={draft.provider}
+            baseUrl={draft.base_url}
+            apiKey={resolvedApiKey}
+            adminToken={adminToken}
             value={draft.model}
-            onChange={(e) => onChange({ model: e.target.value })}
-            placeholder="qwen3-vl-embedding"
+            disabled={isDisabled}
+            fallbackModels={FALLBACK_MODELS[role]}
+            onChange={(model) => onChange({ model })}
           />
         </div>
 
@@ -1322,22 +2392,32 @@ function RoleConfigCard({
         {role === "llm" && (
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-fg-secondary">
-              {t("settings.timeout")}
+              {t("settings.defaultUtilityModel")}
             </label>
-            <Input
-              type="number"
-              min={5}
-              max={180}
+            <ModelCombobox
+              role="llm"
+              provider={draft.provider}
+              baseUrl={draft.base_url}
+              apiKey={resolvedApiKey}
+              adminToken={adminToken}
+              value={draft.default_model}
               disabled={isDisabled}
-              value={draft.timeout_seconds}
-              onChange={(e) => onChange({ timeout_seconds: Number(e.target.value) || 60 })}
+              fallbackModels={FALLBACK_MODELS.llm}
+              placeholder={t("settings.defaultUtilityPlaceholder")}
+              onChange={(default_model) => onChange({ default_model })}
             />
           </div>
         )}
       </div>
 
-      {needsEndpoint && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      {role === "llm" && !isDisabled && (
+        <p className="text-[11px] text-fg-muted -mt-1.5">
+          {t("settings.defaultUtilityHint")}
+        </p>
+      )}
+
+      <Collapsible open={needsEndpoint}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-0.5">
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-fg-secondary">
               {t("settings.baseUrl")}
@@ -1393,7 +2473,7 @@ function RoleConfigCard({
             </div>
           )}
         </div>
-      )}
+      </Collapsible>
 
       {role !== "llm" && !isDisabled && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
@@ -1412,6 +2492,6 @@ function RoleConfigCard({
           )}
         </div>
       )}
-    </Card>
+    </section>
   );
 }

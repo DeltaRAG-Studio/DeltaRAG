@@ -277,3 +277,32 @@ export const TabsTrigger = React.forwardRef<
 TabsTrigger.displayName = "TabsTrigger";
 
 export const TabsContent = TabsPrimitive.Content;
+
+/* ---------------- Smooth Collapsible (CSS Grid 0fr <-> 1fr) ---------------- */
+
+export function Collapsible({
+  open,
+  children,
+  className,
+  innerClassName,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+  className?: string;
+  innerClassName?: string;
+}) {
+  return (
+    <div
+      aria-hidden={!open}
+      className={cn(
+        "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none",
+        className,
+      )}
+    >
+      <div className={cn("overflow-hidden min-h-0", innerClassName)}>
+        {children}
+      </div>
+    </div>
+  );
+}

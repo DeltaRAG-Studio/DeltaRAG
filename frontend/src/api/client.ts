@@ -5,16 +5,23 @@ import type {
   ChatMetaResponse,
   ChunkRecord,
   CollectionInfo,
+  CustomSkillCreateRequest,
+  CustomSkillView,
   DeleteReceipt,
   DiffReceipt,
   DocLineage,
   DocVersion,
+  ExternalMcpServerCreateRequest,
+  ExternalMcpServerView,
+  FetchModelsRequest,
+  FetchModelsResponse,
   McpConfigResponse,
   RecentCommitItem,
   SampleDatasetInfo,
   SearchLatencyMode,
   SearchResponse,
   SearchTemporalMode,
+  SkillsListResponse,
   SystemHealth,
   SystemSettingsResponse,
   SystemSettingsUpdateRequest,
@@ -126,6 +133,96 @@ export const api = {
         ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
       },
       body: JSON.stringify(payload),
+    }),
+
+  fetchModels: (payload: FetchModelsRequest, adminToken?: string) =>
+    request<FetchModelsResponse>("/api/v1/system/settings/fetch-models", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify(payload),
+    }),
+
+  // External MCP Servers
+  listExternalMcp: (adminToken?: string) =>
+    request<ExternalMcpServerView[]>("/api/v1/mcp/external", {
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
+
+  createExternalMcp: (payload: ExternalMcpServerCreateRequest, adminToken?: string) =>
+    request<ExternalMcpServerView>("/api/v1/mcp/external", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify(payload),
+    }),
+
+  toggleExternalMcp: (serverId: string, enabled: boolean, adminToken?: string) =>
+    request<ExternalMcpServerView>(`/api/v1/mcp/external/${encodeURIComponent(serverId)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify({ enabled }),
+    }),
+
+  deleteExternalMcp: (serverId: string, adminToken?: string) =>
+    request<{ deleted: string }>(`/api/v1/mcp/external/${encodeURIComponent(serverId)}`, {
+      method: "DELETE",
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
+
+  testExternalMcp: (serverId: string, adminToken?: string) =>
+    request<ExternalMcpServerView>(`/api/v1/mcp/external/${encodeURIComponent(serverId)}/test`, {
+      method: "POST",
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
+
+  // Skills
+  listSkills: (adminToken?: string) =>
+    request<SkillsListResponse>("/api/v1/skills", {
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
+
+  createSkill: (payload: CustomSkillCreateRequest, adminToken?: string) =>
+    request<CustomSkillView>("/api/v1/skills", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify(payload),
+    }),
+
+  uploadSkill: (file: File, adminToken?: string) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<CustomSkillView>("/api/v1/skills/upload", {
+      method: "POST",
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+      body: fd,
+    });
+  },
+
+  toggleSkill: (skillId: string, enabled: boolean, adminToken?: string) =>
+    request<CustomSkillView>(`/api/v1/skills/${encodeURIComponent(skillId)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify({ enabled }),
+    }),
+
+  deleteSkill: (skillId: string, adminToken?: string) =>
+    request<{ deleted: string }>(`/api/v1/skills/${encodeURIComponent(skillId)}`, {
+      method: "DELETE",
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
     }),
 
   // Collections

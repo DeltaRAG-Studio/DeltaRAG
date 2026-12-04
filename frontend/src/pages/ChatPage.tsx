@@ -7,10 +7,11 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Copy,
   Cpu,
+  ExternalLink,
   FileText,
+  Globe,
   ListTree,
   Loader2,
   MessageSquare,
@@ -20,6 +21,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -39,7 +41,7 @@ import type {
 } from "@/api/types";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { Badge, Button, Input } from "@/components/ui/primitives";
+import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -119,148 +121,175 @@ function ReplyTimeline({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="group inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card/85 px-3 py-1 text-xs text-fg-secondary hover:border-hairline-strong hover:text-fg transition-colors cursor-pointer"
+          className="group inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-xs text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
         >
           <Brain className={cn("h-3.5 w-3.5 text-fg-muted", isThinkingLive && "animate-pulse")} />
           <span className={cn("font-medium", isThinkingLive && "thinking-shimmer")}>
             {titleLabel}
           </span>
-          {open ? (
-            <ChevronDown className="h-3.5 w-3.5 text-fg-muted" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-fg-muted" />
-          )}
+          <ChevronDown
+            className={cn(
+              "h-3.5 w-3.5 text-fg-muted transition-transform duration-200",
+              !open && "-rotate-90",
+            )}
+          />
         </button>
       )}
 
-      {/* Vertical Timeline Steps (Thinking + Tool Calls) */}
-      {(open || !hasThinking) && (
-        <div className="relative space-y-2 pl-4 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-hairline-strong/80">
-          {hasThinking && open && (
-            <div className="relative">
+      {/* Vertical Timeline Steps (Thinking + Tool Calls) with Smooth Collapse */}
+      <div className="relative space-y-2 pl-4 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-hairline-strong/70">
+        {hasThinking && (
+          <Collapsible open={open}>
+            <div className="relative pb-1">
               <span
                 className={cn(
                   "absolute -left-[15px] top-1.5 h-2 w-2 rounded-full border-2 border-canvas",
                   isThinkingLive ? "bg-fg animate-pulse" : "bg-fg-muted/70",
                 )}
               />
-              <div className="max-h-64 overflow-y-auto rounded-xl border border-hairline/70 bg-sidebar/50 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg-muted whitespace-pre-wrap">
+              <div className="max-h-64 overflow-y-auto rounded-lg bg-sidebar/55 px-3 py-2 text-[12.5px] leading-relaxed text-fg-muted whitespace-pre-wrap">
                 {thinking}
               </div>
             </div>
-          )}
+          </Collapsible>
+        )}
 
-          {toolCalls.map((tool) => {
-            const expanded = Boolean(expandedTools[tool.id]);
-            const hits = Array.isArray(tool.result?.hits)
-              ? (tool.result?.hits as Array<Record<string, unknown>>)
-              : [];
-            const summary =
-              typeof tool.result?.summary === "string"
-                ? tool.result.summary
-                : typeof tool.result?.error === "string"
-                  ? tool.result.error
-                  : "";
+        {toolCalls.map((tool) => {
+          const expanded = Boolean(expandedTools[tool.id]);
+          const hits = Array.isArray(tool.result?.hits)
+            ? (tool.result?.hits as Array<Record<string, unknown>>)
+            : [];
+          const webResults = Array.isArray(tool.result?.results)
+            ? (tool.result?.results as Array<Record<string, unknown>>)
+            : [];
+          const summary =
+            typeof tool.result?.summary === "string"
+              ? tool.result.summary
+              : typeof tool.result?.error === "string"
+                ? tool.result.error
+                : "";
 
-            return (
-              <div key={tool.id} className="relative">
-                <span
-                  className={cn(
-                    "absolute -left-[15px] top-2.5 h-2 w-2 rounded-full border-2 border-canvas",
-                    tool.status === "running"
-                      ? "bg-delta-shifted animate-pulse"
-                      : tool.status === "error"
-                        ? "bg-delta-danger"
-                        : "bg-delta-reused",
-                  )}
-                />
-                <div className="overflow-hidden rounded-xl border border-hairline bg-card/90">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedTools((prev) => ({ ...prev, [tool.id]: !prev[tool.id] }))
-                    }
-                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[11.5px] hover:bg-muted/50 transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {tool.status === "running" && isStreaming ? (
-                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-delta-shifted" />
-                      ) : tool.status === "error" ? (
-                        <XCircle className="h-3.5 w-3.5 shrink-0 text-delta-danger" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
-                      )}
-                      <span className="font-mono text-[11px] font-medium text-fg">
-                        {tool.status === "running" && isStreaming
-                          ? t("chat.toolRunning", { name: tool.name })
-                          : tool.status === "error"
-                            ? t("chat.toolError", { name: tool.name })
-                            : t("chat.toolDone", { name: tool.name })}
+          return (
+            <div key={tool.id} className="relative">
+              <span
+                className={cn(
+                  "absolute -left-[15px] top-2.5 h-2 w-2 rounded-full border-2 border-canvas",
+                  tool.status === "running"
+                    ? "bg-delta-shifted animate-pulse"
+                    : tool.status === "error"
+                      ? "bg-delta-danger"
+                      : "bg-delta-reused",
+                )}
+              />
+              <div className="overflow-hidden rounded-lg bg-sidebar/55 transition-colors">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedTools((prev) => ({ ...prev, [tool.id]: !prev[tool.id] }))
+                  }
+                  className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[11.5px] hover:bg-muted/60 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {tool.status === "running" && isStreaming ? (
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-delta-shifted" />
+                    ) : tool.status === "error" ? (
+                      <XCircle className="h-3.5 w-3.5 shrink-0 text-delta-danger" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
+                    )}
+                    <span className="font-mono text-[11px] font-medium text-fg">
+                      {tool.status === "running" && isStreaming
+                        ? t("chat.toolRunning", { name: tool.name })
+                        : tool.status === "error"
+                          ? t("chat.toolError", { name: tool.name })
+                          : t("chat.toolDone", { name: tool.name })}
+                    </span>
+                    {summary && (
+                      <span className="truncate text-[11px] text-fg-muted">· {summary}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {tool.latency_ms != null && tool.status !== "running" && (
+                      <span className="font-mono text-[10px] text-fg-muted">
+                        {formatMs(tool.latency_ms)}
                       </span>
-                      {summary && (
-                        <span className="truncate text-[11px] text-fg-muted">· {summary}</span>
+                    )}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 text-fg-muted transition-transform duration-200",
+                        !expanded && "-rotate-90",
                       )}
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {tool.latency_ms != null && tool.status !== "running" && (
-                        <span className="font-mono text-[10px] text-fg-muted">
-                          {formatMs(tool.latency_ms)}
-                        </span>
-                      )}
-                      {expanded ? (
-                        <ChevronDown className="h-3.5 w-3.5 text-fg-muted" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5 text-fg-muted" />
-                      )}
-                    </div>
-                  </button>
+                    />
+                  </div>
+                </button>
 
-                  {expanded && (
-                    <div className="space-y-2 border-t border-hairline bg-canvas/70 p-2.5 text-[11px]">
-                      <div className="font-mono text-[10.5px] text-fg-muted break-all">
-                        {JSON.stringify(tool.arguments)}
-                      </div>
-                      {hits.length > 0 ? (
-                        <div className="space-y-1.5">
-                          {hits.slice(0, 5).map((h, idx) => (
-                            <div
-                              key={idx}
-                              className="rounded-lg border border-hairline bg-card p-2 space-y-1"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-medium text-fg truncate">
-                                  {String(h.doc_title ?? "")}
-                                </span>
-                                <span className="shrink-0 font-mono text-[10px] text-fg-muted">
-                                  v{String(h.version ?? 1)}
-                                </span>
-                              </div>
-                              {typeof h.blob_uri === "string" && h.blob_uri && (
-                                <img
-                                  src={`/${h.blob_uri}`}
-                                  alt="Retrieved visual"
-                                  className="max-h-24 rounded-md border border-hairline object-contain"
-                                />
-                              )}
-                              <p className="line-clamp-2 text-fg-secondary">
-                                {String(h.text ?? "")}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : tool.result ? (
-                        <pre className="max-h-40 overflow-auto rounded-lg border border-hairline bg-card p-2 font-mono text-[10.5px] text-fg-secondary">
-                          {JSON.stringify(tool.result, null, 2)}
-                        </pre>
-                      ) : null}
+                <Collapsible open={expanded}>
+                  <div className="space-y-2 border-t border-hairline/70 px-3 py-2.5 text-[11px]">
+                    <div className="font-mono text-[10.5px] text-fg-muted break-all">
+                      {JSON.stringify(tool.arguments)}
                     </div>
-                  )}
-                </div>
+                    {hits.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {hits.slice(0, 5).map((h, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-md bg-canvas/80 px-2.5 py-2 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-fg truncate">
+                                {String(h.doc_title ?? "")}
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] text-fg-muted">
+                                v{String(h.version ?? 1)}
+                              </span>
+                            </div>
+                            {typeof h.blob_uri === "string" && h.blob_uri && (
+                              <img
+                                src={`/${h.blob_uri}`}
+                                alt="Retrieved visual"
+                                className="max-h-24 rounded border border-hairline object-contain"
+                              />
+                            )}
+                            <p className="line-clamp-2 text-fg-secondary">
+                              {String(h.text ?? "")}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : webResults.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {webResults.slice(0, 5).map((r, idx) => (
+                          <a
+                            key={idx}
+                            href={String(r.url ?? "#")}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block rounded-md bg-canvas/80 px-2.5 py-2 hover:bg-muted/70 transition-colors space-y-0.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-fg truncate">
+                                {String(r.title ?? r.url ?? "")}
+                              </span>
+                              <ExternalLink className="h-3 w-3 shrink-0 text-fg-muted" />
+                            </div>
+                            <p className="line-clamp-2 text-fg-secondary">
+                              {String(r.snippet ?? "")}
+                            </p>
+                          </a>
+                        ))}
+                      </div>
+                    ) : tool.result ? (
+                      <pre className="max-h-40 overflow-auto rounded-md bg-canvas/80 p-2 font-mono text-[10.5px] text-fg-secondary">
+                        {JSON.stringify(tool.result, null, 2)}
+                      </pre>
+                    ) : null}
+                  </div>
+                </Collapsible>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -349,6 +378,8 @@ export function ChatPage() {
   const [localMessages, setLocalMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [thinkDurations, setThinkDurations] = useState<Record<string, number>>({});
+  const [followUps, setFollowUps] = useState<string[]>([]);
+  const toolsSyncedRef = useRef(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -400,6 +431,13 @@ export function ChatPage() {
     }
   }, [chatMeta?.default_model, selectedModel]);
 
+  // Auto-enable newly configured web_search and external MCP tools once metadata arrives
+  useEffect(() => {
+    if (!chatMeta?.tools || toolsSyncedRef.current) return;
+    toolsSyncedRef.current = true;
+    setEnabledTools(chatMeta.tools.map((tool) => tool.name));
+  }, [chatMeta?.tools]);
+
   useEffect(() => {
     if (!activeConvId && conversations.length > 0) {
       setActiveConvId(conversations[0].conversation_id);
@@ -409,6 +447,7 @@ export function ChatPage() {
   useEffect(() => {
     if (fetchedMessages && !isStreaming) {
       setLocalMessages(fetchedMessages);
+      setFollowUps([]);
     }
   }, [fetchedMessages, isStreaming]);
 
@@ -559,6 +598,7 @@ export function ChatPage() {
     };
 
     thinkStartRef.current = null;
+    setFollowUps([]);
     setLocalMessages((prev) => [...prev, optimisticUser, optimisticAsst]);
     setIsStreaming(true);
 
@@ -680,6 +720,12 @@ export function ChatPage() {
                     : m,
                 ),
               );
+            } else if (ev.type === "title" && typeof ev.title === "string") {
+              qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+            } else if (ev.type === "follow_ups" && Array.isArray(ev.questions)) {
+              setFollowUps(
+                ev.questions.filter((q: unknown): q is string => typeof q === "string" && q.trim().length > 0),
+              );
             } else if (ev.type === "done" && ev.message) {
               const finalId = ev.message.message_id;
               setThinkDurations((prev) =>
@@ -718,10 +764,12 @@ export function ChatPage() {
   ];
 
   const deepThinkActive = reasoningEffort !== "off";
+  const webSearchConfigured = Boolean(chatMeta?.web_search_configured);
+  const webSearchEnabled = enabledTools.includes("web_search");
 
   return (
     <div
-      className="relative flex h-full min-h-0 gap-2.5 overflow-hidden bg-sidebar/40 dark:bg-canvas p-2.5"
+      className="relative flex h-full min-h-0 overflow-hidden bg-canvas"
       onDragEnter={(e) => {
         e.preventDefault();
         dragDepthRef.current += 1;
@@ -748,150 +796,161 @@ export function ChatPage() {
         }
       }}
     >
-      {/* Floating Rounded-Rectangle Conversation History Card (ChatGPT Desktop + DeepSeek style) */}
-      {historyOpen && (
-        <aside className="hidden md:flex w-[240px] shrink-0 flex-col rounded-2xl border border-hairline bg-card/95 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
-            <button
-              type="button"
-              onClick={() => createConvMutation.mutate()}
-              disabled={createConvMutation.isPending}
-              className="flex flex-1 h-9 items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated px-3 text-xs font-medium text-fg shadow-xs hover:border-hairline-strong hover:bg-muted/70 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{t("chat.newChat")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(false)}
-              title={t("chat.toggleHistory")}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-3">
-            {conversations.length === 0 ? (
-              <div className="px-3 py-10 text-center text-[11.5px] text-fg-muted">
-                {t("chat.noConversations")}
-              </div>
-            ) : (
-              groupedConversations.map((group) => (
-                <div key={group.label} className="space-y-0.5">
-                  <div className="sticky top-0 z-10 bg-card/95 px-2.5 py-1 text-[10.5px] font-medium text-fg-muted backdrop-blur-xs">
-                    {group.label}
-                  </div>
-                  {group.items.map((conv) => {
-                    const active = conv.conversation_id === activeConvId;
-                    const isEditing = renamingId === conv.conversation_id;
-                    return (
-                      <div
-                        key={conv.conversation_id}
-                        onClick={() => {
-                          if (!isStreaming) setActiveConvId(conv.conversation_id);
-                        }}
-                        className={cn(
-                          "group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-[12.5px] transition-colors cursor-pointer",
-                          active
-                            ? "bg-muted/90 font-medium text-fg"
-                            : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
-                        )}
-                      >
-                        {isEditing ? (
-                          <input
-                            autoFocus
-                            value={renameText}
-                            onChange={(e) => setRenameText(e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                            onBlur={() => {
-                              if (renameText.trim()) {
-                                renameConvMutation.mutate({
-                                  id: conv.conversation_id,
-                                  title: renameText.trim(),
-                                });
-                              } else {
-                                setRenamingId(null);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && renameText.trim()) {
-                                renameConvMutation.mutate({
-                                  id: conv.conversation_id,
-                                  title: renameText.trim(),
-                                });
-                              } else if (e.key === "Escape") {
-                                setRenamingId(null);
-                              }
-                            }}
-                            className="w-full rounded-lg border border-hairline-strong bg-canvas px-2 py-0.5 text-xs text-fg focus:outline-none"
-                          />
-                        ) : (
-                          <>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted/80" />
-                              <span className="truncate">{conv.title}</span>
-                            </div>
-                            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setRenamingId(conv.conversation_id);
-                                  setRenameText(conv.title);
-                                }}
-                                className="rounded-md p-1 text-fg-muted hover:bg-card hover:text-fg cursor-pointer"
-                              >
-                                <Pencil className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                title={t("chat.deleteChat")}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  deleteConvMutation.mutate(conv.conversation_id);
-                                }}
-                                className="rounded-md p-1 text-fg-muted hover:bg-card hover:text-delta-danger cursor-pointer"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
-      )}
-
-      {/* Main Floating Rounded Chat Workspace Card */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-[0_1px_6px_rgba(0,0,0,0.02)]">
-        {/* Floating Collapsed History Pill (DeepSeek `CollapsedSider` pattern) */}
-        {!historyOpen && (
-          <div className="hidden md:flex absolute left-3.5 top-3 z-20 items-center gap-1 rounded-full border border-hairline bg-card/90 p-1 shadow-sm backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              title={t("chat.toggleHistory")}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-            >
-              <PanelLeftOpen className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => createConvMutation.mutate()}
-              disabled={createConvMutation.isPending}
-              title={t("chat.newChat")}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
+      {/* Flat Single-Plane Collapsible Conversation History Drawer (Animated width + opacity) */}
+      <aside
+        aria-hidden={!historyOpen}
+        className={cn(
+          "hidden md:flex shrink-0 flex-col bg-sidebar/35 overflow-hidden transition-[width,opacity] duration-200 ease-out",
+          historyOpen
+            ? "w-[244px] border-r border-hairline opacity-100"
+            : "w-0 border-r-0 opacity-0 pointer-events-none",
         )}
+      >
+        <div className="flex w-[244px] shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2">
+          <button
+            type="button"
+            onClick={() => createConvMutation.mutate()}
+            disabled={createConvMutation.isPending}
+            className="flex flex-1 h-8 items-center justify-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-fg hover:border-hairline-strong hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{t("chat.newChat")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(false)}
+            title={t("chat.toggleHistory")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 w-[244px] overflow-y-auto px-2 pb-3 space-y-3">
+          {conversations.length === 0 ? (
+            <div className="px-3 py-10 text-center text-[11.5px] text-fg-muted">
+              {t("chat.noConversations")}
+            </div>
+          ) : (
+            groupedConversations.map((group) => (
+              <div key={group.label} className="space-y-0.5">
+                <div className="sticky top-0 z-10 bg-sidebar/90 px-2.5 py-1 text-[10.5px] font-medium text-fg-muted backdrop-blur-xs">
+                  {group.label}
+                </div>
+                {group.items.map((conv) => {
+                  const active = conv.conversation_id === activeConvId;
+                  const isEditing = renamingId === conv.conversation_id;
+                  return (
+                    <div
+                      key={conv.conversation_id}
+                      onClick={() => {
+                        if (!isStreaming) setActiveConvId(conv.conversation_id);
+                      }}
+                      className={cn(
+                        "group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors cursor-pointer",
+                        active
+                          ? "bg-muted/90 font-medium text-fg"
+                          : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
+                      )}
+                    >
+                      {isEditing ? (
+                        <input
+                          autoFocus
+                          value={renameText}
+                          onChange={(e) => setRenameText(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                          onBlur={() => {
+                            if (renameText.trim()) {
+                              renameConvMutation.mutate({
+                                id: conv.conversation_id,
+                                title: renameText.trim(),
+                              });
+                            } else {
+                              setRenamingId(null);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && renameText.trim()) {
+                              renameConvMutation.mutate({
+                                id: conv.conversation_id,
+                                title: renameText.trim(),
+                              });
+                            } else if (e.key === "Escape") {
+                              setRenamingId(null);
+                            }
+                          }}
+                          className="w-full rounded border border-hairline-strong bg-canvas px-2 py-0.5 text-xs text-fg focus:outline-none"
+                        />
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted/80" />
+                            <span className="truncate">{conv.title}</span>
+                          </div>
+                          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setRenamingId(conv.conversation_id);
+                                setRenameText(conv.title);
+                              }}
+                              className="rounded p-1 text-fg-muted hover:bg-canvas hover:text-fg cursor-pointer"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title={t("chat.deleteChat")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteConvMutation.mutate(conv.conversation_id);
+                              }}
+                              className="rounded p-1 text-fg-muted hover:bg-canvas hover:text-delta-danger cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </div>
+      </aside>
+
+      {/* Main Flat Chat Stream Surface (No extra nested border box) */}
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+        {/* Subtle Floating Expand Pill when History Drawer is Collapsed */}
+        <div
+          className={cn(
+            "hidden md:flex absolute left-3 top-3 z-20 items-center gap-1 rounded-full border border-hairline bg-canvas/90 p-1 shadow-xs backdrop-blur-md transition-all duration-200",
+            !historyOpen
+              ? "opacity-100 translate-x-0 pointer-events-auto"
+              : "opacity-0 -translate-x-2 pointer-events-none",
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            title={t("chat.toggleHistory")}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          >
+            <PanelLeftOpen className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => createConvMutation.mutate()}
+            disabled={createConvMutation.isPending}
+            title={t("chat.newChat")}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </div>
 
         {/* Top subtle notice if chat LLM not configured */}
         {chatMeta && !chatMeta.llm_configured && (
@@ -1011,6 +1070,23 @@ export function ChatPage() {
                               if (prevUserPrompt) handleSend(prevUserPrompt);
                             }}
                           />
+                        )}
+
+                        {/* Suggested Follow-Up Chips generated by Default Utility Model */}
+                        {isLast && !isStreaming && followUps.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {followUps.map((q, qIdx) => (
+                              <button
+                                key={qIdx}
+                                type="button"
+                                onClick={() => handleSend(q)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-sidebar/60 px-3 py-1.5 text-left text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                              >
+                                <Sparkles className="h-3 w-3 shrink-0 text-fg-muted" />
+                                <span>{q}</span>
+                              </button>
+                            ))}
+                          </div>
                         )}
                       </div>
                     )}
@@ -1178,6 +1254,23 @@ export function ChatPage() {
                       </DropdownMenu.Content>
                     </DropdownMenu.Portal>
                   </DropdownMenu.Root>
+
+                  {/* Quick Web Search Toggle Pill (when Tavily / Exa is configured) */}
+                  {webSearchConfigured && (
+                    <button
+                      type="button"
+                      onClick={() => toggleItem(enabledTools, "web_search", setEnabledTools)}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                        webSearchEnabled
+                          ? "border-delta-reused/40 bg-delta-reused/10 text-delta-reused hover:bg-delta-reused/15"
+                          : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
+                      )}
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      <span>{t("chat.webSearch")}</span>
+                    </button>
+                  )}
 
                   {/* Model Switcher Pill */}
                   <DropdownMenu.Root>
@@ -1408,9 +1501,17 @@ export function ChatPage() {
         </div>
       </div>
 
-      {/* Optional Floating Right Quick Jump Outline Card */}
-      {showJumpRail && userTurns.length > 0 && (
-        <aside className="hidden xl:flex w-[210px] shrink-0 flex-col rounded-2xl border border-hairline bg-card/90 p-3 shadow-xs backdrop-blur-md">
+      {/* Animated Flat Right Quick Jump Outline Rail */}
+      <aside
+        aria-hidden={!(showJumpRail && userTurns.length > 0)}
+        className={cn(
+          "hidden xl:flex shrink-0 flex-col bg-sidebar/30 overflow-hidden transition-[width,opacity] duration-200 ease-out",
+          showJumpRail && userTurns.length > 0
+            ? "w-[224px] border-l border-hairline opacity-100"
+            : "w-0 border-l-0 opacity-0 pointer-events-none",
+        )}
+      >
+        <div className="w-[224px] flex flex-1 flex-col p-3 overflow-hidden">
           <div className="mb-2 flex items-center justify-between text-[10.5px] font-medium uppercase tracking-wider text-fg-muted">
             <span className="flex items-center gap-1.5">
               <ListTree className="h-3 w-3" />
@@ -1435,7 +1536,7 @@ export function ChatPage() {
                     block: "start",
                   })
                 }
-                className="flex w-full items-start gap-1.5 rounded-xl px-2 py-1.5 text-left text-[11.5px] text-fg-secondary hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
+                className="flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11.5px] text-fg-secondary hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
               >
                 <span className="shrink-0 font-mono text-[10px] text-fg-muted">
                   {idx + 1}.
@@ -1444,12 +1545,12 @@ export function ChatPage() {
               </button>
             ))}
           </div>
-        </aside>
-      )}
+        </div>
+      </aside>
 
-      {/* DeepSeek-Style Drag-and-Drop Overlay Mask */}
+      {/* Drag-and-Drop Overlay Mask */}
       {isDragging && (
-        <div className="pointer-events-none absolute inset-2.5 z-50 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fg/40 bg-canvas/85 backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-fg/35 bg-canvas/85 backdrop-blur-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-card border border-hairline shadow-sm">
             <Upload className="h-5 w-5 text-fg" />
           </div>

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -9,6 +10,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 import httpx
+
+from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
 
 if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
@@ -150,6 +153,108 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
 ]
 
+WEB_SEARCH_TOOL_SCHEMA: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "web_search",
+        "description": (
+            "Search the live internet for up-to-date facts, news, documentation, or external references "
+            "not found inside the local knowledge base."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Web search query"},
+                "max_results": {"type": "integer", "default": 5, "minimum": 1, "maximum": 10},
+            },
+            "required": ["query"],
+        },
+    },
+}
+
+
+async def list_all_chat_skills(service: DeltaRAGService) -> list[dict[str, Any]]:
+    """Return built-in skills merged with user-uploaded/created enabled skills."""
+    items: list[dict[str, Any]] = [
+        {**s, "builtin": True, "enabled": True} for s in AVAILABLE_SKILLS
+    ]
+    for custom in await service.list_custom_skills():
+        if not custom.enabled:
+            continue
+        items.append(
+            {
+                "id": custom.id,
+                "name_zh": custom.name,
+                "name_en": custom.name,
+                "desc_zh": custom.description or custom.source_filename or "自定义 Skill",
+                "desc_en": custom.description or custom.source_filename or "Custom Skill",
+                "prompt": custom.prompt,
+                "builtin": False,
+                "enabled": custom.enabled,
+            }
+        )
+    return items
+
+
+async def list_all_chat_tools(
+    service: DeltaRAGService,
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Return (meta_tools_list, external_dispatch_map) covering built-in MCP, web_search, and external MCP."""
+    meta_tools: list[dict[str, Any]] = [
+        {
+            "name": td["function"]["name"],
+            "description": td["function"]["description"],
+            "source": "builtin_mcp",
+        }
+        for td in MCP_TOOL_SCHEMAS
+    ]
+
+    ws_cfg = service.cfg.models.web_search
+    if ws_cfg.provider != "none" and bool(ws_cfg.resolved_api_key()):
+        meta_tools.append(
+            {
+                "name": "web_search",
+                "description": f"Live web search via {ws_cfg.provider.capitalize()}",
+                "source": "web_search",
+                "provider": ws_cfg.provider,
+            }
+        )
+
+    dispatch_map: dict[str, dict[str, Any]] = {}
+    ext_servers = await service.get_enabled_external_mcp_servers_decrypted()
+    for srv in ext_servers:
+        slug = re.sub(r"[^a-zA-Z0-9_]+", "_", srv["name"].strip().lower()).strip("_") or srv["id"]
+        for t in srv.get("tools") or []:
+            raw_name = str(t.get("name") or "").strip()
+            if not raw_name:
+                continue
+            safe_tool = re.sub(r"[^a-zA-Z0-9_]+", "_", raw_name).strip("_")
+            full_name = f"ext_{slug}_{safe_tool}"[:64]
+            if full_name in dispatch_map:
+                full_name = f"ext_{srv['id'][-4:]}_{safe_tool}"[:64]
+            dispatch_map[full_name] = {
+                "server": srv,
+                "remote_tool_name": raw_name,
+                "schema": {
+                    "type": "function",
+                    "function": {
+                        "name": full_name,
+                        "description": f"[{srv['name']}] {t.get('description') or raw_name}",
+                        "parameters": t.get("inputSchema")
+                        or {"type": "object", "properties": {}},
+                    },
+                },
+            }
+            meta_tools.append(
+                {
+                    "name": full_name,
+                    "description": f"[{srv['name']}] {t.get('description') or raw_name}",
+                    "source": "external_mcp",
+                    "server_name": srv["name"],
+                }
+            )
+    return meta_tools, dispatch_map
+
 
 def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]]:
     """Build a late-2026 curated model list for the chat model switcher based on configured LLM endpoint."""
@@ -238,10 +343,35 @@ async def execute_mcp_tool(
     tool_name: str,
     arguments: dict[str, Any],
     attached_image_bytes: bytes | None = None,
+    external_dispatch: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Execute one of DeltaRAG's MCP tools and return a compact JSON-serializable result."""
+    """Execute one of DeltaRAG's built-in MCP tools, web_search, or an external MCP server tool."""
     t0 = time.perf_counter()
     try:
+        if tool_name == "web_search":
+            query = str(arguments.get("query", "")).strip()
+            max_results = arguments.get("max_results")
+            return await execute_web_search(
+                service.cfg.models.web_search,
+                query,
+                max_results=int(max_results) if max_results is not None else None,
+                allow_local=service.cfg.server.allow_local_provider_urls,
+            )
+
+        if external_dispatch and tool_name in external_dispatch:
+            ext = external_dispatch[tool_name]
+            srv = ext["server"]
+            return await call_external_mcp_tool(
+                transport=srv["transport"],
+                url=srv["url"],
+                command=srv["command"],
+                args=srv["args"],
+                auth_token=srv["auth_token"],
+                tool_name=ext["remote_tool_name"],
+                arguments=arguments,
+                allow_local=service.cfg.server.allow_local_provider_urls,
+            )
+
         if tool_name == "search_latest":
             query = str(arguments.get("query", "")).strip()
             top_k = max(1, min(12, int(arguments.get("top_k", 5))))
@@ -424,9 +554,10 @@ async def stream_chat_turn(
         reasoning_effort=reasoning_effort,
     )
 
-    # Auto-title new conversations from the first user prompt
+    # Auto-title new conversations from the first user prompt (immediate placeholder, refined by default_model after reply)
     conv = await service.storage.get_conversation(conversation_id)
-    if conv and conv["title"] in {"New Chat", "新对话", ""}:
+    needs_smart_title = bool(conv and conv["title"] in {"New Chat", "新对话", ""})
+    if needs_smart_title:
         short_title = user_content.strip().splitlines()[0][:36] or "New Chat"
         await service.storage.update_conversation(
             conversation_id, title=short_title, model=active_model
@@ -434,21 +565,32 @@ async def stream_chat_turn(
 
     history = await service.storage.list_chat_messages(conversation_id)
 
-    # Active MCP tool definitions
-    tool_filter = set(enabled_tools) if enabled_tools is not None else {
-        "search_latest",
-        "list_documents",
-        "time_travel_search",
-        "compare_versions",
-        "browse_doc_tree",
-    }
+    # Active MCP + Web Search + External MCP tool definitions
+    all_meta_tools, external_dispatch = await list_all_chat_tools(service)
+    all_available_tool_names = {t["name"] for t in all_meta_tools}
+    tool_filter = (
+        set(enabled_tools)
+        if enabled_tools is not None
+        else all_available_tool_names
+    )
     active_tool_defs = [
         td for td in MCP_TOOL_SCHEMAS if td["function"]["name"] in tool_filter
     ]
+    ws_cfg = service.cfg.models.web_search
+    if (
+        "web_search" in tool_filter
+        and ws_cfg.provider != "none"
+        and bool(ws_cfg.resolved_api_key())
+    ):
+        active_tool_defs.append(WEB_SEARCH_TOOL_SCHEMA)
+    for ext_name, ext_entry in external_dispatch.items():
+        if ext_name in tool_filter:
+            active_tool_defs.append(ext_entry["schema"])
 
-    # Active Skills prompt assembly
+    # Active Skills prompt assembly (built-in + custom uploaded/created)
+    all_skills = await list_all_chat_skills(service)
     skill_ids = set(enabled_skills or ["kb_researcher"])
-    skill_prompts = [s["prompt"] for s in AVAILABLE_SKILLS if s["id"] in skill_ids]
+    skill_prompts = [s["prompt"] for s in all_skills if s["id"] in skill_ids]
     system_prompt = (
         f"You are DeltaRAG AI Assistant connected to knowledge base collection `{collection_name}`.\n"
         "Respond in the same language as the user. Use clean Markdown, GFM tables, syntax-highlighted "
@@ -693,6 +835,7 @@ async def stream_chat_turn(
                     tool_name=tc["name"],
                     arguments=parsed_args,
                     attached_image_bytes=attached_image_bytes,
+                    external_dispatch=external_dispatch,
                 )
                 recorded_tools.append(
                     {
@@ -729,7 +872,95 @@ async def stream_chat_turn(
         model=active_model,
         reasoning_effort=reasoning_effort,
     )
+
+    # Utility model pass: smart title (on first turn) + 3 clickable follow-up questions
+    utility_model = llm_cfg.resolved_default_model()
+    if utility_model and full_content.strip():
+        smart_title, follow_ups = await _generate_title_and_followups(
+            endpoint_url=endpoint_url,
+            headers=headers,
+            model=utility_model,
+            user_content=user_content,
+            assistant_content=full_content,
+            need_title=needs_smart_title,
+        )
+        if smart_title and needs_smart_title:
+            await service.storage.update_conversation(
+                conversation_id, title=smart_title, model=active_model
+            )
+            yield {"type": "title", "title": smart_title}
+        if follow_ups:
+            yield {"type": "follow_ups", "questions": follow_ups}
+
     yield {"type": "done", "message": saved}
+
+
+async def _generate_title_and_followups(
+    *,
+    endpoint_url: str,
+    headers: dict[str, str],
+    model: str,
+    user_content: str,
+    assistant_content: str,
+    need_title: bool,
+) -> tuple[str | None, list[str]]:
+    """Use the configured default utility model to generate a concise title and 3 follow-up questions."""
+    instruction = (
+        "Return ONLY valid JSON with no markdown fences:\n"
+        + (
+            '{"title": "<concise 4-16 char title in the user language>", "follow_ups": ["<q1>", "<q2>", "<q3>"]}'
+            if need_title
+            else '{"follow_ups": ["<q1>", "<q2>", "<q3>"]}'
+        )
+        + "\nRules: follow_ups must be 3 concise, high-value next questions in the exact same language as the user."
+    )
+    prompt = (
+        f"User question:\n{user_content[:600]}\n\n"
+        f"Assistant reply:\n{assistant_content[:1200]}"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=18.0) as client:
+            resp = await client.post(
+                endpoint_url,
+                headers=headers,
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": instruction},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "max_tokens": 220,
+                    "temperature": 0.4,
+                },
+            )
+            if resp.status_code >= 400:
+                return None, []
+            data = resp.json()
+            raw = str(
+                (((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+            ).strip()
+            # Strip optional markdown code fences or <think> tags
+            raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
+            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+            start = raw.find("{")
+            end = raw.rfind("}")
+            if start != -1 and end > start:
+                raw = raw[start : end + 1]
+            parsed = json.loads(raw)
+            title_val = None
+            if need_title and isinstance(parsed.get("title"), str):
+                t = parsed["title"].strip().strip('"\'《》')[:42]
+                if t:
+                    title_val = t
+            fups: list[str] = []
+            if isinstance(parsed.get("follow_ups"), list):
+                for q in parsed["follow_ups"]:
+                    qs = str(q).strip()
+                    if qs and qs not in fups:
+                        fups.append(qs[:120])
+            return title_val, fups[:3]
+    except Exception:
+        return None, []
 
 
 async def _parse_sse_line(

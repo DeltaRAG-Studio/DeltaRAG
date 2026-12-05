@@ -96,11 +96,84 @@ class PostgresStorage(StorageBackend):
                 CREATE TABLE IF NOT EXISTS chat_conversations (
                     conversation_id TEXT PRIMARY KEY,
                     collection_name TEXT NOT NULL DEFAULT 'default',
+                    tenant_id       TEXT NOT NULL DEFAULT 'default',
+                    owner_user_id   TEXT NOT NULL DEFAULT '',
                     title           TEXT NOT NULL DEFAULT 'New Chat',
                     model           TEXT NOT NULL DEFAULT '',
                     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
                     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
                 )
+                """
+            )
+            await conn.execute(
+                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
+            )
+            await conn.execute(
+                "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
+            )
+            await conn.execute(
+                "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS owner_user_id TEXT NOT NULL DEFAULT ''"
+            )
+            await conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations (tenant_id, updated_at DESC)"
+            )
+            await conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS blob_acl (
+                    blob_uri       TEXT NOT NULL,
+                    resource_kind  TEXT NOT NULL,
+                    resource_id    TEXT NOT NULL,
+                    tenant_id      TEXT NOT NULL DEFAULT 'default',
+                    owner_user_id  TEXT NOT NULL DEFAULT '',
+                    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    PRIMARY KEY (blob_uri, resource_kind, resource_id)
+                )
+                """
+            )
+            await conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_blob_acl_uri ON blob_acl (blob_uri)"
+            )
+            await conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS embedding_jobs (
+                    job_id          TEXT PRIMARY KEY,
+                    dedup_key       TEXT UNIQUE NOT NULL,
+                    job_kind        TEXT NOT NULL DEFAULT 'chunk',
+                    collection_id   UUID NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                    lineage_id      UUID NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                    version         INT NOT NULL,
+                    anchor_id       TEXT NOT NULL DEFAULT '',
+                    chunk_id        TEXT NOT NULL DEFAULT '',
+                    generation      INT NOT NULL DEFAULT 1,
+                    exact_hash      TEXT NOT NULL DEFAULT '',
+                    embedding_spec  TEXT NOT NULL,
+                    modality        TEXT NOT NULL DEFAULT 'text',
+                    text_content    TEXT NOT NULL DEFAULT '',
+                    blob_uri        TEXT,
+                    cache_key       TEXT NOT NULL DEFAULT '',
+                    is_staged       BOOLEAN NOT NULL DEFAULT FALSE,
+                    status          TEXT NOT NULL DEFAULT 'PENDING',
+                    attempts        INT NOT NULL DEFAULT 0,
+                    max_attempts    INT NOT NULL DEFAULT 5,
+                    next_retry_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    lease_token     TEXT,
+                    lease_until     TIMESTAMPTZ,
+                    last_error      TEXT NOT NULL DEFAULT '',
+                    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+                """
+            )
+            await conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_embed_jobs_due
+                ON embedding_jobs (embedding_spec, job_kind, status, next_retry_at)
+                """
+            )
+            await conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_embed_jobs_lineage_ver
+                ON embedding_jobs (lineage_id, version, job_kind, status)
                 """
             )
             await conn.execute(
@@ -141,6 +214,12 @@ class PostgresStorage(StorageBackend):
             )
             await conn.execute(
                 """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_dvc_lineage_ver_chunk
+                ON doc_version_chunks (lineage_id, version, chunk_id)
+                """
+            )
+            await conn.execute(
+                """
                 CREATE INDEX IF NOT EXISTS idx_version_chunks_lookup
                 ON doc_version_chunks (lineage_id, version)
                 """
@@ -169,6 +248,17 @@ class PostgresStorage(StorageBackend):
                 CHECK (relation_type IN ('modified', 'shifted', 'split', 'merged'))
                 """
             )
+            for tbl in ("chunks_active", "chunks_staged"):
+                await conn.execute(
+                    f"ALTER TABLE {tbl} DROP CONSTRAINT IF EXISTS {tbl}_embed_status_check"
+                )
+                await conn.execute(
+                    f"""
+                    ALTER TABLE {tbl}
+                    ADD CONSTRAINT {tbl}_embed_status_check
+                    CHECK (embed_status IN ('PENDING', 'READY', 'FAILED'))
+                    """
+                )
             # Normalize any legacy explicit 'infinity' range upper bounds to SQL NULL so upper_inf() is always true
             for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
                 await conn.execute(
@@ -252,6 +342,7 @@ class PostgresStorage(StorageBackend):
         return CollectionInfo(
             collection_id=str(cid),
             name=row["name"],
+            tenant_id=row.get("tenant_id") or "default",
             description=row["description"],
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
@@ -271,21 +362,31 @@ class PostgresStorage(StorageBackend):
         embed_model: str,
         embedding_dim: int,
         description: str = "",
+        *,
+        tenant_id: str = "default",
     ) -> CollectionInfo:
         async with self.pool.connection() as conn:
             cur = await conn.execute(
                 """
-                INSERT INTO collections (name, description, embed_provider, embed_model, embedding_dim)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO collections (name, tenant_id, description, embed_provider, embed_model, embedding_dim)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
                 RETURNING *
                 """,
-                (name, description, embed_provider, embed_model, embedding_dim),
+                (name, tenant_id, description, embed_provider, embed_model, embedding_dim),
             )
             row = await cur.fetchone()
             await conn.commit()
             assert row is not None
             return await self._enrich_collection(conn, row)
+
+    async def update_collection_tenant(self, name: str, tenant_id: str) -> None:
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                "UPDATE collections SET tenant_id = %s WHERE name = %s",
+                (tenant_id, name),
+            )
+            await conn.commit()
 
     async def get_collection(self, name: str) -> CollectionInfo | None:
         async with self.pool.connection() as conn:
@@ -890,6 +991,8 @@ class PostgresStorage(StorageBackend):
         expected_base_version: int | None = None,
         version_snapshot_chunks: list[ChunkRecord] | None = None,
         use_commit_time_as_valid_from: bool = False,
+        embedding_jobs: list[dict[str, Any]] | None = None,
+        toc_backfill_spec: dict[str, Any] | None = None,
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1156,6 +1259,107 @@ class PostgresStorage(StorageBackend):
                         json.dumps([e.model_dump() for e in diff_events], ensure_ascii=False),
                     ),
                 )
+
+                if new_blobs:
+                    col_row = await (
+                        await conn.execute(
+                            "SELECT tenant_id FROM collections WHERE collection_id = %s::uuid",
+                            (collection_id,),
+                        )
+                    ).fetchone()
+                    col_tid = col_row["tenant_id"] if col_row else "default"
+                    for b_uri, _, _ in new_blobs:
+                        await conn.execute(
+                            """
+                            INSERT INTO blob_acl (
+                                blob_uri, resource_kind, resource_id, tenant_id, owner_user_id, created_at
+                            ) VALUES (%s, 'doc_chunk', %s, %s, '', %s)
+                            ON CONFLICT (blob_uri, resource_kind, resource_id) DO NOTHING
+                            """,
+                            (b_uri, collection_id, col_tid, ts_tx),
+                        )
+
+                if embedding_jobs:
+                    for job in embedding_jobs:
+                        dedup_key = (
+                            f"chunk:{collection_id}:{lineage_id}:{job['anchor_id']}:"
+                            f"{job['generation']}:{job['exact_hash']}:{job['embedding_spec']}"
+                        )
+                        await conn.execute(
+                            """
+                            INSERT INTO embedding_jobs (
+                                job_id, dedup_key, job_kind, collection_id, lineage_id, version,
+                                anchor_id, chunk_id, generation, exact_hash, embedding_spec,
+                                modality, text_content, blob_uri, cache_key, is_staged,
+                                status, attempts, max_attempts, next_retry_at,
+                                lease_token, lease_until, last_error, created_at, updated_at
+                            ) VALUES (
+                                %s, %s, 'chunk', %s::uuid, %s::uuid, %s,
+                                %s, %s, %s, %s, %s,
+                                %s, %s, %s, %s, %s,
+                                'PENDING', 0, %s, %s,
+                                NULL, NULL, '', %s, %s
+                            )
+                            ON CONFLICT (dedup_key) DO NOTHING
+                            """,
+                            (
+                                str(uuid.uuid4()),
+                                dedup_key,
+                                collection_id,
+                                lineage_id,
+                                new_ver,
+                                job["anchor_id"],
+                                job["chunk_id"],
+                                int(job["generation"]),
+                                job["exact_hash"],
+                                job["embedding_spec"],
+                                job.get("modality", "text"),
+                                job.get("text_content", ""),
+                                job.get("blob_uri"),
+                                job.get("cache_key", ""),
+                                bool(job.get("is_staged")),
+                                int(job.get("max_attempts", 5)),
+                                ts_tx,
+                                ts_tx,
+                                ts_tx,
+                            ),
+                        )
+
+                if toc_backfill_spec:
+                    spec_str = str(toc_backfill_spec["embedding_spec"])
+                    toc_dedup = f"toc:{collection_id}:{lineage_id}:{new_ver}:{spec_str}"
+                    await conn.execute(
+                        """
+                        INSERT INTO embedding_jobs (
+                            job_id, dedup_key, job_kind, collection_id, lineage_id, version,
+                            anchor_id, chunk_id, generation, exact_hash, embedding_spec,
+                            modality, text_content, blob_uri, cache_key, is_staged,
+                            status, attempts, max_attempts, next_retry_at,
+                            lease_token, lease_until, last_error, created_at, updated_at
+                        ) VALUES (
+                            %s, %s, 'toc', %s::uuid, %s::uuid, %s,
+                            '', '', %s, '', %s,
+                            'text', %s, NULL, '', FALSE,
+                            'PENDING', 0, %s, %s,
+                            NULL, NULL, '', %s, %s
+                        )
+                        ON CONFLICT (dedup_key) DO NOTHING
+                        """,
+                        (
+                            str(uuid.uuid4()),
+                            toc_dedup,
+                            collection_id,
+                            lineage_id,
+                            new_ver,
+                            new_ver,
+                            spec_str,
+                            str(toc_backfill_spec.get("doc_title", title)),
+                            int(toc_backfill_spec.get("max_attempts", 5)),
+                            ts_tx,
+                            ts_tx,
+                            ts_tx,
+                        ),
+                    )
 
             lineage = await self._row_to_lineage(conn, lrow)
             return lineage, new_ver
@@ -1882,21 +2086,25 @@ class PostgresStorage(StorageBackend):
         collection_name: str,
         title: str,
         model: str = "",
+        tenant_id: str = "default",
+        owner_user_id: str = "",
     ) -> dict[str, Any]:
         now = datetime.now(UTC)
         async with self.pool.connection() as conn:
             await conn.execute(
                 """
                 INSERT INTO chat_conversations (
-                    conversation_id, collection_name, title, model, created_at, updated_at
-                ) VALUES (%s, %s, %s, %s, %s, %s)
+                    conversation_id, collection_name, tenant_id, owner_user_id, title, model, created_at, updated_at
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (conversation_id, collection_name, title, model, now, now),
+                (conversation_id, collection_name, tenant_id, owner_user_id, title, model, now, now),
             )
         iso = now.isoformat()
         return {
             "conversation_id": conversation_id,
             "collection_name": collection_name,
+            "tenant_id": tenant_id,
+            "owner_user_id": owner_user_id,
             "title": title,
             "model": model,
             "created_at": iso,
@@ -1904,25 +2112,44 @@ class PostgresStorage(StorageBackend):
             "message_count": 0,
         }
 
-    async def list_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+    async def list_conversations(
+        self,
+        limit: int = 50,
+        *,
+        tenant_id: str | None = None,
+        owner_user_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        where_clauses: list[str] = []
+        params: list[Any] = []
+        if tenant_id is not None:
+            where_clauses.append("c.tenant_id = %s")
+            params.append(tenant_id)
+        if owner_user_id is not None:
+            where_clauses.append("(c.owner_user_id = '' OR c.owner_user_id = %s)")
+            params.append(owner_user_id)
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+        params.append(limit)
         async with self.pool.connection() as conn:
             rows = await (
                 await conn.execute(
-                    """
+                    f"""
                     SELECT c.*, COUNT(m.message_id) AS message_count
                     FROM chat_conversations c
                     LEFT JOIN chat_messages m ON c.conversation_id = m.conversation_id
+                    {where_sql}
                     GROUP BY c.conversation_id
                     ORDER BY c.updated_at DESC
                     LIMIT %s
                     """,
-                    (limit,),
+                    params,
                 )
             ).fetchall()
             return [
                 {
                     "conversation_id": r["conversation_id"],
                     "collection_name": r["collection_name"],
+                    "tenant_id": r.get("tenant_id") or "default",
+                    "owner_user_id": r.get("owner_user_id") or "",
                     "title": r["title"],
                     "model": r["model"],
                     "created_at": _utc(r["created_at"]).isoformat(),
@@ -1931,6 +2158,25 @@ class PostgresStorage(StorageBackend):
                 }
                 for r in rows
             ]
+
+    async def update_conversation_ownership(
+        self,
+        conversation_id: str,
+        *,
+        tenant_id: str,
+        owner_user_id: str = "",
+    ) -> None:
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                """
+                UPDATE chat_conversations
+                SET tenant_id = %s,
+                    owner_user_id = CASE WHEN owner_user_id = '' THEN %s ELSE owner_user_id END
+                WHERE conversation_id = %s
+                """,
+                (tenant_id, owner_user_id, conversation_id),
+            )
+            await conn.commit()
 
     async def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
         async with self.pool.connection() as conn:
@@ -1945,6 +2191,8 @@ class PostgresStorage(StorageBackend):
             return {
                 "conversation_id": r["conversation_id"],
                 "collection_name": r["collection_name"],
+                "tenant_id": r.get("tenant_id") or "default",
+                "owner_user_id": r.get("owner_user_id") or "",
                 "title": r["title"],
                 "model": r["model"],
                 "created_at": _utc(r["created_at"]).isoformat(),
@@ -2080,3 +2328,363 @@ class PostgresStorage(StorageBackend):
             "reasoning_effort": reasoning_effort,
             "created_at": now.isoformat(),
         }
+
+    # --- Blob ACL & Persistent Async Embedding Backfill Queue ---
+
+    async def add_blob_acl(
+        self,
+        *,
+        blob_uri: str,
+        resource_kind: str,
+        resource_id: str,
+        tenant_id: str,
+        owner_user_id: str = "",
+    ) -> None:
+        norm_uri = blob_uri.lstrip("/")
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                """
+                INSERT INTO blob_acl (
+                    blob_uri, resource_kind, resource_id, tenant_id, owner_user_id, created_at
+                ) VALUES (%s, %s, %s, %s, %s, now())
+                ON CONFLICT (blob_uri, resource_kind, resource_id) DO UPDATE SET
+                    tenant_id = EXCLUDED.tenant_id,
+                    owner_user_id = EXCLUDED.owner_user_id
+                """,
+                (norm_uri, resource_kind, resource_id, tenant_id, owner_user_id),
+            )
+            await conn.commit()
+
+    async def list_blob_acls(self, blob_uri: str) -> list[dict[str, Any]]:
+        norm_uri = blob_uri.lstrip("/")
+        async with self.pool.connection() as conn:
+            rows = await (
+                await conn.execute("SELECT * FROM blob_acl WHERE blob_uri = %s", (norm_uri,))
+            ).fetchall()
+            out = [
+                {
+                    "blob_uri": r["blob_uri"],
+                    "resource_kind": r["resource_kind"],
+                    "resource_id": r["resource_id"],
+                    "tenant_id": r["tenant_id"],
+                    "owner_user_id": r["owner_user_id"],
+                }
+                for r in rows
+            ]
+            doc_rows = await (
+                await conn.execute(
+                    """
+                    SELECT DISTINCT col.collection_id::text AS collection_id, col.tenant_id
+                    FROM (
+                        SELECT collection_id FROM chunks_active WHERE blob_uri = %s OR hi_res_blob_uri = %s
+                        UNION
+                        SELECT collection_id FROM chunks_staged WHERE blob_uri = %s OR hi_res_blob_uri = %s
+                        UNION
+                        SELECT collection_id FROM chunks_history WHERE blob_uri = %s OR hi_res_blob_uri = %s
+                    ) c
+                    JOIN collections col ON col.collection_id = c.collection_id
+                    """,
+                    (norm_uri, norm_uri, norm_uri, norm_uri, norm_uri, norm_uri),
+                )
+            ).fetchall()
+            seen_doc = {(a["resource_kind"], a["resource_id"]) for a in out}
+            for r in doc_rows:
+                key = ("doc_chunk", r["collection_id"])
+                if key not in seen_doc:
+                    out.append(
+                        {
+                            "blob_uri": norm_uri,
+                            "resource_kind": "doc_chunk",
+                            "resource_id": r["collection_id"],
+                            "tenant_id": r["tenant_id"],
+                            "owner_user_id": "",
+                        }
+                    )
+            return out
+
+    async def delete_blob_acls_for_resource(
+        self, resource_kind: str, resource_id: str
+    ) -> None:
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                "DELETE FROM blob_acl WHERE resource_kind = %s AND resource_id = %s",
+                (resource_kind, resource_id),
+            )
+            await conn.commit()
+
+    async def seed_legacy_pending_embedding_jobs(self, embedding_spec: str) -> int:
+        from deltarag.engine.hasher import compute_embed_cache_key
+
+        inserted = 0
+        now = datetime.now(UTC)
+        async with self.pool.connection() as conn, conn.transaction():
+            for tbl, is_staged in (
+                ("chunks_active", False),
+                ("chunks_staged", True),
+                ("chunks_history", False),
+            ):
+                rows = await (
+                    await conn.execute(
+                        f"""
+                        SELECT chunk_id::text AS chunk_id, collection_id::text AS collection_id,
+                               lineage_id::text AS lineage_id, version, anchor_id::text AS anchor_id,
+                               generation, exact_hash, modality, text_content, blob_uri
+                        FROM {tbl}
+                        WHERE embed_status = 'PENDING' AND upper_inf(tx_period)
+                        """
+                    )
+                ).fetchall()
+                for r in rows:
+                    dedup_key = (
+                        f"chunk:{r['collection_id']}:{r['lineage_id']}:{r['anchor_id']}:"
+                        f"{int(r['generation'])}:{r['exact_hash']}:{embedding_spec}"
+                    )
+                    ck = compute_embed_cache_key(
+                        r["exact_hash"], r["modality"], embedding_spec
+                    )
+                    cur = await conn.execute(
+                        """
+                        INSERT INTO embedding_jobs (
+                            job_id, dedup_key, job_kind, collection_id, lineage_id, version,
+                            anchor_id, chunk_id, generation, exact_hash, embedding_spec,
+                            modality, text_content, blob_uri, cache_key, is_staged,
+                            status, attempts, max_attempts, next_retry_at,
+                            lease_token, lease_until, last_error, created_at, updated_at
+                        ) VALUES (
+                            %s, %s, 'chunk', %s::uuid, %s::uuid, %s,
+                            %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s, %s,
+                            'PENDING', 0, 5, %s,
+                            NULL, NULL, '', %s, %s
+                        )
+                        ON CONFLICT (dedup_key) DO NOTHING
+                        """,
+                        (
+                            str(uuid.uuid4()),
+                            dedup_key,
+                            r["collection_id"],
+                            r["lineage_id"],
+                            int(r["version"]),
+                            r["anchor_id"],
+                            r["chunk_id"],
+                            int(r["generation"]),
+                            r["exact_hash"],
+                            embedding_spec,
+                            r["modality"],
+                            r["text_content"] or "",
+                            r["blob_uri"],
+                            ck,
+                            is_staged,
+                            now,
+                            now,
+                            now,
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        inserted += 1
+        return inserted
+
+    async def claim_due_embedding_jobs(
+        self,
+        embedding_spec: str,
+        *,
+        job_kind: str = "chunk",
+        limit: int = 32,
+        lease_seconds: float = 60.0,
+        chunk_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        now = datetime.now(UTC)
+        lease_until = now + timedelta(seconds=lease_seconds)
+        lease_token = str(uuid.uuid4())
+        async with self.pool.connection() as conn, conn.transaction():
+            params: list[Any] = [embedding_spec, job_kind, now, now]
+            extra_sql = ""
+            if chunk_ids:
+                extra_sql = " AND chunk_id = ANY(%s::text[])"
+                params.append(chunk_ids)
+            params.append(limit)
+            rows = await (
+                await conn.execute(
+                    f"""
+                    SELECT * FROM embedding_jobs
+                    WHERE embedding_spec = %s
+                      AND job_kind = %s
+                      AND (
+                        (status = 'PENDING' AND next_retry_at <= %s)
+                        OR (status = 'RUNNING' AND lease_until IS NOT NULL AND lease_until <= %s)
+                      )
+                      {extra_sql}
+                    ORDER BY next_retry_at ASC, created_at ASC
+                    LIMIT %s
+                    FOR UPDATE SKIP LOCKED
+                    """,
+                    params,
+                )
+            ).fetchall()
+            if not rows:
+                return []
+            ids = [r["job_id"] for r in rows]
+            await conn.execute(
+                """
+                UPDATE embedding_jobs
+                SET status = 'RUNNING', lease_token = %s, lease_until = %s, updated_at = %s
+                WHERE job_id = ANY(%s::text[])
+                """,
+                (lease_token, lease_until, now, ids),
+            )
+            return [
+                {
+                    "job_id": r["job_id"],
+                    "job_kind": r["job_kind"],
+                    "collection_id": str(r["collection_id"]),
+                    "lineage_id": str(r["lineage_id"]),
+                    "version": int(r["version"]),
+                    "anchor_id": r["anchor_id"],
+                    "chunk_id": r["chunk_id"],
+                    "generation": int(r["generation"]),
+                    "exact_hash": r["exact_hash"],
+                    "embedding_spec": r["embedding_spec"],
+                    "modality": r["modality"],
+                    "text_content": r["text_content"],
+                    "blob_uri": r["blob_uri"],
+                    "cache_key": r["cache_key"],
+                    "is_staged": bool(r["is_staged"]),
+                    "attempts": int(r["attempts"]),
+                    "max_attempts": int(r["max_attempts"]),
+                    "lease_token": lease_token,
+                }
+                for r in rows
+            ]
+
+    async def complete_embedding_job(self, job_id: str, lease_token: str) -> bool:
+        async with self.pool.connection() as conn:
+            cur = await conn.execute(
+                """
+                UPDATE embedding_jobs
+                SET status = 'DONE', lease_token = NULL, lease_until = NULL,
+                    last_error = '', updated_at = now()
+                WHERE job_id = %s AND lease_token = %s
+                """,
+                (job_id, lease_token),
+            )
+            await conn.commit()
+            return cur.rowcount > 0
+
+    async def fail_embedding_job(
+        self,
+        job_id: str,
+        lease_token: str,
+        *,
+        error: str,
+        next_retry_at: datetime | None,
+        permanent: bool = False,
+    ) -> bool:
+        now = datetime.now(UTC)
+        safe_err = (error or "")[:500]
+        async with self.pool.connection() as conn, conn.transaction():
+            row = await (
+                await conn.execute(
+                    "SELECT * FROM embedding_jobs WHERE job_id = %s AND lease_token = %s FOR UPDATE",
+                    (job_id, lease_token),
+                )
+            ).fetchone()
+            if not row:
+                return False
+            new_attempts = int(row["attempts"]) + 1
+            max_attempts = int(row["max_attempts"])
+            is_failed = permanent or new_attempts >= max_attempts or next_retry_at is None
+            new_status = "FAILED" if is_failed else "PENDING"
+            retry_dt = next_retry_at if next_retry_at is not None else now
+            await conn.execute(
+                """
+                UPDATE embedding_jobs
+                SET status = %s, attempts = %s, next_retry_at = %s,
+                    lease_token = NULL, lease_until = NULL,
+                    last_error = %s, updated_at = %s
+                WHERE job_id = %s AND lease_token = %s
+                """,
+                (new_status, new_attempts, retry_dt, safe_err, now, job_id, lease_token),
+            )
+            if is_failed and row["job_kind"] == "chunk":
+                for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
+                    await conn.execute(
+                        f"""
+                        UPDATE {tbl}
+                        SET embed_status = 'FAILED'
+                        WHERE (chunk_id = %s::uuid OR anchor_id = %s::uuid)
+                          AND generation = %s AND exact_hash = %s
+                          AND embed_status = 'PENDING' AND upper_inf(tx_period)
+                        """,
+                        (
+                            row["chunk_id"],
+                            row["anchor_id"],
+                            int(row["generation"]),
+                            row["exact_hash"],
+                        ),
+                    )
+            return True
+
+    async def count_open_chunk_jobs(
+        self, lineage_id: str, version: int | None = None
+    ) -> int:
+        async with self.pool.connection() as conn:
+            if version is not None:
+                row = await (
+                    await conn.execute(
+                        """
+                        SELECT COUNT(*) AS c FROM embedding_jobs
+                        WHERE lineage_id = %s::uuid AND version = %s AND job_kind = 'chunk'
+                          AND status IN ('PENDING', 'RUNNING')
+                        """,
+                        (lineage_id, version),
+                    )
+                ).fetchone()
+            else:
+                row = await (
+                    await conn.execute(
+                        """
+                        SELECT COUNT(*) AS c FROM embedding_jobs
+                        WHERE lineage_id = %s::uuid AND job_kind = 'chunk'
+                          AND status IN ('PENDING', 'RUNNING')
+                        """,
+                        (lineage_id,),
+                    )
+                ).fetchone()
+            return int(row["c"]) if row else 0
+
+    async def get_version_chunks_with_embeddings(
+        self, lineage_id: str, version: int
+    ) -> list[ChunkRecord]:
+        base_chunks = await self.get_chunks_for_version(lineage_id, version)
+        if not base_chunks:
+            return []
+        chunk_ids = [c.chunk_id for c in base_chunks]
+        vec_by_id: dict[str, tuple[list[float] | None, str]] = {}
+        async with self.pool.connection() as conn:
+            for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
+                rows = await (
+                    await conn.execute(
+                        f"""
+                        SELECT chunk_id::text AS chunk_id, embedding::text AS embedding, embed_status
+                        FROM {tbl}
+                        WHERE chunk_id = ANY(%s::uuid[])
+                        """,
+                        (chunk_ids,),
+                    )
+                ).fetchall()
+                for r in rows:
+                    if r["embedding"] is not None:
+                        vec_by_id[r["chunk_id"]] = (
+                            _parse_vec(r["embedding"]),
+                            r["embed_status"],
+                        )
+        enriched: list[ChunkRecord] = []
+        for c in base_chunks:
+            found = vec_by_id.get(c.chunk_id)
+            if found:
+                enriched.append(
+                    c.model_copy(update={"embedding": found[0], "embed_status": found[1]})
+                )
+            else:
+                enriched.append(c)
+        return enriched

@@ -27,8 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/primitives";
+import { PrismHeroArt } from "@/components/ui/PrismHeroArt";
 import { useI18n } from "@/i18n";
 import { cn, formatBytes, formatDateTime, formatMs, formatPercent } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 export function OverviewPage() {
@@ -36,6 +38,9 @@ export function OverviewPage() {
   const qc = useQueryClient();
   const { locale, t } = useI18n();
   const { activeCollection, openUploadModal } = useWorkspaceStore();
+  const canWrite = useAuthStore(
+    (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
+  );
 
   const [datasetsOpen, setDatasetsOpen] = useState(false);
   const [importingId, setImportingId] = useState<string | null>(null);
@@ -101,55 +106,68 @@ export function OverviewPage() {
   })();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      {/* Cinematic Prism Cover Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-hairline bg-black text-white shadow-[0_8px_30px_rgba(0,0,0,0.16)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.5)]">
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-6 py-5">
+      {/* Adaptive Prism Hero Banner (Light + Dark Native) */}
+      <section className="relative overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-white via-[#f7f9fd] to-[#eef3fb] text-fg shadow-[0_6px_26px_rgba(15,23,42,0.06)] dark:border-white/10 dark:from-[#090b0f] dark:via-[#06070a] dark:to-[#0c1018] dark:text-white dark:shadow-[0_10px_36px_rgba(0,0,0,0.5)]">
+        {/* Subtle Ambient Spectrum Wash */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-[0.12] dark:opacity-[0.18] blur-[90px]"
+          style={{
+            background:
+              "conic-gradient(from 90deg at 50% 50%, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)",
+          }}
+        />
         <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[1.15fr_1fr]">
           <div className="relative z-10 space-y-3 p-6 sm:p-7">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 text-[11px] font-medium text-neutral-200">
-              <Sparkles className="h-3 w-3 text-emerald-400" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-fg-secondary shadow-2xs dark:border-white/15 dark:bg-white/8 dark:text-neutral-200">
+              <Sparkles className="h-3 w-3 text-delta-reused" />
               <span>{t("overview.heroBadge")}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-fg dark:text-white">
               {t("overview.heroTitle")}
             </h1>
-            <p className="max-w-lg text-xs sm:text-[13px] leading-relaxed text-neutral-300">
+            <p className="max-w-lg text-xs sm:text-[13px] leading-relaxed text-fg-secondary dark:text-neutral-300">
               {t("overview.subtitle", { collection: activeCollection })}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1.5">
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={() => navigate("/chat")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3.5 text-xs font-medium text-neutral-950 hover:bg-neutral-200 transition-colors cursor-pointer"
+                className="rounded-lg px-3.5 text-xs"
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 {t("nav.chat")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 onClick={() => navigate("/playground")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/20 bg-white/8 px-3 text-xs font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
+                className="rounded-lg px-3 text-xs dark:border-white/20 dark:bg-white/8 dark:text-white dark:hover:bg-white/15"
               >
                 <Search className="h-3.5 w-3.5" />
                 {t("overview.goSearch")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDatasetsOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-transparent px-3 text-xs font-medium text-neutral-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                {t("datasets.title")}
-              </button>
+              </Button>
+              {canWrite && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="md"
+                  onClick={() => setDatasetsOpen(true)}
+                  className="rounded-lg border border-hairline bg-card/60 px-3 text-xs text-fg-secondary hover:bg-card hover:text-fg dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:text-white"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t("datasets.title")}
+                </Button>
+              )}
             </div>
           </div>
 
-          <div className="relative flex items-center justify-center bg-black px-4 pb-5 md:py-3 md:pr-6">
-            <img
-              src="/deltarag-cover.png"
-              alt="DeltaRAG Prism Spectrum"
-              className="max-h-[190px] w-auto object-contain select-none"
-            />
+          <div className="relative z-10 flex items-center justify-center px-4 pb-5 md:py-3 md:pr-6">
+            <PrismHeroArt className="h-auto w-full max-w-[330px]" />
           </div>
         </div>
       </section>
@@ -209,17 +227,19 @@ export function OverviewPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>{t("overview.kpiIndexHealth")}</span>
-            <button
-              type="button"
-              onClick={() => compactMutation.mutate()}
-              disabled={compactMutation.isPending}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
-            >
-              <RefreshCw
-                className={cn("h-3 w-3", compactMutation.isPending && "animate-spin")}
-              />
-              {t("overview.compact")}
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => compactMutation.mutate()}
+                disabled={compactMutation.isPending}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
+              >
+                <RefreshCw
+                  className={cn("h-3 w-3", compactMutation.isPending && "animate-spin")}
+                />
+                {t("overview.compact")}
+              </button>
+            )}
           </div>
           <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
             <span
@@ -370,43 +390,54 @@ export function OverviewPage() {
         </Card>
       )}
 
-      {/* Sample Datasets Modal */}
+      {/* Sample Datasets Modal — Bounded height with pinned header/footer & scrollable body */}
       <Dialog open={datasetsOpen} onOpenChange={setDatasetsOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{t("datasets.title")}</DialogTitle>
-            <DialogDescription>{t("datasets.subtitle")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {datasets.map((ds) => (
-              <DatasetCard
-                key={ds.id}
-                dataset={ds}
-                locale={locale}
-                importing={importingId === ds.id}
-                disabled={importingId !== null}
-                onImport={() =>
-                  handleImportDataset(ds.id, locale === "zh" ? ds.title_zh : ds.title_en)
-                }
-              />
-            ))}
+        <DialogContent className="max-w-3xl flex flex-col overflow-hidden p-0">
+          <div className="shrink-0 border-b border-hairline px-5 pt-5 pb-3.5 pr-11">
+            <DialogHeader className="mb-0">
+              <DialogTitle>{t("datasets.title")}</DialogTitle>
+              <DialogDescription>{t("datasets.subtitle")}</DialogDescription>
+            </DialogHeader>
           </div>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setDatasetsOpen(false)}>
-              {t("shell.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={importingId !== null}
-              onClick={() => handleImportDataset("all", t("datasets.importAll"))}
-            >
-              {importingId === "all" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
-              )}
-              {t("datasets.importAll")}
-            </Button>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {datasets.map((ds) => (
+                <DatasetCard
+                  key={ds.id}
+                  dataset={ds}
+                  locale={locale}
+                  importing={importingId === ds.id}
+                  disabled={importingId !== null}
+                  onImport={() =>
+                    handleImportDataset(ds.id, locale === "zh" ? ds.title_zh : ds.title_en)
+                  }
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="shrink-0 flex items-center justify-between gap-2 border-t border-hairline bg-sidebar/40 px-5 py-3.5">
+            <span className="text-[11px] text-fg-muted font-mono">
+              {datasets.length} {locale === "zh" ? "个可用数据集" : "datasets available"}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" onClick={() => setDatasetsOpen(false)}>
+                {t("shell.cancel")}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={importingId !== null}
+                onClick={() => handleImportDataset("all", t("datasets.importAll"))}
+              >
+                {importingId === "all" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                {t("datasets.importAll")}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

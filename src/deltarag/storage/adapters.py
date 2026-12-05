@@ -72,7 +72,8 @@ class RustFSBlobStore(BlobStore):
     ) -> tuple[str, dict[str, str]]:
         parsed = urlparse(self.endpoint_url)
         host = parsed.netloc
-        canonical_uri = f"/{self.bucket}/{key.lstrip('/')}"
+        clean_key = key.lstrip("/")
+        canonical_uri = f"/{self.bucket}/{clean_key}" if clean_key else f"/{self.bucket}"
         url = f"{self.endpoint_url}{canonical_uri}"
 
         now = datetime.now(UTC)
@@ -128,6 +129,13 @@ class RustFSBlobStore(BlobStore):
             req_headers["Content-Type"] = content_type
         return url, req_headers
 
+    def ensure_bucket(self) -> None:
+        url, headers = self._sigv4_headers("PUT", "", b"")
+        with httpx.Client(timeout=self.timeout) as client:
+            resp = client.put(url, headers=headers, content=b"")
+            if resp.status_code not in {200, 204, 409}:
+                resp.raise_for_status()
+
     def put_bytes(self, data: bytes, ext: str = ".png") -> tuple[str, str, int]:
         sha = hashlib.sha256(data).hexdigest()
         clean_ext = ext if ext.startswith(".") else f".{ext}"
@@ -135,6 +143,10 @@ class RustFSBlobStore(BlobStore):
         url, headers = self._sigv4_headers("PUT", key, data)
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.put(url, headers=headers, content=data)
+            if resp.status_code == 404:
+                self.ensure_bucket()
+                url, headers = self._sigv4_headers("PUT", key, data)
+                resp = client.put(url, headers=headers, content=data)
             resp.raise_for_status()
         return key, sha, len(data)
 
@@ -159,8 +171,11 @@ class RustFSBlobStore(BlobStore):
     async def ping(self) -> tuple[bool, str]:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(f"{self.endpoint_url}/minio/health/live")
-                return resp.status_code < 500, f"HTTP {resp.status_code}"
+                for path in ("/health", "/minio/health/live"):
+                    resp = await client.get(f"{self.endpoint_url}{path}")
+                    if resp.status_code < 500:
+                        return True, f"HTTP {resp.status_code}"
+                return False, f"HTTP {resp.status_code}"
         except Exception as exc:
             return False, str(exc)[:160]
 
@@ -448,6 +463,17 @@ class RedisEventBus(InMemoryEventBus):
         except Exception:
             # Keep local replay buffer working even if Redis is temporarily unreachable
             return
+
+    async def read_redis_events(self, stream_id: str) -> list[dict[str, Any]]:
+        r = await self._client()
+        key = f"{self.prefix}stream:{stream_id}"
+        raw_items = await r.lrange(key, 0, -1)
+        return [json.loads(x) for x in raw_items]
+
+    async def close(self) -> None:
+        if self._redis is not None:
+            await self._redis.aclose()
+            self._redis = None
 
     async def ping(self) -> tuple[bool, str]:
         try:

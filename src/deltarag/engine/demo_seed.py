@@ -658,13 +658,19 @@ async def seed_demo_documents(
     collection_name: str,
     dataset: str = "saas_sla",
 ) -> list[DiffReceipt]:
-    """Seed one or all curated multi-version datasets into a collection."""
+    """Seed one or all curated + official benchmark datasets into a collection."""
     receipts: list[DiffReceipt] = []
-    targets = (
-        ["saas_sla", "finance_earnings", "legal_compliance", "sre_pdf_runbook"]
-        if dataset == "all"
-        else [dataset]
-    )
+    if dataset == "all":
+        targets: list[str] = []
+        if (_BENCH_DATASETS_DIR / "scifact" / "corpus.jsonl").exists():
+            targets.append("beir_scifact")
+        if (_BENCH_DATASETS_DIR / "nfcorpus" / "corpus.jsonl").exists():
+            targets.append("beir_nfcorpus")
+        if (_BENCH_DATASETS_DIR / "vidore_tatdqa" / "manifest.json").exists():
+            targets.append("vidore_tatdqa")
+        targets.extend(["saas_sla", "finance_earnings", "legal_compliance", "sre_pdf_runbook"])
+    else:
+        targets = [dataset]
 
     for ds in targets:
         if ds == "beir_scifact":

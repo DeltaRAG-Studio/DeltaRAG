@@ -9,6 +9,7 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 import httpx
 
@@ -324,6 +325,8 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
         )
 
     _add(llm_cfg.model)
+    for extra in llm_cfg.extra_models:
+        _add(extra)
     default_util = (llm_cfg.default_model or "").strip()
     if default_util and default_util != llm_cfg.model:
         _add(default_util, "Default")
@@ -417,19 +420,30 @@ async def execute_mcp_tool(
     external_dispatch: dict[str, dict[str, Any]] | None = None,
     default_collections: list[str] | None = None,
     default_lineage_ids: list[str] | None = None,
+    allowed_collections: list[str] | None = None,
 ) -> dict[str, Any]:
     """Execute one of DeltaRAG's built-in MCP tools, web_search, or an external MCP server tool."""
     t0 = time.perf_counter()
+    allowed_set: set[str] | None = (
+        {c.strip() for c in allowed_collections if c and c.strip()}
+        if allowed_collections is not None
+        else None
+    )
 
     def _resolve_collections() -> list[str]:
         arg_cols = arguments.get("collections")
         if isinstance(arg_cols, list) and arg_cols:
             cleaned = [str(c).strip() for c in arg_cols if str(c).strip()]
             if cleaned:
+                if allowed_set is not None:
+                    if "*" in cleaned:
+                        return list(allowed_collections or [])
+                    return [c for c in cleaned if c in allowed_set]
                 return cleaned
-        if default_collections:
-            return list(default_collections)
-        return [collection_name]
+        base = list(default_collections) if default_collections else [collection_name]
+        if allowed_set is not None:
+            return [c for c in base if c in allowed_set]
+        return base
 
     def _resolve_lineage_ids() -> list[str] | None:
         # When user explicitly pinned specific files in the UI, enforce them unless tool further narrows
@@ -478,6 +492,15 @@ async def execute_mcp_tool(
             use_img = bool(arguments.get("use_attached_image", False))
             target_cols = _resolve_collections()
             target_lids = _resolve_lineage_ids()
+            if not target_cols:
+                return {
+                    "ok": True,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                    "searched_collections": [],
+                    "filtered_files": 0,
+                    "summary": "0 hits (no authorized collections matched scope)",
+                    "hits": [],
+                }
             merged_hits, elapsed_ms, searched_cols = await service.search_multi(
                 collection_names=target_cols,
                 query=query,
@@ -489,6 +512,22 @@ async def execute_mcp_tool(
                 top_k=top_k,
                 lineage_ids=target_lids,
             )
+            def _norm_blob(uri: str | None) -> str | None:
+                if not uri:
+                    return None
+                u = uri.strip()
+                if not u:
+                    return None
+                if u.startswith(("http://", "https://", "data:", "/")):
+                    return u
+                return f"/{u}"
+
+            def _citation_url(col: str, lid: str, ver: int, sec: str) -> str:
+                base = f"/kb/doc/{quote(col, safe='')}/{quote(lid, safe='')}?v={ver}"
+                if sec:
+                    base += f"&section={quote(sec, safe='')}"
+                return base
+
             hits_compact = [
                 {
                     "collection": col_name,
@@ -499,7 +538,10 @@ async def execute_mcp_tool(
                     "section": h.chunk.section_path,
                     "page": h.chunk.page_num,
                     "modality": h.chunk.modality,
-                    "blob_uri": h.chunk.blob_uri,
+                    "blob_uri": _norm_blob(h.chunk.blob_uri),
+                    "citation_url": _citation_url(
+                        col_name, h.chunk.lineage_id, h.chunk.version, h.chunk.section_path
+                    ),
                     "score": round(h.final_score, 4),
                     "text": h.chunk.text_content[:900],
                 }
@@ -555,6 +597,14 @@ async def execute_mcp_tool(
             top_k = max(1, min(12, int(arguments.get("top_k", 5))))
             target_cols = _resolve_collections()
             target_lids = _resolve_lineage_ids()
+            if not target_cols:
+                return {
+                    "ok": True,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                    "searched_collections": [],
+                    "summary": "0 historical hits (no authorized collections matched scope)",
+                    "hits": [],
+                }
             merged_hits, _elapsed_ms, searched_cols = await service.search_multi(
                 collection_names=target_cols,
                 query=query,
@@ -571,6 +621,18 @@ async def execute_mcp_tool(
                     "version": h.chunk.version,
                     "status": h.chunk.status,
                     "section": h.chunk.section_path,
+                    "modality": h.chunk.modality,
+                    "blob_uri": (
+                        f"/{h.chunk.blob_uri.lstrip('/')}"
+                        if h.chunk.blob_uri
+                        and not h.chunk.blob_uri.startswith(("http://", "https://", "data:"))
+                        else h.chunk.blob_uri
+                    ),
+                    "citation_url": (
+                        f"/kb/doc/{quote(col_name, safe='')}/{quote(h.chunk.lineage_id, safe='')}"
+                        f"?v={h.chunk.version}"
+                        + (f"&section={quote(h.chunk.section_path, safe='')}" if h.chunk.section_path else "")
+                    ),
                     "valid_from": h.chunk.valid_from.isoformat(),
                     "text": h.chunk.text_content[:800],
                 }
@@ -585,6 +647,12 @@ async def execute_mcp_tool(
             }
 
         if tool_name == "compare_versions":
+            if allowed_set is not None and collection_name not in allowed_set:
+                return {
+                    "ok": False,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                    "error": f"Collection '{collection_name}' is not authorized in active workspace.",
+                }
             ext_id = str(arguments.get("external_id", "")).strip()
             va = arguments.get("version_a")
             vb = arguments.get("version_b")
@@ -614,6 +682,12 @@ async def execute_mcp_tool(
             }
 
         if tool_name == "browse_doc_tree":
+            if allowed_set is not None and collection_name not in allowed_set:
+                return {
+                    "ok": False,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                    "error": f"Collection '{collection_name}' is not authorized in active workspace.",
+                }
             ext_id = str(arguments.get("external_id", "")).strip()
             sec = str(arguments.get("section_path", "")).strip()
             ver = arguments.get("version")
@@ -627,11 +701,23 @@ async def execute_mcp_tool(
                 "ok": True,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
                 "summary": f"v{tree['version']} · {len(tree['chunks'])} chunks",
+                "collection": collection_name,
+                "lineage_id": tree["lineage_id"],
                 "title": tree["title"],
                 "version": tree["version"],
                 "sections": [n["section_path"] for n in tree["toc_tree"][:20]],
                 "chunks": [
-                    {"section": c["section_path"], "text": c["text_content"][:500]}
+                    {
+                        "section": c["section_path"],
+                        "modality": c.get("modality", "text"),
+                        "blob_uri": (
+                            f"/{c['blob_uri'].lstrip('/')}"
+                            if c.get("blob_uri")
+                            and not str(c["blob_uri"]).startswith(("http://", "https://", "data:"))
+                            else c.get("blob_uri")
+                        ),
+                        "text": c["text_content"][:500],
+                    }
                     for c in tree["chunks"][:10]
                 ],
             }
@@ -661,6 +747,7 @@ async def stream_chat_turn(
     enabled_skills: list[str] | None = None,
     search_collections: list[str] | None = None,
     search_lineage_ids: list[str] | None = None,
+    allowed_collections: list[str] | None = None,
     attachments: list[dict[str, Any]] | None = None,
     image_data_uris: list[str] | None = None,
     attached_image_bytes: bytes | None = None,
@@ -728,7 +815,14 @@ async def stream_chat_turn(
     system_prompt = (
         f"You are DeltaRAG AI Assistant connected to knowledge base {scope_desc}.\n"
         "Respond in the same language as the user. Use clean Markdown, GFM tables, syntax-highlighted "
-        "code blocks, LaTeX math (`$...$` / `$$...$$`), and ```mermaid diagrams whenever helpful.\n"
+        "code blocks, LaTeX math ($...$ / $$...$$), and fenced mermaid diagrams whenever helpful.\n"
+        "- Media & File Citations (IMPORTANT): "
+        "When a retrieved hit contains a non-empty blob_uri (chart/figure/image), embed the actual image "
+        "directly as raw Markdown image syntax on its own line: ![caption](/blobs/...) — NEVER wrap it in "
+        "backticks or code blocks, otherwise the image will not render! "
+        "When citing a knowledge base document/file from tool results, use the hit's citation_url as a "
+        "raw clickable Markdown link (NOT in backticks), e.g. [Document Title · vN](/kb/doc/...) "
+        "so the user can click it to open the document preview in the side panel.\n"
         + ("\n".join(f"- {p}" for p in skill_prompts))
     )
 
@@ -754,6 +848,7 @@ async def stream_chat_turn(
                 attached_image_bytes=attached_image_bytes,
                 default_collections=scoped_cols,
                 default_lineage_ids=scoped_lids,
+                allowed_collections=allowed_collections,
             )
             executed_tools.append(
                 {
@@ -981,6 +1076,7 @@ async def stream_chat_turn(
                     external_dispatch=external_dispatch,
                     default_collections=scoped_cols,
                     default_lineage_ids=scoped_lids,
+                    allowed_collections=allowed_collections,
                 )
                 recorded_tools.append(
                     {

@@ -1,7 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ArrowUpDown, CheckCircle2, Archive, PlusCircle, X } from "lucide-react";
+import { ArrowUpDown, CheckCircle2, Archive, Loader2, PlusCircle, X } from "lucide-react";
 import * as React from "react";
 import type { DiffAction, TocDiffStatus } from "@/api/types";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -200,17 +200,81 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="dialog-overlay-anim fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          "dialog-content-anim fixed left-1/2 top-1/2 z-50 w-full max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-xl border border-hairline-strong bg-elevated p-5 shadow-2xl focus:outline-none",
+          "dialog-content-anim fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl max-h-[86vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-xl border border-hairline-strong bg-elevated p-5 shadow-2xl focus:outline-none",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer">
+        <DialogPrimitive.Close
+          aria-label="Close"
+          className="absolute right-3.5 top-3.5 rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+        >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  preview,
+  confirmLabel,
+  cancelLabel,
+  pending = false,
+  variant = "danger",
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  preview?: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  pending?: boolean;
+  variant?: "danger" | "primary";
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        {preview && (
+          <div className="mb-4 rounded-lg border border-hairline bg-sidebar/60 px-3 py-2 text-xs text-fg-secondary line-clamp-2">
+            {preview}
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            onClick={() => onOpenChange(false)}
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            type="button"
+            variant={variant}
+            size="sm"
+            disabled={pending}
+            onClick={onConfirm}
+          >
+            {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {confirmLabel}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

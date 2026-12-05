@@ -10,6 +10,7 @@ build/
 
 # Local config & secrets
 .env
+.codex/
 deltarag.yaml
 data/.master.key
 *.master.key

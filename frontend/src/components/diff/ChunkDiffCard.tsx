@@ -1,12 +1,14 @@
 import { diffWordsWithSpace } from "diff";
 import { ArrowRight, Image as ImageIcon, Link2, Type } from "lucide-react";
+import React, { useMemo } from "react";
 import type { DiffEvent } from "@/api/types";
+import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { Badge, DeltaBadge } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, shortHash } from "@/lib/utils";
 import { VisualRegionCanvas } from "./VisualRegionCanvas";
 
-export function ChunkDiffCard({
+export const ChunkDiffCard = React.memo(function ChunkDiffCard({
   event,
   selected,
   onSelect,
@@ -21,15 +23,27 @@ export function ChunkDiffCard({
     event.modality === "text" &&
     Boolean(event.prev_text_preview);
 
-  const wordDiff = isModifiedText
-    ? diffWordsWithSpace(event.prev_text_preview || "", event.text_preview || "")
-    : null;
+  const wordDiff = useMemo(
+    () =>
+      isModifiedText
+        ? diffWordsWithSpace(event.prev_text_preview || "", event.text_preview || "")
+        : null,
+    [isModifiedText, event.prev_text_preview, event.text_preview],
+  );
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
       className={cn(
-        "rounded-lg border p-3.5 transition-all cursor-pointer",
+        "rounded-lg border p-3.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/20",
         selected
           ? "border-hairline-strong bg-elevated ring-1 ring-fg/10"
           : "border-hairline bg-card hover:border-hairline-strong/80",
@@ -107,15 +121,17 @@ export function ChunkDiffCard({
           ))}
         </div>
       ) : (
-        <p
+        <div
           className={cn(
-            "text-[12.5px] leading-relaxed whitespace-pre-wrap",
-            event.action === "expired" ? "text-fg-muted line-through/50" : "text-fg-secondary",
+            event.action === "expired" && "line-through opacity-75 text-fg-muted",
           )}
         >
-          {event.text_preview || "—"}
-        </p>
+          <MarkdownRenderer
+            content={event.text_preview || "—"}
+            className="text-[12.5px] text-fg-secondary"
+          />
+        </div>
       )}
     </div>
   );
-}
+});

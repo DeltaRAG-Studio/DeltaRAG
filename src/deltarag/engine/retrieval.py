@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import math
 import time
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 
@@ -21,6 +22,9 @@ from deltarag.models import (
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.cas import LocalCAS
+from deltarag.storage.sqlite import _bm25_score_rows
+
+_UNSET: Any = object()
 
 
 def format_context_envelope(chunk: ChunkRecord) -> str:
@@ -119,44 +123,73 @@ class TemporalRetrievalEngine:
         self.reranker = reranker
         self.rerank_candidates = rerank_candidates
 
-    async def search(
-        self,
-        *,
-        collection: CollectionInfo,
-        query: str,
-        image_bytes: bytes | None = None,
-        temporal_mode: SearchTemporalMode = "latest",
-        latency_mode: SearchLatencyMode = "accurate",
-        fusion_mode: FusionMode = "rrf",
-        tree_boost_enabled: bool = True,
-        at_time: datetime | None = None,
-        at_tx_time: datetime | None = None,
-        top_k: int = 5,
-        lineage_ids: list[str] | None = None,
-    ) -> SearchResponse:
-        t_start = time.perf_counter()
-        timings = SearchTimings()
-
-        # 1. Embed query with graceful lexical degradation on provider failure
+    async def _embed_query_safe(self, modal_query: ModalInput) -> tuple[list[float] | None, float]:
         t_emb = time.perf_counter()
-        modal_query = ModalInput(text=query, image_bytes=image_bytes)
         q_vec: list[float] | None = None
         try:
             q_vec = await self.embedder.embed_query(modal_query)
         except Exception:
             q_vec = None
-        timings.embed_ms = round((time.perf_counter() - t_emb) * 1000.0, 2)
+        return q_vec, round((time.perf_counter() - t_emb) * 1000.0, 2)
+
+    @staticmethod
+    def _reserve_visual_candidates(ranked: list[dict[str, Any]], budget: int) -> list[dict[str, Any]]:
+        candidates = ranked[:budget]
+        if len(ranked) > budget:
+            vis_in_cands = sum(1 for item in candidates if item["chunk"].modality == "visual_region")
+            vis_reserve = min(3, max(1, budget // 4))
+            if vis_in_cands < vis_reserve:
+                extra_visuals = [
+                    item
+                    for item in ranked[budget:]
+                    if item["chunk"].modality == "visual_region"
+                    and (
+                        (item["visual_score"] is not None and item["visual_score"] >= 0.20)
+                        or (item["bm25_score"] is not None and item["bm25_score"] > 0.0)
+                    )
+                ][: vis_reserve - vis_in_cands]
+                if extra_visuals:
+                    replaced = 0
+                    for v_item in extra_visuals:
+                        for i in range(len(candidates) - 1, -1, -1):
+                            if candidates[i]["chunk"].modality != "visual_region":
+                                candidates[i] = v_item
+                                replaced += 1
+                                break
+                        if replaced >= len(extra_visuals):
+                            break
+        return candidates
+
+    async def _recall_and_fuse_collection(
+        self,
+        *,
+        collection: CollectionInfo,
+        query: str,
+        q_vec: list[float] | None,
+        temporal_mode: SearchTemporalMode,
+        fusion_mode: FusionMode,
+        tree_boost_enabled: bool,
+        at_time: datetime | None,
+        at_tx_time: datetime | None,
+        top_k: int,
+        lineage_ids: list[str] | None,
+        now: datetime,
+        skip_staged_activation: bool = False,
+    ) -> tuple[list[dict[str, Any]], float, float]:
+        # Guard against embedding dimension mismatch between collection and active embedder
+        eff_q_vec = q_vec
+        if eff_q_vec is not None and len(eff_q_vec) != collection.embedding_dim:
+            eff_q_vec = None
 
         # 2. Auto-refresh due staged partitions (fast no-op when nothing is due) + TOC Soft Scoping
         t_tree = time.perf_counter()
         toc_priors: dict[tuple[str, str], float] = {}
-        now = datetime.now(UTC)
-        if temporal_mode != "point_in_time":
+        if not skip_staged_activation and temporal_mode != "point_in_time":
             await self.storage.activate_due_staged(now)
-        if tree_boost_enabled and temporal_mode != "point_in_time" and q_vec is not None:
+        if tree_boost_enabled and temporal_mode != "point_in_time" and eff_q_vec is not None:
             toc_vecs = await self.storage.get_active_toc_vectors(collection.collection_id)
-            toc_priors = score_toc_soft_scoping(q_vec, toc_vecs)
-        timings.tree_prior_ms = round((time.perf_counter() - t_tree) * 1000.0, 2)
+            toc_priors = score_toc_soft_scoping(eff_q_vec, toc_vecs)
+        tree_prior_ms = round((time.perf_counter() - t_tree) * 1000.0, 2)
 
         # 3. 3-Way Modality-Stratified Recall + Bounded TOC Supplementary Recall
         t_rec = time.perf_counter()
@@ -174,7 +207,7 @@ class TemporalRetrievalEngine:
             target_valid = at_time or now
             text_vec_hits, vis_vec_hits, lex_hits = await self.storage.search_point_in_time(
                 collection.collection_id,
-                q_vec or [],
+                eff_q_vec or [],
                 query,
                 target_valid,
                 at_tx_time=at_tx_time,
@@ -182,13 +215,13 @@ class TemporalRetrievalEngine:
             )
             toc_recall_chunks: list[ChunkRecord] = []
         else:
-            if q_vec is not None:
+            if eff_q_vec is not None:
                 text_vec_hits = await self.storage.vector_search_active(
-                    collection.collection_id, q_vec, top_k=recall_k, modality="text", as_of_valid=now
+                    collection.collection_id, eff_q_vec, top_k=recall_k, modality="text", as_of_valid=now
                 )
                 vis_vec_hits = await self.storage.vector_search_active(
                     collection.collection_id,
-                    q_vec,
+                    eff_q_vec,
                     top_k=recall_k,
                     modality="visual_region",
                     as_of_valid=now,
@@ -226,47 +259,85 @@ class TemporalRetrievalEngine:
             toc_recall_chunks = [ch for ch in toc_recall_chunks if _in_scope(ch)]
 
             # Direct scoped recall guarantee: if selected files were drowned out by global top-K,
-            # pull active chunks directly from those lineages and score against query vector.
-            if temporal_mode != "point_in_time" and (len(text_vec_hits) + len(vis_vec_hits) + len(lex_hits)) < top_k:
-                seen_ids = {ch.chunk_id for ch, _ in text_vec_hits} | {ch.chunk_id for ch, _ in vis_vec_hits}
-                q_arr = np.asarray(q_vec, dtype=np.float32) if q_vec is not None else None
-                q_norm = float(np.linalg.norm(q_arr)) if q_arr is not None else 0.0
+            # pull active chunks directly from those lineages. Only chunks with real READY finite
+            # non-zero embeddings enter dense channels; vectorless/PENDING chunks NEVER get fake vector scores.
+            unique_seen = (
+                {ch.chunk_id for ch, _ in text_vec_hits}
+                | {ch.chunk_id for ch, _ in vis_vec_hits}
+                | {ch.chunk_id for ch, _ in lex_hits}
+            )
+            if temporal_mode != "point_in_time" and len(unique_seen) < top_k:
+                seen_vec_ids = {ch.chunk_id for ch, _ in text_vec_hits} | {
+                    ch.chunk_id for ch, _ in vis_vec_hits
+                }
+                seen_lex_ids = {ch.chunk_id for ch, _ in lex_hits}
+                q_arr = np.asarray(eff_q_vec, dtype=np.float32) if eff_q_vec is not None else None
+                q_valid = (
+                    q_arr is not None
+                    and bool(np.all(np.isfinite(q_arr)))
+                    and float(np.linalg.norm(q_arr)) > 1e-8
+                )
+                q_norm = float(np.linalg.norm(q_arr)) if q_valid and q_arr is not None else 0.0
                 col_lineages = await self.storage.list_lineages(collection.collection_id, include_deleted=False)
                 matched_lids = [
                     ln.lineage_id
                     for ln in col_lineages
                     if ln.lineage_id in allowed_scope or ln.external_id in allowed_scope
                 ]
+                lex_candidates: list[tuple[ChunkRecord, str]] = []
                 for lid in matched_lids:
                     for ch in await self.storage.get_active_chunks_for_lineage(lid):
-                        if ch.chunk_id in seen_ids:
-                            continue
                         if ch.valid_from > now or (ch.valid_to is not None and ch.valid_to <= now):
                             continue
-                        sim = 0.0
-                        if q_arr is not None and q_norm > 1e-8 and ch.embedding:
+                        if ch.chunk_id not in seen_lex_ids:
+                            lex_candidates.append(
+                                (ch, f"{ch.doc_title} {ch.section_path} {ch.text_content}")
+                            )
+                        if (
+                            ch.chunk_id not in seen_vec_ids
+                            and ch.embed_status == "READY"
+                            and q_valid
+                            and q_arr is not None
+                            and ch.embedding
+                        ):
                             v_arr = np.asarray(ch.embedding, dtype=np.float32)
-                            v_norm = float(np.linalg.norm(v_arr))
-                            if v_norm > 1e-8 and v_arr.shape == q_arr.shape:
-                                sim = float(np.dot(q_arr, v_arr) / (q_norm * v_norm))
-                        if ch.modality == "visual_region":
-                            vis_vec_hits.append((ch, sim))
-                        else:
-                            text_vec_hits.append((ch, sim))
-                        seen_ids.add(ch.chunk_id)
+                            if (
+                                v_arr.shape == q_arr.shape
+                                and bool(np.all(np.isfinite(v_arr)))
+                            ):
+                                v_norm = float(np.linalg.norm(v_arr))
+                                if v_norm > 1e-8:
+                                    sim = round(float(np.dot(q_arr, v_arr) / (q_norm * v_norm)), 6)
+                                    # Strip raw embedding payload to match standard search DTO contract
+                                    dto_ch = ch.model_copy(update={"embedding": None})
+                                    if ch.modality == "visual_region":
+                                        vis_vec_hits.append((dto_ch, sim))
+                                    else:
+                                        text_vec_hits.append((dto_ch, sim))
+                                    seen_vec_ids.add(ch.chunk_id)
+
+                if lex_candidates and query.strip():
+                    for ch, bm_sc in _bm25_score_rows(query, lex_candidates)[:recall_k]:
+                        if ch.chunk_id not in seen_lex_ids:
+                            lex_hits.append((ch.model_copy(update={"embedding": None}), bm_sc))
+                            seen_lex_ids.add(ch.chunk_id)
+
                 text_vec_hits.sort(key=lambda pair: pair[1], reverse=True)
                 vis_vec_hits.sort(key=lambda pair: pair[1], reverse=True)
+                lex_hits.sort(key=lambda pair: pair[1], reverse=True)
 
-        timings.recall_ms = round((time.perf_counter() - t_rec) * 1000.0, 2)
+        recall_ms = round((time.perf_counter() - t_rec) * 1000.0, 2)
 
-        # 4. Merge & Fuse Channels (RRF with PENDING compensation OR Quality-Gated PoTAS)
-        merged: dict[str, dict] = {}
+        # 4. Merge & Fuse Channels (RRF with PENDING/FAILED compensation OR Quality-Gated PoTAS)
+        merged: dict[str, dict[str, Any]] = {}
 
-        def _ensure(ch: ChunkRecord) -> dict:
+        def _ensure(ch: ChunkRecord) -> dict[str, Any]:
             return merged.setdefault(
                 ch.chunk_id,
                 {
                     "chunk": ch,
+                    "collection_name": collection.name,
+                    "collection_id": collection.collection_id,
                     "vector_score": None,
                     "visual_score": None,
                     "bm25_score": None,
@@ -290,7 +361,7 @@ class TemporalRetrievalEngine:
             for ch, s in lex_hits:
                 e = _ensure(ch)
                 e["bm25_score"] = s
-                w = 0.72 if ch.embed_status == "PENDING" else 0.28
+                w = 0.72 if ch.embed_status in {"PENDING", "FAILED"} else 0.28
                 e["fused"] += w * cal_bm25.get(ch.chunk_id, 0.0)
         else:
             rrf_k = 60.0
@@ -306,7 +377,7 @@ class TemporalRetrievalEngine:
                 e = _ensure(ch)
                 e["bm25_score"] = s
                 e["fused"] += 1.0 / (rrf_k + rank)
-                if ch.embed_status == "PENDING":
+                if ch.embed_status in {"PENDING", "FAILED"}:
                     e["fused"] += 0.85 / (rrf_k + rank)
 
         # Inject bounded TOC supplementary recall chunks (rescues section-relevant chunks missed by direct recall)
@@ -328,38 +399,21 @@ class TemporalRetrievalEngine:
                     e["fused"] += boost_scale * prior
 
         ranked = sorted(merged.values(), key=lambda x: x["fused"], reverse=True)
+        return ranked, tree_prior_ms, recall_ms
 
-        # Modality-stratified candidate budget into reranker:
-        # Reserve up to 3 slots for quality-gated visual_region hits so dense+BM25 text hits
-        # cannot evict top visual charts before cross-modal reranking!
+    async def _rerank_and_finalize(
+        self,
+        *,
+        ranked: list[dict[str, Any]],
+        modal_query: ModalInput,
+        temporal_mode: SearchTemporalMode,
+        latency_mode: SearchLatencyMode,
+        top_k: int,
+    ) -> tuple[list[tuple[str, SearchHit]], float]:
         budget = max(top_k, self.rerank_candidates)
-        candidates = ranked[:budget]
-        if len(ranked) > budget:
-            vis_in_cands = sum(1 for item in candidates if item["chunk"].modality == "visual_region")
-            vis_reserve = min(3, max(1, budget // 4))
-            if vis_in_cands < vis_reserve:
-                extra_visuals = [
-                    item
-                    for item in ranked[budget:]
-                    if item["chunk"].modality == "visual_region"
-                    and (
-                        (item["visual_score"] is not None and item["visual_score"] >= 0.20)
-                        or (item["bm25_score"] is not None and item["bm25_score"] > 0.0)
-                    )
-                ][: vis_reserve - vis_in_cands]
-                if extra_visuals:
-                    # Replace lowest-scoring text entries at the tail of `candidates`
-                    replaced = 0
-                    for v_item in extra_visuals:
-                        for i in range(len(candidates) - 1, -1, -1):
-                            if candidates[i]["chunk"].modality != "visual_region":
-                                candidates[i] = v_item
-                                replaced += 1
-                                break
-                        if replaced >= len(extra_visuals):
-                            break
+        candidates = self._reserve_visual_candidates(ranked, budget)
 
-        # 5. Budgeted Cross-Modal Rerank (`accurate` mode)
+        # 5. Budgeted Cross-Modal Rerank (`accurate` mode) — ONE uniform call so score scales never mix!
         t_rr = time.perf_counter()
         if latency_mode == "accurate" and candidates and self.reranker.provider_name != "none":
             doc_inputs: list[ModalInput] = []
@@ -384,7 +438,7 @@ class TemporalRetrievalEngine:
                         final_entries.append(ent)
                 final_entries.sort(key=lambda x: x["final_score"], reverse=True)
             except Exception:
-                # Graceful fallback to fused order if external reranker errors
+                # Graceful uniform fallback to fused order if external reranker errors
                 final_entries = candidates[:top_k]
                 for ent in final_entries:
                     ent["rerank_score"] = None
@@ -394,28 +448,33 @@ class TemporalRetrievalEngine:
             for ent in final_entries:
                 ent["rerank_score"] = None
                 ent["final_score"] = round(ent["fused"], 6)
-        timings.rerank_ms = round((time.perf_counter() - t_rr) * 1000.0, 2)
+        rerank_ms = round((time.perf_counter() - t_rr) * 1000.0, 2)
 
-        # 6. Fetch Cross-Refs + Evolution Chains, then run FINAL Visibility Guard (zero awaits after check!)
+        # 6. Fetch Cross-Refs + Evolution Chains, then run FINAL per-collection Visibility Guard
         hit_ids = [ent["chunk"].chunk_id for ent in final_entries]
         xref_map = await self.storage.get_cross_refs_for_chunks(hit_ids)
-        has_pending = await self.storage.has_pending_embeddings(collection.collection_id)
         chains_by_id: dict[str, list[ChunkRecord]] = {}
         if temporal_mode == "timeline_diff":
             for ent in final_entries:
                 ch = ent["chunk"]
                 chains_by_id[ch.chunk_id] = await self.storage.get_anchor_chain(
-                    collection.collection_id, ch.anchor_id
+                    ent["collection_id"], ch.anchor_id
                 )
 
         if temporal_mode != "point_in_time" and final_entries:
-            still_live = await self.storage.filter_active_chunk_ids(
-                collection.collection_id, hit_ids, as_of_valid=datetime.now(UTC)
-            )
-            final_entries = [ent for ent in final_entries if ent["chunk"].chunk_id in still_live]
+            ids_by_col: dict[str, list[str]] = {}
+            for ent in final_entries:
+                ids_by_col.setdefault(ent["collection_id"], []).append(ent["chunk"].chunk_id)
+            still_live_all: set[str] = set()
+            guard_now = datetime.now(UTC)
+            for col_id, cids in ids_by_col.items():
+                still_live_all |= await self.storage.filter_active_chunk_ids(
+                    col_id, cids, as_of_valid=guard_now
+                )
+            final_entries = [ent for ent in final_entries if ent["chunk"].chunk_id in still_live_all]
 
-        hits: list[SearchHit] = []
-        for ent in final_entries:
+        out: list[tuple[str, SearchHit]] = []
+        for ent in final_entries[:top_k]:
             ch = ent["chunk"]
             chain = chains_by_id.get(ch.chunk_id, [])
             if temporal_mode == "timeline_diff":
@@ -424,22 +483,68 @@ class TemporalRetrievalEngine:
             else:
                 envelope = format_context_envelope(ch)
 
-            hits.append(
-                SearchHit(
-                    chunk=ch,
-                    vector_score=ent["vector_score"],
-                    visual_score=ent["visual_score"],
-                    bm25_score=ent["bm25_score"],
-                    tree_prior_score=ent["tree_prior_score"],
-                    rrf_score=round(ent["fused"], 6),
-                    rerank_score=ent["rerank_score"],
-                    final_score=ent["final_score"],
-                    context_envelope=envelope,
-                    evolution_chain=chain,
-                    cross_refs=xref_map.get(ch.chunk_id, []),
+            out.append(
+                (
+                    ent["collection_name"],
+                    SearchHit(
+                        chunk=ch,
+                        vector_score=ent["vector_score"],
+                        visual_score=ent["visual_score"],
+                        bm25_score=ent["bm25_score"],
+                        tree_prior_score=ent["tree_prior_score"],
+                        rrf_score=round(ent["fused"], 6),
+                        rerank_score=ent["rerank_score"],
+                        final_score=ent["final_score"],
+                        context_envelope=envelope,
+                        evolution_chain=chain,
+                        cross_refs=xref_map.get(ch.chunk_id, []),
+                    ),
                 )
             )
+        return out, rerank_ms
 
+    async def search(
+        self,
+        *,
+        collection: CollectionInfo,
+        query: str,
+        image_bytes: bytes | None = None,
+        temporal_mode: SearchTemporalMode = "latest",
+        latency_mode: SearchLatencyMode = "accurate",
+        fusion_mode: FusionMode = "rrf",
+        tree_boost_enabled: bool = True,
+        at_time: datetime | None = None,
+        at_tx_time: datetime | None = None,
+        top_k: int = 5,
+        lineage_ids: list[str] | None = None,
+    ) -> SearchResponse:
+        t_start = time.perf_counter()
+        timings = SearchTimings()
+        modal_query = ModalInput(text=query, image_bytes=image_bytes)
+        q_vec, timings.embed_ms = await self._embed_query_safe(modal_query)
+        now = datetime.now(UTC)
+
+        ranked, timings.tree_prior_ms, timings.recall_ms = await self._recall_and_fuse_collection(
+            collection=collection,
+            query=query,
+            q_vec=q_vec,
+            temporal_mode=temporal_mode,
+            fusion_mode=fusion_mode,
+            tree_boost_enabled=tree_boost_enabled,
+            at_time=at_time,
+            at_tx_time=at_tx_time,
+            top_k=top_k,
+            lineage_ids=lineage_ids,
+            now=now,
+        )
+        final_pairs, timings.rerank_ms = await self._rerank_and_finalize(
+            ranked=ranked,
+            modal_query=modal_query,
+            temporal_mode=temporal_mode,
+            latency_mode=latency_mode,
+            top_k=top_k,
+        )
+        has_pending = await self.storage.has_pending_embeddings(collection.collection_id)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         return SearchResponse(
             collection=collection.name,
@@ -451,6 +556,81 @@ class TemporalRetrievalEngine:
             index_freshness="partial_pending" if has_pending else "ready",
             at_time=at_time,
             at_tx_time=at_tx_time,
-            hits=hits,
+            hits=[hit for _, hit in final_pairs],
             timings=timings,
         )
+
+    async def search_multi(
+        self,
+        *,
+        collections: list[CollectionInfo],
+        query: str,
+        image_bytes: bytes | None = None,
+        temporal_mode: SearchTemporalMode = "latest",
+        latency_mode: SearchLatencyMode = "accurate",
+        fusion_mode: FusionMode = "rrf",
+        tree_boost_enabled: bool = True,
+        at_time: datetime | None = None,
+        at_tx_time: datetime | None = None,
+        top_k: int = 5,
+        lineage_ids: list[str] | None = None,
+    ) -> tuple[list[tuple[str, SearchHit]], float]:
+        """Two-phase federated search: 1 shared query embedding + per-collection recall + 1 global rerank."""
+        t0 = time.perf_counter()
+        if not collections:
+            return [], 0.0
+
+        now = datetime.now(UTC)
+        if temporal_mode != "point_in_time":
+            await self.storage.activate_due_staged(now)
+
+        modal_query = ModalInput(text=query, image_bytes=image_bytes)
+        q_vec, _ = await self._embed_query_safe(modal_query)
+
+        per_col_budget = max(top_k * 2, self.rerank_candidates)
+        tasks = [
+            self._recall_and_fuse_collection(
+                collection=col,
+                query=query,
+                q_vec=q_vec,
+                temporal_mode=temporal_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=per_col_budget,
+                lineage_ids=lineage_ids,
+                now=now,
+                skip_staged_activation=True,
+            )
+            for col in collections
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Combine per-collection ranked lists with uniform cross-collection rank fusion
+        global_pool: list[dict[str, Any]] = []
+        seen_chunk_ids: set[str] = set()
+        for res in results:
+            if isinstance(res, BaseException):
+                continue
+            col_ranked, _, _ = res
+            for rank, item in enumerate(col_ranked[:per_col_budget], start=1):
+                cid = item["chunk"].chunk_id
+                if cid in seen_chunk_ids:
+                    continue
+                seen_chunk_ids.add(cid)
+                # Blend normalized intra-collection fused score with rank tie-break for fair federation
+                ent = dict(item)
+                ent["fused"] = float(item["fused"]) + (1e-4 / (60.0 + rank))
+                global_pool.append(ent)
+
+        global_pool.sort(key=lambda x: x["fused"], reverse=True)
+        final_pairs, _ = await self._rerank_and_finalize(
+            ranked=global_pool,
+            modal_query=modal_query,
+            temporal_mode=temporal_mode,
+            latency_mode=latency_mode,
+            top_k=top_k,
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return final_pairs, elapsed_ms

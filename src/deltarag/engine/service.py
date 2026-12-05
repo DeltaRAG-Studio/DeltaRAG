@@ -123,6 +123,7 @@ class DeltaRAGService:
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
         )
         self._settings_updated_at: datetime | None = None
+        self._backfill_worker_task: asyncio.Task[None] | None = None
         self._initialized = False
 
     def _resolve_master_key_path(self) -> Path:
@@ -130,14 +131,63 @@ class DeltaRAGService:
             return Path(self.cfg.storage.sqlite_path).parent / ".master.key"
         return Path(self.cfg.storage.cas_dir).parent / ".master.key"
 
+    async def _sync_legacy_rbac_ownership_columns(self) -> None:
+        """Idempotently backfill legacy KV tenant ownership into physical collection/conversation columns."""
+        try:
+            col_map = await self.rbac.get_collection_tenant_map()
+            for col_name, tid in col_map.items():
+                if tid and tid != "default":
+                    await self.storage.update_collection_tenant(col_name, tid)
+            conv_map = await self.rbac.get_conversation_tenant_map()
+            creator_map = await self.rbac.get_conversation_creator_map()
+            for conv_id, tid in conv_map.items():
+                await self.storage.update_conversation_ownership(
+                    conv_id,
+                    tenant_id=tid,
+                    owner_user_id=creator_map.get(conv_id, ""),
+                )
+        except Exception:
+            return
+
+    def _start_backfill_worker(self) -> None:
+        if self._backfill_worker_task and not self._backfill_worker_task.done():
+            return
+
+        async def _loop() -> None:
+            with contextlib.suppress(Exception):
+                await self.diff_engine.recover_pending_embeddings()
+            while True:
+                try:
+                    processed = await self.diff_engine.process_pending_embedding_jobs(
+                        batch_size=32, max_batches=4
+                    )
+                    await asyncio.sleep(0.15 if processed > 0 else 0.25)
+                except asyncio.CancelledError:
+                    break
+                except Exception:
+                    await asyncio.sleep(0.5)
+
+        self._backfill_worker_task = asyncio.create_task(_loop())
+
+    async def _stop_backfill_worker(self) -> None:
+        task = self._backfill_worker_task
+        self._backfill_worker_task = None
+        if task and not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
+
     async def start(self) -> None:
         if not self._initialized:
             await self.storage.init()
             await self._load_persisted_settings()
             await self.ensure_collection("default", description="Default DeltaRAG workspace")
+            await self._sync_legacy_rbac_ownership_columns()
+            self._start_backfill_worker()
             self._initialized = True
 
     async def stop(self) -> None:
+        await self._stop_backfill_worker()
         # Cancel any lingering background async embedding tasks cleanly
         for t in list(self.diff_engine._bg_tasks):
             t.cancel()
@@ -147,6 +197,8 @@ class DeltaRAGService:
         self._initialized = False
 
     async def _rebuild_runtime_components(self) -> None:
+        was_running = self._backfill_worker_task is not None and not self._backfill_worker_task.done()
+        await self._stop_backfill_worker()
         old_embedder = self.embedder
         old_reranker = self.reranker
         old_bg_tasks = list(self.diff_engine._bg_tasks)
@@ -175,6 +227,8 @@ class DeltaRAGService:
             await old_embedder.close()
         with contextlib.suppress(Exception):
             await old_reranker.close()
+        if was_running:
+            self._start_backfill_worker()
 
     async def _load_persisted_settings(self) -> None:
         row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
@@ -227,6 +281,10 @@ class DeltaRAGService:
                 self.cfg.models.llm.model = str(llm_data["model"])
             if llm_data.get("default_model") is not None:
                 self.cfg.models.llm.default_model = str(llm_data["default_model"])
+            if isinstance(llm_data.get("extra_models"), list):
+                self.cfg.models.llm.extra_models = [
+                    str(x).strip() for x in llm_data["extra_models"] if str(x).strip()
+                ]
             if llm_data.get("base_url"):
                 self.cfg.models.llm.base_url = str(llm_data["base_url"])
             if llm_data.get("timeout_seconds") is not None:
@@ -320,6 +378,7 @@ class DeltaRAGService:
             provider=m.provider,
             model=m.model,
             default_model=m.default_model,
+            extra_models=list(m.extra_models),
             base_url=m.base_url,
             supports_vision=False,
             timeout_seconds=m.timeout_seconds,
@@ -515,6 +574,13 @@ class DeltaRAGService:
             self.cfg.models.llm.model = upd.model.strip()
             if upd.default_model is not None:
                 self.cfg.models.llm.default_model = upd.default_model.strip()
+            if upd.extra_models is not None:
+                cleaned_extra: list[str] = []
+                for item in upd.extra_models:
+                    val = item.strip()
+                    if val and val != self.cfg.models.llm.model and val not in cleaned_extra:
+                        cleaned_extra.append(val)
+                self.cfg.models.llm.extra_models = cleaned_extra
             self.cfg.models.llm.base_url = base_url
             if upd.timeout_seconds is not None:
                 self.cfg.models.llm.timeout_seconds = upd.timeout_seconds
@@ -524,6 +590,7 @@ class DeltaRAGService:
                 "provider": self.cfg.models.llm.provider,
                 "model": self.cfg.models.llm.model,
                 "default_model": self.cfg.models.llm.default_model,
+                "extra_models": self.cfg.models.llm.extra_models,
                 "base_url": self.cfg.models.llm.base_url,
                 "timeout_seconds": self.cfg.models.llm.timeout_seconds,
                 "api_key_enc": new_enc,
@@ -1167,7 +1234,9 @@ class DeltaRAGService:
 
     # --- Collections ---
 
-    async def ensure_collection(self, name: str, description: str = "") -> CollectionInfo:
+    async def ensure_collection(
+        self, name: str, description: str = "", *, tenant_id: str = "default"
+    ) -> CollectionInfo:
         existing = await self.storage.get_collection(name)
         if existing:
             return existing
@@ -1177,6 +1246,7 @@ class DeltaRAGService:
             embed_model=self.embedder.model_name,
             embedding_dim=self.embedder.dimensions,
             description=description,
+            tenant_id=tenant_id,
         )
 
     async def list_collections(self) -> list[CollectionInfo]:
@@ -1304,7 +1374,14 @@ class DeltaRAGService:
             return None
         return await self.storage.get_lineage_by_external_id(col.collection_id, external_id)
 
-    async def list_versions(self, lineage_id: str) -> list[DocVersion]:
+    async def list_versions(
+        self, lineage_id: str, *, collection_name: str | None = None
+    ) -> list[DocVersion]:
+        if collection_name is not None:
+            col = await self.storage.get_collection(collection_name)
+            lineage = await self.storage.get_lineage(lineage_id)
+            if not col or not lineage or lineage.collection_id != col.collection_id:
+                raise KeyError("Document lineage not found in collection.")
         return await self.storage.list_versions(lineage_id)
 
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
@@ -1337,7 +1414,10 @@ class DeltaRAGService:
     ) -> VersionCompareResult:
         lineage: DocLineage | None = None
         if lineage_id:
-            lineage = await self.storage.get_lineage(lineage_id)
+            col = await self.storage.get_collection(collection_name)
+            cand = await self.storage.get_lineage(lineage_id)
+            if col and cand and cand.collection_id == col.collection_id:
+                lineage = cand
         elif external_id:
             lineage = await self.get_document_by_external_id(collection_name, external_id)
         if not lineage:
@@ -1386,11 +1466,14 @@ class DeltaRAGService:
         version: int | None = None,
         section_path: str = "",
     ) -> dict[str, Any]:
-        lineage = (
-            await self.storage.get_lineage(lineage_id)
-            if lineage_id
-            else await self.get_document_by_external_id(collection_name, external_id or "")
-        )
+        lineage: DocLineage | None = None
+        if lineage_id:
+            col = await self.storage.get_collection(collection_name)
+            cand = await self.storage.get_lineage(lineage_id)
+            if col and cand and cand.collection_id == col.collection_id:
+                lineage = cand
+        else:
+            lineage = await self.get_document_by_external_id(collection_name, external_id or "")
         if not lineage:
             raise KeyError("Document lineage not found.")
 
@@ -1465,7 +1548,6 @@ class DeltaRAGService:
         lineage_ids: list[str] | None = None,
     ) -> tuple[list[tuple[str, Any]], float, list[str]]:
         """Federated search across multiple collections, optionally filtered to specific lineage_ids."""
-        t0 = time.perf_counter()
         all_cols = await self.storage.list_collections()
         existing_map = {c.name: c for c in all_cols}
         if not collection_names or "*" in collection_names:
@@ -1481,32 +1563,21 @@ class DeltaRAGService:
         if not targets:
             return [], 0.0, []
 
-        tasks = [
-            self.retrieval.search(
-                collection=existing_map[col_name],
-                query=query,
-                image_bytes=image_bytes,
-                temporal_mode=temporal_mode,
-                latency_mode=latency_mode,
-                fusion_mode=fusion_mode,
-                tree_boost_enabled=tree_boost_enabled,
-                at_time=at_time,
-                at_tx_time=at_tx_time,
-                top_k=top_k,
-                lineage_ids=lineage_ids,
-            )
-            for col_name in targets
-        ]
-        responses = await asyncio.gather(*tasks, return_exceptions=True)
-        merged_hits: list[tuple[str, Any]] = []
-        for col_name, res in zip(targets, responses, strict=False):
-            if isinstance(res, BaseException):
-                continue
-            for hit in res.hits:
-                merged_hits.append((col_name, hit))
-        merged_hits.sort(key=lambda item: item[1].final_score, reverse=True)
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        return merged_hits[:top_k], elapsed_ms, targets
+        target_cols = [existing_map[col_name] for col_name in targets]
+        merged_hits, elapsed_ms = await self.retrieval.search_multi(
+            collections=target_cols,
+            query=query,
+            image_bytes=image_bytes,
+            temporal_mode=temporal_mode,
+            latency_mode=latency_mode,
+            fusion_mode=fusion_mode,
+            tree_boost_enabled=tree_boost_enabled,
+            at_time=at_time,
+            at_tx_time=at_tx_time,
+            top_k=top_k,
+            lineage_ids=lineage_ids,
+        )
+        return merged_hits, elapsed_ms, targets
 
     # --- Maintenance, Demo Seed & Health ---
 

@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, FileText, GitCompare, Image as ImageIcon } from "lucide-react";
+import { ChevronDown, FileText, GitCompare, Image as ImageIcon, LayoutGrid } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { TocDiffNode, TocNode } from "@/api/types";
+import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
+import { MerkleTopologyCanvas } from "@/components/tree/MerkleTopologyCanvas";
 import { Badge, Card, Collapsible, DeltaBadge } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -126,10 +128,11 @@ export function TreeExplorerPage() {
   const { t } = useI18n();
   const { activeCollection } = useWorkspaceStore();
 
-  const [mode, setMode] = useState<"browse" | "diff">("diff");
+  const [mode, setMode] = useState<"atlas" | "diff" | "browse">("atlas");
+  const [atlasScope, setAtlasScope] = useState<"collection" | "doc_diff">("collection");
   const [selectedSection, setSelectedSection] = useState("");
   const [verA, setVerA] = useState<number>(1);
-  const [verB, setVerB] = useState<number>(2);
+  const [verB, setVerB] = useState<number>(1);
 
   const { data: docs = [] } = useQuery({
     queryKey: ["documents", activeCollection],
@@ -147,20 +150,38 @@ export function TreeExplorerPage() {
     }
   }, [activeDoc?.lineage_id, activeDoc?.current_version]);
 
-  const { data: treeData } = useQuery({
-    queryKey: ["browse-tree", activeCollection, activeLineageId, verB, selectedSection],
-    queryFn: () => api.browseTree(activeCollection, activeLineageId, verB, selectedSection),
-    enabled: Boolean(activeLineageId) && mode === "browse",
+  const effectiveVerB = activeDoc ? Math.min(verB, activeDoc.current_version) : 1;
+  const effectiveVerA = activeDoc ? Math.min(verA, activeDoc.current_version) : 1;
+
+  const {
+    data: treeData,
+    isLoading: treeLoading,
+    error: treeError,
+  } = useQuery({
+    queryKey: ["browse-tree", activeCollection, activeLineageId, effectiveVerB, selectedSection],
+    queryFn: () =>
+      api.browseTree(activeCollection, activeLineageId, effectiveVerB, selectedSection),
+    enabled:
+      Boolean(activeDoc && activeLineageId) &&
+      (mode === "browse" || (mode === "atlas" && atlasScope === "collection")),
   });
 
-  const { data: diffData } = useQuery({
-    queryKey: ["tree-diff", activeCollection, activeLineageId, verA, verB],
-    queryFn: () => api.compareVersions(activeCollection, activeLineageId, verA, verB),
-    enabled: Boolean(activeLineageId) && mode === "diff" && verB >= 1,
+  const {
+    data: diffData,
+    isLoading: diffLoading,
+    error: diffError,
+  } = useQuery({
+    queryKey: ["tree-diff", activeCollection, activeLineageId, effectiveVerA, effectiveVerB],
+    queryFn: () =>
+      api.compareVersions(activeCollection, activeLineageId, effectiveVerA, effectiveVerB),
+    enabled:
+      Boolean(activeDoc && activeLineageId) &&
+      (mode === "diff" || (mode === "atlas" && atlasScope === "doc_diff")) &&
+      effectiveVerB >= 1,
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-6 py-5">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -172,7 +193,7 @@ export function TreeExplorerPage() {
           <select
             value={activeLineageId}
             onChange={(e) => navigate(`/tree/${e.target.value}`)}
-            className="h-8 rounded-md border border-hairline bg-card px-2.5 text-xs text-fg"
+            className="h-8 max-w-[260px] sm:max-w-[340px] truncate rounded-md border border-hairline bg-card px-2.5 text-xs text-fg"
           >
             {docs.map((d) => (
               <option key={d.lineage_id} value={d.lineage_id}>
@@ -182,6 +203,16 @@ export function TreeExplorerPage() {
           </select>
 
           <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setMode("atlas")}
+              className={cn(
+                "flex items-center gap-1 rounded px-2.5 py-1 font-medium cursor-pointer",
+                mode === "atlas" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> {t("atlas.modeAtlas")}
+            </button>
             <button
               type="button"
               onClick={() => setMode("diff")}
@@ -208,6 +239,173 @@ export function TreeExplorerPage() {
 
       {!activeLineageId ? (
         <Card className="py-12 text-center text-xs text-fg-muted">{t("tree.empty")}</Card>
+      ) : mode === "atlas" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setAtlasScope("collection")}
+                className={cn(
+                  "rounded px-2.5 py-1 font-medium cursor-pointer",
+                  atlasScope === "collection" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+                )}
+              >
+                {t("atlas.scopeCollection")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAtlasScope("doc_diff")}
+                className={cn(
+                  "rounded px-2.5 py-1 font-medium cursor-pointer",
+                  atlasScope === "doc_diff" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+                )}
+              >
+                {t("atlas.scopeDocDiff")}
+              </button>
+            </div>
+
+            {atlasScope === "doc_diff" && activeDoc && (
+              <div className="flex items-center gap-1.5 font-mono text-xs">
+                <select
+                  value={verA}
+                  onChange={(e) => setVerA(Number(e.target.value))}
+                  className="rounded border border-hairline bg-card px-1.5 py-1"
+                >
+                  {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map((v) => (
+                    <option key={v} value={v}>
+                      v{v}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-fg-muted">→</span>
+                <select
+                  value={verB}
+                  onChange={(e) => setVerB(Number(e.target.value))}
+                  className="rounded border border-hairline bg-card px-1.5 py-1"
+                >
+                  {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map((v) => (
+                    <option key={v} value={v}>
+                      v{v}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Full-Width 50% Left Animated Chart / 50% Right Text Breakdown Showcase */}
+          <MerkleTopologyCanvas
+            scope={atlasScope}
+            collectionName={activeCollection}
+            docs={docs}
+            activeDoc={activeDoc}
+            tocDiff={diffData?.toc_diff}
+            verA={effectiveVerA}
+            verB={effectiveVerB}
+            selectedLineageId={activeLineageId}
+            selectedSectionPath={selectedSection}
+            onSelectNode={({ lineageId, sectionPath }) => {
+              if (lineageId && lineageId !== activeLineageId) {
+                navigate(`/tree/${lineageId}`);
+              }
+              setSelectedSection(sectionPath ?? "");
+            }}
+          />
+
+          {/* Selected Document / Section Content Preview */}
+          <Card className="min-w-0 flex flex-col p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-hairline pb-2">
+              <span className="truncate text-xs font-semibold text-fg">
+                {selectedSection || activeDoc?.title || t("tree.allSections")}
+              </span>
+              {selectedSection && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedSection("")}
+                  className="text-[11px] text-fg-muted hover:text-fg cursor-pointer shrink-0"
+                >
+                  {t("tree.showAll")}
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+              {atlasScope === "doc_diff" ? (
+                diffLoading ? (
+                  <div className="py-10 text-center text-xs text-fg-muted">
+                    {t("tree.loading")}
+                  </div>
+                ) : (
+                  (diffData?.anchor_changes ?? [])
+                    .filter(
+                      (pair) =>
+                        !selectedSection ||
+                        pair.section_path.startsWith(selectedSection),
+                    )
+                    .map((pair) => (
+                      <div
+                        key={`${pair.anchor_id}-${pair.change_type}`}
+                        className="rounded-md border border-hairline bg-canvas p-2.5 space-y-1.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <DeltaBadge state={pair.change_type} />
+                          <span className="truncate font-medium text-fg-secondary">
+                            {pair.section_path}
+                          </span>
+                        </div>
+                        {pair.after?.text_content && (
+                          <MarkdownRenderer
+                            content={pair.after.text_content}
+                            className="text-[12px] text-fg"
+                          />
+                        )}
+                      </div>
+                    ))
+                )
+              ) : treeLoading ? (
+                <div className="py-10 text-center text-xs text-fg-muted">
+                  {t("tree.loading")}
+                </div>
+              ) : !treeData || treeData.chunks.length === 0 ? (
+                <div className="py-10 text-center text-xs text-fg-muted">
+                  {t("atlas.clickNodeHint")}
+                </div>
+              ) : (
+                treeData.chunks.map((ch) => (
+                  <div
+                    key={ch.chunk_id}
+                    className="rounded-md border border-hairline bg-canvas p-3 space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-fg-secondary">
+                        {ch.section_path}
+                      </span>
+                      <Badge className="font-mono text-[10px] shrink-0">
+                        {ch.modality === "visual_region"
+                          ? t("diff.modVisual")
+                          : t("diff.modText")}{" "}
+                        · p.{ch.page_num ?? 1}
+                      </Badge>
+                    </div>
+                    {ch.blob_uri && (
+                      <img
+                        src={`/${ch.blob_uri}`}
+                        alt={ch.section_path}
+                        loading="lazy"
+                        className="max-h-40 w-full rounded border border-hairline object-contain"
+                      />
+                    )}
+                    <MarkdownRenderer
+                      content={ch.text_content}
+                      className="text-[12px] text-fg"
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
       ) : mode === "diff" ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Card className="lg:col-span-5 p-4 space-y-3">
@@ -247,9 +445,19 @@ export function TreeExplorerPage() {
             </div>
 
             <div className="space-y-0.5">
-              {diffData?.toc_diff.map((n) => (
-                <TocDiffItem key={n.section_path} node={n} />
-              ))}
+              {diffLoading ? (
+                <div className="py-8 text-center text-xs text-fg-muted">{t("tree.loading")}</div>
+              ) : diffError ? (
+                <div className="py-8 text-center text-xs text-delta-danger">
+                  {t("tree.loadError", {
+                    msg: diffError instanceof Error ? diffError.message : String(diffError),
+                  })}
+                </div>
+              ) : (
+                diffData?.toc_diff.map((n, idx) => (
+                  <TocDiffItem key={`${n.section_path}-${idx}`} node={n} />
+                ))
+              )}
             </div>
           </Card>
 
@@ -303,9 +511,12 @@ export function TreeExplorerPage() {
                               className="mb-1.5 max-h-32 w-full rounded object-contain"
                             />
                           )}
-                          <p className="text-[11.5px] text-fg-secondary line-clamp-4">
-                            {pair.before.text_content}
-                          </p>
+                          <div className="max-h-40 overflow-y-auto">
+                            <MarkdownRenderer
+                              content={pair.before.text_content}
+                              className="text-[12px] text-fg-secondary"
+                            />
+                          </div>
                         </div>
                       )}
                       {pair.after && (
@@ -320,9 +531,12 @@ export function TreeExplorerPage() {
                               className="mb-1.5 max-h-32 w-full rounded object-contain"
                             />
                           )}
-                          <p className="text-[11.5px] text-fg-secondary line-clamp-4">
-                            {pair.after.text_content}
-                          </p>
+                          <div className="max-h-40 overflow-y-auto">
+                            <MarkdownRenderer
+                              content={pair.after.text_content}
+                              className="text-[12px] text-fg-secondary"
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
@@ -346,14 +560,24 @@ export function TreeExplorerPage() {
               </button>
             </div>
             <div className="space-y-0.5">
-              {treeData?.toc_tree.map((n) => (
-                <TocTreeItem
-                  key={n.section_path}
-                  node={n}
-                  selectedPath={selectedSection}
-                  onSelect={setSelectedSection}
-                />
-              ))}
+              {treeLoading ? (
+                <div className="py-8 text-center text-xs text-fg-muted">{t("tree.loading")}</div>
+              ) : treeError ? (
+                <div className="py-8 text-center text-xs text-delta-danger">
+                  {t("tree.loadError", {
+                    msg: treeError instanceof Error ? treeError.message : String(treeError),
+                  })}
+                </div>
+              ) : (
+                treeData?.toc_tree.map((n) => (
+                  <TocTreeItem
+                    key={n.node_id || n.section_path}
+                    node={n}
+                    selectedPath={selectedSection}
+                    onSelect={setSelectedSection}
+                  />
+                ))
+              )}
             </div>
           </Card>
 
@@ -384,9 +608,10 @@ export function TreeExplorerPage() {
                       className="max-h-48 w-full rounded border border-hairline object-contain"
                     />
                   )}
-                  <p className="text-[12.5px] leading-relaxed text-fg whitespace-pre-wrap">
-                    {ch.text_content}
-                  </p>
+                  <MarkdownRenderer
+                    content={ch.text_content}
+                    className="text-[12.5px] text-fg"
+                  />
                 </div>
               ))}
             </div>

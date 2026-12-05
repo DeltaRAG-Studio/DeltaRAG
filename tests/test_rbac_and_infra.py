@@ -243,6 +243,181 @@ def test_multitenant_rbac_openwebui_weknora_flow(
         )
         assert login_short.status_code == 200
 
+        # 9. Workspace data isolation: collections, documents & conversations are isolated per tenant
+        client.cookies.clear()
+        admin_h = {"Authorization": f"Bearer {admin_token}"}
+        # Switch admin back to default workspace
+        assert (
+            client.post(
+                "/api/v1/auth/switch-tenant",
+                json={"tenant_id": "default"},
+                headers=admin_h,
+            ).status_code
+            == 200
+        )
+        default_cols = client.get("/api/v1/collections", headers=admin_h).json()
+        assert any(c["name"] == "default" for c in default_cols)
+        default_conv = client.post(
+            "/api/v1/chat/conversations",
+            json={"collection_name": "default", "title": "Default Secret Chat"},
+            headers=admin_h,
+        ).json()
+        assert default_conv["title"] == "Default Secret Chat"
+
+        # Switch admin to Research Lab workspace -> default collections & conversations MUST NOT leak
+        assert (
+            client.post(
+                "/api/v1/auth/switch-tenant",
+                json={"tenant_id": lab_id},
+                headers=admin_h,
+            ).status_code
+            == 200
+        )
+        lab_cols = client.get("/api/v1/collections", headers=admin_h).json()
+        assert len(lab_cols) >= 1
+        assert all(c["name"] != "default" for c in lab_cols)
+
+        lab_convs = client.get("/api/v1/chat/conversations", headers=admin_h).json()
+        assert all(c["conversation_id"] != default_conv["conversation_id"] for c in lab_convs)
+
+        # Direct cross-tenant access to default collection / conversation is forbidden (403)
+        assert (
+            client.get("/api/v1/collections/default/documents", headers=admin_h).status_code
+            == 403
+        )
+        assert (
+            client.get(
+                f"/api/v1/chat/conversations/{default_conv['conversation_id']}/messages",
+                headers=admin_h,
+            ).status_code
+            == 403
+        )
+
+        # 10. Tenant PATCH & DELETE work cleanly (200 OK), and default tenant cannot be deleted (400)
+        renamed = client.patch(
+            f"/api/v1/tenants/{lab_id}",
+            json={"name": "Research Lab Renamed", "plan": "team"},
+            headers=admin_h,
+        )
+        assert renamed.status_code == 200
+        assert renamed.json()["name"] == "Research Lab Renamed"
+
+        assert client.delete("/api/v1/tenants/default", headers=admin_h).status_code == 400
+        deleted = client.delete(f"/api/v1/tenants/{lab_id}", headers=admin_h)
+        assert deleted.status_code == 200
+        assert deleted.json()["deleted"] == lab_id
+
+        # 11. Admin direct member creation, per-workspace role override, settings RBAC & user deletion
+        ws2 = client.post(
+            "/api/v1/tenants",
+            json={"name": "Product Team", "plan": "team"},
+            headers=admin_h,
+        ).json()
+        ws2_id = ws2["tenant_id"]
+
+        created_user = client.post(
+            "/api/v1/admin/users",
+            json={
+                "email": "diana@acme.io",
+                "username": "Diana",
+                "password": "longpassword123",
+                "role": "member",
+                "tenant_ids": ["default", ws2_id],
+                "tenant_roles": {ws2_id: "viewer"},
+            },
+            headers=admin_h,
+        )
+        assert created_user.status_code == 200
+        diana = created_user.json()
+        assert diana["tenant_roles"] == {ws2_id: "viewer"}
+
+        # Login as Diana
+        diana_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "diana@acme.io", "password": "longpassword123"},
+        ).json()
+        diana_h = {"Authorization": f"Bearer {diana_login['token']}"}
+
+        # Non-admin Diana is blocked from system settings (403)
+        assert client.get("/api/v1/system/settings", headers=diana_h).status_code == 403
+
+        # Switch Diana to Product Team where her per-workspace role override is 'viewer'
+        assert (
+            client.post(
+                "/api/v1/auth/switch-tenant",
+                json={"tenant_id": ws2_id},
+                headers=diana_h,
+            ).status_code
+            == 200
+        )
+        ws2_cols = client.get("/api/v1/collections", headers=diana_h).json()
+        assert len(ws2_cols) >= 1
+        # Viewer in Product Team CANNOT write documents (403)
+        assert (
+            client.post(
+                f"/api/v1/collections/{ws2_cols[0]['name']}/documents/upsert-text",
+                json={"external_id": "blocked.md", "content": "# Blocked"},
+                headers=diana_h,
+            ).status_code
+            == 403
+        )
+
+        # Admin deletes Diana (200 OK), and cannot delete self (400)
+        assert (
+            client.delete(
+                f"/api/v1/admin/users/{admin_data['user']['user_id']}", headers=admin_h
+            ).status_code
+            == 400
+        )
+        assert (
+            client.delete(f"/api/v1/admin/users/{diana['user_id']}", headers=admin_h).status_code
+            == 200
+        )
+
+        # 12. User profile update, avatar upload, and password change
+        prof = client.patch(
+            "/api/v1/auth/profile",
+            json={
+                "username": "Alice Lead",
+                "title": "RAG Architect",
+                "bio": "Building DeltaRAG",
+                "avatar_color": "#1d4ed8",
+            },
+            headers=admin_h,
+        )
+        assert prof.status_code == 200
+        assert prof.json()["user"]["username"] == "Alice Lead"
+        assert prof.json()["user"]["bio"] == "Building DeltaRAG"
+        assert prof.json()["user"]["title"] == "RAG Architect"
+
+        # Minimal valid 1x1 PNG upload as avatar
+        png_1x1 = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc`\x00\x00"
+            b"\x00\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        av = client.post(
+            "/api/v1/auth/profile/avatar",
+            files={"file": ("avatar.png", png_1x1, "image/png")},
+            headers=admin_h,
+        )
+        assert av.status_code == 200
+        assert av.json()["avatar_url"].startswith("/blobs/")
+
+        # Change password: wrong current password -> 400, right password -> 200
+        bad_cpw = client.post(
+            "/api/v1/auth/change-password",
+            json={"current_password": "wrongpassword", "new_password": "newstrongpassword1"},
+            headers=admin_h,
+        )
+        assert bad_cpw.status_code == 400
+        ok_cpw = client.post(
+            "/api/v1/auth/change-password",
+            json={"current_password": "password123", "new_password": "newstrongpassword1"},
+            headers=admin_h,
+        )
+        assert ok_cpw.status_code == 200
+
 
 @pytest.mark.asyncio
 async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path: Path) -> None:

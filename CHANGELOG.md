@@ -1,0 +1,100 @@
+# Changelog
+
+All notable changes to **DeltaRAG** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- **GitHub Releases Update Check & CI/CD Workflows**: Bound `/api/v1/system/check-update` and `/settings/about` to `DeltaRAG-Studio/DeltaRAG` with Star CTA and default-collapsed historical changelog; added GitHub Actions CI (`ci.yml`, including live Docker integration tests for PostgreSQL/ParadeDB, Redis, Qdrant, and RustFS) and tag-triggered GitHub Release publishing (`release.yml`).
+- **First-Registration Interactive Onboarding Tour**: Added a spotlight-guided product tour (`OnboardingTour`) launching automatically after first registration and replayable from the user menu or `/settings/about`.
+- **Diff Workbench Quick Document Switcher**: Added a searchable document selector dropdown directly next to "Back to Documents" on `/diff/:lineageId`.
+- **Multi-Language Documentation**: Added synchronized README translations in Simplified Chinese (`README.zh-CN.md`), Traditional Chinese (`README.zh-TW.md`), Japanese (`README.ja.md`), French (`README.fr.md`), German (`README.de.md`), and Spanish (`README.es.md`) alongside the default English `README.md`.
+- **Persistent Recoverable Async Embedding Queue (`embedding_jobs`)**: Transactional enqueueing inside `commit_delta` across SQLite and PostgreSQL (`FOR UPDATE SKIP LOCKED`), jittered exponential retry/backoff, `PENDING` / `READY` / `FAILED` status tracking, startup recovery worker, and persisted version-level TOC vector backfill.
+- **Physical Tenant Ownership & Blob ACLs**: Added non-destructive `collections.tenant_id`, `chat_conversations.(tenant_id, owner_user_id)` (filtering before `LIMIT`), and many-to-many `blob_acl` authorization across SQLite and PostgreSQL.
+
+### Changed
+- **46.6x Faster Cross-Version Evolution Alignment**: Replaced $O(N \times M)$ Python loops in `DeltaDiffEngine._two_stage_evolution_align` with exact chunked `int32` SciPy CSR token matrix multiplication, single-pass BLAS batched cosine, and bipartite connected-component dummy-slack Hungarian matching — cutting NIST FIPS 203 draft→final alignment from `12,696 ms` to `272 ms` (`14,945 ms` → `2,625 ms` total wall time).
+- **Two-Phase Federated Multi-Collection Search (`search_multi`)**: Deduplicated query embedding (1 embed per request) and replaced N× per-collection reranks with a single global budgeted rerank call, eliminating score-scale mixing on fallback.
+
+### Fixed
+- **SPA Catch-All HTTP 405 / 307 Distortion**: Replaced `@app.get("/{full_path:path}")` with a post-routing `StarletteHTTPException` 404 handler so unmatched `/api/*` non-GET requests return proper `404`, wrong verbs return `405` with `Allow`, and trailing slashes preserve `307` redirects.
+- **Scoped-Document Retrieval Score Integrity**: Stopped assigning synthetic `vector_score = 0.0` to vectorless / `PENDING` / `FAILED` chunks during `lineage_ids`-scoped retrieval (`benchmarks/run_stage0.py --public --strict` now passes **166/166**).
+
+### Security
+- Closed cross-collection `lineage_id` IDOR on `/lineages/{lineage_id}/versions`, `/diff`, and `/tree`.
+- Enforced `allowed_collections` intersection inside `execute_mcp_tool` so LLM tool arguments (`collections` / `"*"`) can never widen outside the active workspace.
+- Protected `/blobs/{blob_path:path}` with tenant/resource-scoped ACL verification (`doc_chunk`, `chat_attachment`, `avatar`), authenticated avatar uploads prior to CAS writes with image magic-byte sniffing, restricted `PATCH /api/v1/auth/profile` against untrusted external avatar URLs, validated `PATCH /api/v1/chat/conversations/{id}` target collection ownership, gated `/api/v1/system/activate-staged` + global settings to platform admins, hid tenant metadata from unauthenticated `/api/v1/auth/status`, and fixed path-traversal prefix checks in `LocalCAS` and SPA static serving using `Path.is_relative_to`.
+
+### Planned
+- PostgreSQL Row-Level Security (RLS) physical tenant partitioning for enterprise deployments.
+
+---
+
+## [0.2.0] - 2026-12-05
+
+### Added
+- **Multi-Tenant Workspace Isolation & Fine-Grained RBAC**:
+  - Logical workspace data isolation for collections, documents, search, and AI chat conversations across SQLite and PostgreSQL.
+  - Per-workspace role overrides (`tenant_roles`), multi-workspace member assignment (`tenant_ids`), and member-scoped private conversation visibility (`conversation_owners`).
+  - Admin user management APIs (`POST /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}`, `DELETE /api/v1/admin/users/{id}`) and full workspace CRUD (`POST / PATCH / DELETE /api/v1/tenants/{id}`) with confirmation dialogs and live member/KB counters.
+  - Role-gated Settings sub-routes (`/settings/profile`, `/settings/models`, `/settings/engine`, `/settings/mcp`, `/settings/skills`, `/settings/teams`, `/settings/about`) enforcing role permissions across both UI and API.
+- **Personal Profile & Account Security (`/settings/profile`)**:
+  - Self-service profile editing (`PATCH /api/v1/auth/profile`) for display name, job title, bio, and avatar badge color.
+  - Custom avatar image upload (`POST /api/v1/auth/profile/avatar`) stored in CAS with automatic MIME detection.
+  - Password rotation (`POST /api/v1/auth/change-password`) with optional multi-device session revocation.
+  - Sidebar user menu entry for **Profile** and live custom avatar rendering across the shell and member lists.
+- **About Page (`/settings/about`)**:
+  - Dedicated project overview page displaying version (`v0.2.0`), tech stack, core architecture pillars, release highlights, and update-check placeholder ready for GitHub Releases.
+- **Multi-Chat-Model Configuration**:
+  - Support for configuring multiple selectable chat models (`llm.extra_models`) in `/settings/models` and switching between them in the AI Chat composer.
+- **Interactive Document Visualizations & Reader**:
+  - Nested proportional **Treemap** and concentric **Sunburst** explorer on `/tree` for collection structure, visual-region density, and 4-state version diffs.
+  - Interactive cross-version chunk timeline (`LineageRiverCanvas`) with animated delta transitions on `/diff/:lineageId`.
+  - Multi-channel retrieval pipeline & stacked score-attribution breakdown on `/playground`, expanded to 8 one-click preset queries.
+  - Built-in **Document Reader** drawer for full Markdown/visual preview directly from Documents, Search Playground, and clickable AI Chat citations.
+- **Official Brand Icons & UI Polish**:
+  - Integrated `@lobehub/icons` for MCP harnesses (**Grok Build**, Claude Desktop, Claude Code, VS Code, Windsurf, Codex CLI, Cline), model providers, web search providers, and models.
+  - Interactive frameless ASCII optical prism canvas on the Login/Register page and animated flowing rainbow prism artwork on `/overview`.
+
+### Changed
+- Renamed all **Cursor** MCP harness references to **Grok Build**.
+- Replaced cramped container widths on `/overview`, `/documents`, `/playground`, and `/tree` with responsive full-width studio layouts, and rebuilt the `/documents` table with non-wrapping headers, status filter tabs, and readable chunk badges.
+- Enforced global viewport height bounds (`max-h-[86vh]`) and scrollable bodies on all modal dialogs, including a pinned header/footer layout for the Sample Datasets modal.
+- Updated Settings header breadcrumb to display a workspace switcher instead of a single knowledge base collection.
+- Updated `seed_demo_documents(dataset="all")` to include available official benchmark datasets (`beir_scifact`, `beir_nfcorpus`, `vidore_tatdqa`) alongside curated multi-version fixtures.
+- Unified Settings section dividers with flexbox gaps to prevent border overlap with form controls.
+- Standardized package version to `0.2.0` across `pyproject.toml`, `src/deltarag/__init__.py`, and Studio UI.
+
+### Fixed
+- Fixed AI Chat Markdown rendering when models wrap image/document citations (e.g. `` `![caption](blobs/...)` ``) inside inline backticks or emit relative `blobs/` paths, ensuring both new and historical messages render media inline.
+- Fixed `Authorization: Bearer` precedence over stale session cookies in API authentication resolution.
+- Fixed empty-state vertical alignment on the AI Chat welcome screen and default-collapsed thinking blocks when opening historical conversations.
+- Fixed light/dark theme contrast across overview hero cards, upload buttons, auth showcase, and form controls.
+
+### Security
+- Enforced RBAC `settings:write` permission checks on `/api/v1/system/settings` and extension mutation endpoints when multi-tenant auth is initialized.
+- Added immediate session revocation when an administrator deactivates or deletes a user account.
+
+---
+
+## [0.1.0] - 2026-12-04
+
+### Added
+- **Core Incremental Multimodal RAG Engine**:
+  - Stage-0 PDF page-stream fast skip and Docling / MinerU layout extraction.
+  - Exact content-hash (`xxHash64` / `BLAKE3`) and perceptual visual hash (`pHash`) delta diffing with cross-version anchor alignment.
+  - Three-partition bi-temporal storage (`chunks_active`, `chunks_staged`, `chunks_history`) supporting SQLite + FTS5 and PostgreSQL + pgvector + ParadeDB BM25.
+  - Local Content-Addressed Storage (CAS) with optional RustFS/S3 object store, Qdrant vector store, and Redis cache/event bus adapters.
+- **Hybrid Retrieval & Providers**:
+  - Dense text + zero-OCR multimodal visual recall + BM25 lexical search with RRF / PoTAS fusion, TOC tree boosting, and cross-encoder reranking.
+  - Providers for Alibaba Cloud Bailian (DashScope `qwen3-vl-*`), local vLLM, OpenAI-compatible endpoints, and zero-dependency local Mock mode.
+- **Interfaces & Benchmarks**:
+  - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
+  - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
+
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.2.0
+[0.1.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.1.0

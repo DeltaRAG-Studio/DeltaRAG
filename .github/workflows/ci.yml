@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-unit:
+    name: Backend Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync --python 3.12 --extra dev --extra postgres
+
+      - name: Lint with Ruff
+        run: uv run ruff check src/ tests/
+
+      - name: Run backend test suite
+        run: uv run pytest -q tests/
+
+  frontend-build:
+    name: Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Typecheck & Production Build
+        run: pnpm --dir frontend typecheck && pnpm --dir frontend build
+
+  docker-integration:
+    name: Enterprise Stack Integration (PG + Redis + Qdrant + RustFS)
+    runs-on: ubuntu-latest
+    services:
+      paradedb:
+        image: paradedb/paradedb:latest
+        env:
+          POSTGRES_USER: deltarag
+          POSTGRES_PASSWORD: deltarag
+          POSTGRES_DB: deltarag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U deltarag -d deltarag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      qdrant:
+        image: qdrant/qdrant:latest
+        ports:
+          - 6333:6333
+      rustfs:
+        image: rustfs/rustfs:latest
+        env:
+          RUSTFS_ACCESS_KEY: deltarag
+          RUSTFS_SECRET_KEY: deltaragsecret
+        ports:
+          - 9000:9000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies (with postgres + redis)
+        run: uv sync --python 3.12 --extra dev --extra postgres --extra redis
+
+      - name: Initialize PostgreSQL schema (sql/001_init.sql)
+        run: |
+          uv run python - <<'PY'
+          import pathlib, psycopg
+          sql = pathlib.Path("sql/001_init.sql").read_text(encoding="utf-8")
+          with psycopg.connect("postgresql://deltarag:deltarag@127.0.0.1:5432/deltarag", autocommit=True) as conn:
+              conn.execute(sql)
+          print("Initialized sql/001_init.sql cleanly.")
+          PY
+
+      - name: Wait for Qdrant & RustFS readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:6333/healthz >/dev/null && curl -s -o /dev/null http://127.0.0.1:9000/health; then
+              echo "Qdrant and RustFS are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Timed out waiting for Qdrant/RustFS"
+          exit 1
+
+      - name: Run Live Docker Stack Integration Tests
+        env:
+          DELTARAG_RUN_DOCKER_TESTS: "1"
+          DELTARAG_TEST_POSTGRES_DSN: "postgresql://deltarag:deltarag@127.0.0.1:5432/deltarag"
+          DELTARAG_TEST_REDIS_URL: "redis://127.0.0.1:6379/0"
+          DELTARAG_TEST_QDRANT_URL: "http://127.0.0.1:6333"
+          DELTARAG_TEST_S3_ENDPOINT: "http://127.0.0.1:9000"
+          RUSTFS_ACCESS_KEY: "deltarag"
+          RUSTFS_SECRET_KEY: "deltaragsecret"
+        run: uv run pytest -v tests/test_docker_enterprise_stack.py

@@ -1,0 +1,198 @@
+<p align="center">
+  <a href="README.md">English</a> ·
+  <strong>简体中文</strong> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
+</p>
+
+<h1 align="center">DeltaRAG</h1>
+
+<p align="center">
+  <strong>免 LLM 构图的增量多模态 RAG 引擎：三分区双时态隔离、多租户 RBAC 与 MCP 生态集成</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="版本 0.2.0" />
+  <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
+  <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
+  <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支持 MCP" />
+  <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 协议" />
+</p>
+
+---
+
+**DeltaRAG** 是面向高频演进、图文混排知识库（PDF、财报、技术规范、合规政策与运维手册）的增量多模态检索引擎与工作台。区别于静态全量重建 RAG 或高 Token 消耗的知识图谱框架（GraphRAG / LightRAG），DeltaRAG 在索引构建阶段**零 LLM Token 消耗**，同时实现精确分块复用、严格双时态版本隔离与零 OCR 视觉文档检索。
+
+## 为什么选择 DeltaRAG？
+
+| 能力维度 | 传统静态 RAG | GraphRAG / LightRAG | **DeltaRAG** |
+| :--- | :--- | :--- | :--- |
+| **入库 LLM 成本** | 低 / 无 | 极高（每次变更需抽取实体与关系） | **0 LLM Token**（确定性版面解析 + 哈希差分） |
+| **文档增量更新** | 全量重新切分与嵌入 | 局部或全量图谱重构 | **93.33% 精确分块复用**（Stage-0 页跳过 + BLAKE3） |
+| **过期 / 删除条款召回** | 频繁出现旧版幽灵片段 | 易残留孤立图谱实体 | **0% 幽灵召回**（三分区双时态原子切换） |
+| **图表、表格与 PDF 页面** | 依赖易损 OCR / VLM 描述 | 以纯文本实体为主 | **零 OCR 原生视觉嵌入**（`visual_region` + CAS） |
+| **历史审计与时间旅行** | 不支持 | 能力受限 | **任意时间点回溯（`at_time`）**与**跨版本 Diff** |
+| **多租户权限隔离** | 需外部自行封装 | 单工作区为主 | **内置工作区隔离与按区 RBAC 角色覆盖** |
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart LR
+  Input["PDF / DOCX / Markdown / 图片"] --> Skip["Stage-0 页级跳过\n& Docling / MinerU 解析"]
+  Skip --> Diff["精确增量差分引擎\nBLAKE3 + 感知哈希 + 锚点对齐"]
+  Diff --> Hot["chunks_active\n(现行热表 · HNSW + BM25)"]
+  Diff --> Staged["chunks_staged\n(预约未来生效 valid_from)"]
+  Diff --> Cold["chunks_history\n(历史冷表 · 双时态审计)"]
+  Diff --> CAS["内容寻址存储 CAS\n(本地 / RustFS S3)"]
+
+  Query["查询 (文本 + 图片 + 时态模式)"] --> Recall["多路并行召回\n语义向量 · 视觉多模态 · BM25"]
+  Hot --> Recall
+  Cold --> Recall
+  Recall --> Fuse["PoTAS / RRF 融合\n+ 目录树加权 + 精排"]
+  Fuse --> Studio["DeltaRAG Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
+  Fuse --> MCP["MCP Server (6 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
+```
+
+---
+
+## 实测基准表现
+
+基于官方行业基准使用 `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` 实测，索引阶段 **0 LLM Token 消耗**（完整消融数据见 [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)）：
+
+| 基准评测集 | 评测模式 | 核心指标 | 实测结果 |
+| :--- | :--- | :--- | ---: |
+| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + 精排 | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
+| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · 医学分级相关性 | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
+| **ViDoRe TAT-DQA** (ICLR 2025) | **零 OCR** 纯视觉财报 PDF 页 | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
+| **增量差分更新** | 40 篇 SciFact 论文合集 (`v1 → v2`) | 分块复用率 / 提速倍率 | **93.33%** / **7.53x 提速** |
+| **双时态隔离审计** | 软删除 + 历史时间点回溯 | 过期幽灵召回 / 未来泄漏 | **0.0%** / **0** |
+
+---
+
+## 核心特性
+
+- **精确增量差分**：Stage-0 PDF 页流预跳过结合 BLAKE3 精确哈希、感知图像哈希与跨版本锚点对齐（`reused` / `shifted` / `inserted` / `expired`）。
+- **三分区双时态隔离**：`chunks_active`（现行热表）、`chunks_staged`（预约未来生效）、`chunks_history`（历史归档）原子隔离，原生支持 `latest`、`point_in_time` 与 `timeline_diff` 检索模式。
+- **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**本地 vLLM** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
+- **DeltaRAG Studio 工作台**：
+  - **AI 对话**：支持 MCP 工具调用轨迹、可折叠深度思考、多对话模型切换、回答内联渲染知识库图表与侧栏点击预览引用文档。
+  - **交互式目录结构视图（`/tree`）**：支持嵌套比例**面积图（Treemap）**与双层**环形图（Sunburst）**，一眼看清文档体量、视觉块密度与四色版本变更面。
+  - **版本变更工作台（`/diff/:lineageId`）**：跨版本分块演化轨迹、版本时间轴滑块与视觉图表双栏对比。
+  - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
+- **多租户 RBAC 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
+- **MCP 生态集成**：内置 6 个标准 MCP 工具（`search_latest`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`list_documents`、`upsert_text`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
+
+---
+
+## 快速开始
+
+### 1. 本地零 Docker 启动
+
+默认内置 SQLite + FTS5 + 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / vLLM / OpenAI 兼容模型。
+
+```bash
+# 1. 安装后端依赖（Python 3.12 + uv）
+uv sync --python 3.12 --extra dev
+
+# 可选：启用 IBM Docling 完整 PDF/DOCX/PPTX 版面解析与 PostgreSQL 驱动
+uv sync --python 3.12 --extra docling --extra postgres
+
+# 2. 以热重载模式启动 FastAPI 后端
+uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
+
+# 3. 安装并启动 React + Vite 前端工作台
+pnpm --dir frontend install
+pnpm --dir frontend dev
+```
+
+打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**一键导入多版本业务样本与 BEIR / ViDoRe 官方基准数据。
+
+### 2. 生产环境栈（Docker Compose）
+
+包含 ParadeDB（PostgreSQL + pgvector + BM25）、可选 Qdrant 向量库、Redis 缓存与事件总线以及 RustFS S3 兼容对象存储：
+
+```bash
+docker compose up -d
+cp deltarag.example.yaml deltarag.yaml
+# 在 deltarag.yaml 中将 storage.backend 设为 "postgres" 并填写模型服务配置
+uv run deltarag-api
+```
+
+### 3. 启动 MCP Server
+
+```bash
+# Stdio 传输（适用于 Grok Build、Claude Desktop、Windsurf、Cline）
+uv run deltarag-mcp
+
+# Streamable HTTP 传输
+uv run deltarag-mcp --transport streamable-http --port 8001
+```
+
+---
+
+## 环境变量配置
+
+DeltaRAG 自动加载 `deltarag.yaml`（如存在）并叠加界面保存的加密配置。常用环境变量如下：
+
+| 环境变量 | 说明 |
+| :--- | :--- |
+| `DASHSCOPE_API_KEY` | 阿里百炼（DashScope）API 密钥，用于 `qwen3-vl-*` 与对话模型 |
+| `DELTARAG_ADMIN_TOKEN` | 可选静态管理员 Token，用于无界面脚本访问系统设置 API |
+| `DELTARAG_MASTER_KEY` | 可选 Fernet 主密钥，用于加密持久化保存的提供商密钥 |
+| `TAVILY_API_KEY` / `EXA_API_KEY` | 可选联网搜索 API 密钥，供 AI 对话实时搜索 |
+
+完整配置示例见 [deltarag.example.yaml](deltarag.example.yaml)。
+
+---
+
+## 目录结构
+
+```text
+DeltaRAG/
+├── src/deltarag/
+│   ├── auth.py               # 多租户 RBAC、会话、个人资料与工作区归属隔离
+│   ├── config.py             # Pydantic 配置模型与 YAML 加载器
+│   ├── models.py             # API 与领域数据模型
+│   ├── engine/               # 增量差分、多路检索、目录语义、对话引擎与示例导入
+│   ├── interfaces/           # FastAPI REST/SSE 接口与 FastMCP Server
+│   ├── parsers/              # Stage-0 页跳过、Docling 与 MinerU 解析器
+│   ├── providers/            # DashScope、vLLM、OpenAI 兼容与 Mock 适配器
+│   └── storage/              # SQLite、PostgreSQL/pgvector、CAS、Qdrant/Redis/S3 适配层
+├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS v4 工作台
+├── benchmarks/               # 官方 BEIR、ViDoRe 与 Stage-0 回归评测脚本
+├── tests/                    # Pytest 自动化测试套件
+├── docs/                     # 架构设计、问题定义与阶段审计路线图
+├── CHANGELOG.md              # 版本更新日志（Keep a Changelog + SemVer）
+└── docker-compose.yml        # 生产级基础设施编排
+```
+
+---
+
+## 测试与质量检查
+
+```bash
+# 后端单元与集成测试
+uv run pytest -q tests/
+
+# 后端代码规范检查
+uv run ruff check src/ tests/
+
+# 前端类型检查与生产构建
+pnpm --dir frontend typecheck && pnpm --dir frontend build
+```
+
+---
+
+## 更新日志与开源协议
+
+- 版本变更历史维护于 [CHANGELOG.md](CHANGELOG.md)，遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 与 [语义化版本 2.0.0](https://semver.org/) 规范。
+- 本项目基于 [Apache License 2.0](pyproject.toml) 开源。

@@ -15,13 +15,11 @@ export default defineConfig({
       output: {
         manualChunks: {
           "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "query-table": ["@tanstack/react-query", "@tanstack/react-table", "zustand"],
+          "query-state": ["@tanstack/react-query", "zustand"],
           "ui-radix": [
             "@radix-ui/react-dialog",
             "@radix-ui/react-dropdown-menu",
             "@radix-ui/react-tabs",
-            "cmdk",
-            "react-resizable-panels",
             "sonner",
           ],
           icons: ["lucide-react"],
@@ -31,8 +29,6 @@ export default defineConfig({
             "remark-math",
             "rehype-katex",
             "rehype-highlight",
-            "highlight.js",
-            "katex",
           ],
         },
       },

@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import asyncio
+import math
+import random
 import re
 import time
 import uuid
-from datetime import UTC, datetime
+from collections import deque
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from scipy.sparse import csr_matrix
 
 from deltarag.engine.hasher import (
     compute_embed_cache_key,
@@ -144,6 +149,97 @@ class DeltaDiffEngine:
     def _model_fingerprint(self) -> str:
         return f"{self.embedder.provider_name}:{self.embedder.model_name}"
 
+    @staticmethod
+    def _build_token_csr(token_sets: list[set[str]], vocab: dict[str, int]) -> csr_matrix:
+        n_rows = len(token_sets)
+        if n_rows == 0 or not vocab:
+            return csr_matrix((n_rows, max(1, len(vocab))), dtype=np.int32)
+        indptr = np.zeros(n_rows + 1, dtype=np.int32)
+        indices_list: list[int] = []
+        for i, toks in enumerate(token_sets):
+            if toks:
+                col_ids = sorted(vocab[t] for t in toks if t in vocab)
+                indices_list.extend(col_ids)
+            indptr[i + 1] = len(indices_list)
+        indices = np.asarray(indices_list, dtype=np.int32)
+        data = np.ones(len(indices_list), dtype=np.int32)
+        return csr_matrix((data, indices, indptr), shape=(n_rows, len(vocab)), dtype=np.int32)
+
+    @staticmethod
+    def _solve_bipartite_components(
+        r_cnt: int,
+        c_cnt: int,
+        valid_edges: list[tuple[int, int, float]],
+    ) -> list[tuple[int, int, float]]:
+        """Decompose valid bipartite edges into connected components and run exact dummy-slack Hungarian per component."""
+        if not valid_edges:
+            return []
+        row_adj: list[list[tuple[int, float]]] = [[] for _ in range(r_cnt)]
+        col_adj: list[list[int]] = [[] for _ in range(c_cnt)]
+        for ri, ci, sc in valid_edges:
+            row_adj[ri].append((ci, sc))
+            col_adj[ci].append(ri)
+
+        visited_r = [False] * r_cnt
+        visited_c = [False] * c_cnt
+        matched: list[tuple[int, int, float]] = []
+
+        for start_r in range(r_cnt):
+            if visited_r[start_r] or not row_adj[start_r]:
+                continue
+            comp_r: list[int] = []
+            comp_c: list[int] = []
+            q: deque[tuple[bool, int]] = deque([(True, start_r)])
+            visited_r[start_r] = True
+            while q:
+                is_row, idx = q.popleft()
+                if is_row:
+                    comp_r.append(idx)
+                    for ci, _ in row_adj[idx]:
+                        if not visited_c[ci]:
+                            visited_c[ci] = True
+                            q.append((False, ci))
+                else:
+                    comp_c.append(idx)
+                    for ri in col_adj[idx]:
+                        if not visited_r[ri]:
+                            visited_r[ri] = True
+                            q.append((True, ri))
+
+            if len(comp_r) == 1 and len(comp_c) == 1:
+                ri = comp_r[0]
+                ci, sc = row_adj[ri][0]
+                matched.append((ri, ci, sc))
+                continue
+
+            comp_r.sort()
+            comp_c.sort()
+            r_map = {ri: i for i, ri in enumerate(comp_r)}
+            c_map = {ci: j for j, ci in enumerate(comp_c)}
+            lr = len(comp_r)
+            lc = len(comp_c)
+            invalid_penalty = -1e6
+            aug_mat = np.zeros((lr, lc + lr), dtype=np.float64)
+            aug_mat[:, :lc] = invalid_penalty
+            score_lookup: dict[tuple[int, int], float] = {}
+            for ri in comp_r:
+                i = r_map[ri]
+                for ci, sc in row_adj[ri]:
+                    j = c_map[ci]
+                    aug_mat[i, j] = sc
+                    score_lookup[(i, j)] = sc
+
+            row_ind, col_ind = linear_sum_assignment(-aug_mat)
+            for i_raw, j_raw in zip(row_ind, col_ind, strict=False):
+                i_int = int(i_raw)
+                j_int = int(j_raw)
+                if j_int < lc:
+                    sc_val = score_lookup.get((i_int, j_int))
+                    if sc_val is not None and sc_val >= HUNGARIAN_MATCH_THRESHOLD:
+                        matched.append((comp_r[i_int], comp_c[j_int], sc_val))
+
+        return matched
+
     def _two_stage_evolution_align(
         self,
         inserted_units: list[ParsedUnit],
@@ -153,12 +249,11 @@ class DeltaDiffEngine:
         dict[int, tuple[ChunkRecord, float, int | None]],
         list[tuple[int, int, str, float, float]],
     ]:
-        """Sound Two-Stage Evolution DAG Alignment:
+        """Sound Two-Stage Evolution DAG Alignment (Exact Chunked CSR + Batched Cosine + Component Hungarian):
         Stage A: Exclusive, coverage-gated (>=0.60) & low-sibling-overlap (<0.35 Jaccard)
-                 1->N SPLIT and N->1 MERGE detection via Asymmetric Containment.
-        Stage B: Dummy-Slack Exact Hungarian (`linear_sum_assignment`) strictly over the valid
-                 subgraph `score >= HUNGARIAN_MATCH_THRESHOLD` so a valid 1:1 match is NEVER
-                 sacrificed for invalid pairs.
+                 1->N SPLIT and N->1 MERGE detection via exact Asymmetric Containment (chunked int32 CSR).
+        Stage B: Dummy-Slack Exact Hungarian over connected components of the valid subgraph
+                 `score >= HUNGARIAN_MATCH_THRESHOLD` using single-pass normalized BLAS cosine.
         """
         n_new = len(inserted_units)
         n_old = len(expired_chunks)
@@ -167,78 +262,104 @@ class DeltaDiffEngine:
 
         old_toks = [_tokens(c.text_content) if c.modality == "text" else set() for c in expired_chunks]
         new_toks = [_tokens(u.text_content) if u.modality == "text" else set() for u in inserted_units]
+        old_lens = [len(t) for t in old_toks]
+        new_lens = [len(t) for t in new_toks]
 
-        # Candidate SPLIT groups: (coverage, oi, [(ni, sim, cont), ...])
-        split_candidates: list[tuple[float, int, list[tuple[int, float, float]]]] = []
-        for oi, old_ch in enumerate(expired_chunks):
-            if old_ch.modality != "text" or not old_toks[oi]:
-                continue
-            len_old = len(old_toks[oi])
-            raw_kids: list[tuple[float, int, float]] = []
-            for ni, u in enumerate(inserted_units):
-                if u.modality != "text" or not new_toks[ni]:
+        # Build shared vocabulary & binary int32 CSR matrices for exact O(nnz) intersection counts
+        vocab: dict[str, int] = {}
+        for toks in old_toks:
+            for tok in toks:
+                if tok not in vocab:
+                    vocab[tok] = len(vocab)
+        for toks in new_toks:
+            for tok in toks:
+                if tok not in vocab:
+                    vocab[tok] = len(vocab)
+
+        x_old = self._build_token_csr(old_toks, vocab)
+        x_new = self._build_token_csr(new_toks, vocab)
+        x_new_t = x_new.T.tocsc()
+
+        raw_split_kids: dict[int, list[tuple[float, int]]] = {}
+        raw_merge_parents: dict[int, list[tuple[float, int]]] = {}
+
+        # Chunked int32 CSR multiplication keeps peak temporary memory bounded even on 2000+ chunks
+        row_block = 512
+        for oi0 in range(0, n_old, row_block):
+            oi1 = min(n_old, oi0 + row_block)
+            inter_blk = (x_old[oi0:oi1] @ x_new_t).tocsr()
+            indptr = inter_blk.indptr
+            indices = inter_blk.indices
+            data = inter_blk.data
+            for local_r in range(oi1 - oi0):
+                oi = oi0 + local_r
+                len_old = old_lens[oi]
+                if len_old == 0:
                     continue
-                len_new = len(new_toks[ni])
-                if len_new < len_old * 0.85:
-                    cont = len(old_toks[oi] & new_toks[ni]) / min(len_old, len_new)
-                    if cont >= CONTAINMENT_THRESHOLD:
-                        sim = (
-                            _cosine(inserted_vectors[ni], old_ch.embedding)
-                            if inserted_vectors[ni] is not None
-                            else cont
-                        )
-                        raw_kids.append((cont, ni, sim))
+                row_start = int(indptr[local_r])
+                row_end = int(indptr[local_r + 1])
+                if row_start == row_end:
+                    continue
+                for pos in range(row_start, row_end):
+                    ni = int(indices[pos])
+                    len_new = new_lens[ni]
+                    if len_new == 0:
+                        continue
+                    inter_cnt = int(data[pos])
+                    if (
+                        len_new < len_old * 0.85
+                        and inter_cnt >= math.ceil(CONTAINMENT_THRESHOLD * len_new)
+                    ):
+                        cont = inter_cnt / len_new
+                        if cont >= CONTAINMENT_THRESHOLD:
+                            raw_split_kids.setdefault(oi, []).append((cont, ni))
+                    elif (
+                        len_old < len_new * 0.85
+                        and inter_cnt >= math.ceil(CONTAINMENT_THRESHOLD * len_old)
+                    ):
+                        cont = inter_cnt / len_old
+                        if cont >= CONTAINMENT_THRESHOLD:
+                            raw_merge_parents.setdefault(ni, []).append((cont, oi))
+
+        # Candidate SPLIT groups: (coverage, oi, [(ni, cont), ...])
+        split_candidates: list[tuple[float, int, list[tuple[int, float]]]] = []
+        for oi in sorted(raw_split_kids.keys()):
+            raw_kids = raw_split_kids[oi]
             if len(raw_kids) < 2:
                 continue
-            raw_kids.sort(key=lambda x: (x[0], len(new_toks[x[1]])), reverse=True)
-            chosen_kids: list[tuple[int, float, float]] = []
+            raw_kids.sort(key=lambda x: (x[0], new_lens[x[1]]), reverse=True)
+            chosen_kids: list[tuple[int, float]] = []
             covered: set[str] = set()
-            for cont, ni, sim in raw_kids:
+            for cont, ni in raw_kids:
                 if any(
                     _jaccard(new_toks[ni], new_toks[prev_ni]) >= SPLIT_MERGE_MAX_SIBLING_JACCARD
-                    for prev_ni, _, _ in chosen_kids
+                    for prev_ni, _ in chosen_kids
                 ):
                     continue
-                chosen_kids.append((ni, round(sim, 4), round(cont, 4)))
+                chosen_kids.append((ni, round(cont, 4)))
                 covered |= old_toks[oi] & new_toks[ni]
-            coverage = len(covered) / len_old
+            coverage = len(covered) / old_lens[oi]
             if len(chosen_kids) >= 2 and coverage >= SPLIT_MERGE_COVERAGE_THRESHOLD:
                 split_candidates.append((coverage, oi, chosen_kids))
 
-        # Candidate MERGE groups: (coverage, ni, [(oi, sim, cont), ...])
-        merge_candidates: list[tuple[float, int, list[tuple[int, float, float]]]] = []
-        for ni, u in enumerate(inserted_units):
-            if u.modality != "text" or not new_toks[ni]:
-                continue
-            len_new = len(new_toks[ni])
-            raw_parents: list[tuple[float, int, float]] = []
-            for oi, old_ch in enumerate(expired_chunks):
-                if old_ch.modality != "text" or not old_toks[oi]:
-                    continue
-                len_old = len(old_toks[oi])
-                if len_old < len_new * 0.85:
-                    cont = len(old_toks[oi] & new_toks[ni]) / min(len_old, len_new)
-                    if cont >= CONTAINMENT_THRESHOLD:
-                        sim = (
-                            _cosine(inserted_vectors[ni], old_ch.embedding)
-                            if inserted_vectors[ni] is not None
-                            else cont
-                        )
-                        raw_parents.append((cont, oi, sim))
+        # Candidate MERGE groups: (coverage, ni, [(oi, cont), ...])
+        merge_candidates: list[tuple[float, int, list[tuple[int, float]]]] = []
+        for ni in sorted(raw_merge_parents.keys()):
+            raw_parents = raw_merge_parents[ni]
             if len(raw_parents) < 2:
                 continue
-            raw_parents.sort(key=lambda x: (x[0], len(old_toks[x[1]])), reverse=True)
-            chosen_parents: list[tuple[int, float, float]] = []
+            raw_parents.sort(key=lambda x: (x[0], old_lens[x[1]]), reverse=True)
+            chosen_parents: list[tuple[int, float]] = []
             covered = set()
-            for cont, oi, sim in raw_parents:
+            for cont, oi in raw_parents:
                 if any(
                     _jaccard(old_toks[oi], old_toks[prev_oi]) >= SPLIT_MERGE_MAX_SIBLING_JACCARD
-                    for prev_oi, _, _ in chosen_parents
+                    for prev_oi, _ in chosen_parents
                 ):
                     continue
-                chosen_parents.append((oi, round(sim, 4), round(cont, 4)))
+                chosen_parents.append((oi, round(cont, 4)))
                 covered |= old_toks[oi] & new_toks[ni]
-            coverage = len(covered) / len_new
+            coverage = len(covered) / new_lens[ni]
             if len(chosen_parents) >= 2 and coverage >= SPLIT_MERGE_COVERAGE_THRESHOLD:
                 merge_candidates.append((coverage, ni, chosen_parents))
 
@@ -247,7 +368,7 @@ class DeltaDiffEngine:
         claimed_new: set[int] = set()
         claimed_old: set[int] = set()
 
-        combined_groups: list[tuple[float, str, int, list[tuple[int, float, float]]]] = [
+        combined_groups: list[tuple[float, str, int, list[tuple[int, float]]]] = [
             (cov, "split", oi, kids) for cov, oi, kids in split_candidates
         ] + [(cov, "merged", ni, parents) for cov, ni, parents in merge_candidates]
         combined_groups.sort(key=lambda x: x[0], reverse=True)
@@ -260,13 +381,19 @@ class DeltaDiffEngine:
                 free_kids = [m for m in members if m[0] not in claimed_new]
                 if len(free_kids) < 2:
                     continue
-                cov_check = len(set().union(*(old_toks[oi] & new_toks[k[0]] for k in free_kids))) / len(old_toks[oi])
+                cov_check = len(set().union(*(old_toks[oi] & new_toks[k[0]] for k in free_kids))) / old_lens[oi]
                 if cov_check < SPLIT_MERGE_COVERAGE_THRESHOLD:
                     continue
                 claimed_old.add(oi)
-                for ni, sim, cont in free_kids:
+                old_emb = expired_chunks[oi].embedding
+                for ni, cont in free_kids:
                     claimed_new.add(ni)
-                    dag_triples.append((oi, ni, "split", sim, cont))
+                    sim = (
+                        _cosine(inserted_vectors[ni], old_emb)
+                        if inserted_vectors[ni] is not None and old_emb is not None
+                        else cont
+                    )
+                    dag_triples.append((oi, ni, "split", round(sim, 4), cont))
             else:
                 ni = anchor_idx
                 if ni in claimed_new:
@@ -274,118 +401,302 @@ class DeltaDiffEngine:
                 free_parents = [m for m in members if m[0] not in claimed_old]
                 if len(free_parents) < 2:
                     continue
-                cov_check = len(set().union(*(old_toks[p[0]] & new_toks[ni] for p in free_parents))) / len(new_toks[ni])
+                cov_check = len(set().union(*(old_toks[p[0]] & new_toks[ni] for p in free_parents))) / new_lens[ni]
                 if cov_check < SPLIT_MERGE_COVERAGE_THRESHOLD:
                     continue
                 claimed_new.add(ni)
-                for oi, sim, cont in free_parents:
+                new_emb = inserted_vectors[ni]
+                for oi, cont in free_parents:
                     claimed_old.add(oi)
-                    dag_triples.append((oi, ni, "merged", sim, cont))
+                    old_emb = expired_chunks[oi].embedding
+                    sim = (
+                        _cosine(new_emb, old_emb)
+                        if new_emb is not None and old_emb is not None
+                        else cont
+                    )
+                    dag_triples.append((oi, ni, "merged", round(sim, 4), cont))
 
-        # Stage B: Dummy-Slack Exact Hungarian over remaining unclaimed (inserted, expired) pairs
+        # Stage B: Modality-partitioned batched BLAS cosine + connected-component Dummy-Slack Hungarian
         rem_new = [i for i in range(n_new) if i not in claimed_new]
         rem_old = [j for j in range(n_old) if j not in claimed_old]
         matched_1to1: dict[int, tuple[ChunkRecord, float, int | None]] = {}
 
         if rem_new and rem_old:
-            r_cnt = len(rem_new)
-            c_cnt = len(rem_old)
-            # Columns 0..c_cnt-1: real pairs (valid >= threshold else -1e6); columns c_cnt..c_cnt+r_cnt-1: 0.0 dummy slack
-            invalid_penalty = -1e6
-            aug_mat = np.zeros((r_cnt, c_cnt + r_cnt), dtype=np.float64)
-            aug_mat[:, :c_cnt] = invalid_penalty
-            raw_scores = np.zeros((r_cnt, c_cnt), dtype=np.float64)
-            dist_cache: dict[tuple[int, int], int | None] = {}
+            for modality in ("text", "visual_region"):
+                m_new = [ni for ni in rem_new if inserted_units[ni].modality == modality]
+                m_old = [oi for oi in rem_old if expired_chunks[oi].modality == modality]
+                if not m_new or not m_old:
+                    continue
 
-            for ri, ni in enumerate(rem_new):
-                u = inserted_units[ni]
-                vec = inserted_vectors[ni]
-                for ci, oi in enumerate(rem_old):
-                    old_ch = expired_chunks[oi]
-                    if u.modality != old_ch.modality:
-                        continue
-                    cos = (
-                        _cosine(vec, old_ch.embedding)
-                        if vec is not None and old_ch.embedding is not None
-                        else _asymmetric_containment(u.text_content, old_ch.text_content)
-                    )
-                    if u.modality == "visual_region":
-                        dist = phash_hamming_distance(u.perceptual_hash, old_ch.perceptual_hash)
-                        dist_cache[(ni, oi)] = dist
-                        phash_sim = (1.0 - dist / 64.0) if dist is not None else cos
-                        sec_bonus = 0.08 if u.section_path == old_ch.section_path else 0.0
-                        sc = 0.55 * cos + 0.37 * phash_sim + sec_bonus
-                    else:
-                        dist_cache[(ni, oi)] = None
-                        sec_bonus = 0.18 if u.section_path == old_ch.section_path else 0.0
-                        sc = 0.82 * cos + sec_bonus
-                    raw_scores[ri, ci] = sc
-                    if sc >= HUNGARIAN_MATCH_THRESHOLD:
-                        aug_mat[ri, ci] = sc
+                lr = len(m_new)
+                lc = len(m_old)
 
-            row_ind, col_ind = linear_sum_assignment(-aug_mat)
-            for ri, ci in zip(row_ind, col_ind, strict=False):
-                ci_int = int(ci)
-                if ci_int < c_cnt:
-                    sc = float(raw_scores[int(ri), ci_int])
-                    if sc >= HUNGARIAN_MATCH_THRESHOLD:
-                        ni = rem_new[int(ri)]
-                        oi = rem_old[ci_int]
-                        matched_1to1[ni] = (expired_chunks[oi], round(sc, 4), dist_cache.get((ni, oi)))
+                # Pre-normalize available vectors once for BLAS cosine matmul
+                vec_dim: int | None = None
+                for ni in m_new:
+                    v = inserted_vectors[ni]
+                    if v:
+                        vec_dim = len(v)
+                        break
+                if vec_dim is None:
+                    for oi in m_old:
+                        v = expired_chunks[oi].embedding
+                        if v:
+                            vec_dim = len(v)
+                            break
+
+                new_has_vec = np.zeros(lr, dtype=bool)
+                old_has_vec = np.zeros(lc, dtype=bool)
+                cos_mat: np.ndarray | None = None
+
+                if vec_dim is not None:
+                    new_mat = np.zeros((lr, vec_dim), dtype=np.float32)
+                    old_mat = np.zeros((lc, vec_dim), dtype=np.float32)
+                    for ri, ni in enumerate(m_new):
+                        v = inserted_vectors[ni]
+                        if v is not None and len(v) == vec_dim:
+                            arr = np.asarray(v, dtype=np.float32)
+                            norm = float(np.linalg.norm(arr))
+                            new_has_vec[ri] = True
+                            if norm >= 1e-12:
+                                new_mat[ri] = arr / norm
+                    for ci, oi in enumerate(m_old):
+                        v = expired_chunks[oi].embedding
+                        if v is not None and len(v) == vec_dim:
+                            arr = np.asarray(v, dtype=np.float32)
+                            norm = float(np.linalg.norm(arr))
+                            old_has_vec[ci] = True
+                            if norm >= 1e-12:
+                                old_mat[ci] = arr / norm
+                    if bool(new_has_vec.any()) and bool(old_has_vec.any()):
+                        cos_mat = new_mat @ old_mat.T
+
+                # Precompute CSR token intersections ONLY if any remaining text pairs lack embeddings
+                fallback_cont: dict[tuple[int, int], float] = {}
+                if modality == "text" and (not bool(new_has_vec.all()) or not bool(old_has_vec.all())):
+                    sub_new_csr = x_new[m_new]
+                    sub_old_csr_t = x_old[m_old].T.tocsc()
+                    inter_sub = (sub_new_csr @ sub_old_csr_t).tocsr()
+                    indptr = inter_sub.indptr
+                    indices = inter_sub.indices
+                    data = inter_sub.data
+                    for ri in range(lr):
+                        ln_new = new_lens[m_new[ri]]
+                        if ln_new == 0:
+                            continue
+                        for pos in range(int(indptr[ri]), int(indptr[ri + 1])):
+                            ci = int(indices[pos])
+                            if new_has_vec[ri] and old_has_vec[ci]:
+                                continue
+                            ln_old = old_lens[m_old[ci]]
+                            if ln_old == 0:
+                                continue
+                            fallback_cont[(ri, ci)] = int(data[pos]) / min(ln_new, ln_old)
+
+                valid_edges: list[tuple[int, int, float]] = []
+                dist_cache: dict[tuple[int, int], int | None] = {}
+
+                if modality == "text":
+                    new_secs = [inserted_units[ni].section_path for ni in m_new]
+                    old_secs = [expired_chunks[oi].section_path for oi in m_old]
+                    # Fast vectorized prefilter on cosine matrix when vectors are present
+                    # Max possible section bonus for text is 0.18 -> need 0.82 * cos + 0.18 >= 0.72 => cos >= 0.6585
+                    min_cos_with_sec = (HUNGARIAN_MATCH_THRESHOLD - 0.18) / 0.82 - 1e-6
+                    for ri in range(lr):
+                        n_sec = new_secs[ri]
+                        if cos_mat is not None and new_has_vec[ri]:
+                            row_cos = cos_mat[ri]
+                            cand_cis = np.flatnonzero(old_has_vec & (row_cos >= min_cos_with_sec))
+                            for ci_np in cand_cis:
+                                ci = int(ci_np)
+                                sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
+                                sc = 0.82 * float(row_cos[ci]) + sec_bonus
+                                if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                    valid_edges.append((ri, ci, sc))
+                            # Also check any old chunks without vectors
+                            if not bool(old_has_vec.all()):
+                                for ci in np.flatnonzero(~old_has_vec):
+                                    ci_i = int(ci)
+                                    cont = fallback_cont.get((ri, ci_i), 0.0)
+                                    sec_bonus = 0.18 if n_sec == old_secs[ci_i] else 0.0
+                                    sc = 0.82 * cont + sec_bonus
+                                    if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                        valid_edges.append((ri, ci_i, sc))
+                        else:
+                            for ci in range(lc):
+                                cont = fallback_cont.get((ri, ci), 0.0)
+                                sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
+                                sc = 0.82 * cont + sec_bonus
+                                if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                    valid_edges.append((ri, ci, sc))
+                else:
+                    for ri, ni in enumerate(m_new):
+                        u = inserted_units[ni]
+                        for ci, oi in enumerate(m_old):
+                            old_ch = expired_chunks[oi]
+                            if cos_mat is not None and new_has_vec[ri] and old_has_vec[ci]:
+                                cos = float(cos_mat[ri, ci])
+                            else:
+                                cos = _asymmetric_containment(u.text_content, old_ch.text_content)
+                            dist = phash_hamming_distance(u.perceptual_hash, old_ch.perceptual_hash)
+                            dist_cache[(ni, oi)] = dist
+                            phash_sim = (1.0 - dist / 64.0) if dist is not None else cos
+                            sec_bonus = 0.08 if u.section_path == old_ch.section_path else 0.0
+                            sc = 0.55 * cos + 0.37 * phash_sim + sec_bonus
+                            if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                valid_edges.append((ri, ci, sc))
+
+                for ri, ci, sc in self._solve_bipartite_components(lr, lc, valid_edges):
+                    ni = m_new[ri]
+                    oi = m_old[ci]
+                    matched_1to1[ni] = (expired_chunks[oi], round(sc, 4), dist_cache.get((ni, oi)))
 
         return matched_1to1, dag_triples
 
-    async def _async_backfill_embeddings(
+    @staticmethod
+    def _validate_embedding_vector(vec: Any, expected_dim: int) -> list[float] | None:
+        if not isinstance(vec, list) or len(vec) != expected_dim:
+            return None
+        arr = np.asarray(vec, dtype=np.float32)
+        if not bool(np.all(np.isfinite(arr))):
+            return None
+        if float(np.linalg.norm(arr)) <= 1e-12:
+            return None
+        return [float(x) for x in arr.tolist()]
+
+    async def process_pending_embedding_jobs(
         self,
         *,
-        collection_id: str,
-        lineage_id: str,
-        version: int,
-        doc_title: str,
-        toc_tree: list[TocNode],
-        all_version_chunks: list[ChunkRecord],
-        pending_records: list[ChunkRecord],
-        modal_inputs: list[ModalInput],
-        cache_keys: list[str],
-        is_staged: bool,
-    ) -> None:
-        """LSM Background Micro-Batch Worker with Cross-Partition CAS Guard, Cache Write & TOC Backfill."""
-        if not pending_records:
-            return
-        try:
-            model_fp = self._model_fingerprint()
-            dim = self.embedder.dimensions
-            vectors = await self.embedder.embed_items(modal_inputs)
+        chunk_ids: list[str] | None = None,
+        batch_size: int = 32,
+        max_batches: int = 8,
+    ) -> int:
+        """Claim and execute persistent async embedding & TOC backfill jobs with retry/backoff."""
+        model_fp = self._model_fingerprint()
+        dim = self.embedder.dimensions
+        processed = 0
 
-            cache_entries: list[tuple[str, str, int, list[float]]] = []
-            vec_by_id: dict[str, list[float]] = {}
-            for rec, ck, vec in zip(pending_records, cache_keys, vectors, strict=False):
-                vec_by_id[rec.chunk_id] = vec
-                cache_entries.append((ck, model_fp, dim, vec))
+        for _ in range(max_batches):
+            jobs = await self.storage.claim_due_embedding_jobs(
+                model_fp,
+                job_kind="chunk",
+                limit=batch_size,
+                lease_seconds=60.0,
+                chunk_ids=chunk_ids,
+            )
+            if not jobs:
+                break
+
+            cache_keys = [j["cache_key"] for j in jobs if j["cache_key"]]
+            cached_vecs = await self.storage.get_cached_embeddings(cache_keys) if cache_keys else {}
+
+            miss_jobs: list[dict[str, Any]] = []
+            miss_inputs: list[ModalInput] = []
+            ready_pairs: list[tuple[dict[str, Any], list[float]]] = []
+
+            for job in jobs:
+                ck = job["cache_key"]
+                hit = cached_vecs.get(ck) if ck else None
+                valid_hit = self._validate_embedding_vector(hit, dim) if hit is not None else None
+                if valid_hit is not None:
+                    ready_pairs.append((job, valid_hit))
+                else:
+                    img_bytes = (
+                        self.cas.read_bytes(job["blob_uri"])
+                        if job["modality"] == "visual_region" and job.get("blob_uri")
+                        else None
+                    )
+                    miss_jobs.append(job)
+                    miss_inputs.append(
+                        ModalInput(text=job.get("text_content", ""), image_bytes=img_bytes)
+                    )
+
+            new_cache_entries: list[tuple[str, str, int, list[float]]] = []
+            if miss_jobs:
+                try:
+                    vectors = await self.embedder.embed_items(miss_inputs)
+                    if len(vectors) != len(miss_jobs):
+                        raise RuntimeError(
+                            f"Embedder returned {len(vectors)} vectors for {len(miss_jobs)} items."
+                        )
+                    for job, raw_vec in zip(miss_jobs, vectors, strict=True):
+                        valid_vec = self._validate_embedding_vector(raw_vec, dim)
+                        if valid_vec is None:
+                            delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
+                            await self.storage.fail_embedding_job(
+                                job["job_id"],
+                                job["lease_token"],
+                                error=f"Invalid embedding vector returned (expected dim={dim}).",
+                                next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                            )
+                            continue
+                        ready_pairs.append((job, valid_vec))
+                        if job["cache_key"]:
+                            new_cache_entries.append((job["cache_key"], model_fp, dim, valid_vec))
+                except Exception as exc:
+                    err_msg = f"{type(exc).__name__}: {exc}"
+                    for job in miss_jobs:
+                        delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
+                        await self.storage.fail_embedding_job(
+                            job["job_id"],
+                            job["lease_token"],
+                            error=err_msg,
+                            next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                        )
+
+            if new_cache_entries:
+                await self.storage.put_cached_embeddings(new_cache_entries)
+
+            for job, vec in ready_pairs:
                 await self.storage.cas_write_embedding(
-                    chunk_id=rec.chunk_id,
-                    generation=rec.generation,
-                    exact_hash=rec.exact_hash,
+                    chunk_id=job["chunk_id"],
+                    generation=job["generation"],
+                    exact_hash=job["exact_hash"],
                     embedding=vec,
-                    is_staged=is_staged,
-                    anchor_id=rec.anchor_id,
+                    is_staged=job["is_staged"],
+                    anchor_id=job["anchor_id"] or None,
                 )
+                await self.storage.complete_embedding_job(job["job_id"], job["lease_token"])
+                processed += 1
 
-            if cache_entries:
-                await self.storage.put_cached_embeddings(cache_entries)
+            # After chunk batch, only break early if targeted chunk_ids were handled
+            if chunk_ids is not None:
+                break
 
-            # Backfill Multi-Prototype TOC Node Vectors once async chunk embeddings land
-            if toc_tree:
-                enriched = [
-                    ch.model_copy(update={"embedding": vec_by_id.get(ch.chunk_id, ch.embedding)})
-                    for ch in all_version_chunks
-                ]
+        # Process due TOC backfill jobs whose chunk dependencies have all landed
+        toc_jobs = await self.storage.claim_due_embedding_jobs(
+            model_fp,
+            job_kind="toc",
+            limit=8,
+            lease_seconds=60.0,
+        )
+        for tjob in toc_jobs:
+            open_chunks = await self.storage.count_open_chunk_jobs(
+                tjob["lineage_id"], tjob["version"]
+            )
+            if open_chunks > 0:
+                await self.storage.fail_embedding_job(
+                    tjob["job_id"],
+                    tjob["lease_token"],
+                    error="Waiting for pending chunk embeddings.",
+                    next_retry_at=datetime.now(UTC) + timedelta(seconds=0.25),
+                    permanent=False,
+                )
+                continue
+            try:
+                doc_ver = await self.storage.get_version(tjob["lineage_id"], tjob["version"])
+                if not doc_ver or not doc_ver.toc_tree:
+                    await self.storage.complete_embedding_job(tjob["job_id"], tjob["lease_token"])
+                    continue
+                enriched = await self.storage.get_version_chunks_with_embeddings(
+                    tjob["lineage_id"], tjob["version"]
+                )
                 toc_vecs = await build_toc_node_vectors(
-                    collection_id=collection_id,
-                    lineage_id=lineage_id,
-                    version=version,
-                    doc_title=doc_title,
-                    toc_tree=toc_tree,
+                    collection_id=tjob["collection_id"],
+                    lineage_id=tjob["lineage_id"],
+                    version=tjob["version"],
+                    doc_title=tjob.get("text_content", ""),
+                    toc_tree=doc_ver.toc_tree,
                     chunks_with_vecs=enriched,
                     embedder=self.embedder,
                     storage=self.storage,
@@ -393,14 +704,28 @@ class DeltaDiffEngine:
                 )
                 if toc_vecs:
                     await self.storage.upsert_toc_vectors_for_version(
-                        collection_id=collection_id,
-                        lineage_id=lineage_id,
-                        version=version,
+                        collection_id=tjob["collection_id"],
+                        lineage_id=tjob["lineage_id"],
+                        version=tjob["version"],
                         toc_vectors=toc_vecs,
                     )
-        except Exception:
-            # Leave embed_status = PENDING so BM25 + RRF compensation keeps document searchable
-            return
+                await self.storage.complete_embedding_job(tjob["job_id"], tjob["lease_token"])
+                processed += 1
+            except Exception as exc:
+                delay = min(60.0, 0.25 * (2 ** tjob["attempts"])) + random.uniform(0.0, 0.08)
+                await self.storage.fail_embedding_job(
+                    tjob["job_id"],
+                    tjob["lease_token"],
+                    error=f"{type(exc).__name__}: {exc}",
+                    next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                )
+
+        return processed
+
+    async def recover_pending_embeddings(self) -> int:
+        """Seed legacy PENDING chunks into embedding_jobs and process due backfill batches."""
+        await self.storage.seed_legacy_pending_embedding_jobs(self._model_fingerprint())
+        return await self.process_pending_embedding_jobs(batch_size=32, max_batches=16)
 
     async def upsert(
         self,
@@ -1029,8 +1354,11 @@ class DeltaDiffEngine:
             )
 
         # Build Anti-Black-Hole Multi-Prototype TOC Node Vectors (cached by anchor hash -> 0 embeds on unchanged!)
+        has_any_pending = bool(pending_records) or any(
+            ch.embed_status == "PENDING" for ch in version_snapshot_chunks
+        )
         toc_vectors: list[TocNodeVector] = []
-        if not pending_records:
+        if not has_any_pending:
             toc_vectors = await build_toc_node_vectors(
                 collection_id=collection.collection_id,
                 lineage_id=lineage_id_hint or "pending",
@@ -1048,6 +1376,28 @@ class DeltaDiffEngine:
         skipped_embed = reused_total + len(shifted_pairs) + (len(inserted_units) - len(miss_indices))
         reuse_ratio = round(skipped_embed / total_new, 4) if total_new > 0 else 0.0
 
+        # Prepare transactional persistent embedding_jobs + TOC backfill marker
+        pending_job_specs: list[dict[str, Any]] = [
+            {
+                "chunk_id": rec.chunk_id,
+                "anchor_id": rec.anchor_id,
+                "generation": rec.generation,
+                "exact_hash": rec.exact_hash,
+                "embedding_spec": model_fp,
+                "modality": rec.modality,
+                "text_content": rec.text_content,
+                "blob_uri": rec.blob_uri,
+                "cache_key": ck,
+                "is_staged": is_staged,
+            }
+            for rec, ck in zip(pending_records, pending_keys, strict=True)
+        ]
+        toc_backfill_spec: dict[str, Any] | None = (
+            {"embedding_spec": model_fp, "doc_title": title}
+            if has_any_pending and parsed.toc_tree
+            else None
+        )
+
         # Stage 5: Atomic Three-Partition Bi-Temporal Commit with Optimistic Concurrency Guard
         t_commit = time.perf_counter()
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
@@ -1064,7 +1414,7 @@ class DeltaDiffEngine:
             reuse_ratio=reuse_ratio,
             llm_tokens_used=0,
             staged=is_staged,
-            embed_status="PENDING" if pending_records else "READY",
+            embed_status="PENDING" if has_any_pending else "READY",
             timings=timings,
         )
 
@@ -1091,25 +1441,21 @@ class DeltaDiffEngine:
             expected_base_version=expected_base_version,
             version_snapshot_chunks=version_snapshot_chunks,
             use_commit_time_as_valid_from=(valid_from is None),
+            embedding_jobs=pending_job_specs or None,
+            toc_backfill_spec=toc_backfill_spec,
         )
         timings.commit_ms = round((time.perf_counter() - t_commit) * 1000.0, 2)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         summary.timings = timings
 
-        # Dispatch LSM Async Micro-Batch Embedding Worker if any chunks are still PENDING
+        # Dispatch immediate single-attempt LSM micro-batch worker (persistent queue handles retries/restart!)
         if pending_records:
+            target_cids = [rec.chunk_id for rec in pending_records]
             task = asyncio.create_task(
-                self._async_backfill_embeddings(
-                    collection_id=collection.collection_id,
-                    lineage_id=lineage.lineage_id,
-                    version=committed_ver,
-                    doc_title=title,
-                    toc_tree=parsed.toc_tree,
-                    all_version_chunks=version_snapshot_chunks,
-                    pending_records=pending_records,
-                    modal_inputs=pending_inputs,
-                    cache_keys=pending_keys,
-                    is_staged=is_staged,
+                self.process_pending_embedding_jobs(
+                    chunk_ids=target_cids,
+                    batch_size=max(32, len(target_cids)),
+                    max_batches=1,
                 )
             )
             self._bg_tasks.add(task)

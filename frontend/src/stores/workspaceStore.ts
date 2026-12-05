@@ -86,6 +86,10 @@ interface WorkspaceState {
   uploadPresetTitle: string | null;
   openUploadModal: (externalId?: string | null, title?: string | null) => void;
   closeUploadModal: () => void;
+
+  tourOpen: boolean;
+  openTour: () => void;
+  closeTour: () => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
@@ -158,4 +162,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
       uploadPresetExternalId: null,
       uploadPresetTitle: null,
     }),
+
+  tourOpen: false,
+  openTour: () => set({ tourOpen: true }),
+  closeTour: () => set({ tourOpen: false }),
 }));

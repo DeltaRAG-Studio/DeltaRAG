@@ -1,7 +1,8 @@
-import { Check, ChevronDown, Loader2, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/api/client";
 import type { RemoteModelItem } from "@/api/types";
+import { AiModelIcon } from "@/components/mcp/HarnessLogos";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,7 @@ interface ModelComboboxProps {
   adminToken?: string;
   value: string;
   onChange: (value: string) => void;
+  onSelect?: (value: string) => void;
   fallbackModels?: string[];
   placeholder?: string;
   disabled?: boolean;
@@ -29,6 +31,7 @@ export function ModelCombobox({
   adminToken,
   value,
   onChange,
+  onSelect,
   fallbackModels = [],
   placeholder,
   disabled = false,
@@ -41,8 +44,10 @@ export function ModelCombobox({
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [remoteModels, setRemoteModels] = useState<RemoteModelItem[]>([]);
-  const [source, setSource] = useState<"idle" | "remote" | "fallback">("idle");
   const [highlighted, setHighlighted] = useState(0);
+
+  const apiKeyRef = useRef(apiKey);
+  apiKeyRef.current = apiKey;
 
   const canFetch =
     !disabled &&
@@ -50,19 +55,18 @@ export function ModelCombobox({
     provider !== "mock" &&
     Boolean(baseUrl?.trim());
 
-  const cacheKey = `${role}|${provider}|${baseUrl.trim()}`;
+  const hasApiKey = Boolean(apiKey?.trim());
+  const cacheKey = `${role}|${provider}|${baseUrl.trim()}|${hasApiKey ? "k" : "n"}`;
 
   const fetchNow = useCallback(
     async (force = false) => {
       if (!canFetch) {
         setRemoteModels([]);
-        setSource("idle");
         return;
       }
       if (!force && remoteModelCache.has(cacheKey)) {
         const cached = remoteModelCache.get(cacheKey) || [];
         setRemoteModels(cached);
-        setSource(cached.length > 0 ? "remote" : "fallback");
         return;
       }
       setLoading(true);
@@ -72,39 +76,34 @@ export function ModelCombobox({
             role,
             provider,
             base_url: baseUrl.trim(),
-            api_key: apiKey?.trim() || undefined,
+            api_key: apiKeyRef.current?.trim() || undefined,
           },
           adminToken,
         );
         if (res.ok && res.models.length > 0) {
           remoteModelCache.set(cacheKey, res.models);
           setRemoteModels(res.models);
-          setSource("remote");
         } else {
           setRemoteModels([]);
-          setSource("fallback");
         }
       } catch {
         setRemoteModels([]);
-        setSource("fallback");
       } finally {
         setLoading(false);
       }
     },
-    [adminToken, apiKey, baseUrl, cacheKey, canFetch, provider, role],
+    [adminToken, baseUrl, cacheKey, canFetch, provider, role],
   );
 
   // Automatically fetch GET /models when provider or baseUrl changes (debounced)
   useEffect(() => {
     if (!canFetch) {
       setRemoteModels([]);
-      setSource("idle");
       return;
     }
     if (remoteModelCache.has(cacheKey)) {
       const cached = remoteModelCache.get(cacheKey) || [];
       setRemoteModels(cached);
-      setSource(cached.length > 0 ? "remote" : "fallback");
       return;
     }
     const timer = window.setTimeout(() => {
@@ -171,13 +170,22 @@ export function ModelCombobox({
   }, [searchQuery, open]);
 
   const selectModel = (modelId: string) => {
-    onChange(modelId);
+    if (onSelect) {
+      onSelect(modelId);
+    } else {
+      onChange(modelId);
+    }
     setOpen(false);
   };
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <div className="relative flex items-center">
+        {value.trim() && (
+          <span className="pointer-events-none absolute left-2.5 flex items-center">
+            <AiModelIcon model={value} size={14} />
+          </span>
+        )}
         <input
           type="text"
           value={value}
@@ -187,7 +195,10 @@ export function ModelCombobox({
           onChange={(e) => {
             onChange(e.target.value);
           }}
-          className="flex h-8 w-full rounded-md border border-hairline bg-canvas pl-2.5 pr-16 font-mono text-[12.5px] text-fg placeholder:font-sans placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50"
+          className={cn(
+            "flex h-8 w-full rounded-md border border-hairline bg-canvas pr-16 font-mono text-[12.5px] text-fg placeholder:font-sans placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
+            value.trim() ? "pl-8" : "pl-2.5",
+          )}
         />
 
         <div className="absolute right-1 flex items-center gap-0.5">
@@ -209,6 +220,8 @@ export function ModelCombobox({
           <button
             type="button"
             disabled={disabled}
+            aria-label="Toggle model list"
+            aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
             className="flex h-6 w-6 items-center justify-center rounded text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
           >
@@ -274,25 +287,6 @@ export function ModelCombobox({
               </button>
             )}
           </div>
-          <div className="mt-1.5 flex items-center justify-between px-0.5 text-[10.5px] text-fg-muted">
-            <span className="flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              {source === "remote"
-                ? t("settings.modelsFetchedCount", { count: remoteModels.length })
-                : loading
-                  ? t("settings.fetchingModels")
-                  : t("settings.modelsPresetList")}
-            </span>
-            {canFetch && !loading && (
-              <button
-                type="button"
-                onClick={() => void fetchNow(true)}
-                className="text-fg-secondary hover:text-fg cursor-pointer"
-              >
-                {t("settings.refreshModels")}
-              </button>
-            )}
-          </div>
         </div>
 
         <div className="max-h-56 overflow-y-auto p-1">
@@ -325,7 +319,10 @@ export function ModelCombobox({
                     idx === highlighted ? "bg-muted text-fg" : "text-fg-secondary hover:bg-muted/70",
                   )}
                 >
-                  <span className="truncate">{opt.id}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <AiModelIcon model={opt.id} size={14} />
+                    <span className="truncate">{opt.id}</span>
+                  </span>
                   <span className="flex items-center gap-1.5 shrink-0">
                     {opt.tag === "remote" && (
                       <span className="rounded bg-delta-reused/12 px-1 py-0.5 font-sans text-[9.5px] text-delta-reused">

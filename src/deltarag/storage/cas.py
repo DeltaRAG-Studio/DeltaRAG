@@ -33,7 +33,7 @@ class LocalCAS:
         """Resolve a `blobs/xx/yy/<sha>.png` URI safely within root_dir."""
         rel = blob_uri.removeprefix("blobs/").lstrip("/")
         candidate = (self.root / rel).resolve()
-        if not str(candidate).startswith(str(self.root)):
+        if not candidate.is_relative_to(self.root):
             raise ValueError(f"Invalid blob_uri path traversal: {blob_uri}")
         return candidate
 

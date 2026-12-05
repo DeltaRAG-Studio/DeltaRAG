@@ -1,3 +1,4 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Columns2, Maximize2, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/primitives";
@@ -80,6 +81,7 @@ export function VisualRegionCanvas({
               <span>{t("diff.before")}</span>
               <button
                 type="button"
+                aria-label="Inspect before image"
                 onClick={(e) => {
                   e.stopPropagation();
                   setLightboxUri(prevSrc);
@@ -92,6 +94,7 @@ export function VisualRegionCanvas({
             <img
               src={prevSrc!}
               alt={t("diff.before")}
+              loading="lazy"
               className="w-full object-contain max-h-56"
             />
           </div>
@@ -100,6 +103,7 @@ export function VisualRegionCanvas({
               <span>{t("diff.after")}</span>
               <button
                 type="button"
+                aria-label="Inspect after image"
                 onClick={(e) => {
                   e.stopPropagation();
                   setLightboxUri(curSrc);
@@ -112,6 +116,7 @@ export function VisualRegionCanvas({
             <img
               src={curSrc!}
               alt={t("diff.after")}
+              loading="lazy"
               className="w-full object-contain max-h-56"
             />
           </div>
@@ -121,7 +126,12 @@ export function VisualRegionCanvas({
           className="relative overflow-hidden rounded-md border border-hairline bg-canvas select-none"
           onClick={(e) => e.stopPropagation()}
         >
-          <img src={curSrc!} alt={t("diff.after")} className="block w-full max-h-64 object-contain" />
+          <img
+            src={curSrc!}
+            alt={t("diff.after")}
+            loading="lazy"
+            className="block w-full max-h-64 object-contain"
+          />
           <div
             className="pointer-events-none absolute inset-0 overflow-hidden"
             style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
@@ -129,6 +139,7 @@ export function VisualRegionCanvas({
             <img
               src={prevSrc!}
               alt={t("diff.before")}
+              loading="lazy"
               className="block h-full w-full object-contain"
             />
           </div>
@@ -157,10 +168,12 @@ export function VisualRegionCanvas({
           <img
             src={curSrc}
             alt={caption || "Visual"}
+            loading="lazy"
             className="max-h-56 w-full object-contain"
           />
           <button
             type="button"
+            aria-label="Full view"
             onClick={(e) => {
               e.stopPropagation();
               setLightboxUri(curSrc);
@@ -172,28 +185,38 @@ export function VisualRegionCanvas({
         </div>
       ) : null}
 
-      {lightboxUri && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-8 backdrop-blur-xs"
-          onClick={(e) => {
-            e.stopPropagation();
-            setLightboxUri(null);
-          }}
-        >
-          <button
-            type="button"
-            className="absolute right-5 top-5 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 cursor-pointer"
-            onClick={() => setLightboxUri(null)}
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={lightboxUri}
-            alt="Full view"
-            className="max-h-[88vh] max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
+      <DialogPrimitive.Root
+        open={Boolean(lightboxUri)}
+        onOpenChange={(open) => {
+          if (!open) setLightboxUri(null);
+        }}
+      >
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay
+            className="dialog-overlay-anim fixed inset-0 z-50 bg-black/80 backdrop-blur-xs"
+            onClick={(e) => e.stopPropagation()}
           />
-        </div>
-      )}
+          <DialogPrimitive.Content
+            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center p-8 focus:outline-none pointer-events-none"
+          >
+            <DialogPrimitive.Title className="sr-only">Visual Preview</DialogPrimitive.Title>
+            <DialogPrimitive.Close
+              aria-label="Close"
+              className="pointer-events-auto absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 transition-colors cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </DialogPrimitive.Close>
+            {lightboxUri && (
+              <img
+                src={lightboxUri}
+                alt="Full view"
+                className="pointer-events-auto max-h-[88vh] max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
+              />
+            )}
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </div>
   );
 }

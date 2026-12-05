@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  BookOpen,
   Check,
   Clock,
   Code2,
@@ -13,7 +14,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type {
@@ -23,21 +24,44 @@ import type {
   SearchResponse,
   SearchTemporalMode,
 } from "@/api/types";
+import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { VisualRegionCanvas } from "@/components/diff/VisualRegionCanvas";
+import {
+  DocumentPreviewDrawer,
+  type DocumentReaderTarget,
+} from "@/components/documents/DocumentReaderPanel";
+import { PrismRetrievalFlow } from "@/components/search/PrismRetrievalFlow";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
-import { cn, formatDateTime, formatMs } from "@/lib/utils";
+import { cn, copyToClipboard, formatDateTime, formatMs } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-function SearchResultCard({ hit, rank }: { hit: SearchHit; rank: number }) {
+function SearchResultCard({
+  hit,
+  rank,
+  onPreviewDoc,
+}: {
+  hit: SearchHit;
+  rank: number;
+  onPreviewDoc: (hit: SearchHit) => void;
+}) {
   const { t } = useI18n();
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  const copyEnvelope = () => {
-    navigator.clipboard.writeText(hit.context_envelope);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copyEnvelope = async () => {
+    const ok = await copyToClipboard(hit.context_envelope);
+    if (!ok) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
   };
 
   const statusLabel =
@@ -86,6 +110,15 @@ function SearchResultCard({ hit, rank }: { hit: SearchHit; rank: number }) {
           <Button
             variant="ghost"
             size="sm"
+            onClick={() => onPreviewDoc(hit)}
+            className="h-6 px-2 text-[11px]"
+          >
+            <BookOpen className="h-3 w-3" />
+            {t("reader.open")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setShowRaw((s) => !s)}
             className="h-6 px-2 text-[11px]"
           >
@@ -120,9 +153,10 @@ function SearchResultCard({ hit, rank }: { hit: SearchHit; rank: number }) {
               caption={hit.chunk.text_content}
             />
           )}
-          <p className="text-[13px] leading-relaxed text-fg-secondary whitespace-pre-wrap">
-            {hit.chunk.text_content}
-          </p>
+          <MarkdownRenderer
+            content={hit.chunk.text_content}
+            className="text-[13px] text-fg-secondary"
+          />
 
           {hit.cross_refs && hit.cross_refs.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -186,6 +220,7 @@ export function SearchPlaygroundPage() {
   const [queryImage, setQueryImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResponse | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<DocumentReaderTarget | null>(null);
   const imgInputRef = useRef<HTMLInputElement>(null);
 
   const { data: commits = [] } = useQuery({
@@ -194,45 +229,75 @@ export function SearchPlaygroundPage() {
   });
 
   const searchMutation = useMutation({
-    mutationFn: () =>
-      api.search(activeCollection, {
-        query,
-        temporal_mode: temporalMode,
+    mutationFn: (override?: {
+      query?: string;
+      temporal_mode?: SearchTemporalMode;
+      at_time?: string | null;
+    }) => {
+      const q = override?.query ?? query;
+      const mode = override?.temporal_mode ?? temporalMode;
+      const pit = override?.at_time !== undefined ? override.at_time : atTime;
+      return api.search(activeCollection, {
+        query: q,
+        temporal_mode: mode,
         latency_mode: latencyMode,
         fusion_mode: fusionMode,
         tree_boost_enabled: treeBoost,
-        at_time: temporalMode === "point_in_time" && atTime ? atTime : null,
-        at_tx_time: temporalMode === "point_in_time" && atTxTime ? atTxTime : null,
+        at_time: mode === "point_in_time" && pit ? pit : null,
+        at_tx_time: mode === "point_in_time" && atTxTime ? atTxTime : null,
         top_k: topK,
         image: queryImage,
-      }),
+      });
+    },
     onSuccess: (res) => setResult(res),
     onError: (err: Error) => toast.error(err.message),
   });
 
+  // Clear stale search results when switching knowledge base
+  useEffect(() => {
+    setResult(null);
+  }, [activeCollection]);
+
+  // Ensure blob preview URL is revoked on unmount or replacement
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
   const attachImage = (f: File) => {
     setQueryImage(f);
-    setImagePreview(URL.createObjectURL(f));
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(f);
+    });
   };
 
   const clearImage = () => {
     setQueryImage(null);
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImagePreview(null);
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
   };
 
-  const presetQueries = [
-    { label: t("search.preset1Label"), q: t("search.preset1Query"), mode: "latest" as const },
-    { label: t("search.preset2Label"), q: t("search.preset2Query"), mode: "latest" as const },
-    {
-      label: t("search.preset3Label"),
-      q: t("search.preset3Query"),
-      mode: "timeline_diff" as const,
-    },
+  const presetQueries: {
+    label: string;
+    q: string;
+    mode: SearchTemporalMode;
+  }[] = [
+    { label: t("search.preset1Label"), q: t("search.preset1Query"), mode: "latest" },
+    { label: t("search.preset2Label"), q: t("search.preset2Query"), mode: "latest" },
+    { label: t("search.preset3Label"), q: t("search.preset3Query"), mode: "timeline_diff" },
+    { label: t("search.preset4Label"), q: t("search.preset4Query"), mode: "latest" },
+    { label: t("search.preset5Label"), q: t("search.preset5Query"), mode: "timeline_diff" },
+    { label: t("search.preset6Label"), q: t("search.preset6Query"), mode: "latest" },
+    { label: t("search.preset7Label"), q: t("search.preset7Query"), mode: "point_in_time" },
+    { label: t("search.preset8Label"), q: t("search.preset8Query"), mode: "latest" },
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-6 py-5">
       <div>
         <h1 className="text-xl font-semibold text-fg">{t("search.title")}</h1>
         <p className="mt-0.5 text-xs text-fg-muted">{t("search.subtitle")}</p>
@@ -244,7 +309,7 @@ export function SearchPlaygroundPage() {
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (query.trim() || queryImage) searchMutation.mutate();
+            if (query.trim() || queryImage) searchMutation.mutate(undefined);
           }}
         >
           <div className="relative flex-1 min-w-[240px]">
@@ -463,7 +528,7 @@ export function SearchPlaygroundPage() {
           </div>
         )}
 
-        {/* Quick Preset Chips */}
+        {/* Quick Preset Chips (8 rich scenarios across Latest / Point-in-Time / Timeline Diff) */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="text-fg-muted">{t("search.try")}</span>
           {presetQueries.map((p) => (
@@ -473,14 +538,37 @@ export function SearchPlaygroundPage() {
               onClick={() => {
                 setQuery(p.q);
                 setTemporalMode(p.mode);
+                const fallbackPit =
+                  p.mode === "point_in_time"
+                    ? atTime || commits[commits.length - 1]?.committed_at || commits[0]?.committed_at || ""
+                    : atTime;
+                if (p.mode === "point_in_time" && fallbackPit && !atTime) {
+                  setAtTime(fallbackPit);
+                }
+                searchMutation.mutate({
+                  query: p.q,
+                  temporal_mode: p.mode,
+                  at_time: p.mode === "point_in_time" ? fallbackPit || null : null,
+                });
               }}
-              className="rounded-full border border-hairline bg-sidebar px-2.5 py-0.5 text-fg-secondary hover:border-hairline-strong hover:text-fg transition-colors cursor-pointer"
+              className="rounded-full border border-hairline bg-sidebar px-2.5 py-0.5 text-fg-secondary hover:border-hairline-strong hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
             >
               {p.label}
             </button>
           ))}
         </div>
       </Card>
+
+      {/* DeltaAtlas #3: Optical Prism Multi-Channel Retrieval Ray-Tracing */}
+      <PrismRetrievalFlow
+        query={result?.query ?? query}
+        hasImage={Boolean(queryImage)}
+        temporalMode={result?.temporal_mode ?? temporalMode}
+        fusionMode={result?.fusion_mode ?? fusionMode}
+        treeBoost={result?.tree_boost_enabled ?? treeBoost}
+        isSearching={searchMutation.isPending}
+        result={result}
+      />
 
       {/* Results */}
       {result && (
@@ -508,12 +596,27 @@ export function SearchPlaygroundPage() {
           ) : (
             <div className="space-y-3">
               {result.hits.map((hit, idx) => (
-                <SearchResultCard key={hit.chunk.chunk_id} hit={hit} rank={idx + 1} />
+                <SearchResultCard
+                  key={hit.chunk.chunk_id}
+                  hit={hit}
+                  rank={idx + 1}
+                  onPreviewDoc={(h) =>
+                    setPreviewTarget({
+                      collection: activeCollection,
+                      lineageId: h.chunk.lineage_id,
+                      version: h.chunk.version,
+                      sectionPath: h.chunk.section_path,
+                      title: h.chunk.doc_title || h.chunk.external_id,
+                    })
+                  }
+                />
               ))}
             </div>
           )}
         </div>
       )}
+
+      <DocumentPreviewDrawer target={previewTarget} onClose={() => setPreviewTarget(null)} />
     </div>
   );
 }

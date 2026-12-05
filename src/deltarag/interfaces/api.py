@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import platform
 import secrets
 import shutil
@@ -16,8 +17,9 @@ from urllib.parse import quote
 import uvicorn
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from deltarag import __version__
 from deltarag.auth import SESSION_COOKIE_NAME, RoleType, has_permission
@@ -79,14 +81,44 @@ class CreateTenantRequest(BaseModel):
     plan: str = "team"
 
 
+class UpdateTenantRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=60)
+    plan: str | None = None
+
+
 class SwitchTenantRequest(BaseModel):
     tenant_id: str = Field(min_length=1)
+
+
+class UpdateProfileRequest(BaseModel):
+    username: str | None = Field(default=None, min_length=2, max_length=48)
+    bio: str | None = Field(default=None, max_length=280)
+    title: str | None = Field(default=None, max_length=64)
+    avatar_color: str | None = Field(default=None, max_length=16)
+    avatar_url: str | None = Field(default=None, max_length=300)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+    revoke_other_sessions: bool = False
+
+
+class AdminCreateUserRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+    username: str = Field(min_length=2, max_length=48)
+    password: str = Field(min_length=6, max_length=128)
+    role: RoleType = "member"
+    tenant_ids: list[str] = Field(default_factory=list)
+    tenant_roles: dict[str, RoleType] = Field(default_factory=dict)
 
 
 class AdminUpdateUserRequest(BaseModel):
     role: RoleType | None = None
     is_active: bool | None = None
     tenant_id: str | None = None
+    tenant_ids: list[str] | None = None
+    tenant_roles: dict[str, RoleType] | None = None
 
 
 class AdminPolicyUpdateRequest(BaseModel):
@@ -185,7 +217,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
     # --- System, Encrypted Settings & MCP Config ---
 
-    def _require_settings_access(request: Request) -> None:
+    async def _require_settings_access(request: Request) -> None:
         admin_token = svc.cfg.server.resolved_admin_token()
         if admin_token:
             supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()
@@ -215,6 +247,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 ),
             )
 
+        # When multi-tenant RBAC is initialized, enforce platform admin (global role) on global settings APIs
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if status["initialized"]:
+            user = status.get("current_user")
+            if not user:
+                raise HTTPException(status_code=401, detail="Authentication required.")
+            if not has_permission(user["role"], "settings:write"):
+                raise HTTPException(status_code=403, detail="Platform admin role required.")
+
     @app.get("/api/v1/system/health", response_model=SystemHealth)
     async def system_health(probe: bool = Query(default=False)) -> SystemHealth:
         return await svc.health(probe_embedder=probe)
@@ -223,15 +264,84 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def system_infrastructure() -> list[dict[str, Any]]:
         return svc.infrastructure_status()
 
+    @app.get("/api/v1/system/check-update")
+    async def system_check_update() -> dict[str, Any]:
+        import httpx
+
+        repo_slug = "DeltaRAG-Studio/DeltaRAG"
+        repo_url = f"https://github.com/{repo_slug}"
+        releases_url = f"{repo_url}/releases"
+        api_url = f"https://api.github.com/repos/{repo_slug}/releases/latest"
+
+        def _parse_ver(v: str) -> tuple[int, ...]:
+            cleaned = v.strip().lstrip("vV").split("-", 1)[0]
+            parts: list[int] = []
+            for p in cleaned.split("."):
+                try:
+                    parts.append(int(p))
+                except ValueError:
+                    parts.append(0)
+            return tuple(parts) or (0,)
+
+        try:
+            async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
+                resp = await client.get(
+                    api_url,
+                    headers={
+                        "Accept": "application/vnd.github+json",
+                        "User-Agent": f"DeltaRAG/{__version__}",
+                    },
+                )
+            if resp.status_code == 404:
+                return {
+                    "status": "no_releases",
+                    "current_version": __version__,
+                    "latest_version": __version__,
+                    "has_update": False,
+                    "repo_url": repo_url,
+                    "release_url": releases_url,
+                    "release_name": "",
+                    "published_at": "",
+                    "detail": "No GitHub releases published yet.",
+                }
+            resp.raise_for_status()
+            data = resp.json()
+            tag = str(data.get("tag_name") or "").strip()
+            latest = tag.lstrip("vV") or __version__
+            has_update = _parse_ver(latest) > _parse_ver(__version__)
+            return {
+                "status": "ok",
+                "current_version": __version__,
+                "latest_version": latest,
+                "has_update": has_update,
+                "repo_url": repo_url,
+                "release_url": str(data.get("html_url") or releases_url),
+                "release_name": str(data.get("name") or tag),
+                "published_at": str(data.get("published_at") or ""),
+                "detail": "",
+            }
+        except Exception as exc:
+            return {
+                "status": "error",
+                "current_version": __version__,
+                "latest_version": __version__,
+                "has_update": False,
+                "repo_url": repo_url,
+                "release_url": releases_url,
+                "release_name": "",
+                "published_at": "",
+                "detail": str(exc)[:180],
+            }
+
     # --- Multi-Tenant Auth & RBAC (OpenWebUI + WeKnora Hybrid) ---
 
     def _extract_session_token(request: Request) -> str | None:
-        cookie = request.cookies.get(SESSION_COOKIE_NAME)
-        if cookie:
-            return cookie.strip()
         auth_h = request.headers.get("Authorization", "")
         if auth_h.lower().startswith("bearer "):
             return auth_h[7:].strip()
+        cookie = request.cookies.get(SESSION_COOKIE_NAME)
+        if cookie:
+            return cookie.strip()
         return None
 
     async def _require_admin_user(request: Request) -> dict[str, Any] | None:
@@ -244,6 +354,104 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         if not has_permission(user["role"], "users:manage"):
             raise HTTPException(status_code=403, detail="Admin role required.")
         return user
+
+    async def _resolve_tenant_context(
+        request: Request, *, required_permission: str | None = None
+    ) -> tuple[bool, str, dict[str, Any] | None, dict[str, Any] | None]:
+        """Resolve (rbac_enabled, active_tenant_id, active_tenant, user) & enforce per-workspace role."""
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if not status["initialized"]:
+            return False, "default", status.get("active_tenant"), None
+        user = status.get("current_user")
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        eff_role = user.get("effective_role") or user["role"]
+        if eff_role == "pending":
+            raise HTTPException(
+                status_code=403,
+                detail="Account is pending administrator approval.",
+            )
+        if required_permission and not has_permission(eff_role, required_permission):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Insufficient permissions: requires '{required_permission}'.",
+            )
+        active_tenant = status.get("active_tenant") or {"tenant_id": "default", "slug": "default"}
+        return True, str(active_tenant["tenant_id"]), active_tenant, user
+
+    async def _ensure_tenant_starter_collection(tenant: dict[str, Any]) -> CollectionInfo:
+        tid = str(tenant["tenant_id"])
+        if tid == "default":
+            col = await svc.ensure_collection(
+                "default", description="Default knowledge base", tenant_id="default"
+            )
+            await svc.rbac.assign_collection(col.name, "default")
+            return col
+        slug = str(tenant.get("slug") or tid).strip("-") or "workspace"
+        base_name = f"{slug}-kb"
+        existing_col = await svc.get_collection(base_name)
+        candidate = base_name
+        if existing_col and existing_col.tenant_id != tid:
+            candidate = f"{slug}-{tid[-4:]}-kb"
+        col = await svc.ensure_collection(
+            candidate,
+            description=f"Default knowledge base for {tenant.get('name', slug)}",
+            tenant_id=tid,
+        )
+        await svc.rbac.assign_collection(col.name, tid)
+        return col
+
+    async def _get_collection_owner_tid(collection_name: str) -> str:
+        col = await svc.get_collection(collection_name)
+        if col is not None:
+            return col.tenant_id
+        return await svc.rbac.get_collection_owner(collection_name)
+
+    async def _assert_collection_access(
+        request: Request, collection_name: str, *, required_permission: str = "docs:read"
+    ) -> str:
+        rbac_active, active_tid, _, _ = await _resolve_tenant_context(
+            request, required_permission=required_permission
+        )
+        if rbac_active:
+            owner = await _get_collection_owner_tid(collection_name)
+            if owner != active_tid:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Collection '{collection_name}' does not belong to the active workspace.",
+                )
+        return active_tid
+
+    async def _assert_conversation_access(
+        request: Request, conversation_id: str, *, required_permission: str = "chat:use"
+    ) -> str:
+        rbac_active, active_tid, _, user = await _resolve_tenant_context(
+            request, required_permission=required_permission
+        )
+        if rbac_active:
+            conv = await svc.storage.get_conversation(conversation_id)
+            owner_tid = (
+                conv.get("tenant_id", "default")
+                if conv is not None
+                else await svc.rbac.get_conversation_owner(conversation_id)
+            )
+            if owner_tid != active_tid:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Conversation does not belong to the active workspace.",
+                )
+            if user and (user.get("effective_role") or user["role"]) != "admin":
+                creator_uid = (
+                    (conv.get("owner_user_id") or "")
+                    if conv is not None
+                    else (await svc.rbac.get_conversation_creator_map()).get(conversation_id, "")
+                )
+                if creator_uid and creator_uid != user["user_id"]:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="You do not have access to another member's private conversation.",
+                    )
+        return active_tid
 
     @app.get("/api/v1/auth/status")
     async def auth_status(request: Request) -> dict[str, Any]:
@@ -312,6 +520,97 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.patch("/api/v1/auth/profile")
+    async def auth_update_profile(req: UpdateProfileRequest, request: Request) -> dict[str, Any]:
+        token = _extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            user = await svc.rbac.update_profile(
+                token,
+                username=req.username,
+                bio=req.bio,
+                title=req.title,
+                avatar_color=req.avatar_color,
+                avatar_url=req.avatar_url,
+            )
+            return {"user": user}
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/auth/profile/avatar")
+    async def auth_upload_avatar(
+        request: Request, file: UploadFile = File(...)
+    ) -> dict[str, Any]:
+        token = _extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        current_user = await svc.rbac.resolve_session(token)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+
+        max_bytes = 2 * 1024 * 1024
+        raw = await file.read(max_bytes + 1)
+        if not raw or len(raw) > max_bytes:
+            raise HTTPException(status_code=400, detail="Avatar file must be under 2 MB.")
+
+        # Sniff actual image magic bytes instead of trusting client MIME/extension
+        ext: str | None = None
+        if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            ext = "png"
+        elif raw.startswith(b"\xff\xd8\xff"):
+            ext = "jpg"
+        elif raw.startswith((b"GIF87a", b"GIF89a")):
+            ext = "gif"
+        elif len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            ext = "webp"
+        if not ext:
+            raise HTTPException(
+                status_code=400,
+                detail="Only valid PNG, JPEG, WebP, or GIF image files are supported.",
+            )
+
+        blob_uri, _, _ = svc.cas.put_bytes(raw, ext=ext)
+        public_url = f"/{blob_uri.lstrip('/')}"
+        await svc.storage.delete_blob_acls_for_resource("avatar", current_user["user_id"])
+        await svc.storage.add_blob_acl(
+            blob_uri=blob_uri,
+            resource_kind="avatar",
+            resource_id=current_user["user_id"],
+            tenant_id=current_user["tenant_id"],
+            owner_user_id=current_user["user_id"],
+        )
+        try:
+            user = await svc.rbac.update_profile(
+                token, avatar_url=public_url, trusted_avatar_upload=True
+            )
+            return {"user": user, "avatar_url": public_url}
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/auth/change-password")
+    async def auth_change_password(
+        req: ChangePasswordRequest, request: Request
+    ) -> dict[str, Any]:
+        token = _extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            return await svc.rbac.change_password(
+                token,
+                current_password=req.current_password,
+                new_password=req.new_password,
+                revoke_other_sessions=req.revoke_other_sessions,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/api/v1/tenants")
     async def list_tenants(request: Request) -> list[dict[str, Any]]:
         status = await svc.rbac.get_status(_extract_session_token(request))
@@ -321,18 +620,85 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def create_tenant(req: CreateTenantRequest, request: Request) -> dict[str, Any]:
         user = await _require_admin_user(request)
         try:
-            return await svc.rbac.create_tenant(
+            tenant = await svc.rbac.create_tenant(
                 name=req.name,
                 plan=req.plan,
                 owner_user_id=user["user_id"] if user else None,
             )
+            await _ensure_tenant_starter_collection(tenant)
+            return tenant
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.patch("/api/v1/tenants/{tenant_id}")
+    async def update_tenant(
+        tenant_id: str, req: UpdateTenantRequest, request: Request
+    ) -> dict[str, Any]:
+        await _require_admin_user(request)
+        try:
+            return await svc.rbac.update_tenant(
+                tenant_id,
+                name=req.name,
+                plan=req.plan,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/api/v1/tenants/{tenant_id}")
+    async def delete_tenant(tenant_id: str, request: Request) -> dict[str, Any]:
+        await _require_admin_user(request)
+        log = logging.getLogger(__name__)
+        all_cols = await svc.list_collections()
+        tenant_cols = [c for c in all_cols if c.tenant_id == tenant_id and c.name != "default"]
+        tenant_convs = await svc.storage.list_conversations(limit=1000, tenant_id=tenant_id)
+        try:
+            res = await svc.rbac.delete_tenant(tenant_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        col_names = set(res.get("removed_collections") or []) | {c.name for c in tenant_cols}
+        for col_name in col_names:
+            if col_name != "default":
+                try:
+                    target_c = next((c for c in tenant_cols if c.name == col_name), None)
+                    await svc.delete_collection(col_name)
+                    if target_c is not None:
+                        await svc.storage.delete_blob_acls_for_resource("doc_chunk", target_c.collection_id)
+                except Exception as exc:
+                    log.warning("Failed deleting collection %s for tenant %s: %s", col_name, tenant_id, exc)
+        conv_ids = set(res.get("removed_conversations") or []) | {
+            c["conversation_id"] for c in tenant_convs
+        }
+        for conv_id in conv_ids:
+            try:
+                await svc.storage.delete_conversation(conv_id)
+                await svc.storage.delete_blob_acls_for_resource("chat_attachment", conv_id)
+            except Exception as exc:
+                log.warning("Failed deleting conversation %s for tenant %s: %s", conv_id, tenant_id, exc)
+        return {"deleted": res["deleted"], "name": res["name"]}
 
     @app.get("/api/v1/admin/users")
     async def admin_list_users(request: Request) -> list[dict[str, Any]]:
         await _require_admin_user(request)
         return await svc.rbac.list_users()
+
+    @app.post("/api/v1/admin/users")
+    async def admin_create_user(req: AdminCreateUserRequest, request: Request) -> dict[str, Any]:
+        await _require_admin_user(request)
+        try:
+            return await svc.rbac.create_user_admin(
+                email=req.email,
+                username=req.username,
+                password=req.password,
+                role=req.role,
+                tenant_ids=req.tenant_ids,
+                tenant_roles=req.tenant_roles,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.patch("/api/v1/admin/users/{user_id}")
     async def admin_update_user(
@@ -345,6 +711,20 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 role=req.role,
                 is_active=req.is_active,
                 tenant_id=req.tenant_id,
+                tenant_ids=req.tenant_ids,
+                tenant_roles=req.tenant_roles,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/api/v1/admin/users/{user_id}")
+    async def admin_delete_user(user_id: str, request: Request) -> dict[str, Any]:
+        actor = await _require_admin_user(request)
+        try:
+            return await svc.rbac.delete_user(
+                user_id, actor_user_id=actor["user_id"] if actor else None
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -471,11 +851,9 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
     # --- Skills Management (Built-in + Custom Uploaded/Created) ---
 
-    @app.get(
-        "/api/v1/skills",
-        dependencies=[Depends(_require_settings_access)],
-    )
-    async def list_skills() -> dict[str, Any]:
+    @app.get("/api/v1/skills")
+    async def list_skills(request: Request) -> dict[str, Any]:
+        await _resolve_tenant_context(request, required_permission="chat:use")
         custom = await svc.list_custom_skills()
         return {
             "builtin": [
@@ -540,7 +918,10 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Custom skill not found.")
         return {"deleted": skill_id}
 
-    @app.post("/api/v1/system/activate-staged")
+    @app.post(
+        "/api/v1/system/activate-staged",
+        dependencies=[Depends(_require_settings_access)],
+    )
     async def activate_staged() -> dict[str, int]:
         promoted = await svc.activate_due_staged()
         return {"promoted_chunks": promoted}
@@ -583,7 +964,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         harnesses = [
             {
                 "id": "cursor",
-                "name": "Cursor",
+                "name": "Grok Build",
                 "kind": "deeplink_and_local",
                 "deeplink": cursor_deeplink,
                 "config_path": str(paths["cursor"]),
@@ -745,22 +1126,71 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         }
 
     @app.get("/api/v1/chat/conversations")
-    async def list_chat_conversations() -> list[dict[str, Any]]:
-        return await svc.storage.list_conversations(limit=60)
+    async def list_chat_conversations(request: Request) -> list[dict[str, Any]]:
+        rbac_active, active_tid, _, user = await _resolve_tenant_context(
+            request, required_permission="chat:use"
+        )
+        if not rbac_active:
+            return await svc.storage.list_conversations(limit=60)
+        is_admin = bool(user and (user.get("effective_role") or user["role"]) == "admin")
+        uid = user["user_id"] if user else ""
+        return await svc.storage.list_conversations(
+            limit=60,
+            tenant_id=active_tid,
+            owner_user_id=None if is_admin else uid,
+        )
 
     @app.post("/api/v1/chat/conversations")
-    async def create_chat_conversation(req: CreateConversationRequest) -> dict[str, Any]:
-        return await svc.storage.create_conversation(
+    async def create_chat_conversation(
+        req: CreateConversationRequest, request: Request
+    ) -> dict[str, Any]:
+        rbac_active, active_tid, active_tenant, user = await _resolve_tenant_context(
+            request, required_permission="chat:use"
+        )
+        col_name = req.collection_name
+        if rbac_active:
+            owner = await _get_collection_owner_tid(col_name)
+            if owner != active_tid:
+                starter = await _ensure_tenant_starter_collection(
+                    active_tenant or {"tenant_id": active_tid, "slug": active_tid}
+                )
+                col_name = starter.name
+        uid = user["user_id"] if user else ""
+        conv = await svc.storage.create_conversation(
             conversation_id=str(uuid.uuid4()),
-            collection_name=req.collection_name,
+            collection_name=col_name,
             title=req.title or "New Chat",
             model=req.model or svc.cfg.models.llm.model,
+            tenant_id=active_tid,
+            owner_user_id=uid,
         )
+        await svc.rbac.assign_conversation(
+            conv["conversation_id"],
+            active_tid,
+            user_id=uid or None,
+        )
+        return conv
 
     @app.patch("/api/v1/chat/conversations/{conversation_id}")
     async def update_chat_conversation(
-        conversation_id: str, req: UpdateConversationRequest
+        conversation_id: str, req: UpdateConversationRequest, request: Request
     ) -> dict[str, Any]:
+        active_tid = await _assert_conversation_access(
+            request, conversation_id, required_permission="chat:use"
+        )
+        if req.collection_name is not None:
+            col = await svc.get_collection(req.collection_name)
+            if not col:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Collection '{req.collection_name}' not found.",
+                )
+            rbac_status = await svc.rbac.get_status(_extract_session_token(request))
+            if rbac_status["initialized"] and col.tenant_id != active_tid:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Collection '{req.collection_name}' does not belong to the active workspace.",
+                )
         updated = await svc.storage.update_conversation(
             conversation_id,
             title=req.title,
@@ -772,18 +1202,25 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         return updated
 
     @app.delete("/api/v1/chat/conversations/{conversation_id}")
-    async def delete_chat_conversation(conversation_id: str) -> dict[str, Any]:
+    async def delete_chat_conversation(conversation_id: str, request: Request) -> dict[str, Any]:
+        await _assert_conversation_access(request, conversation_id, required_permission="chat:use")
         ok = await svc.storage.delete_conversation(conversation_id)
         if not ok:
             raise HTTPException(status_code=404, detail="Conversation not found.")
+        await svc.storage.delete_blob_acls_for_resource("chat_attachment", conversation_id)
+        await svc.rbac.unassign_conversation(conversation_id)
         return {"deleted": conversation_id}
 
     @app.get("/api/v1/chat/conversations/{conversation_id}/messages")
-    async def list_chat_messages(conversation_id: str) -> list[dict[str, Any]]:
+    async def list_chat_messages(conversation_id: str, request: Request) -> list[dict[str, Any]]:
+        await _assert_conversation_access(request, conversation_id, required_permission="chat:use")
         return await svc.storage.list_chat_messages(conversation_id)
 
     @app.delete("/api/v1/chat/conversations/{conversation_id}/messages/{message_id}")
-    async def delete_chat_message(conversation_id: str, message_id: str) -> dict[str, Any]:
+    async def delete_chat_message(
+        conversation_id: str, message_id: str, request: Request
+    ) -> dict[str, Any]:
+        await _assert_conversation_access(request, conversation_id, required_permission="chat:use")
         ok = await svc.storage.delete_chat_message(conversation_id, message_id)
         if not ok:
             raise HTTPException(status_code=404, detail="Message not found.")
@@ -792,6 +1229,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/chat/conversations/{conversation_id}/stream")
     async def stream_chat_message(
         conversation_id: str,
+        request: Request,
         message: str = Form(...),
         collection_name: str = Form(default="default"),
         model: str = Form(default=""),
@@ -803,18 +1241,63 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         save_attachments_to_kb: bool = Form(default=False),
         files: list[UploadFile] = File(default=[]),
     ) -> StreamingResponse:
+        rbac_active, active_tid, active_tenant, user = await _resolve_tenant_context(
+            request, required_permission="chat:use"
+        )
+        if save_attachments_to_kb and rbac_active:
+            await _resolve_tenant_context(request, required_permission="docs:write")
+
         conv = await svc.storage.get_conversation(conversation_id)
+        if conv and rbac_active:
+            owner = conv.get("tenant_id", "default")
+            if owner != active_tid:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Conversation does not belong to the active workspace.",
+                )
+            if user and (user.get("effective_role") or user["role"]) != "admin":
+                creator_uid = conv.get("owner_user_id") or ""
+                if creator_uid and creator_uid != user["user_id"]:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="You do not have access to another member's private conversation.",
+                    )
+
+        allowed_cols_for_turn: list[str] | None = None
+        if rbac_active:
+            all_cols = await svc.list_collections()
+            tenant_col_names = [c.name for c in all_cols if c.tenant_id == active_tid]
+            if collection_name not in tenant_col_names:
+                starter = await _ensure_tenant_starter_collection(
+                    active_tenant or {"tenant_id": active_tid, "slug": active_tid}
+                )
+                collection_name = starter.name
+                if collection_name not in tenant_col_names:
+                    tenant_col_names.append(collection_name)
+            allowed_cols_for_turn = tenant_col_names
+
+        uid = user["user_id"] if user else ""
         if not conv:
             await svc.storage.create_conversation(
                 conversation_id=conversation_id,
                 collection_name=collection_name,
                 title=message.strip().splitlines()[0][:36] or "New Chat",
                 model=model or svc.cfg.models.llm.model,
+                tenant_id=active_tid,
+                owner_user_id=uid,
+            )
+            await svc.rbac.assign_conversation(
+                conversation_id, active_tid, user_id=uid or None
             )
 
         tools_list = json.loads(enabled_tools) if enabled_tools.strip() else None
         skills_list = json.loads(enabled_skills) if enabled_skills.strip() else None
         search_cols_list = json.loads(search_collections) if search_collections.strip() else None
+        if allowed_cols_for_turn is not None and search_cols_list:
+            allowed_set = set(allowed_cols_for_turn)
+            search_cols_list = [
+                c for c in search_cols_list if c in allowed_set
+            ] or [collection_name]
         search_lids_list = json.loads(search_lineage_ids) if search_lineage_ids.strip() else None
 
         attachments_meta: list[dict[str, Any]] = []
@@ -837,6 +1320,13 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             }
             if is_img:
                 blob_uri, _, _ = svc.cas.put_bytes(raw_bytes, ext=Path(fname).suffix or ".png")
+                await svc.storage.add_blob_acl(
+                    blob_uri=blob_uri,
+                    resource_kind="chat_attachment",
+                    resource_id=conversation_id,
+                    tenant_id=active_tid,
+                    owner_user_id=uid,
+                )
                 image_uris.append(encode_image_data_uri(raw_bytes, ctype))
                 if first_img_bytes is None:
                     first_img_bytes = raw_bytes
@@ -891,6 +1381,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 "enabled_skills": skills_list,
                 "search_collections": search_cols_list,
                 "search_lineage_ids": search_lids_list,
+                "allowed_collections": allowed_cols_for_turn,
                 "attachments": attachments_meta,
                 "image_data_uris": image_uris,
                 "attached_image_bytes": first_img_bytes,
@@ -913,44 +1404,95 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         )
 
     @app.post("/api/v1/chat/conversations/{conversation_id}/stop")
-    async def stop_chat_stream(conversation_id: str) -> dict[str, Any]:
+    async def stop_chat_stream(conversation_id: str, request: Request) -> dict[str, Any]:
+        await _assert_conversation_access(request, conversation_id, required_permission="chat:use")
         cancelled = await svc.stream_broker.cancel_conversation(conversation_id)
         return {"conversation_id": conversation_id, "cancelled": cancelled}
 
     @app.get("/api/v1/chat/conversations/{conversation_id}/active-stream")
-    async def get_active_chat_stream(conversation_id: str) -> dict[str, Any]:
+    async def get_active_chat_stream(conversation_id: str, request: Request) -> dict[str, Any]:
+        await _assert_conversation_access(request, conversation_id, required_permission="chat:use")
         snap = await svc.stream_broker.get_active_stream(conversation_id)
         return {"active": bool(snap and snap["active"]), "snapshot": snap}
 
     # --- Collections ---
 
     @app.get("/api/v1/collections", response_model=list[CollectionInfo])
-    async def list_collections() -> list[CollectionInfo]:
-        return await svc.list_collections()
+    async def list_collections(request: Request) -> list[CollectionInfo]:
+        rbac_active, active_tid, active_tenant, _ = await _resolve_tenant_context(
+            request, required_permission="docs:read"
+        )
+        all_cols = await svc.list_collections()
+        if not rbac_active:
+            return all_cols
+        scoped = [c for c in all_cols if c.tenant_id == active_tid]
+        if not scoped:
+            starter = await _ensure_tenant_starter_collection(
+                active_tenant or {"tenant_id": active_tid, "slug": active_tid}
+            )
+            scoped = [starter]
+        return scoped
 
     @app.post("/api/v1/collections", response_model=CollectionInfo)
-    async def create_collection(req: CreateCollectionRequest) -> CollectionInfo:
-        return await svc.ensure_collection(req.name, description=req.description)
+    async def create_collection(
+        req: CreateCollectionRequest, request: Request
+    ) -> CollectionInfo:
+        rbac_active, active_tid, _, _ = await _resolve_tenant_context(
+            request, required_permission="collections:write"
+        )
+        existing_col = await svc.get_collection(req.name)
+        if existing_col and rbac_active and existing_col.tenant_id != active_tid:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Collection name '{req.name}' is already in use by another workspace.",
+            )
+        col = await svc.ensure_collection(
+            req.name, description=req.description, tenant_id=active_tid
+        )
+        if rbac_active and col.tenant_id != active_tid:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Collection name '{req.name}' is already in use by another workspace.",
+            )
+        await svc.rbac.assign_collection(col.name, active_tid)
+        return col
 
     @app.delete("/api/v1/collections/{name}")
-    async def delete_collection(name: str) -> dict[str, Any]:
+    async def delete_collection(name: str, request: Request) -> dict[str, Any]:
+        active_tid = await _assert_collection_access(
+            request, name, required_permission="collections:write"
+        )
         if name == "default":
             raise HTTPException(status_code=400, detail="Cannot delete the default collection.")
+        all_cols = await svc.list_collections()
+        tenant_cols = [c for c in all_cols if c.tenant_id == active_tid]
+        if len(tenant_cols) <= 1 and any(c.name == name for c in tenant_cols):
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot delete the last remaining knowledge base in this workspace.",
+            )
+        target_col = next((c for c in tenant_cols if c.name == name), None)
         purged = await svc.delete_collection(name)
+        if target_col is not None:
+            await svc.storage.delete_blob_acls_for_resource("doc_chunk", target_col.collection_id)
+        await svc.rbac.unassign_collection(name)
         return {"deleted": name, "blobs_purged": purged}
 
     @app.post("/api/v1/collections/{name}/seed-demo", response_model=list[DiffReceipt])
     async def seed_demo(
         name: str,
+        request: Request,
         dataset: str = Query(default="saas_sla"),
     ) -> list[DiffReceipt]:
+        await _assert_collection_access(request, name, required_permission="docs:write")
         try:
             return await svc.seed_demo(name, dataset=dataset)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/v1/collections/{name}/compact")
-    async def compact_collection(name: str) -> dict[str, Any]:
+    async def compact_collection(name: str, request: Request) -> dict[str, Any]:
+        await _assert_collection_access(request, name, required_permission="collections:write")
         try:
             return await svc.compact_collection(name)
         except KeyError as exc:
@@ -958,18 +1500,25 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
     @app.get("/api/v1/collections/{name}/commits")
     async def recent_commits(
-        name: str, limit: int = Query(default=20, ge=1, le=100)
+        name: str, request: Request, limit: int = Query(default=20, ge=1, le=100)
     ) -> list[dict[str, Any]]:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         return await svc.get_recent_commits(name, limit=limit)
 
     # --- Documents & Delta Ingestion ---
 
     @app.get("/api/v1/collections/{name}/documents", response_model=list[DocLineage])
-    async def list_documents(name: str, include_deleted: bool = True) -> list[DocLineage]:
+    async def list_documents(
+        name: str, request: Request, include_deleted: bool = True
+    ) -> list[DocLineage]:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         return await svc.list_documents(name, include_deleted=include_deleted)
 
     @app.post("/api/v1/collections/{name}/documents/upsert-text", response_model=DiffReceipt)
-    async def upsert_text(name: str, req: UpsertTextRequest) -> DiffReceipt:
+    async def upsert_text(
+        name: str, req: UpsertTextRequest, request: Request
+    ) -> DiffReceipt:
+        await _assert_collection_access(request, name, required_permission="docs:write")
         try:
             return await svc.upsert_text(
                 collection_name=name,
@@ -987,6 +1536,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/collections/{name}/documents/upsert-file", response_model=DiffReceipt)
     async def upsert_file(
         name: str,
+        request: Request,
         file: UploadFile = File(...),
         external_id: str | None = Form(default=None),
         title: str | None = Form(default=None),
@@ -994,6 +1544,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         valid_to: str | None = Form(default=None),
         async_embed: bool = Form(default=False),
     ) -> DiffReceipt:
+        await _assert_collection_access(request, name, required_permission="docs:write")
         filename = file.filename or "upload.txt"
         suffix = Path(filename).suffix or ".txt"
         ext_id = external_id or filename
@@ -1020,8 +1571,10 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def delete_document(
         name: str,
         external_id: str,
+        request: Request,
         hard_delete: bool = Query(default=False),
     ) -> DeleteReceipt:
+        await _assert_collection_access(request, name, required_permission="docs:write")
         try:
             return await svc.delete_document(
                 collection_name=name,
@@ -1034,17 +1587,22 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     # --- Versions, Diff Workbench & TOC Tree ---
 
     @app.get("/api/v1/collections/{name}/lineages/{lineage_id}/versions", response_model=list[DocVersion])
-    async def list_versions(name: str, lineage_id: str) -> list[DocVersion]:
-        _ = name
-        return await svc.list_versions(lineage_id)
+    async def list_versions(name: str, lineage_id: str, request: Request) -> list[DocVersion]:
+        await _assert_collection_access(request, name, required_permission="docs:read")
+        try:
+            return await svc.list_versions(lineage_id, collection_name=name)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.get("/api/v1/collections/{name}/lineages/{lineage_id}/diff", response_model=VersionCompareResult)
     async def compare_versions(
         name: str,
         lineage_id: str,
+        request: Request,
         from_v: int | None = Query(default=None),
         to_v: int | None = Query(default=None),
     ) -> VersionCompareResult:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         try:
             return await svc.compare_versions(
                 collection_name=name,
@@ -1059,9 +1617,11 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def browse_tree(
         name: str,
         lineage_id: str,
+        request: Request,
         version: int | None = Query(default=None),
         section_path: str = Query(default=""),
     ) -> dict[str, Any]:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         try:
             return await svc.browse_doc_tree(
                 collection_name=name,
@@ -1073,13 +1633,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.get("/api/v1/collections/{name}/anchors/{anchor_id}", response_model=list[ChunkRecord])
-    async def anchor_chain(name: str, anchor_id: str) -> list[ChunkRecord]:
+    async def anchor_chain(name: str, anchor_id: str, request: Request) -> list[ChunkRecord]:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         return await svc.get_anchor_chain(name, anchor_id)
 
     # --- Retrieval ---
 
     @app.post("/api/v1/collections/{name}/search", response_model=SearchResponse)
-    async def search_json(name: str, req: SearchRequest) -> SearchResponse:
+    async def search_json(name: str, req: SearchRequest, request: Request) -> SearchResponse:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         try:
             return await svc.search(
                 collection_name=name,
@@ -1098,6 +1660,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/collections/{name}/search-multimodal", response_model=SearchResponse)
     async def search_multimodal(
         name: str,
+        request: Request,
         query: str = Form(default=""),
         temporal_mode: SearchTemporalMode = Form(default="latest"),
         latency_mode: SearchLatencyMode = Form(default="accurate"),
@@ -1108,6 +1671,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         top_k: int = Form(default=5),
         image: UploadFile | None = File(default=None),
     ) -> SearchResponse:
+        await _assert_collection_access(request, name, required_permission="docs:read")
         img_bytes = await image.read() if image is not None else None
         parsed_time = datetime.fromisoformat(at_time) if at_time else None
         parsed_tx = datetime.fromisoformat(at_tx_time) if at_tx_time else None
@@ -1127,31 +1691,108 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    # --- Local CAS Read-Only Serving ---
+    # --- Local CAS Read-Only Serving (Tenant-Scoped ACL) ---
 
     @app.get("/blobs/{blob_path:path}")
-    async def get_blob(blob_path: str) -> Response:
+    async def get_blob(blob_path: str, request: Request) -> Response:
+        blob_uri = f"blobs/{blob_path.lstrip('/')}"
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if status["initialized"]:
+            user = status.get("current_user")
+            if not user:
+                raise HTTPException(status_code=401, detail="Authentication required.")
+            eff_role = user.get("effective_role") or user["role"]
+            if eff_role == "pending":
+                raise HTTPException(status_code=403, detail="Account pending approval.")
+            active_tenant = status.get("active_tenant") or {"tenant_id": "default"}
+            active_tid = str(active_tenant["tenant_id"])
+            uid = user["user_id"]
+            is_platform_admin = user["role"] == "admin"
+
+            acls = await svc.storage.list_blob_acls(blob_uri)
+            authorized = False
+            for acl in acls:
+                kind = acl["resource_kind"]
+                if kind == "avatar" and (
+                    is_platform_admin
+                    or acl["owner_user_id"] == uid
+                    or acl["tenant_id"] == active_tid
+                ):
+                    authorized = True
+                    break
+                if (
+                    kind == "doc_chunk"
+                    and acl["tenant_id"] == active_tid
+                    and has_permission(eff_role, "docs:read")
+                ):
+                    authorized = True
+                    break
+                if (
+                    kind == "chat_attachment"
+                    and acl["tenant_id"] == active_tid
+                    and has_permission(eff_role, "chat:use")
+                    and (
+                        eff_role == "admin"
+                        or not acl["owner_user_id"]
+                        or acl["owner_user_id"] == uid
+                    )
+                ):
+                    authorized = True
+                    break
+            if not authorized:
+                # Return 404 for unauthorized or nonexistent blobs to prevent existence oracle
+                raise HTTPException(status_code=404, detail="Blob not found")
+
         try:
-            data = svc.cas.read_bytes(f"blobs/{blob_path}")
+            data = svc.cas.read_bytes(blob_uri)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if data is None:
             raise HTTPException(status_code=404, detail="Blob not found")
-        return Response(content=data, media_type="image/png")
+        ext = Path(blob_path).suffix.lower()
+        media_map = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+            ".gif": "image/gif",
+            ".svg": "image/svg+xml",
+        }
+        return Response(content=data, media_type=media_map.get(ext, "application/octet-stream"))
 
-    # --- Optional Built React+Vite SPA Fallback ---
+    # --- Optional Built React+Vite SPA Fallback (Post-Routing 404 Handler) ---
+    # Implemented as a 404 exception handler (NOT a catch-all GET route!) so API routes
+    # always preserve exact 404 / 405 (Allow) / 307 trailing-slash semantics.
 
     dist_dir = Path("frontend/dist").resolve()
     if svc.cfg.server.serve_frontend_dist and dist_dir.exists() and (dist_dir / "index.html").exists():
+        _reserved_prefixes = ("api", "blobs", "docs", "redoc", "openapi.json")
 
-        @app.get("/{full_path:path}")
-        async def serve_spa(full_path: str):
-            if full_path.startswith(("api/", "blobs/", "docs", "openapi.json")):
-                raise HTTPException(status_code=404, detail="Not found")
-            candidate = (dist_dir / full_path).resolve()
-            if candidate.is_file() and str(candidate).startswith(str(dist_dir)):
-                return FileResponse(candidate)
-            return FileResponse(dist_dir / "index.html")
+        @app.exception_handler(StarletteHTTPException)
+        async def spa_http_exception_handler(request: Request, exc: StarletteHTTPException):
+            if (
+                exc.status_code == 404
+                and request.method == "GET"
+                and exc.detail == "Not Found"
+            ):
+                rel_path = request.url.path.lstrip("/")
+                first_seg = rel_path.split("/", 1)[0]
+                if first_seg not in _reserved_prefixes:
+                    if rel_path:
+                        candidate = (dist_dir / rel_path).resolve()
+                        if candidate.is_file() and candidate.is_relative_to(dist_dir):
+                            return FileResponse(candidate)
+                        # Missing static asset (has file extension like .js/.css/.png) -> keep 404
+                        if "." in Path(rel_path).name:
+                            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+                    accept = request.headers.get("accept", "")
+                    if "text/html" in accept or "*/*" in accept or not accept:
+                        return FileResponse(dist_dir / "index.html")
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": exc.detail},
+                headers=exc.headers,
+            )
 
     return app
 

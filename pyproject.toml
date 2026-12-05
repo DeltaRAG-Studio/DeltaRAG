@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.1.0"
+version = "0.2.0"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -25,10 +25,18 @@ dependencies = [
     "cryptography>=44.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/DeltaRAG-Studio/DeltaRAG"
+Repository = "https://github.com/DeltaRAG-Studio/DeltaRAG"
+Issues = "https://github.com/DeltaRAG-Studio/DeltaRAG/issues"
+
 [project.optional-dependencies]
 postgres = [
     "psycopg[binary,pool]>=3.2.0",
     "pgvector>=0.3.6",
+]
+redis = [
+    "redis>=5.0.0",
 ]
 docling = [
     "docling>=2.15.0",

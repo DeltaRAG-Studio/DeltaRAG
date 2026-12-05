@@ -35,7 +35,7 @@ import type {
   VersionCompareResult,
 } from "./types";
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
     super(message);
@@ -43,17 +43,41 @@ class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+export function registerUnauthorizedHandler(fn: () => void) {
+  unauthorizedHandler = fn;
+}
+
+function encodePathSegments(rawPath: string): string {
+  return rawPath
+    .split("/")
+    .map((seg) => encodeURIComponent(seg))
+    .join("/");
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {
-      const data = await res.json();
-      if (data?.detail) {
-        msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+      const raw = await res.text();
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+          if (data?.detail) {
+            msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+          } else {
+            msg = raw;
+          }
+        } catch {
+          msg = raw;
+        }
       }
     } catch {
-      msg = (await res.text()) || msg;
+      // keep default HTTP status message
+    }
+    if (res.status === 401 && !path.startsWith("/api/v1/auth/") && unauthorizedHandler) {
+      unauthorizedHandler();
     }
     throw new ApiError(res.status, msg);
   }
@@ -66,6 +90,19 @@ export const api = {
     request<SystemHealth>(`/api/v1/system/health?probe=${probe ? "true" : "false"}`),
 
   getInfrastructure: () => request<InfrastructureItem[]>("/api/v1/system/infrastructure"),
+
+  checkUpdate: () =>
+    request<{
+      status: "ok" | "no_releases" | "error";
+      current_version: string;
+      latest_version: string;
+      has_update: boolean;
+      repo_url: string;
+      release_url: string;
+      release_name: string;
+      published_at: string;
+      detail: string;
+    }>("/api/v1/system/check-update"),
 
   // Multi-Tenant Auth & RBAC
   getAuthStatus: () => request<AuthStatusResponse>("/api/v1/auth/status"),
@@ -98,6 +135,39 @@ export const api = {
       body: JSON.stringify({ tenant_id: tenantId }),
     }),
 
+  updateProfile: (payload: {
+    username?: string;
+    bio?: string;
+    title?: string;
+    avatar_color?: string;
+    avatar_url?: string;
+  }) =>
+    request<{ user: UserView }>("/api/v1/auth/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  uploadAvatar: async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<{ user: UserView; avatar_url: string }>("/api/v1/auth/profile/avatar", {
+      method: "POST",
+      body: fd,
+    });
+  },
+
+  changePassword: (payload: {
+    current_password: string;
+    new_password: string;
+    revoke_other_sessions?: boolean;
+  }) =>
+    request<{ ok: boolean; revoked_sessions: number }>("/api/v1/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
   createTenant: (payload: { name: string; plan?: string }) =>
     request<TenantView>("/api/v1/tenants", {
       method: "POST",
@@ -105,17 +175,56 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  updateTenant: (tenantId: string, payload: { name?: string; plan?: string }) =>
+    request<TenantView>(`/api/v1/tenants/${encodeURIComponent(tenantId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteTenant: (tenantId: string) =>
+    request<{ deleted: string; name: string }>(
+      `/api/v1/tenants/${encodeURIComponent(tenantId)}`,
+      { method: "DELETE" },
+    ),
+
   listAdminUsers: () => request<UserView[]>("/api/v1/admin/users"),
+
+  createAdminUser: (payload: {
+    email: string;
+    username: string;
+    password: string;
+    role: UserRole;
+    tenant_ids?: string[];
+    tenant_roles?: Record<string, UserRole>;
+  }) =>
+    request<UserView>("/api/v1/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 
   updateAdminUser: (
     userId: string,
-    payload: { role?: UserRole; is_active?: boolean; tenant_id?: string },
+    payload: {
+      role?: UserRole;
+      is_active?: boolean;
+      tenant_id?: string;
+      tenant_ids?: string[];
+      tenant_roles?: Record<string, UserRole>;
+    },
   ) =>
     request<UserView>(`/api/v1/admin/users/${encodeURIComponent(userId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+
+  deleteAdminUser: (userId: string) =>
+    request<{ deleted: string; username: string }>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    ),
 
   updateAdminPolicy: (payload: {
     allow_open_signup?: boolean;
@@ -143,6 +252,24 @@ export const api = {
       `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/stop`,
       { method: "POST" },
     ),
+
+  getActiveChatStream: (conversationId: string) =>
+    request<{
+      active: boolean;
+      snapshot: {
+        active: boolean;
+        content?: string;
+        thinking?: string;
+        tool_calls?: Array<{
+          id: string;
+          name: string;
+          arguments: Record<string, unknown>;
+          result?: Record<string, unknown>;
+          latency_ms?: number;
+          status: "running" | "done" | "error";
+        }>;
+      } | null;
+    }>(`/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/active-stream`),
 
   getMcpConfig: () => request<McpConfigResponse>("/api/v1/system/mcp-config"),
 
@@ -399,7 +526,7 @@ export const api = {
 
   deleteDocument: (collection: string, externalId: string, hardDelete = false) =>
     request<DeleteReceipt>(
-      `/api/v1/collections/${encodeURIComponent(collection)}/documents/${encodeURI(externalId)}?hard_delete=${hardDelete}`,
+      `/api/v1/collections/${encodeURIComponent(collection)}/documents/${encodePathSegments(externalId)}?hard_delete=${hardDelete}`,
       { method: "DELETE" },
     ),
 

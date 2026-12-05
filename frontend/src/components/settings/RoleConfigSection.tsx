@@ -1,0 +1,387 @@
+import { CheckCircle2, Eye, EyeOff, Loader2, Plus, Trash2, X, XCircle, Zap } from "lucide-react";
+import { useState } from "react";
+import type { SystemSettingsResponse, TestConnectionResponse } from "@/api/types";
+import { AiModelIcon, ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { ModelCombobox } from "@/components/ui/ModelCombobox";
+import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
+import { useI18n } from "@/i18n";
+import { cn, formatMs } from "@/lib/utils";
+import { FALLBACK_MODELS, SELECT_CLS, type RoleDraft, type RoleKey } from "./types";
+
+interface RoleConfigSectionProps {
+  role: RoleKey;
+  title: string;
+  subtitle: string;
+  draft: RoleDraft;
+  serverView: SystemSettingsResponse[RoleKey];
+  resolvedApiKey?: string;
+  adminToken?: string;
+  providers: { value: string; label: string }[];
+  hideKeyInput: boolean;
+  showKey: boolean;
+  onToggleShowKey: () => void;
+  onChange: (patch: Partial<RoleDraft>) => void;
+  onTest: () => void;
+  testing: boolean;
+  testResult?: TestConnectionResponse;
+}
+
+export function RoleConfigSection({
+  role,
+  title,
+  subtitle,
+  draft,
+  serverView,
+  resolvedApiKey,
+  adminToken,
+  providers,
+  hideKeyInput,
+  showKey,
+  onToggleShowKey,
+  onChange,
+  onTest,
+  testing,
+  testResult,
+}: RoleConfigSectionProps) {
+  const { t } = useI18n();
+  const [newExtraModel, setNewExtraModel] = useState("");
+  const isDisabled = draft.provider === "none";
+  const isMock = draft.provider === "mock";
+  const needsEndpoint = !isDisabled && !isMock;
+
+  const handleAddExtraModel = (modelToAdd?: string) => {
+    const clean = (modelToAdd ?? newExtraModel).trim();
+    if (!clean) return;
+    if (clean === draft.model || draft.extra_models.includes(clean)) {
+      setNewExtraModel("");
+      return;
+    }
+    onChange({ extra_models: [...draft.extra_models, clean] });
+    setNewExtraModel("");
+  };
+
+  return (
+    <section className="pt-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <ProviderBrandIcon provider={draft.provider} size={16} className="shrink-0" />
+            <h2 className="text-sm font-semibold text-fg">{title}</h2>
+            {serverView.has_api_key && needsEndpoint && !draft.clear_api_key && (
+              <Badge className="border-delta-reused/30 bg-delta-reused/10 font-mono text-[10px] text-delta-reused">
+                {serverView.api_key_source === "ui"
+                  ? `${t("settings.savedBadge")}: ${serverView.api_key_masked}`
+                  : `${t("settings.envBadge")}: ${serverView.api_key_masked}`}
+              </Badge>
+            )}
+            {draft.clear_api_key && (
+              <Badge className="border-delta-danger/30 bg-delta-danger/10 text-[10px] text-delta-danger">
+                {t("settings.willClear")}
+              </Badge>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>
+        </div>
+
+        <Button variant="secondary" size="sm" disabled={testing} onClick={onTest}>
+          {testing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Zap className="h-3.5 w-3.5" />
+          )}
+          {testing ? t("settings.testing") : t("settings.test")}
+        </Button>
+      </div>
+
+      {testResult && (
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs",
+            testResult.ok
+              ? "border-delta-reused/30 bg-delta-reused/10 text-delta-reused"
+              : "border-delta-danger/30 bg-delta-danger/10 text-delta-danger",
+          )}
+        >
+          <span className="flex items-center gap-1.5 font-medium">
+            {testResult.ok ? (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <XCircle className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="break-all">{testResult.detail}</span>
+          </span>
+          <span className="shrink-0 font-mono text-[11px]">
+            {formatMs(testResult.latency_ms)}
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-medium text-fg-secondary">
+            {t("settings.provider")}
+          </label>
+          <select
+            className={SELECT_CLS}
+            value={draft.provider}
+            onChange={(e) => {
+              const p = e.target.value;
+              const patch: Partial<RoleDraft> = { provider: p };
+              if (p === "dashscope") {
+                patch.base_url = "https://dashscope.aliyuncs.com/api/v1";
+                patch.model = role === "embedding" ? "qwen3-vl-embedding" : "qwen3-vl-rerank";
+                patch.supports_vision = true;
+              } else if (p === "vllm") {
+                patch.base_url =
+                  role === "embedding"
+                    ? "http://127.0.0.1:8001/v1"
+                    : role === "reranker"
+                      ? "http://127.0.0.1:8002/v1"
+                      : "http://127.0.0.1:8003/v1";
+                patch.supports_vision = role !== "llm";
+              } else if (p === "mock") {
+                patch.base_url = "local://mock";
+                patch.supports_vision = true;
+              } else if (p === "openai_compat") {
+                patch.supports_vision = false;
+              }
+              onChange(patch);
+            }}
+          >
+            {providers.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-medium text-fg-secondary">
+            {t("settings.model")}
+          </label>
+          <ModelCombobox
+            role={role}
+            provider={draft.provider}
+            baseUrl={draft.base_url}
+            apiKey={resolvedApiKey}
+            adminToken={adminToken}
+            value={draft.model}
+            disabled={isDisabled}
+            fallbackModels={FALLBACK_MODELS[role]}
+            onChange={(model) => onChange({ model })}
+          />
+        </div>
+
+        {role === "embedding" && (
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.dimensions")}
+            </label>
+            <select
+              className={SELECT_CLS}
+              value={draft.dimensions}
+              onChange={(e) => onChange({ dimensions: Number(e.target.value) })}
+            >
+              <option value={1024}>{t("settings.dimRec")}</option>
+              <option value={512}>512</option>
+              <option value={768}>768</option>
+              <option value={1536}>1536</option>
+              <option value={2048}>2048</option>
+            </select>
+          </div>
+        )}
+
+        {role === "reranker" && (
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.topN")}
+            </label>
+            <Input
+              type="number"
+              min={2}
+              max={50}
+              disabled={isDisabled}
+              value={draft.top_n_candidates}
+              onChange={(e) => {
+                const n = Number.parseInt(e.target.value, 10);
+                onChange({ top_n_candidates: Number.isNaN(n) ? 0 : n });
+              }}
+              onBlur={() => {
+                if (draft.top_n_candidates < 2 || draft.top_n_candidates > 50) {
+                  onChange({
+                    top_n_candidates: Math.min(50, Math.max(2, draft.top_n_candidates || 12)),
+                  });
+                }
+              }}
+            />
+          </div>
+        )}
+
+        {role === "llm" && (
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.defaultUtilityModel")}
+            </label>
+            <ModelCombobox
+              role="llm"
+              provider={draft.provider}
+              baseUrl={draft.base_url}
+              apiKey={resolvedApiKey}
+              adminToken={adminToken}
+              value={draft.default_model}
+              disabled={isDisabled}
+              fallbackModels={FALLBACK_MODELS.llm}
+              placeholder={t("settings.defaultUtilityPlaceholder")}
+              onChange={(default_model) => onChange({ default_model })}
+            />
+          </div>
+        )}
+      </div>
+
+      {role === "llm" && !isDisabled && (
+        <div className="space-y-2.5 pt-1">
+          <p className="text-[11px] text-fg-muted">{t("settings.defaultUtilityHint")}</p>
+
+          {/* Additional Selectable Chat Models */}
+          <div className="rounded-xl border border-hairline bg-sidebar/30 p-3.5 space-y-2.5">
+            <div>
+              <div className="text-xs font-medium text-fg">{t("settings.extraChatModelsTitle")}</div>
+              <p className="mt-0.5 text-[11px] text-fg-muted">{t("settings.extraChatModelsHint")}</p>
+            </div>
+
+            {draft.extra_models.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {draft.extra_models.map((m) => (
+                  <span
+                    key={m}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-2.5 py-1 font-mono text-[11.5px] text-fg"
+                  >
+                    <AiModelIcon model={m} size={13} />
+                    <span>{m}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${m}`}
+                      onClick={() =>
+                        onChange({
+                          extra_models: draft.extra_models.filter((item) => item !== m),
+                        })
+                      }
+                      className="rounded p-0.5 text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <ModelCombobox
+                role="llm"
+                provider={draft.provider}
+                baseUrl={draft.base_url}
+                apiKey={resolvedApiKey}
+                adminToken={adminToken}
+                value={newExtraModel}
+                fallbackModels={FALLBACK_MODELS.llm}
+                placeholder={t("settings.addExtraModelPlaceholder")}
+                onChange={(val) => setNewExtraModel(val)}
+                onSelect={(val) => handleAddExtraModel(val)}
+                className="flex-1 max-w-md"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={!newExtraModel.trim()}
+                onClick={() => handleAddExtraModel()}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t("settings.addExtraModelBtn")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Collapsible open={needsEndpoint}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-0.5">
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.baseUrl")}
+            </label>
+            <Input
+              className="font-mono text-xs"
+              value={draft.base_url}
+              onChange={(e) => onChange({ base_url: e.target.value })}
+              placeholder="https://dashscope.aliyuncs.com/api/v1"
+            />
+          </div>
+
+          {!hideKeyInput && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-medium text-fg-secondary">
+                  {t("settings.apiKey")}
+                </label>
+                {serverView.api_key_source === "ui" && !draft.clear_api_key && (
+                  <button
+                    type="button"
+                    onClick={() => onChange({ api_key: "", clear_api_key: true })}
+                    className="inline-flex items-center gap-1 text-[11px] text-delta-danger hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" /> {t("settings.clearKey")}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Input
+                  type={showKey ? "text" : "password"}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="pr-9 font-mono text-xs"
+                  value={draft.api_key}
+                  onChange={(e) => onChange({ api_key: e.target.value, clear_api_key: false })}
+                  placeholder={
+                    serverView.has_api_key && !draft.clear_api_key
+                      ? t("settings.apiKeySavedPlaceholder", { mask: serverView.api_key_masked })
+                      : draft.provider === "vllm"
+                        ? t("settings.apiKeyOptional")
+                        : t("settings.apiKeyPlaceholder")
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={showKey ? "Hide API key" : "Show API key"}
+                  onClick={onToggleShowKey}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
+                >
+                  {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Collapsible>
+
+      {role !== "llm" && !isDisabled && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+          <label className="flex items-center gap-2 text-fg-secondary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={draft.supports_vision}
+              disabled={draft.provider === "openai_compat"}
+              onChange={(e) => onChange({ supports_vision: e.target.checked })}
+              className="h-3.5 w-3.5 rounded accent-fg"
+            />
+            {t("settings.enableVision")}
+          </label>
+          {draft.provider === "openai_compat" && (
+            <span className="text-[11px] text-fg-muted">{t("settings.visionUnsupported")}</span>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

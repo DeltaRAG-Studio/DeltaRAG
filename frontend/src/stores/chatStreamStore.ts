@@ -49,6 +49,7 @@ interface ChatStreamStore {
   startStream: (params: StartStreamParams) => Promise<void>;
   stopStream: (conversationId: string) => Promise<void>;
   clearCompletedStream: (conversationId: string) => void;
+  recoverActiveStream: (conversationId: string, queryClient: QueryClient) => Promise<void>;
 }
 
 const controllers = new Map<string, AbortController>();
@@ -57,7 +58,16 @@ function recountActive(streams: Record<string, ActiveStreamState>): number {
   return Object.values(streams).filter((s) => s.isStreaming).length;
 }
 
-export const useChatStreamStore = create<ChatStreamStore>((set) => ({
+function revokeStreamPreviews(entry?: ActiveStreamState) {
+  if (!entry) return;
+  for (const att of entry.userMsg.attachments) {
+    if (att.preview_uri && att.preview_uri.startsWith("blob:")) {
+      URL.revokeObjectURL(att.preview_uri);
+    }
+  }
+}
+
+export const useChatStreamStore = create<ChatStreamStore>((set, get) => ({
   streams: {},
   activeCount: 0,
 
@@ -65,6 +75,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
     set((state) => {
       const entry = state.streams[conversationId];
       if (!entry || entry.isStreaming) return state;
+      revokeStreamPreviews(entry);
       const next = { ...state.streams };
       delete next[conversationId];
       return { streams: next, activeCount: recountActive(next) };
@@ -94,6 +105,35 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
     });
   },
 
+  recoverActiveStream: async (conversationId, queryClient) => {
+    // Skip if we already track an active local stream for this conversation
+    if (get().streams[conversationId]?.isStreaming) return;
+    try {
+      const res = await api.getActiveChatStream(conversationId);
+      if (!res.active || !res.snapshot) return;
+      // Backend still has an active generation (e.g. after full page reload); refresh messages once it finishes
+      const poll = async () => {
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          if (get().streams[conversationId]?.isStreaming) return;
+          try {
+            const check = await api.getActiveChatStream(conversationId);
+            if (!check.active) {
+              queryClient.invalidateQueries({ queryKey: ["chat-messages", conversationId] });
+              queryClient.invalidateQueries({ queryKey: ["chat-conversations"] });
+              return;
+            }
+          } catch {
+            return;
+          }
+        }
+      };
+      void poll();
+    } catch {
+      // ignore if endpoint unavailable
+    }
+  },
+
   startStream: async (params) => {
     const {
       conversationId,
@@ -111,6 +151,11 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
       queryClient,
       toastLabels,
     } = params;
+
+    // Prevent concurrent duplicate streams on the same conversation
+    if (get().streams[conversationId]?.isStreaming) {
+      return;
+    }
 
     const nowIso = new Date().toISOString();
     const userMsg: ChatMessage = {
@@ -147,6 +192,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
     };
 
     set((state) => {
+      revokeStreamPreviews(state.streams[conversationId]);
       const next: Record<string, ActiveStreamState> = {
         ...state.streams,
         [conversationId]: {
@@ -196,6 +242,53 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
       });
     };
 
+    // Batch high-frequency thinking/content token deltas into animation frames
+    let pendingThinking = "";
+    let pendingContent = "";
+    let flushRafId: number | null = null;
+
+    const flushPendingDeltas = () => {
+      if (flushRafId !== null) {
+        window.cancelAnimationFrame(flushRafId);
+        flushRafId = null;
+      }
+      if (!pendingThinking && !pendingContent) return;
+      const thinkChunk = pendingThinking;
+      const contentChunk = pendingContent;
+      pendingThinking = "";
+      pendingContent = "";
+
+      patchStream((cur) => {
+        let thinkingStartedAt = cur.thinkingStartedAt;
+        let thinkDurationSec = cur.thinkDurationSec;
+
+        if (thinkChunk) {
+          thinkingStartedAt = thinkingStartedAt ?? Date.now();
+          thinkDurationSec = Math.max(1, Math.round((Date.now() - thinkingStartedAt) / 1000));
+        }
+        if (contentChunk && thinkingStartedAt !== null) {
+          thinkDurationSec = Math.max(1, Math.round((Date.now() - thinkingStartedAt) / 1000));
+          thinkingStartedAt = null;
+        }
+
+        return {
+          ...cur,
+          thinkingStartedAt,
+          thinkDurationSec,
+          assistantMsg: {
+            ...cur.assistantMsg,
+            thinking: thinkChunk ? cur.assistantMsg.thinking + thinkChunk : cur.assistantMsg.thinking,
+            content: contentChunk ? cur.assistantMsg.content + contentChunk : cur.assistantMsg.content,
+          },
+        };
+      });
+    };
+
+    const scheduleDeltaFlush = () => {
+      if (flushRafId !== null) return;
+      flushRafId = window.requestAnimationFrame(flushPendingDeltas);
+    };
+
     try {
       const resp = await fetch(
         `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/stream`,
@@ -229,35 +322,13 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
           try {
             const ev = JSON.parse(jsonStr);
             if (ev.type === "thinking") {
-              patchStream((cur) => {
-                const startedAt = cur.thinkingStartedAt ?? Date.now();
-                return {
-                  ...cur,
-                  thinkingStartedAt: startedAt,
-                  thinkDurationSec: Math.max(1, Math.round((Date.now() - startedAt) / 1000)),
-                  assistantMsg: {
-                    ...cur.assistantMsg,
-                    thinking: cur.assistantMsg.thinking + String(ev.delta || ""),
-                  },
-                };
-              });
+              pendingThinking += String(ev.delta || "");
+              scheduleDeltaFlush();
             } else if (ev.type === "content") {
-              patchStream((cur) => {
-                const dur =
-                  cur.thinkingStartedAt !== null
-                    ? Math.max(1, Math.round((Date.now() - cur.thinkingStartedAt) / 1000))
-                    : cur.thinkDurationSec;
-                return {
-                  ...cur,
-                  thinkingStartedAt: null,
-                  thinkDurationSec: dur,
-                  assistantMsg: {
-                    ...cur.assistantMsg,
-                    content: cur.assistantMsg.content + String(ev.delta || ""),
-                  },
-                };
-              });
+              pendingContent += String(ev.delta || "");
+              scheduleDeltaFlush();
             } else if (ev.type === "tool_call") {
+              flushPendingDeltas();
               const tc: ChatToolCallRecord = {
                 id: ev.id,
                 name: ev.name,
@@ -272,6 +343,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
                 },
               }));
             } else if (ev.type === "tool_result") {
+              flushPendingDeltas();
               patchStream((cur) => ({
                 ...cur,
                 assistantMsg: {
@@ -298,6 +370,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
               );
               patchStream((cur) => ({ ...cur, followUps: qs }));
             } else if (ev.type === "error") {
+              flushPendingDeltas();
               toast.error(String(ev.message || "Chat error"));
               patchStream((cur) => ({
                 ...cur,
@@ -309,6 +382,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
                 },
               }));
             } else if (ev.type === "done" && ev.message) {
+              flushPendingDeltas();
               completedNormally = true;
               patchStream((cur) => ({
                 ...cur,
@@ -320,11 +394,14 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
           }
         }
       }
+      flushPendingDeltas();
     } catch (err) {
+      flushPendingDeltas();
       if ((err as Error).name !== "AbortError") {
         toast.error(err instanceof Error ? err.message : String(err));
       }
     } finally {
+      flushPendingDeltas();
       controllers.delete(conversationId);
       patchStream((cur) => ({
         ...cur,
@@ -339,7 +416,6 @@ export const useChatStreamStore = create<ChatStreamStore>((set) => ({
         queryClient.invalidateQueries({ queryKey: ["collections"] });
       }
 
-      // If user navigated away from Chat while stream ran in background, send a prominent clickable Toast!
       const isCurrentlyOnChat = window.location.pathname.startsWith("/chat");
       if (completedNormally && !isCurrentlyOnChat) {
         toast.success(toastLabels.replyReadyTitle, {

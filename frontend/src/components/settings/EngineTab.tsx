@@ -1,0 +1,262 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Database, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "@/api/client";
+import type { SystemHealth } from "@/api/types";
+import { Badge, Button, Input } from "@/components/ui/primitives";
+import { useI18n } from "@/i18n";
+import { cn, formatBytes, formatMs } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { SELECT_CLS, type SettingsDraft } from "./types";
+
+interface EngineTabProps {
+  draft: SettingsDraft;
+  health?: SystemHealth;
+  onUpdateDraft: (updater: (prev: SettingsDraft) => SettingsDraft) => void;
+}
+
+export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
+  const { t } = useI18n();
+  const activeCollection = useWorkspaceStore((s) => s.activeCollection);
+  const canWrite = useAuthStore(
+    (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
+  );
+
+  const { data: infraItems = [] } = useQuery({
+    queryKey: ["system-infrastructure"],
+    queryFn: api.getInfrastructure,
+  });
+
+  const compactMutation = useMutation({
+    mutationFn: () => api.compactCollection(activeCollection),
+    onSuccess: (res) => toast.success(t("overview.compacted", { ms: formatMs(res.elapsed_ms) })),
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  return (
+    <div className="flex flex-col gap-6 divide-y divide-hairline">
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-sm font-semibold text-fg">{t("settings.parserTitle")}</h2>
+          <p className="text-xs text-fg-muted">{t("settings.parserSub")}</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.parserBackend")}
+            </label>
+            <select
+              className={SELECT_CLS}
+              value={draft.parser.backend}
+              onChange={(e) =>
+                onUpdateDraft((prev) => ({
+                  ...prev,
+                  parser: {
+                    ...prev.parser,
+                    backend: e.target.value as "docling" | "mineru",
+                  },
+                }))
+              }
+            >
+              <option value="docling">Docling</option>
+              <option value="mineru">MinerU</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.renderDpi")}
+            </label>
+            <select
+              className={SELECT_CLS}
+              value={draft.parser.render_dpi}
+              onChange={(e) =>
+                onUpdateDraft((prev) => ({
+                  ...prev,
+                  parser: { ...prev.parser, render_dpi: Number(e.target.value) },
+                }))
+              }
+            >
+              <option value={120}>120 DPI</option>
+              <option value={150}>150 DPI</option>
+              <option value={200}>200 DPI</option>
+              <option value={300}>300 DPI</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.maxChunkChars")}
+            </label>
+            <Input
+              type="number"
+              min={300}
+              max={4000}
+              value={draft.parser.max_text_chunk_chars}
+              onChange={(e) => {
+                const n = Number.parseInt(e.target.value, 10);
+                onUpdateDraft((prev) => ({
+                  ...prev,
+                  parser: { ...prev.parser, max_text_chunk_chars: Number.isNaN(n) ? 0 : n },
+                }));
+              }}
+              onBlur={() => {
+                const cur = draft.parser.max_text_chunk_chars;
+                if (cur < 300 || cur > 4000) {
+                  onUpdateDraft((prev) => ({
+                    ...prev,
+                    parser: {
+                      ...prev.parser,
+                      max_text_chunk_chars: Math.min(4000, Math.max(300, cur || 1400)),
+                    },
+                  }));
+                }
+              }}
+            />
+          </div>
+        </div>
+
+        <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draft.parser.enable_page_skip}
+            onChange={(e) =>
+              onUpdateDraft((prev) => ({
+                ...prev,
+                parser: { ...prev.parser, enable_page_skip: e.target.checked },
+              }))
+            }
+            className="h-3.5 w-3.5 rounded accent-fg"
+          />
+          {t("settings.pageSkip")}
+        </label>
+      </section>
+
+      <section className="pt-6 space-y-4">
+        <div>
+          <h2 className="text-sm font-semibold text-fg">{t("settings.retrievalTitle")}</h2>
+          <p className="text-xs text-fg-muted">{t("settings.retrievalSub")}</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-medium text-fg-secondary">
+              {t("settings.fusionMode")}
+            </label>
+            <select
+              className={SELECT_CLS}
+              value={draft.engine.default_fusion_mode}
+              onChange={(e) =>
+                onUpdateDraft((prev) => ({
+                  ...prev,
+                  engine: {
+                    ...prev.engine,
+                    default_fusion_mode: e.target.value as "potas" | "rrf",
+                  },
+                }))
+              }
+            >
+              <option value="potas">{t("settings.fusionPotas")}</option>
+              <option value="rrf">{t("settings.fusionRrf")}</option>
+            </select>
+          </div>
+
+          <div className="flex items-end pb-1.5">
+            <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draft.engine.default_tree_boost}
+                onChange={(e) =>
+                  onUpdateDraft((prev) => ({
+                    ...prev,
+                    engine: { ...prev.engine, default_tree_boost: e.target.checked },
+                  }))
+                }
+                className="h-3.5 w-3.5 rounded accent-fg"
+              />
+              {t("settings.treeBoost")}
+            </label>
+          </div>
+
+          <div className="flex items-end pb-1.5">
+            <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draft.engine.default_async_embed}
+                onChange={(e) =>
+                  onUpdateDraft((prev) => ({
+                    ...prev,
+                    engine: { ...prev.engine, default_async_embed: e.target.checked },
+                  }))
+                }
+                className="h-3.5 w-3.5 rounded accent-fg"
+              />
+              {t("settings.asyncEmbed")}
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-4 pt-6">
+        <div className="flex items-center gap-2.5 text-xs text-fg-secondary">
+          <Database className="h-4 w-4 text-fg-muted" />
+          <span>
+            {t("settings.storageInfo", {
+              backend: health?.storage_backend ?? "sqlite",
+              count: health?.cas_blob_count ?? 0,
+              size: formatBytes(health?.cas_total_bytes ?? 0),
+            })}
+          </span>
+        </div>
+        {canWrite && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={compactMutation.isPending}
+            onClick={() => compactMutation.mutate()}
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", compactMutation.isPending && "animate-spin")}
+            />
+            {t("settings.compactBtn", { collection: activeCollection })}
+          </Button>
+        )}
+      </section>
+
+      <section className="pt-6 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-fg">{t("infra.title")}</h2>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("infra.subtitle")}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {infraItems.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-hairline bg-sidebar/25 p-3.5 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-fg">{item.name}</span>
+                <Badge
+                  className={cn(
+                    "text-[10px]",
+                    item.active
+                      ? "border-delta-reused/35 bg-delta-reused/12 text-delta-reused"
+                      : "text-fg-muted",
+                  )}
+                >
+                  {item.active ? t("infra.active") : t("infra.ready")}
+                </Badge>
+              </div>
+              <div className="text-[11px] text-fg-muted">{item.mode}</div>
+              <div className="truncate font-mono text-[10.5px] text-fg-secondary">
+                {item.endpoint}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

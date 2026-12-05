@@ -11,6 +11,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE IF NOT EXISTS collections (
     collection_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name            TEXT UNIQUE NOT NULL,
+    tenant_id       TEXT NOT NULL DEFAULT 'default',
     description     TEXT NOT NULL DEFAULT '',
     embed_provider  TEXT NOT NULL,
     embed_model     TEXT NOT NULL,
@@ -70,7 +71,7 @@ CREATE TABLE IF NOT EXISTS chunks_active (
     bbox            JSONB,
     valid_period    TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
     tx_period       TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
-    embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY')),
+    embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY', 'FAILED')),
     embedding       VECTOR(1024)
 ) WITH (
     autovacuum_vacuum_scale_factor = 0.05,
@@ -97,7 +98,7 @@ CREATE TABLE IF NOT EXISTS chunks_staged (
     bbox            JSONB,
     valid_period    TSTZRANGE NOT NULL,
     tx_period       TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
-    embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY')),
+    embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY', 'FAILED')),
     embedding       VECTOR(1024)
 );
 
@@ -222,7 +223,8 @@ CREATE TABLE IF NOT EXISTS doc_version_chunks (
     text_content    TEXT NOT NULL DEFAULT '',
     blob_uri        TEXT,
     page_num        INT,
-    bbox            JSONB
+    bbox            JSONB,
+    UNIQUE (lineage_id, version, chunk_id)
 );
 CREATE INDEX IF NOT EXISTS idx_dvc_lineage_ver ON doc_version_chunks (lineage_id, version);
 

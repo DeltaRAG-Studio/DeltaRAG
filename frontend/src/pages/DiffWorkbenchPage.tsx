@@ -1,5 +1,16 @@
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, GitBranch, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  FileText,
+  GitBranch,
+  GitCommitHorizontal,
+  LayoutList,
+  Search,
+  Upload,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,10 +18,12 @@ import { api } from "@/api/client";
 import type { DiffAction, DiffEvent, Modality } from "@/api/types";
 import { ChunkDiffCard } from "@/components/diff/ChunkDiffCard";
 import { DeltaReceiptBanner } from "@/components/diff/DeltaReceiptBanner";
+import { LineageRiverCanvas } from "@/components/diff/LineageRiverCanvas";
 import { ProvenanceDrawer } from "@/components/diff/ProvenanceDrawer";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn, formatDateTime, formatPercent } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 const ACTION_FILTER_KEYS: Record<DiffAction | "all", MessageKey> = {
@@ -26,11 +39,24 @@ export function DiffWorkbenchPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
   const { activeCollection, openUploadModal } = useWorkspaceStore();
+  const canWrite = useAuthStore(
+    (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
+  );
 
   const [selectedVer, setSelectedVer] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<"river" | "list">("river");
   const [actionFilter, setActionFilter] = useState<DiffAction | "all">("all");
   const [modalityFilter, setModalityFilter] = useState<Modality | "all">("all");
   const [selectedEvent, setSelectedEvent] = useState<DiffEvent | null>(null);
+  const [docSearch, setDocSearch] = useState("");
+
+  // Reset per-document selection when navigating between lineages or collections
+  useEffect(() => {
+    setSelectedVer(null);
+    setSelectedEvent(null);
+    setActionFilter("all");
+    setModalityFilter("all");
+  }, [lineageId, activeCollection]);
 
   const { data: docs = [] } = useQuery({
     queryKey: ["documents", activeCollection],
@@ -38,6 +64,15 @@ export function DiffWorkbenchPage() {
   });
 
   const lineage = docs.find((d) => d.lineage_id === lineageId);
+  const filteredDocsForSwitch = useMemo(() => {
+    const q = docSearch.trim().toLowerCase();
+    if (!q) return docs;
+    return docs.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.external_id.toLowerCase().includes(q),
+    );
+  }, [docs, docSearch]);
 
   const { data: versions = [], isLoading } = useQuery({
     queryKey: ["versions", activeCollection, lineageId],
@@ -90,19 +125,125 @@ export function DiffWorkbenchPage() {
             {t("diff.backDocs")}
           </Button>
           <span className="h-4 w-px bg-hairline" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-[13px] font-semibold text-fg">
-                {lineage?.title ?? t("page.diff")}
-              </span>
-              {lineage && (
-                <Badge className="font-mono text-[10px]">{lineage.external_id}</Badge>
-              )}
-            </div>
-          </div>
+
+          {/* Quick Document Switcher Dropdown */}
+          <DropdownMenu.Root
+            onOpenChange={(open) => {
+              if (!open) setDocSearch("");
+            }}
+          >
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                title={lineage?.title ?? t("page.diff")}
+                className="flex items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 py-1.5 text-left hover:border-hairline-strong hover:bg-muted/50 transition-colors cursor-pointer max-w-[220px] sm:max-w-[300px] lg:max-w-[360px]"
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                <span className="truncate text-[13px] font-semibold text-fg">
+                  {lineage?.title ?? t("page.diff")}
+                </span>
+                {lineage && (
+                  <Badge className="shrink-0 font-mono text-[10px]">
+                    v{lineage.current_version}
+                  </Badge>
+                )}
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={6}
+                className="popover-anim z-50 w-[340px] sm:w-[400px] rounded-xl border border-hairline-strong bg-elevated p-2 shadow-xl space-y-1.5"
+              >
+                <div className="px-1.5 pt-0.5 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
+                  {t("diff.switchDoc")} ({docs.length})
+                </div>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-fg-muted" />
+                  <input
+                    type="text"
+                    value={docSearch}
+                    onChange={(e) => setDocSearch(e.target.value)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    placeholder={t("diff.switchDocSearch")}
+                    className="h-7 w-full rounded-lg border border-hairline bg-canvas pl-8 pr-2.5 text-xs text-fg placeholder:text-fg-muted outline-none focus:border-hairline-strong"
+                  />
+                </div>
+                <div className="max-h-[300px] overflow-y-auto space-y-0.5 pr-0.5">
+                  {filteredDocsForSwitch.length === 0 ? (
+                    <div className="py-5 text-center text-xs text-fg-muted">
+                      {t("docs.empty")}
+                    </div>
+                  ) : (
+                    filteredDocsForSwitch.map((d) => {
+                      const isCurrent = d.lineage_id === lineageId;
+                      return (
+                        <DropdownMenu.Item
+                          key={d.lineage_id}
+                          onSelect={() => {
+                            if (!isCurrent) navigate(`/diff/${d.lineage_id}`);
+                          }}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs outline-none cursor-pointer transition-colors",
+                            isCurrent
+                              ? "bg-muted/85 text-fg"
+                              : "text-fg-secondary hover:bg-muted/60 hover:text-fg",
+                          )}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium text-fg">{d.title}</div>
+                            <div className="truncate font-mono text-[10px] text-fg-muted">
+                              {d.external_id}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="rounded bg-sidebar px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+                              v{d.current_version}
+                            </span>
+                            {isCurrent && <Check className="h-3.5 w-3.5 text-delta-reused" />}
+                          </div>
+                        </DropdownMenu.Item>
+                      );
+                    })
+                  )}
+                </div>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+
+          {lineage && (
+            <Badge className="hidden xl:inline-flex max-w-[200px] truncate font-mono text-[10px]">
+              {lineage.external_id}
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("river")}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-1 font-medium cursor-pointer",
+                viewMode === "river" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+              )}
+            >
+              <GitCommitHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t("atlas.lineageView")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-1 font-medium cursor-pointer",
+                viewMode === "list" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
+              )}
+            >
+              <LayoutList className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t("atlas.listView")}</span>
+            </button>
+          </div>
           <Button
             variant="secondary"
             size="sm"
@@ -111,7 +252,7 @@ export function DiffWorkbenchPage() {
             <GitBranch className="h-3.5 w-3.5" />
             {t("diff.tocDiff")}
           </Button>
-          {lineage && (
+          {lineage && canWrite && (
             <Button
               variant="primary"
               size="sm"
@@ -251,6 +392,22 @@ export function DiffWorkbenchPage() {
                     summary={activeVersion.diff_summary}
                     version={activeVersion.version}
                   />
+
+                  {viewMode === "river" && versions.length > 0 && (
+                    <LineageRiverCanvas
+                      versions={versions}
+                      activeVersionNum={activeVersion.version}
+                      selectedEvent={selectedEvent}
+                      onSelectVersion={(ver) => {
+                        setSelectedVer(ver);
+                        setSelectedEvent(null);
+                      }}
+                      onSelectEvent={(ver, ev) => {
+                        setSelectedVer(ver);
+                        setSelectedEvent(ev);
+                      }}
+                    />
+                  )}
 
                   <div className="space-y-2.5">
                     {filteredEvents.length === 0 ? (

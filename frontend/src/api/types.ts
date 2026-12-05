@@ -403,6 +403,7 @@ export interface ProviderRoleSettingsView {
   provider: string;
   model: string;
   default_model?: string;
+  extra_models?: string[];
   base_url: string;
   dimensions: number | null;
   supports_vision: boolean;
@@ -483,6 +484,7 @@ export interface ProviderRoleUpdate {
   provider: string;
   model: string;
   default_model?: string | null;
+  extra_models?: string[] | null;
   base_url: string;
   api_key?: string | null;
   clear_api_key?: boolean;
@@ -617,6 +619,8 @@ export interface TenantView {
   slug: string;
   plan: "personal" | "team" | "enterprise";
   created_at: string;
+  member_count?: number;
+  collection_count?: number;
 }
 
 export interface UserView {
@@ -624,9 +628,14 @@ export interface UserView {
   email: string;
   username: string;
   role: UserRole;
+  effective_role?: UserRole;
   tenant_id: string;
   tenant_ids: string[];
+  tenant_roles?: Record<string, UserRole>;
   avatar_color: string;
+  avatar_url?: string;
+  bio?: string;
+  title?: string;
   is_active: boolean;
   permissions: string[];
   created_at: string;

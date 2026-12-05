@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 Modality = Literal["text", "visual_region"]
 ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
-EmbedStatus = Literal["PENDING", "READY"]
+EmbedStatus = Literal["PENDING", "READY", "FAILED"]
 DiffAction = Literal["reused", "shifted", "inserted", "expired"]
 LineageRelation = Literal["modified", "shifted", "split", "merged"]
 CrossRefType = Literal["internal_section", "table_fig", "amendment"]
@@ -111,6 +111,7 @@ class CrossRefEdge(BaseModel):
 class CollectionInfo(BaseModel):
     collection_id: str
     name: str
+    tenant_id: str = "default"
     description: str = ""
     embed_provider: str
     embed_model: str
@@ -359,6 +360,7 @@ class ProviderRoleSettingsView(BaseModel):
     provider: str
     model: str
     default_model: str = ""
+    extra_models: list[str] = Field(default_factory=list)
     base_url: str
     dimensions: int | None = None
     supports_vision: bool = False
@@ -439,6 +441,7 @@ class ProviderRoleUpdate(BaseModel):
     provider: str
     model: str
     default_model: str | None = None
+    extra_models: list[str] | None = None
     base_url: str
     api_key: str | None = None
     clear_api_key: bool = False

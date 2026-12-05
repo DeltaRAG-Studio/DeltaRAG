@@ -300,3 +300,45 @@ def test_provider_endpoint_urls_preserve_path_prefix() -> None:
         )
     )
     assert oai_rr._endpoint_url("/rerank") == "https://api.siliconflow.cn/v1/rerank"
+
+
+def test_extra_chat_models_persistence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    cfg = DeltaRAGConfig()
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "extra_models.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        resp = client.put(
+            "/api/v1/system/settings",
+            json={
+                "llm": {
+                    "provider": "openai_compat",
+                    "model": "deepseek-v4-pro",
+                    "default_model": "deepseek-v4-flash",
+                    "extra_models": ["qwen3.8-max", "claude-sonnet-4-6", "deepseek-v4-pro"],
+                    "base_url": "https://api.example.com/v1",
+                    "api_key": "sk-test-extra-models-key",
+                }
+            },
+        )
+        assert resp.status_code == 200
+        llm = resp.json()["llm"]
+        assert llm["model"] == "deepseek-v4-pro"
+        assert llm["extra_models"] == ["qwen3.8-max", "claude-sonnet-4-6"]
+
+        meta = client.get("/api/v1/chat/meta").json()
+        ids = [m["id"] for m in meta["models"]]
+        assert ids == ["deepseek-v4-pro", "qwen3.8-max", "claude-sonnet-4-6", "deepseek-v4-flash"]
+
+    # Re-open service against the same SQLite DB to verify persistence across restarts
+    cfg2 = DeltaRAGConfig()
+    cfg2.storage.backend = "sqlite"
+    cfg2.storage.sqlite_path = str(tmp_path / "extra_models.db")
+    cfg2.storage.cas_dir = str(tmp_path / "blobs")
+    app2 = create_app(DeltaRAGService(cfg2))
+    with TestClient(app2) as client2:
+        st2 = client2.get("/api/v1/system/settings").json()
+        assert st2["llm"]["extra_models"] == ["qwen3.8-max", "claude-sonnet-4-6"]

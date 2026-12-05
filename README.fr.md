@@ -1,0 +1,196 @@
+<h1 align="center">DeltaRAG</h1>
+
+<p align="center">
+  <strong>Moteur RAG multimodal incrémental sans LLM avec isolation bi-temporelle à trois partitions, RBAC multi-tenant &amp; intégration MCP</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
+  <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
+  <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
+  <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 License" />
+</p>
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <strong>Français</strong> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
+</p>
+
+---
+**DeltaRAG** est un moteur de recherche multimodal incrémental et un atelier conçu pour la production, dédié aux corpus documentaires visuellement riches et en évolution rapide (PDF, rapports financiers, spécifications techniques, politiques internes et manuels opérationnels). Contrairement aux pipelines RAG statiques ou aux frameworks d'ingestion de graphes gourmands en jetons (GraphRAG / LightRAG), DeltaRAG n'exige **zéro jeton LLM lors de l'indexation**, tout en offrant une réutilisation exacte au niveau des fragments, une isolation stricte des versions et une recherche visuelle sans OCR.
+
+## Pourquoi DeltaRAG ?
+
+| Capacité | RAG statique | GraphRAG / LightRAG | **DeltaRAG** |
+| :--- | :--- | :--- | :--- |
+| **Coût LLM d'indexation** | Faible / Nul | Élevé (extraction d'entités/relations à chaque mise à jour) | **0 jeton LLM** (mise en page déterministe + diff par hachage) |
+| **Mises à jour incrémentales** | Ré-indexation & ré-embedding complets | Reconstruction totale / partielle du graphe | **93,33 % de réutilisation exacte des fragments** (saut de page Stage-0 + BLAKE3) |
+| **Rappel de clauses obsolètes / supprimées** | Fragments fantômes fréquents | Entités orphelines dans le graphe | **0 % de rappel fantôme** (bascule atomique bi-temporelle à 3 partitions) |
+| **Graphiques, tableaux & visuels PDF** | OCR avec perte / légendage VLM | Centré sur le texte | **Embeddings visuels sans OCR** (`visual_region` + CAS) |
+| **Audit historique & voyage temporel** | Non pris en charge | Limité | **Point-in-Time (`at_time`)** & **Diff inter-versions** |
+| **Contrôle d'accès multi-tenant** | Surcouche externe nécessaire | Espace de travail unique | **Isolation des espaces & RBAC par espace intégrés** |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Input["PDF / DOCX / Markdown / Images"] --> Skip["Stage-0 Page Skip\n& Docling / MinerU Parser"]
+  Skip --> Diff["Exact Delta Diff Engine\nBLAKE3 + Perceptual Hash + Anchor Align"]
+  Diff --> Hot["chunks_active\n(CURRENT · Hot HNSW + BM25)"]
+  Diff --> Staged["chunks_staged\n(Future valid_from)"]
+  Diff --> Cold["chunks_history\n(Superseded · Bi-Temporal Audit)"]
+  Diff --> CAS["Content-Addressed Blob Store\n(Local CAS / RustFS S3)"]
+
+  Query["Query (Text + Image + Temporal Mode)"] --> Recall["Multi-Channel Recall\nDense Text · Visual Multimodal · BM25"]
+  Hot --> Recall
+  Cold --> Recall
+  Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
+  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> MCP["MCP Server (6 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+```
+
+---
+
+## Résultats de benchmarks vérifiés
+
+Mesurés sur des benchmarks officiels avec `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` et **0 jeton LLM à l'indexation** (tableaux d'ablation complets dans [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)) :
+
+| Benchmark | Protocole | Métrique clé | Résultat mesuré |
+| :--- | :--- | :--- | ---: |
+| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + Rerank | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
+| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · Qrels médicaux gradués | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
+| **ViDoRe TAT-DQA** (ICLR 2025) | **Zero-OCR** Pages PDF purement visuelles | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
+| **Mise à jour Delta incrémentale** | Compendium SciFact 40 articles (`v1 → v2`) | Taux de réutilisation / Accélération | **93.33%** / **7.53x plus rapide** |
+| **Audit d'isolation bi-temporelle** | Suppression logique + reprise Point-in-Time | Fantômes obsolètes / Fuites futures | **0.0%** / **0** |
+
+---
+
+## Fonctionnalités clés
+
+- **Diff incrémental exact** : saut rapide de pages PDF Stage-0 combiné au hachage exact BLAKE3, au hachage perceptuel visuel et à l'alignement d'ancres inter-versions (`reused`, `shifted`, `inserted`, `expired`).
+- **Isolation bi-temporelle à trois partitions** : séparation stricte entre `chunks_active` (actif), `chunks_staged` (dates d'effet futures programmées) et `chunks_history` (versions archivées), prenant en charge les modes `latest`, `point_in_time` et `timeline_diff`.
+- **Multimodal natif & multi-fournisseurs** : prise en charge native d'**Alibaba Cloud Bailian (DashScope)**, **Local vLLM** et des **API compatibles OpenAI** (avec sélection multi-modèles de chat et stockage chiffré des clés API).
+- **Atelier DeltaRAG Studio** :
+  - **Chat IA** : conversation agentique en streaming avec traces d'appels d'outils, blocs de raisonnement repliables, sélecteur multi-modèles, rendu média Markdown en ligne et citations cliquables ouvrant le panneau latéral.
+  - **Explorateur de structure interactif (`/tree`)** : vues **Treemap** proportionnelle imbriquée et **Sunburst** concentrique pour la composition des collections, la densité visuelle et les diffs à 4 états.
+  - **Atelier Diff (`/diff/:lineageId`)** : chronologie interactive des fragments avec flux delta animés, curseur temporel et comparaison côte à côte des régions visuelles.
+  - **Playground de recherche (`/playground`)** : rappel multi-canal en direct et décomposition empilée des scores entre Vecteur Texte, Multimodal Visuel et BM25.
+- **RBAC multi-tenant & gestion de profil** : isolation logique des collections et conversations par espace de travail, rôles spécifiques par espace (`admin` / `member` / `viewer` / `pending`), routes de paramètres protégées par rôle, gestion directe des membres et profil personnel (`/settings/profile`).
+- **Écosystème MCP** : serveur MCP intégré à 6 outils (`search_latest`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `list_documents`, `upsert_text`) avec configuration en un clic pour **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** et **Codex CLI**, plus agrégation de serveurs MCP externes et Skills personnalisés.
+
+---
+
+## Démarrage rapide
+
+### 1. Développement local (sans Docker)
+
+Utilise par défaut SQLite + FTS5 + CAS local + embedder mock afin d'explorer immédiatement sans service externe, puis basculez vers Bailian / vLLM / OpenAI directement dans **Paramètres → Modèles**.
+
+```bash
+# 1. Installer les dépendances backend (Python 3.12 via uv)
+uv sync --python 3.12 --extra dev
+
+# Optionnel : activer le parseur complet IBM Docling (PDF/DOCX/PPTX) & le pilote PostgreSQL
+uv sync --python 3.12 --extra docling --extra postgres
+
+# 2. Démarrer le backend FastAPI avec rechargement à chaud
+uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
+
+# 3. Installer & démarrer l'interface React + Vite Studio
+pnpm --dir frontend install
+pnpm --dir frontend dev
+```
+
+Ouvrez `http://localhost:5173`, créez le compte administrateur initial, puis cliquez sur **Jeux de données d'exemple** sur la page Aperçu pour importer des documents multi-versions et les benchmarks officiels BEIR / ViDoRe.
+
+### 2. Pile de production (Docker Compose)
+
+Inclut ParadeDB (PostgreSQL + pgvector + BM25), backend vectoriel Qdrant optionnel, cache/bus d'événements Redis et stockage objet compatible S3 RustFS :
+
+```bash
+docker compose up -d
+cp deltarag.example.yaml deltarag.yaml
+# Éditez deltarag.yaml pour définir storage.backend: "postgres" et vos identifiants fournisseurs
+uv run deltarag-api
+```
+
+### 3. Serveur MCP
+
+```bash
+# Transport Stdio (Grok Build, Claude Desktop, Windsurf, Cline)
+uv run deltarag-mcp
+
+# Transport Streamable HTTP
+uv run deltarag-mcp --transport streamable-http --port 8001
+```
+
+---
+
+## Configuration
+
+DeltaRAG charge `deltarag.yaml` (si présent) et prend en charge les surcharges chiffrées gérées depuis l'interface dans `system_settings`. Variables d'environnement principales :
+
+| Variable | Description |
+| :--- | :--- |
+| `DASHSCOPE_API_KEY` | Clé API Alibaba Cloud Bailian (DashScope) pour `qwen3-vl-*` et modèles de chat |
+| `DELTARAG_ADMIN_TOKEN` | Jeton Bearer administrateur statique optionnel pour l'accès headless à l'API des paramètres |
+| `DELTARAG_MASTER_KEY` | Clé maître Fernet optionnelle pour chiffrer les secrets fournisseurs stockés |
+| `TAVILY_API_KEY` / `EXA_API_KEY` | Clés API optionnelles de recherche web en direct pour le Chat IA |
+
+Consultez [deltarag.example.yaml](deltarag.example.yaml) pour le schéma complet.
+
+---
+
+## Structure du projet
+
+```text
+DeltaRAG/
+├── src/deltarag/
+│   ├── auth.py               # RBAC multi-tenant, sessions, profil & propriété des espaces
+│   ├── config.py             # Modèles de configuration Pydantic & chargeur YAML
+│   ├── models.py             # Schémas API & domaine
+│   ├── engine/               # Delta diff, recherche, sémantique TOC, moteur de chat, données d'exemple
+│   ├── interfaces/           # API REST/SSE FastAPI & serveur FastMCP
+│   ├── parsers/              # Stage-0 page skip, parseurs de mise en page Docling & MinerU
+│   ├── providers/            # Fournisseurs DashScope, vLLM, compatibles OpenAI & mock
+│   └── storage/              # Adaptateurs SQLite, PostgreSQL/pgvector, CAS, Qdrant/Redis/S3
+├── frontend/                 # Interface Studio React 19 + Vite + TypeScript + Tailwind CSS v4
+├── benchmarks/               # Harnais d'évaluation officiels BEIR, ViDoRe & Stage-0
+├── tests/                    # Suite pytest automatisée (core, algorithmes, RBAC, chat, MCP)
+├── docs/                     # Notes d'architecture, énoncé du problème & feuilles de route d'audit
+├── CHANGELOG.md              # Historique des versions (Keep a Changelog + SemVer)
+└── docker-compose.yml        # Pile d'infrastructure de production
+```
+
+---
+
+## Tests & Qualité
+
+```bash
+# Tests unitaires et d'intégration backend
+uv run pytest -q tests/
+
+# Lint backend
+uv run ruff check src/ tests/
+
+# Vérification de types et build de production frontend
+pnpm --dir frontend typecheck && pnpm --dir frontend build
+```
+
+---
+
+## Journal des modifications & Licence
+
+- L'historique des versions est maintenu dans [CHANGELOG.md](CHANGELOG.md) selon [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) et [Semantic Versioning](https://semver.org/).
+- Distribué sous licence [Apache License 2.0](pyproject.toml).

@@ -1,23 +1,45 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
-import { AppShell } from "@/components/layout/AppShell";
+import { registerUnauthorizedHandler } from "@/api/client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
 import { applyLocaleToDom, useI18n } from "@/i18n";
-import { ChatPage } from "@/pages/ChatPage";
-import { DiffWorkbenchPage } from "@/pages/DiffWorkbenchPage";
-import { DocumentsPage } from "@/pages/DocumentsPage";
-import { LandingPage } from "@/pages/LandingPage";
-import { OverviewPage } from "@/pages/OverviewPage";
-import { SearchPlaygroundPage } from "@/pages/SearchPlaygroundPage";
-import { SettingsMcpPage } from "@/pages/SettingsMcpPage";
-import { TreeExplorerPage } from "@/pages/TreeExplorerPage";
 import { useAuthStore } from "@/stores/authStore";
 import { registerGlobalNavigate } from "@/stores/chatStreamStore";
 import { applyThemeToDom, useWorkspaceStore } from "@/stores/workspaceStore";
+
+// Route-level code splitting so LandingPage never eagerly downloads AppShell/Chat/Markdown/Table/Settings bundles
+const AppShell = lazy(() =>
+  import("@/components/layout/AppShell").then((m) => ({ default: m.AppShell })),
+);
+const LandingPage = lazy(() =>
+  import("@/pages/LandingPage").then((m) => ({ default: m.LandingPage })),
+);
+const OverviewPage = lazy(() =>
+  import("@/pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
+);
+const ChatPage = lazy(() =>
+  import("@/pages/ChatPage").then((m) => ({ default: m.ChatPage })),
+);
+const DocumentsPage = lazy(() =>
+  import("@/pages/DocumentsPage").then((m) => ({ default: m.DocumentsPage })),
+);
+const DiffWorkbenchPage = lazy(() =>
+  import("@/pages/DiffWorkbenchPage").then((m) => ({ default: m.DiffWorkbenchPage })),
+);
+const SearchPlaygroundPage = lazy(() =>
+  import("@/pages/SearchPlaygroundPage").then((m) => ({ default: m.SearchPlaygroundPage })),
+);
+const TreeExplorerPage = lazy(() =>
+  import("@/pages/TreeExplorerPage").then((m) => ({ default: m.TreeExplorerPage })),
+);
+const SettingsMcpPage = lazy(() =>
+  import("@/pages/SettingsMcpPage").then((m) => ({ default: m.SettingsMcpPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +50,14 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function PageLoader() {
+  return (
+    <div className="flex h-full min-h-[45vh] items-center justify-center text-fg-muted">
+      <Loader2 className="h-4 w-4 animate-spin" />
+    </div>
+  );
+}
 
 function GlobalNavBridge() {
   const navigate = useNavigate();
@@ -50,7 +80,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (!loaded) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-fg-muted">
-        <BrandLogo className="h-8 w-8 dark:invert" />
+        <BrandLogo className="h-8 w-8" />
         <Loader2 className="h-4 w-4 animate-spin" />
       </div>
     );
@@ -108,32 +138,51 @@ export function App() {
     return () => mq.removeEventListener("change", listener);
   }, [theme]);
 
+  useEffect(() => {
+    let refreshing = false;
+    registerUnauthorizedHandler(() => {
+      if (refreshing) return;
+      refreshing = true;
+      void useAuthStore
+        .getState()
+        .refresh()
+        .finally(() => {
+          refreshing = false;
+        });
+    });
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <GlobalNavBridge />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LandingPage />} />
-          <Route
-            element={
-              <RequireAuth>
-                <AppShell />
-              </RequireAuth>
-            }
-          >
-            <Route path="/overview" element={<OverviewPage />} />
-            <Route path="/chat" element={<ChatPage />} />
-            <Route path="/documents" element={<DocumentsPage />} />
-            <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />
-            <Route path="/playground" element={<SearchPlaygroundPage />} />
-            <Route path="/tree" element={<TreeExplorerPage />} />
-            <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
-            <Route path="/settings" element={<SettingsMcpPage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <GlobalNavBridge />
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LandingPage />} />
+              <Route
+                element={
+                  <RequireAuth>
+                    <AppShell />
+                  </RequireAuth>
+                }
+              >
+                <Route path="/overview" element={<OverviewPage />} />
+                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/documents" element={<DocumentsPage />} />
+                <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />
+                <Route path="/playground" element={<SearchPlaygroundPage />} />
+                <Route path="/tree" element={<TreeExplorerPage />} />
+                <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
+                <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
+                <Route path="/settings/:tab" element={<SettingsMcpPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ErrorBoundary>
       <Toaster
         theme={theme}
         position="top-center"

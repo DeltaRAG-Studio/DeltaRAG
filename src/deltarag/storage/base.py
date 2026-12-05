@@ -42,7 +42,13 @@ class StorageBackend(ABC):
         embed_model: str,
         embedding_dim: int,
         description: str = "",
+        *,
+        tenant_id: str = "default",
     ) -> CollectionInfo:
+        ...
+
+    @abstractmethod
+    async def update_collection_tenant(self, name: str, tenant_id: str) -> None:
         ...
 
     @abstractmethod
@@ -88,11 +94,29 @@ class StorageBackend(ABC):
         collection_name: str,
         title: str,
         model: str = "",
+        tenant_id: str = "default",
+        owner_user_id: str = "",
     ) -> dict[str, Any]:
         ...
 
     @abstractmethod
-    async def list_conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+    async def list_conversations(
+        self,
+        limit: int = 50,
+        *,
+        tenant_id: str | None = None,
+        owner_user_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def update_conversation_ownership(
+        self,
+        conversation_id: str,
+        *,
+        tenant_id: str,
+        owner_user_id: str = "",
+    ) -> None:
         ...
 
     @abstractmethod
@@ -240,7 +264,77 @@ class StorageBackend(ABC):
         expected_base_version: int | None = None,
         version_snapshot_chunks: list[ChunkRecord] | None = None,
         use_commit_time_as_valid_from: bool = False,
+        embedding_jobs: list[dict[str, Any]] | None = None,
+        toc_backfill_spec: dict[str, Any] | None = None,
     ) -> tuple[DocLineage, int]:
+        ...
+
+    # --- Blob ACL & Persistent Async Embedding Backfill Queue ---
+
+    @abstractmethod
+    async def add_blob_acl(
+        self,
+        *,
+        blob_uri: str,
+        resource_kind: str,
+        resource_id: str,
+        tenant_id: str,
+        owner_user_id: str = "",
+    ) -> None:
+        ...
+
+    @abstractmethod
+    async def list_blob_acls(self, blob_uri: str) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def delete_blob_acls_for_resource(
+        self, resource_kind: str, resource_id: str
+    ) -> None:
+        ...
+
+    @abstractmethod
+    async def seed_legacy_pending_embedding_jobs(self, embedding_spec: str) -> int:
+        ...
+
+    @abstractmethod
+    async def claim_due_embedding_jobs(
+        self,
+        embedding_spec: str,
+        *,
+        job_kind: str = "chunk",
+        limit: int = 32,
+        lease_seconds: float = 60.0,
+        chunk_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def complete_embedding_job(self, job_id: str, lease_token: str) -> bool:
+        ...
+
+    @abstractmethod
+    async def fail_embedding_job(
+        self,
+        job_id: str,
+        lease_token: str,
+        *,
+        error: str,
+        next_retry_at: datetime | None,
+        permanent: bool = False,
+    ) -> bool:
+        ...
+
+    @abstractmethod
+    async def count_open_chunk_jobs(
+        self, lineage_id: str, version: int | None = None
+    ) -> int:
+        ...
+
+    @abstractmethod
+    async def get_version_chunks_with_embeddings(
+        self, lineage_id: str, version: int
+    ) -> list[ChunkRecord]:
         ...
 
     @abstractmethod

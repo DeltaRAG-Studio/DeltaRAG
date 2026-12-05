@@ -100,6 +100,7 @@ class LLMModelConfig(BaseModel):
     provider: Literal["openai_compat", "vllm", "none"] = "openai_compat"
     model: str = "qwen3.5-plus"
     default_model: str = ""
+    extra_models: list[str] = Field(default_factory=list)
     base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     api_key: str | None = None
     api_key_env: str = "DASHSCOPE_API_KEY"

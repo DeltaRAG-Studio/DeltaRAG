@@ -402,6 +402,7 @@ def test_logout_cookie_attributes_match_issued_cookie(
 ) -> None:
     """A Secure session cookie must be deleted with a Secure Set-Cookie or it survives."""
     monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    monkeypatch.setenv("DELTARAG_BOOTSTRAP_TOKEN", "s3cret-bootstrap")
     cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
     cfg.storage.backend = "sqlite"
     cfg.storage.sqlite_path = str(tmp_path / "logout.db")
@@ -416,6 +417,7 @@ def test_logout_cookie_attributes_match_issued_cookie(
                 "username": "admin",
                 "password": "password123",
             },
+            headers={"X-DeltaRAG-Bootstrap-Token": "s3cret-bootstrap"},
         )
         assert issued.status_code == 200
         assert "secure" in issued.headers["set-cookie"].lower()
@@ -454,6 +456,86 @@ def test_uninitialized_admin_routes_blocked_when_exposed(
             },
         ).status_code == 401
         assert client.patch("/api/v1/admin/policy", json={}).status_code == 401
+
+def _register_payload(email: str = "admin@example.com") -> dict:
+    return {"email": email, "username": "admin", "password": "password123"}
+
+
+def test_bootstrap_token_required_for_first_admin_when_exposed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Network-bound first-run registration must present the bootstrap token."""
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    monkeypatch.delenv("DELTARAG_BOOTSTRAP_TOKEN", raising=False)
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "boot1.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    # No token configured: the first admin cannot be created over the network.
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        assert client.post("/api/v1/auth/register", json=_register_payload()).status_code == 401
+
+
+def test_bootstrap_token_accepted_then_retired(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    monkeypatch.setenv("DELTARAG_BOOTSTRAP_TOKEN", "s3cret-bootstrap")
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "boot2.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        # Wrong token is rejected.
+        assert (
+            client.post(
+                "/api/v1/auth/register",
+                json=_register_payload(),
+                headers={"X-DeltaRAG-Bootstrap-Token": "wrong"},
+            ).status_code
+            == 401
+        )
+        # Correct token creates the first admin.
+        created = client.post(
+            "/api/v1/auth/register",
+            json=_register_payload(),
+            headers={"X-DeltaRAG-Bootstrap-Token": "s3cret-bootstrap"},
+        )
+        assert created.status_code == 200
+        assert created.json()["user"]["role"] == "admin"
+
+        # Once a user exists the token no longer authorises registration; the gate is gone
+        # and normal `allow_open_signup` rules apply.
+        second = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "second@example.com",
+                "username": "second",
+                "password": "password123",
+            },
+        )
+        assert second.status_code == 200
+        assert second.json()["user"]["role"] == "member"
+
+
+def test_loopback_first_admin_needs_no_bootstrap_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DELTARAG_BOOTSTRAP_TOKEN", raising=False)
+    cfg = DeltaRAGConfig()
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "boot3.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        created = client.post("/api/v1/auth/register", json=_register_payload())
+        assert created.status_code == 200
+        assert created.json()["user"]["role"] == "admin"
 
 def test_provider_endpoint_urls_preserve_path_prefix() -> None:
     ds_emb = DashScopeMultimodalEmbedder(

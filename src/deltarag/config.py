@@ -175,6 +175,14 @@ class ServerConfig(BaseModel):
     mcp_stdio_allowed_commands: list[str] = Field(default_factory=list)
     mcp_stdio_allow_any_command: bool = False
 
+    # Env var holding the one-time bootstrap token that authorises creating the very first
+    # administrator on a network-bound instance. Read from the environment only; the token
+    # is never persisted. It stops being accepted as soon as the first user exists.
+    bootstrap_token_env: str = "DELTARAG_BOOTSTRAP_TOKEN"
+
+    def resolved_bootstrap_token(self) -> str:
+        return os.getenv(self.bootstrap_token_env, "").strip()
+
     def is_loopback_bound(self) -> bool:
         return self.host.strip() in {"127.0.0.1", "localhost", "::1"}
 

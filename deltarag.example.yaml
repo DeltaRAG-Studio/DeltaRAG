@@ -70,3 +70,10 @@ server:
   mcp_stdio_enabled: false
   mcp_stdio_allowed_commands: []
   mcp_stdio_allow_any_command: false
+
+  # 首次管理员初始化令牌的环境变量名（仅从环境变量读取，不落盘）。
+  # 当服务绑定非 loopback 地址且尚无任何用户时，POST /api/v1/auth/register
+  # 必须携带 X-DeltaRAG-Bootstrap-Token 请求头且与本变量值一致，否则返回 401。
+  # 首个管理员创建完成后该令牌立即失效，后续注册回到 allow_open_signup 规则。
+  # 仅绑定 127.0.0.1 本地开发时无需设置。
+  bootstrap_token_env: "DELTARAG_BOOTSTRAP_TOKEN"

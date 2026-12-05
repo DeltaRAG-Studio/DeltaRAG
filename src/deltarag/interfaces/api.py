@@ -484,7 +484,30 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         return await svc.rbac.get_status(_extract_session_token(request))
 
     @app.post("/api/v1/auth/register")
-    async def auth_register(req: RegisterRequest, response: Response) -> dict[str, Any]:
+    async def auth_register(
+        req: RegisterRequest, response: Response, request: Request
+    ) -> dict[str, Any]:
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+            # Creating the first administrator on a network-bound instance requires the
+            # one-time bootstrap token. Without it, whoever reaches the port first would
+            # otherwise be granted admin. The token is accepted only while no user exists.
+            expected = svc.cfg.server.resolved_bootstrap_token()
+            supplied = request.headers.get("X-DeltaRAG-Bootstrap-Token", "").strip()
+            if not expected:
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "First-run registration is disabled while the server is bound to a "
+                        "network interface. Set DELTARAG_BOOTSTRAP_TOKEN and supply it via the "
+                        "X-DeltaRAG-Bootstrap-Token header, or initialize on loopback."
+                    ),
+                )
+            if not supplied or not secrets.compare_digest(supplied, expected):
+                raise HTTPException(
+                    status_code=401,
+                    detail="A valid X-DeltaRAG-Bootstrap-Token header is required.",
+                )
         try:
             user, token = await svc.rbac.register(
                 email=req.email,

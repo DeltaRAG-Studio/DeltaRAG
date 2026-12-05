@@ -146,7 +146,11 @@ export function VisualRegionCanvas({
           <div
             className="pointer-events-none absolute inset-y-0 w-0.5 bg-delta-inserted"
             style={{ left: `${sliderPos}%` }}
-          />
+          >
+            <div className="absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-delta-inserted bg-elevated/95 text-delta-inserted shadow-md">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </div>
+          </div>
           <input
             type="range"
             min={0}
@@ -154,7 +158,7 @@ export function VisualRegionCanvas({
             value={sliderPos}
             onChange={(e) => setSliderPos(Number(e.target.value))}
             aria-label={t("diff.curtain")}
-            className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+            className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 touch-pan-y"
           />
           <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/65 px-1.5 py-0.5 text-[10px] text-white">
             {t("diff.before")}
@@ -178,7 +182,7 @@ export function VisualRegionCanvas({
               e.stopPropagation();
               setLightboxUri(curSrc);
             }}
-            className="absolute right-2 top-2 rounded-md border border-hairline bg-elevated/90 p-1.5 text-fg-secondary opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:text-fg cursor-pointer"
+            className="absolute right-2 top-2 rounded-md border border-hairline bg-elevated/90 p-1.5 text-fg-secondary opacity-90 sm:opacity-0 shadow-sm transition-opacity sm:group-hover:opacity-100 hover:text-fg cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -198,12 +202,12 @@ export function VisualRegionCanvas({
           />
           <DialogPrimitive.Content
             onClick={(e) => e.stopPropagation()}
-            className="fixed inset-0 z-50 flex items-center justify-center p-8 focus:outline-none pointer-events-none"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-8 focus:outline-none pointer-events-none"
           >
             <DialogPrimitive.Title className="sr-only">Visual Preview</DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Close"
-              className="pointer-events-auto absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 transition-colors cursor-pointer"
+              className="pointer-events-auto absolute right-3 top-3 sm:right-5 sm:top-5 rounded-full bg-white/15 p-2.5 sm:p-2 text-white hover:bg-white/25 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </DialogPrimitive.Close>
@@ -211,7 +215,7 @@ export function VisualRegionCanvas({
               <img
                 src={lightboxUri}
                 alt="Full view"
-                className="pointer-events-auto max-h-[88vh] max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
+                className="pointer-events-auto max-h-[88dvh] max-w-[94vw] sm:max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
               />
             )}
           </DialogPrimitive.Content>

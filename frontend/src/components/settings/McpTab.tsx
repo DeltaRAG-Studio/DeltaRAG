@@ -351,7 +351,7 @@ export function McpTab({
                         )}
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="text-[13px] font-medium text-fg truncate">
                             {srv.name}
                           </span>
@@ -370,7 +370,7 @@ export function McpTab({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <label className="inline-flex items-center gap-1.5 px-2 text-xs text-fg-secondary cursor-pointer select-none">
                         <input
                           type="checkbox"
@@ -498,7 +498,7 @@ export function McpTab({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {h.deeplink && (
                     <a
                       href={h.deeplink}
@@ -573,7 +573,7 @@ export function McpTab({
 
               <TabsContent value="stdio" className="mt-3">
                 <div className="relative">
-                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
+                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 pt-11 sm:pt-3.5 sm:pr-24 font-mono text-xs leading-relaxed text-fg-secondary">
                     {JSON.stringify(mcpCfg?.stdio ?? {}, null, 2)}
                   </pre>
                   <Button
@@ -593,11 +593,11 @@ export function McpTab({
               </TabsContent>
 
               <TabsContent value="http" className="mt-3 space-y-2">
-                <div className="rounded-md border border-hairline bg-sidebar/40 px-3 py-2 font-mono text-[11px] text-fg-secondary">
+                <div className="overflow-x-auto rounded-md border border-hairline bg-sidebar/40 px-3 py-2 font-mono text-[11px] text-fg-secondary">
                   uv run deltarag-mcp --transport streamable-http --port 8001
                 </div>
                 <div className="relative">
-                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 font-mono text-xs leading-relaxed text-fg-secondary">
+                  <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 pt-11 sm:pt-3.5 sm:pr-24 font-mono text-xs leading-relaxed text-fg-secondary">
                     {JSON.stringify(mcpCfg?.streamable_http ?? {}, null, 2)}
                   </pre>
                   <Button

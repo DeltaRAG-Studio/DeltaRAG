@@ -57,6 +57,10 @@ export function applyThemeToDom(pref: ThemePreference) {
     pref === "dark" ||
     (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
+  const themeMeta = document.getElementById("deltarag-theme-color");
+  if (themeMeta) {
+    themeMeta.setAttribute("content", dark ? "#0d0e11" : "#f8fafd");
+  }
 }
 
 interface WorkspaceState {

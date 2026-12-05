@@ -112,18 +112,24 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-Open `http://localhost:5173`, create the initial workspace admin account, and click **Sample Datasets** on the Overview page to import curated multi-version docs and official BEIR / ViDoRe benchmarks.
+Open `http://localhost:5173`, create the initial workspace admin account, and click **Sample Datasets** on the Overview page to import public samples from BEIR, HotpotQA, ViDoRe and NIST.
+
+Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_samples.py`. [Sample protocol](docs/STUDIO_SAMPLE_DATASETS.md)
 
 ### 2. Production Stack (Docker Compose)
+
+**Deployment limit:** Run one DeltaRAG API worker and one replica per database with RBAC enabled. Users, workspaces, and sessions share a settings record, and its write lock is process-local. Multiple workers or replicas sharing the database can lose concurrent updates.
 
 Includes ParadeDB (PostgreSQL + pgvector + BM25), optional Qdrant vector backend, Redis cache/event bus, and RustFS S3-compatible object store:
 
 ```bash
-docker compose up -d
+docker compose --profile enterprise up -d
 cp deltarag.example.yaml deltarag.yaml
 # Edit deltarag.yaml to set storage.backend: "postgres" and provider credentials
 uv run deltarag-api
 ```
+
+Compose and CI use the same pinned images. Service ports bind to loopback by default. Replace the PostgreSQL and RustFS example credentials before changing `DELTARAG_BIND_HOST` for remote access.
 
 Or use the interactive initializer (writes `deltarag.yaml`, installs extras, and can start the stack):
 
@@ -134,6 +140,19 @@ uv run deltarag-setup --yes --profile vllm --probe-vllm
 ```
 
 `vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:8001` (`vllm serve --runner pooling`), rerank on `:8002`, and chat on `:8003`. DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
+
+### Ollama compatibility
+
+In **Settings → Model Services**, choose **Ollama (Compatibility)** for text embeddings or chat. Enter the local server URL (default `http://127.0.0.1:11434`) and select an installed model. For embeddings, set the model's vector dimensions, such as 384 for `all-minilm`. Use a new knowledge base when switching embedding models. Chat tool calling and image input depend on the selected model.
+
+Start the optional CPU container and pull an embedding model:
+
+```bash
+docker compose --profile ollama up -d --wait ollama
+docker compose exec ollama ollama pull all-minilm
+```
+
+The Ollama adapter uses the local service without API credentials. Keep a separate provider for visual embeddings or reranking.
 
 ### 3. MCP Server
 

@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DocLineage, TocDiffNode, TocDiffStatus, TocNode } from "@/api/types";
 import { Badge, DeltaBadge } from "@/components/ui/primitives";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n";
 import { cn, formatPercent, shortHash } from "@/lib/utils";
 
@@ -220,6 +221,7 @@ export function MerkleTopologyCanvas({
   onSelectNode,
 }: MerkleTopologyCanvasProps) {
   const { t } = useI18n();
+  const isWideSplit = useMediaQuery("(min-width: 1024px)", true);
   const [visualMode, setVisualMode] = useState<"sunburst" | "treemap">("sunburst");
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [autoSpin, setAutoSpin] = useState(true);
@@ -818,12 +820,12 @@ export function MerkleTopologyCanvas({
         <div className="py-20 text-center text-xs text-fg-muted">{t("tree.empty")}</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch">
-          {/* LEFT 50%: Pure Animated Chart (ZERO text clutter on sectors/tiles) */}
-          <div className="relative flex items-center justify-center bg-canvas/35 px-3 py-4 lg:pr-0 select-none min-h-[380px]">
+          {/* LEFT 50%: Pure Animated Chart (Centered on stacked mobile/tablet; 50/50 leader-lined on lg+) */}
+          <div className="relative flex items-center justify-center bg-canvas/35 px-3 py-3 sm:py-4 lg:pr-0 select-none min-h-[260px] sm:min-h-[330px] lg:min-h-[380px]">
             {visualMode === "sunburst" ? (
               <svg
-                viewBox={`0 0 ${SB_W} ${SB_H}`}
-                className="h-[360px] w-full max-w-[540px]"
+                viewBox={isWideSplit ? `0 0 ${SB_W} ${SB_H}` : "16 8 392 384"}
+                className="h-[250px] sm:h-[310px] lg:h-[360px] w-full max-w-[360px] lg:max-w-[540px]"
                 aria-label={t("atlas.viewSunburst")}
               >
                 {/* Subtle orbital guide rings */}
@@ -859,7 +861,10 @@ export function MerkleTopologyCanvas({
                         strokeWidth={isFocused ? 2.2 : 1.1}
                         className="cursor-pointer transition-[fill-opacity] duration-150"
                         onMouseEnter={() => setHoveredKey(s.key)}
-                        onClick={s.onClick}
+                        onClick={() => {
+                          setHoveredKey(s.key);
+                          s.onClick();
+                        }}
                       />
                     );
                   })}
@@ -876,7 +881,10 @@ export function MerkleTopologyCanvas({
                         strokeWidth={isFocused ? 2.5 : 1.5}
                         className="cursor-pointer transition-[fill-opacity] duration-150"
                         onMouseEnter={() => setHoveredKey(s.key)}
-                        onClick={s.onClick}
+                        onClick={() => {
+                          setHoveredKey(s.key);
+                          s.onClick();
+                        }}
                       />
                     );
                   })}
@@ -903,8 +911,8 @@ export function MerkleTopologyCanvas({
                     : formatPercent(diffStats.reuseRatio)}
                 </text>
 
-                {/* Crisp Non-Crossing SVG Leader Line -> Right 50% Detail Card */}
-                {sunburstLeader && (
+                {/* Crisp Non-Crossing SVG Leader Line -> Right 50% Detail Card (Desktop 50/50 only) */}
+                {isWideSplit && sunburstLeader && (
                   <g className="pointer-events-none">
                     <path
                       d={sunburstLeader.path}
@@ -950,8 +958,8 @@ export function MerkleTopologyCanvas({
               </svg>
             ) : (
               <svg
-                viewBox={`0 0 ${TM_W} ${TM_H}`}
-                className="h-[360px] w-full max-w-[540px]"
+                viewBox={isWideSplit ? `0 0 ${TM_W} ${TM_H}` : "4 4 446 376"}
+                className="h-[250px] sm:h-[310px] lg:h-[360px] w-full max-w-[440px] lg:max-w-[540px]"
                 aria-label={t("atlas.viewTreemap")}
               >
                 {/* Clean Proportional Geometric Blocks — ZERO text labels inside blocks */}
@@ -962,7 +970,10 @@ export function MerkleTopologyCanvas({
                       key={tile.key}
                       className="cursor-pointer"
                       onMouseEnter={() => setHoveredKey(tile.key)}
-                      onClick={tile.onClick}
+                      onClick={() => {
+                        setHoveredKey(tile.key);
+                        tile.onClick();
+                      }}
                     >
                       <rect
                         x={tile.x}
@@ -991,8 +1002,8 @@ export function MerkleTopologyCanvas({
                   );
                 })}
 
-                {/* Halo-Cased SVG Leader Line -> Right 50% Detail Card */}
-                {treemapLeader && (
+                {/* Halo-Cased SVG Leader Line -> Right 50% Detail Card (Desktop 50/50 only) */}
+                {isWideSplit && treemapLeader && (
                   <g className="pointer-events-none">
                     <path
                       d={treemapLeader.path}

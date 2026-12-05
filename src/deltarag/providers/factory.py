@@ -7,6 +7,7 @@ from deltarag.models import ProviderHealth
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput, NoOpReranker
 from deltarag.providers.dashscope import DashScopeMultimodalEmbedder, DashScopeMultimodalReranker
 from deltarag.providers.mock import MockMultimodalEmbedder, MockMultimodalReranker
+from deltarag.providers.ollama import OllamaEmbedder
 from deltarag.providers.openai_compat import OpenAICompatEmbedder, OpenAICompatReranker
 from deltarag.providers.vllm import VLLMMultimodalEmbedder, VLLMMultimodalReranker
 
@@ -16,6 +17,8 @@ def create_embedder(cfg: EmbeddingModelConfig) -> BaseEmbedder:
         return DashScopeMultimodalEmbedder(cfg)
     if cfg.provider == "vllm":
         return VLLMMultimodalEmbedder(cfg)
+    if cfg.provider == "ollama":
+        return OllamaEmbedder(cfg)
     if cfg.provider == "openai_compat":
         return OpenAICompatEmbedder(cfg)
     if cfg.provider == "mock":
@@ -51,7 +54,7 @@ def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
             model=emb.model,
             base_url=emb.base_url if emb.provider != "mock" else "local://mock",
             dimensions=emb.dimensions,
-            supports_vision=emb.supports_vision if emb.provider != "openai_compat" else False,
+            supports_vision=emb.supports_vision if emb.provider not in {"ollama", "openai_compat"} else False,
             configured=emb_configured,
             status="ready" if emb_configured else "unconfigured",
             detail="" if emb_configured else "API key not set (configure in Settings UI or ENV)",

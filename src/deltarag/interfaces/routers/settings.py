@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.deps import RequestAccess
+from deltarag.models import (
+    FetchModelsRequest,
+    FetchModelsResponse,
+    SystemSettingsResponse,
+    SystemSettingsUpdateRequest,
+    TestConnectionRequest,
+    TestConnectionResponse,
+)
+
+
+def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+    router = APIRouter()
+
+    async def warning_tenant_id(request: Request) -> str | None:
+        token = access.extract_session_token(request)
+        if token:
+            status = await svc.rbac.get_status(token)
+            if status.get("current_user") and (tenant := status.get("active_tenant")):
+                return str(tenant["tenant_id"])
+        return None
+
+    @router.get(
+        "/api/v1/system/settings",
+        response_model=SystemSettingsResponse,
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def get_system_settings(request: Request) -> SystemSettingsResponse:
+        return await svc.get_masked_settings(warning_tenant_id=await warning_tenant_id(request))
+
+    @router.put(
+        "/api/v1/system/settings",
+        response_model=SystemSettingsResponse,
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def update_system_settings(
+        req: SystemSettingsUpdateRequest,
+        request: Request,
+    ) -> SystemSettingsResponse:
+        try:
+            return await svc.update_settings(req, warning_tenant_id=await warning_tenant_id(request))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post(
+        "/api/v1/system/settings/test-connection",
+        response_model=TestConnectionResponse,
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def test_provider_connection(
+        req: TestConnectionRequest,
+    ) -> TestConnectionResponse:
+        try:
+            return await svc.test_provider_connection(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post(
+        "/api/v1/system/settings/fetch-models",
+        response_model=FetchModelsResponse,
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def fetch_provider_models(
+        req: FetchModelsRequest,
+    ) -> FetchModelsResponse:
+        try:
+            return await svc.fetch_provider_models(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return router

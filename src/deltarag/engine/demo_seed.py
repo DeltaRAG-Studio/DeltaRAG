@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import io
-import json
 import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pymupdf as fitz
 from PIL import Image, ImageDraw
@@ -16,92 +15,13 @@ from deltarag.engine.hasher import (
     compute_text_exact_hash,
     compute_visual_exact_hash,
 )
+from deltarag.engine.public_samples import CATALOG, seed_public_datasets
 from deltarag.models import BBox, DiffReceipt, ParsedUnit
 from deltarag.parsers.base import ParseResult
 from deltarag.parsers.docling_parser import _build_toc_tree_from_headings
 
 if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
-
-_BENCH_DATASETS_DIR = Path(__file__).resolve().parents[3] / "benchmarks" / "datasets"
-
-SAMPLE_DATASETS: list[dict[str, Any]] = [
-    {
-        "id": "beir_scifact",
-        "title_zh": "BEIR SciFact 科学事实验证语料（官方评测集）",
-        "title_en": "BEIR SciFact Scientific Abstracts (Official Benchmark)",
-        "desc_zh": "来自 NeurIPS 2021 BEIR 官方基准的 15 篇真实 PubMed 生物医学论文摘要（含 1 篇 v1→v2 修订演示），可直接测试专业文献检索与精准引证。",
-        "desc_en": "15 authentic PubMed abstracts from official BEIR SciFact (NeurIPS 2021) plus a v1→v2 amendment commit for testing scientific retrieval & delta diff.",
-        "docs_count": 15,
-        "commits_count": 16,
-        "tags": ["Official Benchmark", "BEIR", "PubMed"],
-    },
-    {
-        "id": "beir_nfcorpus",
-        "title_zh": "BEIR NFCorpus 医学营养检索语料（官方评测集）",
-        "title_en": "BEIR NFCorpus Medical Corpus (Official Benchmark)",
-        "desc_zh": "来自 BEIR 官方分级相关性基准的 15 篇真实 NutritionFacts 医学研究文献，适合验证语义理解与多级精排效果。",
-        "desc_en": "15 authentic medical research articles from official BEIR NFCorpus for evaluating hybrid semantic retrieval & reranking.",
-        "docs_count": 15,
-        "commits_count": 15,
-        "tags": ["Official Benchmark", "BEIR", "Medical"],
-    },
-    {
-        "id": "vidore_tatdqa",
-        "title_zh": "ViDoRe TAT-DQA 真实财报 PDF 视觉页（官方多模态基准）",
-        "title_en": "ViDoRe TAT-DQA Financial PDF Pages (Official Multimodal)",
-        "desc_zh": "来自 HuggingFace ICLR 2025 ViDoRe 基准的 8 页真实上市公司财报图像（含资产负债表与复杂附注），零 OCR 纯视觉入库，可直接用自然语言提问。",
-        "desc_en": "8 real financial report PDF pages from HuggingFace ViDoRe (ICLR 2025), indexed 100% visually with zero OCR for multimodal table/chart QA.",
-        "docs_count": 8,
-        "commits_count": 8,
-        "tags": ["Official Benchmark", "ViDoRe", "Zero-OCR Vision"],
-    },
-    {
-        "id": "saas_sla",
-        "title_zh": "SaaS 定价协议与多模态基准报告",
-        "title_en": "SaaS Pricing SLA & Multimodal Benchmark",
-        "desc_zh": "包含中英文 API 规范 v1→v2、已删除旧条款零召回验证、性能对比柱状图及跨页架构图。",
-        "desc_en": "Bilingual API pricing v1→v2, removed legacy clause test, latency bar charts, and shifted topology diagram.",
-        "docs_count": 2,
-        "commits_count": 4,
-        "tags": ["Multimodal", "v1→v2", "Charts"],
-    },
-    {
-        "id": "finance_earnings",
-        "title_zh": "科技企业季报修订与财务图表",
-        "title_en": "Quarterly Financial Report & Charts (10-Q)",
-        "desc_zh": "模拟真实财报 Q2→Q3 营收与毛利率更新、交叉引用条款、财务柱状图以及预约生效的 Q4 指引。",
-        "desc_en": "Realistic Q2→Q3 earnings update with revenue charts, cross-referenced tables, and scheduled Q4 guidance.",
-        "docs_count": 2,
-        "commits_count": 4,
-        "tags": ["Finance", "Charts", "Scheduled"],
-    },
-    {
-        "id": "legal_compliance",
-        "title_zh": "企业隐私与数据合规政策 (v1→v3)",
-        "title_en": "Enterprise Privacy & Compliance Policy (v1→v3)",
-        "desc_zh": "3 个历史版本演进，覆盖条款拆分、合规修订引用与历史时间点回溯审计。",
-        "desc_en": "3-version policy evolution with clause splits, amendment cross-refs, and point-in-time audit trail.",
-        "docs_count": 1,
-        "commits_count": 3,
-        "tags": ["Legal", "v1→v3", "Time-Travel"],
-    },
-    {
-        "id": "sre_pdf_runbook",
-        "title_zh": "云原生 SRE 运维手册（真实 5 页 PDF）",
-        "title_en": "Cloud-Native SRE Runbook (Real 5-Page PDF)",
-        "desc_zh": "动态生成真实 5 页多章节 PDF，v2 仅修改第 3 页故障排查流程，直观验证页级跳过与高复用率。",
-        "desc_en": "Real 5-page PDF v1→v2 where only page 3 changes, demonstrating 80% page-skip and delta reuse.",
-        "docs_count": 1,
-        "commits_count": 2,
-        "tags": ["Real PDF", "Page-Skip", "SRE"],
-    },
-]
-
-
-def list_sample_datasets() -> list[dict[str, Any]]:
-    return list(SAMPLE_DATASETS)
-
 
 def _render_bar_chart_png(title: str, subtitle: str, bars: list[tuple[str, float, str]]) -> bytes:
     """Render a clean engineering bar chart PNG for multimodal visual diff & retrieval demos."""
@@ -571,318 +491,135 @@ def _create_sre_runbook_pdf(path: Path, version: int) -> None:
     doc.close()
 
 
-def _load_beir_subset(dataset_dir: str, limit: int = 15) -> list[dict[str, str]]:
-    """Load real documents from a local official BEIR benchmark directory, prioritizing qrel positives."""
-    base = _BENCH_DATASETS_DIR / dataset_dir
-    corpus_path = base / "corpus.jsonl"
-    qrels_path = base / "qrels" / "test.tsv"
-    if not corpus_path.exists():
-        raise FileNotFoundError(
-            f"Official BEIR dataset '{dataset_dir}' is not present at {corpus_path}. "
-            "Run benchmarks/download_datasets.py first."
-        )
-
-    priority_ids: list[str] = []
-    if qrels_path.exists():
-        seen: set[str] = set()
-        for line in qrels_path.read_text(encoding="utf-8").splitlines()[1:]:
-            parts = line.strip().split("\t")
-            if len(parts) >= 3 and int(parts[2]) > 0 and parts[1] not in seen:
-                seen.add(parts[1])
-                priority_ids.append(parts[1])
-                if len(priority_ids) >= limit:
-                    break
-
-    needed = set(priority_ids)
-    matched: dict[str, dict[str, str]] = {}
-    fallback: list[dict[str, str]] = []
-    with corpus_path.open("r", encoding="utf-8") as fh:
-        for raw in fh:
-            if not raw.strip():
-                continue
-            item = json.loads(raw)
-            doc_id = str(item.get("_id", ""))
-            rec = {
-                "doc_id": doc_id,
-                "title": str(item.get("title", "")).strip() or f"{dataset_dir.upper()} #{doc_id}",
-                "text": str(item.get("text", "")).strip(),
-            }
-            if doc_id in needed:
-                matched[doc_id] = rec
-            elif len(fallback) < limit:
-                fallback.append(rec)
-            if len(matched) == len(needed) and len(matched) >= limit:
-                break
-
-    ordered = [matched[did] for did in priority_ids if did in matched]
-    if len(ordered) < limit:
-        for rec in fallback:
-            if rec["doc_id"] not in matched:
-                ordered.append(rec)
-                if len(ordered) >= limit:
-                    break
-    return ordered[:limit]
-
-
-def _load_vidore_tatdqa_subset(limit: int = 8) -> list[dict[str, Any]]:
-    """Load real financial PDF page images from the local official ViDoRe TAT-DQA benchmark."""
-    base = _BENCH_DATASETS_DIR / "vidore_tatdqa"
-    manifest_path = base / "manifest.json"
-    if not manifest_path.exists():
-        raise FileNotFoundError(
-            f"Official ViDoRe TAT-DQA dataset is not present at {manifest_path}. "
-            "Run benchmarks/download_datasets.py first."
-        )
-    data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    pages = data.get("pages", [])[:limit]
-    results: list[dict[str, Any]] = []
-    for p in pages:
-        raw_img = Path(p.get("image_path", ""))
-        if not raw_img.exists():
-            raw_img = base / "images" / f"{p['doc_id']}.jpg"
-        if not raw_img.exists():
-            continue
-        results.append(
-            {
-                "doc_id": str(p["doc_id"]),
-                "page": int(p.get("page", 1) or 1),
-                "source_pdf": str(p.get("source_pdf", p["doc_id"])),
-                "image_bytes": raw_img.read_bytes(),
-            }
-        )
-    return results
-
-
 async def seed_demo_documents(
     service: DeltaRAGService,
     collection_name: str,
     dataset: str = "saas_sla",
 ) -> list[DiffReceipt]:
-    """Seed one or all curated + official benchmark datasets into a collection."""
+    """Import public samples or serve a legacy synthetic fixture by explicit ID."""
+    if dataset == "all" or dataset in CATALOG:
+        return await seed_public_datasets(service, collection_name, dataset)
+
     receipts: list[DiffReceipt] = []
-    if dataset == "all":
-        targets: list[str] = []
-        if (_BENCH_DATASETS_DIR / "scifact" / "corpus.jsonl").exists():
-            targets.append("beir_scifact")
-        if (_BENCH_DATASETS_DIR / "nfcorpus" / "corpus.jsonl").exists():
-            targets.append("beir_nfcorpus")
-        if (_BENCH_DATASETS_DIR / "vidore_tatdqa" / "manifest.json").exists():
-            targets.append("vidore_tatdqa")
-        targets.extend(["saas_sla", "finance_earnings", "legal_compliance", "sre_pdf_runbook"])
+    if dataset == "saas_sla":
+        r1 = await service.upsert_text(
+            collection_name=collection_name,
+            external_id="docs/pricing-and-sla.md",
+            title="DeltaCloud API 定价与安全规范",
+            text_content=PRICING_V1_MD,
+            source_format="md",
+        )
+        receipts.append(r1)
+        await asyncio.sleep(0.05)
+        r2 = await service.upsert_text(
+            collection_name=collection_name,
+            external_id="docs/pricing-and-sla.md",
+            title="DeltaCloud API 定价与安全规范",
+            text_content=PRICING_V2_MD,
+            source_format="md",
+        )
+        receipts.append(r2)
+
+        await asyncio.sleep(0.05)
+        r3 = await service.upsert_parsed(
+            collection_name=collection_name,
+            external_id="reports/q3-multimodal-benchmark.pdf",
+            title="Q3 Multimodal Engineering Report",
+            parsed=_build_multimodal_report_parse(1),
+        )
+        receipts.append(r3)
+        await asyncio.sleep(0.05)
+        r4 = await service.upsert_parsed(
+            collection_name=collection_name,
+            external_id="reports/q3-multimodal-benchmark.pdf",
+            title="Q3 Multimodal Engineering Report",
+            parsed=_build_multimodal_report_parse(2),
+        )
+        receipts.append(r4)
+
+    elif dataset == "finance_earnings":
+        r1 = await service.upsert_text(
+            collection_name=collection_name,
+            external_id="finance/nebula-2026-quarterly-report.md",
+            title="NebulaAI 2026 季度财务报告",
+            text_content=FINANCE_Q2_MD,
+            source_format="md",
+        )
+        receipts.append(r1)
+        await asyncio.sleep(0.05)
+        r2 = await service.upsert_text(
+            collection_name=collection_name,
+            external_id="finance/nebula-2026-quarterly-report.md",
+            title="NebulaAI 2026 季度财务报告",
+            text_content=FINANCE_Q3_MD,
+            source_format="md",
+        )
+        receipts.append(r2)
+        await asyncio.sleep(0.05)
+        # Scheduled future-effective guidance (staged safely until valid_from)
+        r_future = await service.upsert_text(
+            collection_name=collection_name,
+            external_id="finance/nebula-2026-q4-guidance.md",
+            title="NebulaAI Q4 业绩指引（预约生效）",
+            text_content=FINANCE_Q4_GUIDANCE_MD,
+            source_format="md",
+            valid_from=datetime.now(UTC) + timedelta(days=30),
+        )
+        receipts.append(r_future)
+        await asyncio.sleep(0.05)
+        r3 = await service.upsert_parsed(
+            collection_name=collection_name,
+            external_id="finance/nebula-revenue-charts.pdf",
+            title="NebulaAI 季度营收结构图表",
+            parsed=_build_finance_charts_parse(1),
+        )
+        receipts.append(r3)
+        await asyncio.sleep(0.05)
+        r4 = await service.upsert_parsed(
+            collection_name=collection_name,
+            external_id="finance/nebula-revenue-charts.pdf",
+            title="NebulaAI 季度营收结构图表",
+            parsed=_build_finance_charts_parse(2),
+        )
+        receipts.append(r4)
+
+    elif dataset == "legal_compliance":
+        for body in (PRIVACY_V1_MD, PRIVACY_V2_MD, PRIVACY_V3_MD):
+            receipts.append(
+                await service.upsert_text(
+                    collection_name=collection_name,
+                    external_id="legal/enterprise-privacy-policy.md",
+                    title="企业数据隐私与合规政策",
+                    text_content=body,
+                    source_format="md",
+                )
+            )
+            await asyncio.sleep(0.05)
+
+    elif dataset == "sre_pdf_runbook":
+        with tempfile.TemporaryDirectory(prefix="deltarag_sre_") as tmpdir:
+            p1 = Path(tmpdir) / "sre_v1.pdf"
+            p2 = Path(tmpdir) / "sre_v2.pdf"
+            _create_sre_runbook_pdf(p1, 1)
+            _create_sre_runbook_pdf(p2, 2)
+            receipts.append(
+                await service.upsert_file(
+                    collection_name=collection_name,
+                    external_id="sre/production-runbook.pdf",
+                    title="Production SRE Runbook (5-Page PDF)",
+                    file_path=p1,
+                )
+            )
+            await asyncio.sleep(0.05)
+            receipts.append(
+                await service.upsert_file(
+                    collection_name=collection_name,
+                    external_id="sre/production-runbook.pdf",
+                    title="Production SRE Runbook (5-Page PDF)",
+                    file_path=p2,
+                )
+            )
     else:
-        targets = [dataset]
-
-    for ds in targets:
-        if ds == "beir_scifact":
-            docs = _load_beir_subset("scifact", limit=15)
-            for idx, item in enumerate(docs):
-                md_v1 = (
-                    f"# {item['title']}\n\n"
-                    f"## Abstract (BEIR SciFact · PubMed #{item['doc_id']})\n\n"
-                    f"{item['text']}\n"
-                )
-                r = await service.upsert_text(
-                    collection_name=collection_name,
-                    external_id=f"beir/scifact/{item['doc_id']}.md",
-                    title=item["title"],
-                    text_content=md_v1,
-                    source_format="md",
-                )
-                receipts.append(r)
-                # Demonstrate incremental v1 -> v2 editorial addendum on the first official paper
-                if idx == 0:
-                    await asyncio.sleep(0.05)
-                    md_v2 = (
-                        md_v1
-                        + "\n## Editorial Erratum (v2 Incremental Revision)\n\n"
-                        + "Clarification note added in v2: all primary statistical endpoints and sample counts in the "
-                        + "original PubMed abstract remain unchanged; only this erratum section was appended to "
-                        + "demonstrate BLAKE3 chunk-level reuse in DeltaRAG.\n"
-                    )
-                    r2 = await service.upsert_text(
-                        collection_name=collection_name,
-                        external_id=f"beir/scifact/{item['doc_id']}.md",
-                        title=item["title"],
-                        text_content=md_v2,
-                        source_format="md",
-                    )
-                    receipts.append(r2)
-
-        elif ds == "beir_nfcorpus":
-            docs = _load_beir_subset("nfcorpus", limit=15)
-            for item in docs:
-                md = (
-                    f"# {item['title']}\n\n"
-                    f"## Clinical & Nutrition Summary (BEIR NFCorpus · {item['doc_id']})\n\n"
-                    f"{item['text']}\n"
-                )
-                r = await service.upsert_text(
-                    collection_name=collection_name,
-                    external_id=f"beir/nfcorpus/{item['doc_id']}.md",
-                    title=item["title"],
-                    text_content=md,
-                    source_format="md",
-                )
-                receipts.append(r)
-
-        elif ds == "vidore_tatdqa":
-            pages = _load_vidore_tatdqa_subset(limit=8)
-            for idx, pg in enumerate(pages, start=1):
-                img_bytes = pg["image_bytes"]
-                doc_id = pg["doc_id"]
-                page_no = pg["page"]
-                title = f"ViDoRe TAT-DQA Financial Page #{idx} ({doc_id})"
-                caption = (
-                    f"Official ViDoRe TAT-DQA financial report PDF page ({doc_id}, page {page_no}). "
-                    f"Indexed directly via pure visual multimodal embedding with zero OCR."
-                )
-                unit = ParsedUnit(
-                    modality="visual_region",
-                    section_path=f"ViDoRe TAT-DQA / {doc_id}",
-                    page_num=page_no,
-                    bbox=BBox(l=0.0, t=0.0, r=1.0, b=1.0),
-                    text_content=caption,
-                    image_bytes=img_bytes,
-                    exact_hash=compute_visual_exact_hash(img_bytes),
-                    perceptual_hash=compute_phash(img_bytes),
-                )
-                parsed = ParseResult(
-                    units=[unit],
-                    toc_tree=_build_toc_tree_from_headings(
-                        [(1, title, unit.section_path, page_no)],
-                        [unit],
-                    ),
-                    page_fingerprints={str(page_no): compute_visual_exact_hash(img_bytes)},
-                    pages_total=1,
-                    source_format="pdf",
-                )
-                r = await service.upsert_parsed(
-                    collection_name=collection_name,
-                    external_id=f"vidore/tatdqa/{doc_id}.pdf",
-                    title=title,
-                    parsed=parsed,
-                )
-                receipts.append(r)
-
-        elif ds == "saas_sla":
-            r1 = await service.upsert_text(
-                collection_name=collection_name,
-                external_id="docs/pricing-and-sla.md",
-                title="DeltaCloud API 定价与安全规范",
-                text_content=PRICING_V1_MD,
-                source_format="md",
-            )
-            receipts.append(r1)
-            await asyncio.sleep(0.05)
-            r2 = await service.upsert_text(
-                collection_name=collection_name,
-                external_id="docs/pricing-and-sla.md",
-                title="DeltaCloud API 定价与安全规范",
-                text_content=PRICING_V2_MD,
-                source_format="md",
-            )
-            receipts.append(r2)
-
-            await asyncio.sleep(0.05)
-            r3 = await service.upsert_parsed(
-                collection_name=collection_name,
-                external_id="reports/q3-multimodal-benchmark.pdf",
-                title="Q3 Multimodal Engineering Report",
-                parsed=_build_multimodal_report_parse(1),
-            )
-            receipts.append(r3)
-            await asyncio.sleep(0.05)
-            r4 = await service.upsert_parsed(
-                collection_name=collection_name,
-                external_id="reports/q3-multimodal-benchmark.pdf",
-                title="Q3 Multimodal Engineering Report",
-                parsed=_build_multimodal_report_parse(2),
-            )
-            receipts.append(r4)
-
-        elif ds == "finance_earnings":
-            r1 = await service.upsert_text(
-                collection_name=collection_name,
-                external_id="finance/nebula-2026-quarterly-report.md",
-                title="NebulaAI 2026 季度财务报告",
-                text_content=FINANCE_Q2_MD,
-                source_format="md",
-            )
-            receipts.append(r1)
-            await asyncio.sleep(0.05)
-            r2 = await service.upsert_text(
-                collection_name=collection_name,
-                external_id="finance/nebula-2026-quarterly-report.md",
-                title="NebulaAI 2026 季度财务报告",
-                text_content=FINANCE_Q3_MD,
-                source_format="md",
-            )
-            receipts.append(r2)
-            await asyncio.sleep(0.05)
-            # Scheduled future-effective guidance (staged safely until valid_from)
-            r_future = await service.upsert_text(
-                collection_name=collection_name,
-                external_id="finance/nebula-2026-q4-guidance.md",
-                title="NebulaAI Q4 业绩指引（预约生效）",
-                text_content=FINANCE_Q4_GUIDANCE_MD,
-                source_format="md",
-                valid_from=datetime.now(UTC) + timedelta(days=30),
-            )
-            receipts.append(r_future)
-            await asyncio.sleep(0.05)
-            r3 = await service.upsert_parsed(
-                collection_name=collection_name,
-                external_id="finance/nebula-revenue-charts.pdf",
-                title="NebulaAI 季度营收结构图表",
-                parsed=_build_finance_charts_parse(1),
-            )
-            receipts.append(r3)
-            await asyncio.sleep(0.05)
-            r4 = await service.upsert_parsed(
-                collection_name=collection_name,
-                external_id="finance/nebula-revenue-charts.pdf",
-                title="NebulaAI 季度营收结构图表",
-                parsed=_build_finance_charts_parse(2),
-            )
-            receipts.append(r4)
-
-        elif ds == "legal_compliance":
-            for body in (PRIVACY_V1_MD, PRIVACY_V2_MD, PRIVACY_V3_MD):
-                receipts.append(
-                    await service.upsert_text(
-                        collection_name=collection_name,
-                        external_id="legal/enterprise-privacy-policy.md",
-                        title="企业数据隐私与合规政策",
-                        text_content=body,
-                        source_format="md",
-                    )
-                )
-                await asyncio.sleep(0.05)
-
-        elif ds == "sre_pdf_runbook":
-            with tempfile.TemporaryDirectory(prefix="deltarag_sre_") as tmpdir:
-                p1 = Path(tmpdir) / "sre_v1.pdf"
-                p2 = Path(tmpdir) / "sre_v2.pdf"
-                _create_sre_runbook_pdf(p1, 1)
-                _create_sre_runbook_pdf(p2, 2)
-                receipts.append(
-                    await service.upsert_file(
-                        collection_name=collection_name,
-                        external_id="sre/production-runbook.pdf",
-                        title="Production SRE Runbook (5-Page PDF)",
-                        file_path=p1,
-                    )
-                )
-                await asyncio.sleep(0.05)
-                receipts.append(
-                    await service.upsert_file(
-                        collection_name=collection_name,
-                        external_id="sre/production-runbook.pdf",
-                        title="Production SRE Runbook (5-Page PDF)",
-                        file_path=p2,
-                    )
-                )
-        else:
-            raise ValueError(f"Unknown sample dataset: {ds}")
+        raise ValueError(f"Unknown sample dataset: {dataset}")
 
     return receipts

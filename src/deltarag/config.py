@@ -64,7 +64,7 @@ class ParserConfig(BaseModel):
 
 
 class EmbeddingModelConfig(BaseModel):
-    provider: Literal["dashscope", "vllm", "openai_compat", "mock"] = "mock"
+    provider: Literal["dashscope", "vllm", "ollama", "openai_compat", "mock"] = "mock"
     model: str = "qwen3-vl-embedding"
     base_url: str = "https://dashscope.aliyuncs.com/api/v1"
     api_key: str | None = None
@@ -97,7 +97,7 @@ class RerankerModelConfig(BaseModel):
 
 
 class LLMModelConfig(BaseModel):
-    provider: Literal["openai_compat", "vllm", "none"] = "openai_compat"
+    provider: Literal["openai_compat", "vllm", "ollama", "none"] = "openai_compat"
     model: str = "qwen3.5-plus"
     default_model: str = ""
     extra_models: list[str] = Field(default_factory=list)

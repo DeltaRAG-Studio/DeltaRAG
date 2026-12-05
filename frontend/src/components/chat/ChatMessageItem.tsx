@@ -37,7 +37,7 @@ function AssistantActions({
   };
 
   return (
-    <div className="mt-2 flex items-center gap-1 text-fg-muted">
+    <div className="mt-2 flex flex-wrap items-center gap-1 text-fg-muted">
       <button
         type="button"
         onClick={() => void handleCopy()}
@@ -115,8 +115,8 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
       className={cn("group flex flex-col", isUser ? "items-end" : "items-start")}
     >
       {isUser ? (
-        <div className="flex flex-col items-end max-w-[82%]">
-          <div className="w-full space-y-2 rounded-[20px] rounded-tr-md border border-hairline bg-elevated/90 px-4 py-2.5 text-[14px] leading-relaxed text-fg shadow-2xs">
+        <div className="flex flex-col items-end max-w-[90%] sm:max-w-[82%]">
+          <div className="w-full space-y-2 rounded-[18px] sm:rounded-[20px] rounded-tr-md border border-hairline bg-elevated/90 px-3.5 sm:px-4 py-2.5 text-[14px] leading-relaxed text-fg shadow-2xs overflow-hidden">
             {msg.attachments.length > 0 && (
               <div className="flex flex-wrap gap-2 pb-1">
                 {msg.attachments.map((att, i) =>
@@ -135,10 +135,10 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
                 )}
               </div>
             )}
-            <div className="whitespace-pre-wrap">{msg.content}</div>
+            <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{msg.content}</div>
           </div>
           {!isStreaming && !msg.message_id.startsWith("tmp-") && (
-            <div className="mt-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="mt-1 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
               <button
                 type="button"
                 onClick={() => onDeleteRequest(msg.message_id, msg.content.slice(0, 80))}
@@ -200,10 +200,10 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
                   key={qIdx}
                   type="button"
                   onClick={() => onSelectFollowUp(q)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-sidebar/60 px-3 py-1.5 text-left text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                  className="inline-flex max-w-full items-start gap-1.5 rounded-2xl sm:rounded-full border border-hairline bg-sidebar/60 px-3 py-1.5 text-left text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
                 >
-                  <Sparkles className="h-3 w-3 shrink-0 text-fg-muted" />
-                  <span>{q}</span>
+                  <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-fg-muted" />
+                  <span className="break-words">{q}</span>
                 </button>
               ))}
             </div>

@@ -74,7 +74,7 @@ export function SettingsMcpPage() {
   const navigate = useNavigate();
   const { tab } = useParams<{ tab?: string }>();
   const { t } = useI18n();
-  const { initialized: rbacInitialized, currentUser } = useAuthStore();
+  const { initialized: rbacInitialized, currentUser, activeTenant } = useAuthStore();
 
   const effectiveRole = currentUser?.effective_role ?? currentUser?.role;
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
@@ -112,13 +112,15 @@ export function SettingsMcpPage() {
   >({});
   const [testingRole, setTestingRole] = useState<TestRoleKey | null>(null);
 
+  const settingsQueryKey = ["system-settings", adminToken, activeTenant?.tenant_id];
+
   const {
     data: settings,
     isLoading: loadingSettings,
     error: settingsError,
     refetch: refetchSettings,
   } = useQuery({
-    queryKey: ["system-settings", adminToken],
+    queryKey: settingsQueryKey,
     queryFn: () => api.getSettings(adminToken || undefined),
     enabled: isAdmin,
     retry: false,
@@ -158,7 +160,7 @@ export function SettingsMcpPage() {
       setSharedKeyInput("");
       setIsDirty(false);
       setTestResults({});
-      queryClient.setQueryData(["system-settings", adminToken], updated);
+      queryClient.invalidateQueries({ queryKey: ["system-settings"] });
       queryClient.invalidateQueries({ queryKey: ["system-health"] });
       queryClient.invalidateQueries({ queryKey: ["collections"] });
       queryClient.invalidateQueries({ queryKey: ["mcp-config"] });
@@ -200,7 +202,7 @@ export function SettingsMcpPage() {
   };
 
   const resolveKeyForRole = (role: RoleKey): string | undefined => {
-    if (!draft) return undefined;
+    if (!draft || draft[role].provider === "ollama") return undefined;
     if (shareApiKey && sharedKeyInput.trim()) {
       return sharedKeyInput.trim();
     }
@@ -384,11 +386,11 @@ export function SettingsMcpPage() {
     isAdmin && Boolean(draft) && (activeTab === "models" || activeTab === "engine" || isDirty);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6 px-3.5 py-4 sm:px-6 sm:py-6">
       {/* Header with inline Save / Reset */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-fg">{t("settings.title")}</h1>
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-fg">{t("settings.title")}</h1>
           <p className="mt-0.5 text-xs text-fg-muted">{t("settings.subtitle")}</p>
         </div>
 
@@ -437,8 +439,8 @@ export function SettingsMcpPage() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-        <TabsList className="flex-wrap">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-5 sm:space-y-6">
+        <TabsList className="flex w-full overflow-x-auto no-scrollbar sm:inline-flex sm:w-auto sm:flex-wrap">
           <TabsTrigger value="profile">
             <User className="h-3.5 w-3.5" /> {t("settings.tabProfile")}
           </TabsTrigger>
@@ -499,7 +501,7 @@ export function SettingsMcpPage() {
             <div className="flex flex-col gap-6 divide-y divide-hairline">
               {/* Presets */}
               <section className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-xs font-medium text-fg-secondary">
                     {t("settings.presetsTitle")}
                   </span>
@@ -614,6 +616,7 @@ export function SettingsMcpPage() {
                 providers={[
                   { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
                   { value: "vllm", label: "Local vLLM" },
+                  { value: "ollama", label: t("settings.ollamaProvider") },
                   { value: "openai_compat", label: "OpenAI-Compatible" },
                   { value: "mock", label: "Local Demo (Mock)" },
                 ]}
@@ -669,6 +672,7 @@ export function SettingsMcpPage() {
                 providers={[
                   { value: "openai_compat", label: "OpenAI-Compatible" },
                   { value: "vllm", label: "Local vLLM" },
+                  { value: "ollama", label: t("settings.ollamaProvider") },
                   { value: "none", label: "Disabled" },
                 ]}
                 hideKeyInput={shareApiKey && draft.llm.provider !== "none"}
@@ -684,7 +688,7 @@ export function SettingsMcpPage() {
               <section className="pt-6 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <ProviderBrandIcon
                         provider={draft.web_search.provider}
                         size={16}

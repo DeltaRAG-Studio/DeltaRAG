@@ -27,26 +27,8 @@ from deltarag.models import (
 )
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.postgres_vectors import parse_vector, vector_literal
 from deltarag.storage.sqlite import _bm25_score_rows
-
-
-def _vec_literal(vec: list[float] | None) -> str | None:
-    if vec is None:
-        return None
-    return "[" + ",".join(f"{x:.7g}" for x in vec) + "]"
-
-
-def _parse_vec(val: Any) -> list[float] | None:
-    if val is None:
-        return None
-    if isinstance(val, list):
-        return [float(x) for x in val]
-    if isinstance(val, str):
-        s = val.strip("[]")
-        if not s:
-            return []
-        return [float(x) for x in s.split(",")]
-    return list(val)
 
 
 def _utc(dt: datetime) -> datetime:
@@ -325,7 +307,9 @@ class PostgresStorage(StorageBackend):
             embed_status=row.get("embed_status", "READY"),
             doc_title=row.get("doc_title") or "",
             external_id=row.get("external_id") or "",
-            embedding=_parse_vec(row.get("embedding")) if include_embedding else None,
+            embedding=parse_vector(row.get("embedding"), row["embedding_dim"])
+            if include_embedding
+            else None,
         )
 
     async def _enrich_collection(self, conn: AsyncConnection, row: dict[str, Any]) -> CollectionInfo:
@@ -420,6 +404,39 @@ class PostgresStorage(StorageBackend):
             await conn.commit()
             return purged
 
+    async def clear_collection(
+        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+    ) -> list[str]:
+        async with self.pool.connection() as conn, conn.transaction():
+            await conn.execute(
+                "SELECT collection_id FROM collections WHERE collection_id = %s::uuid FOR UPDATE",
+                (collection_id,),
+            )
+            cur = await conn.execute(
+                """
+                SELECT blob_uri, hi_res_blob_uri FROM chunks_active WHERE collection_id = %s::uuid
+                UNION ALL
+                SELECT blob_uri, hi_res_blob_uri FROM chunks_staged WHERE collection_id = %s::uuid
+                UNION ALL
+                SELECT blob_uri, hi_res_blob_uri FROM chunks_history WHERE collection_id = %s::uuid
+                """,
+                (collection_id, collection_id, collection_id),
+            )
+            blobs = [uri for row in await cur.fetchall() for uri in row.values() if uri]
+            await conn.execute(
+                "DELETE FROM doc_lineages WHERE collection_id = %s::uuid", (collection_id,)
+            )
+            await conn.execute(
+                "UPDATE collections SET churn_deletes = 0, embed_provider = %s, "
+                "embed_model = %s, embedding_dim = %s WHERE collection_id = %s::uuid",
+                (embed_provider, embed_model, embedding_dim, collection_id),
+            )
+            await conn.execute(
+                "DELETE FROM blob_acl WHERE resource_kind = 'doc_chunk' AND resource_id = %s",
+                (collection_id,),
+            )
+            return await self._decrement_blobs(conn, blobs)
+
     async def _decrement_blobs(self, conn: AsyncConnection, blob_uris: list[str]) -> list[str]:
         purged: list[str] = []
         counts: dict[str, int] = {}
@@ -496,9 +513,11 @@ class PostgresStorage(StorageBackend):
         async with self.pool.connection() as conn:
             cur = await conn.execute(
                 """
-                SELECT c.*, c.embedding::text AS embedding, l.title AS doc_title, l.external_id AS external_id
+                SELECT c.*, c.embedding::text AS embedding, l.title AS doc_title,
+                       l.external_id AS external_id, k.embedding_dim
                 FROM chunks_active c
                 JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                JOIN collections k ON c.collection_id = k.collection_id
                 WHERE c.lineage_id = %s
                 ORDER BY c.page_num ASC, c.id ASC
                 """,
@@ -519,9 +538,11 @@ class PostgresStorage(StorageBackend):
             ]:
                 cur = await conn.execute(
                     f"""
-                    SELECT c.*, c.embedding::text AS embedding, l.title AS doc_title, l.external_id AS external_id
+                    SELECT c.*, c.embedding::text AS embedding, l.title AS doc_title,
+                           l.external_id AS external_id, k.embedding_dim
                     FROM {table} c
                     JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                    JOIN collections k ON c.collection_id = k.collection_id
                     WHERE c.lineage_id = %s::uuid AND upper_inf(c.tx_period)
                     ORDER BY lower(c.valid_period) ASC, c.page_num ASC, c.id ASC
                     """,
@@ -694,13 +715,16 @@ class PostgresStorage(StorageBackend):
         async with self.pool.connection() as conn:
             rows = await (
                 await conn.execute(
-                    "SELECT cache_key, embedding::text AS embedding FROM embedding_cache WHERE cache_key = ANY(%s)",
+                    """
+                    SELECT cache_key, dimensions, embedding::text AS embedding
+                    FROM embedding_cache WHERE cache_key = ANY(%s)
+                    """,
                     (unique_keys,),
                 )
             ).fetchall()
         out: dict[str, list[float]] = {}
         for r in rows:
-            vec = _parse_vec(r["embedding"])
+            vec = parse_vector(r["embedding"], r["dimensions"])
             if vec is not None:
                 out[r["cache_key"]] = vec
         return out
@@ -719,7 +743,7 @@ class PostgresStorage(StorageBackend):
                     VALUES (%s, %s, %s, %s::vector)
                     ON CONFLICT (cache_key) DO NOTHING
                     """,
-                    (key, model_fp, dim, _vec_literal(vec)),
+                    (key, model_fp, dim, vector_literal(vec)),
                 )
 
     async def get_cross_refs_for_chunks(self, chunk_ids: list[str]) -> dict[str, list[CrossRefEdge]]:
@@ -1135,7 +1159,7 @@ class PostgresStorage(StorageBackend):
                         tx_from=ts_tx,
                         tx_to=None,
                         embed_status=ch.embed_status,
-                        embedding_lit=_vec_literal(ch.embedding),
+                        embedding_lit=vector_literal(ch.embedding),
                     )
 
                 if version_snapshot_chunks:
@@ -1233,7 +1257,7 @@ class PostgresStorage(StorageBackend):
                             tv.title,
                             tv.level,
                             json.dumps(tv.keyphrases, ensure_ascii=False),
-                            _vec_literal(tv.anchor_embedding),
+                            vector_literal(tv.anchor_embedding),
                             json.dumps(tv.text_medoids),
                             json.dumps(tv.visual_medoids),
                         ),
@@ -1375,7 +1399,7 @@ class PostgresStorage(StorageBackend):
         anchor_id: str | None = None,
     ) -> bool:
         _ = is_staged
-        vlit = _vec_literal(embedding)
+        vlit = vector_literal(embedding)
         updated = 0
         async with self.pool.connection() as conn, conn.transaction():
             for table in ("chunks_active", "chunks_staged", "chunks_history"):
@@ -1701,7 +1725,7 @@ class PostgresStorage(StorageBackend):
         modality: Modality | None = None,
         as_of_valid: datetime | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
-        vlit = _vec_literal(query_vec)
+        vlit = vector_literal(query_vec)
         ts_now = _utc(as_of_valid or datetime.now(UTC))
         async with self.pool.connection() as conn, conn.transaction():
             await conn.execute("SET LOCAL hnsw.iterative_scan = 'relaxed_order'")
@@ -1777,7 +1801,7 @@ class PostgresStorage(StorageBackend):
     ]:
         ts_v = ensure_utc(at_valid_time)
         ts_tx = ensure_utc(at_tx_time) if at_tx_time is not None else None
-        vlit = _vec_literal(query_vec)
+        vlit = vector_literal(query_vec)
 
         tx_filter = "AND tx_period @> %s::timestamptz" if ts_tx is not None else "AND upper_inf(tx_period)"
         params_union: list[Any] = []
@@ -1866,8 +1890,9 @@ class PostgresStorage(StorageBackend):
             rows = await (
                 await conn.execute(
                     """
-                    SELECT tv.*, tv.anchor_embedding::text AS anchor_embedding
+                    SELECT tv.*, tv.anchor_embedding::text AS anchor_embedding, k.embedding_dim
                     FROM toc_node_vectors tv
+                    JOIN collections k ON tv.collection_id = k.collection_id
                     JOIN (
                         SELECT ca.lineage_id, MAX(ca.version) AS active_ver
                         FROM chunks_active ca
@@ -1889,7 +1914,7 @@ class PostgresStorage(StorageBackend):
                     title=r["title"],
                     level=int(r["level"]),
                     keyphrases=r["keyphrases"] or [],
-                    anchor_embedding=_parse_vec(r["anchor_embedding"]),
+                    anchor_embedding=parse_vector(r["anchor_embedding"], r["embedding_dim"]),
                     text_medoids=r["text_medoids"] or [],
                     visual_medoids=r["visual_medoids"] or [],
                 )
@@ -1966,7 +1991,7 @@ class PostgresStorage(StorageBackend):
                         tv.title,
                         tv.level,
                         json.dumps(tv.keyphrases, ensure_ascii=False),
-                        _vec_literal(tv.anchor_embedding),
+                        vector_literal(tv.anchor_embedding),
                         json.dumps(tv.text_medoids),
                         json.dumps(tv.visual_medoids),
                     ),
@@ -2665,9 +2690,11 @@ class PostgresStorage(StorageBackend):
                 rows = await (
                     await conn.execute(
                         f"""
-                        SELECT chunk_id::text AS chunk_id, embedding::text AS embedding, embed_status
-                        FROM {tbl}
-                        WHERE chunk_id = ANY(%s::uuid[])
+                        SELECT c.chunk_id::text AS chunk_id, c.embedding::text AS embedding,
+                               c.embed_status, k.embedding_dim
+                        FROM {tbl} c
+                        JOIN collections k ON c.collection_id = k.collection_id
+                        WHERE c.chunk_id = ANY(%s::uuid[])
                         """,
                         (chunk_ids,),
                     )
@@ -2675,7 +2702,7 @@ class PostgresStorage(StorageBackend):
                 for r in rows:
                     if r["embedding"] is not None:
                         vec_by_id[r["chunk_id"]] = (
-                            _parse_vec(r["embedding"]),
+                            parse_vector(r["embedding"], r["embedding_dim"]),
                             r["embed_status"],
                         )
         enriched: list[ChunkRecord] = []

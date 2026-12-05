@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n";
 import { cn, formatBytes, formatMs } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { ClearKnowledgeBase } from "./ClearKnowledgeBase";
 import { SELECT_CLS, type SettingsDraft } from "./types";
 
 interface EngineTabProps {
@@ -223,6 +224,13 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
             {t("settings.compactBtn", { collection: activeCollection })}
           </Button>
         )}
+      </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-3 pt-6">
+        <p className="text-xs text-fg-muted">
+          {t("settings.clearKnowledgeBaseScope", { collection: activeCollection })}
+        </p>
+        <ClearKnowledgeBase collection={activeCollection} />
       </section>
 
       <section className="pt-6 space-y-3">

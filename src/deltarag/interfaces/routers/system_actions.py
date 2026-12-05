@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends
+
+from deltarag.engine.public_samples import list_sample_datasets
+from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.deps import RequestAccess
+
+
+def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+    router = APIRouter()
+
+    @router.post(
+        "/api/v1/system/activate-staged",
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def activate_staged() -> dict[str, int]:
+        promoted = await svc.activate_due_staged()
+        return {"promoted_chunks": promoted}
+
+    @router.get("/api/v1/system/sample-datasets")
+    async def sample_datasets() -> list[dict[str, Any]]:
+        return list_sample_datasets(svc.embedder.supports_vision)
+
+    return router

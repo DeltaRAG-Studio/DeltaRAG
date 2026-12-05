@@ -70,6 +70,7 @@ from deltarag.providers.factory import (
     inspect_providers_config,
     ping_embedder,
 )
+from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
 from deltarag.storage.adapters import (
     InMemoryEventBus,
@@ -78,13 +79,14 @@ from deltarag.storage.adapters import (
 )
 from deltarag.storage.cas import LocalCAS
 from deltarag.storage.factory import create_storage
+from deltarag.storage.postgres_vectors import POSTGRES_VECTOR_DIMENSIONS
 
 RUNTIME_SETTINGS_KEY = "runtime_config"
 EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
 CUSTOM_SKILLS_SETTINGS_KEY = "custom_skills"
-_VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "openai_compat", "mock"}
+_VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "ollama", "openai_compat", "mock"}
 _VALID_RERANK_PROVIDERS = {"dashscope", "vllm", "openai_compat", "none", "mock"}
-_VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "none"}
+_VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "ollama", "none"}
 _VALID_WEB_SEARCH_PROVIDERS = {"none", "tavily", "exa"}
 
 
@@ -334,7 +336,7 @@ class DeltaRAGService:
     def _mask_role_view(self, role: str) -> ProviderRoleSettingsView:
         if role == "embedding":
             m = self.cfg.models.embedding
-            env_val = os.getenv(m.api_key_env, "").strip()
+            env_val = os.getenv(m.api_key_env, "").strip() if m.provider != "ollama" else ""
             ui_val = (m.api_key or "").strip()
             source = "ui" if ui_val else ("env" if env_val else "none")
             resolved = ui_val or env_val
@@ -343,7 +345,7 @@ class DeltaRAGService:
                 model=m.model,
                 base_url=m.base_url,
                 dimensions=m.dimensions,
-                supports_vision=m.supports_vision,
+                supports_vision=m.supports_vision and m.provider != "ollama",
                 batch_size=m.batch_size,
                 timeout_seconds=m.timeout_seconds,
                 api_key_env=m.api_key_env,
@@ -370,7 +372,7 @@ class DeltaRAGService:
                 api_key_source=source,
             )
         m = self.cfg.models.llm
-        env_val = os.getenv(m.api_key_env, "").strip()
+        env_val = os.getenv(m.api_key_env, "").strip() if m.provider != "ollama" else ""
         ui_val = (m.api_key or "").strip()
         source = "ui" if ui_val else ("env" if env_val else "none")
         resolved = ui_val or env_val
@@ -407,11 +409,13 @@ class DeltaRAGService:
             api_key_source=source,
         )
 
-    async def _compute_collection_warnings(self) -> list[CollectionCompatibilityWarning]:
+    async def _compute_collection_warnings(self, tenant_id: str | None = None) -> list[CollectionCompatibilityWarning]:
         cols = await self.storage.list_collections()
         emb = self.cfg.models.embedding
         warnings: list[CollectionCompatibilityWarning] = []
         for c in cols:
+            if tenant_id is not None and c.tenant_id != tenant_id:
+                continue
             total_chunks = c.active_chunks + c.staged_chunks + c.history_chunks
             if total_chunks == 0:
                 continue
@@ -431,8 +435,10 @@ class DeltaRAGService:
                 )
         return warnings
 
-    async def get_masked_settings(self) -> SystemSettingsResponse:
-        warnings = await self._compute_collection_warnings()
+    async def get_masked_settings(
+        self, *, warning_tenant_id: str | None = None
+    ) -> SystemSettingsResponse:
+        warnings = await self._compute_collection_warnings(warning_tenant_id)
         return SystemSettingsResponse(
             embedding=self._mask_role_view("embedding"),
             reranker=self._mask_role_view("reranker"),
@@ -462,7 +468,7 @@ class DeltaRAGService:
         )
 
     async def update_settings(
-        self, req: SystemSettingsUpdateRequest
+        self, req: SystemSettingsUpdateRequest, *, warning_tenant_id: str | None = None
     ) -> SystemSettingsResponse:
         allow_local = self.cfg.server.allow_local_provider_urls
         existing_row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
@@ -470,6 +476,12 @@ class DeltaRAGService:
 
         if req.embedding is not None:
             upd = req.embedding
+            if upd.provider == "ollama" and self.cfg.storage.backend == "postgres":
+                dimension = upd.dimensions or self.cfg.models.embedding.dimensions
+                if dimension > POSTGRES_VECTOR_DIMENSIONS:
+                    raise ValueError(
+                        f"PostgreSQL supports up to {POSTGRES_VECTOR_DIMENSIONS} embedding dimensions"
+                    )
             if upd.provider not in _VALID_EMBED_PROVIDERS:
                 raise ValueError(f"Unsupported embedding provider: {upd.provider}")
             base_url = upd.base_url.strip()
@@ -477,7 +489,7 @@ class DeltaRAGService:
                 base_url = validate_provider_base_url(base_url, allow_local=allow_local)
 
             prev_enc = (stored.get("embedding") or {}).get("api_key_enc", "")
-            if upd.clear_api_key:
+            if upd.clear_api_key or upd.provider == "ollama":
                 new_enc = ""
                 live_key: str | None = None
             elif upd.api_key is not None and upd.api_key.strip():
@@ -494,6 +506,8 @@ class DeltaRAGService:
                 self.cfg.models.embedding.dimensions = upd.dimensions
             if upd.supports_vision is not None:
                 self.cfg.models.embedding.supports_vision = upd.supports_vision
+            if upd.provider == "ollama":
+                self.cfg.models.embedding.supports_vision = False
             if upd.batch_size is not None:
                 self.cfg.models.embedding.batch_size = upd.batch_size
             if upd.timeout_seconds is not None:
@@ -560,7 +574,7 @@ class DeltaRAGService:
                 base_url = validate_provider_base_url(base_url, allow_local=allow_local)
 
             prev_enc = (stored.get("llm") or {}).get("api_key_enc", "")
-            if upd.clear_api_key:
+            if upd.clear_api_key or upd.provider == "ollama":
                 new_enc = ""
                 live_key = None
             elif upd.api_key is not None and upd.api_key.strip():
@@ -665,7 +679,7 @@ class DeltaRAGService:
                     embedding_dim=self.embedder.dimensions,
                 )
 
-        return await self.get_masked_settings()
+        return await self.get_masked_settings(warning_tenant_id=warning_tenant_id)
 
     async def test_provider_connection(
         self, req: TestConnectionRequest
@@ -854,8 +868,10 @@ class DeltaRAGService:
             self.cfg.models.llm.resolved_api_key(),
         )
         headers = {"Content-Type": "application/json"}
-        if effective_key:
+        if effective_key and req.provider != "ollama":
             headers["Authorization"] = f"Bearer {effective_key}"
+        if req.provider == "ollama":
+            base_url = ollama_base_url(base_url)
         endpoint_url = (
             base_url
             if base_url.endswith("/chat/completions")
@@ -906,6 +922,9 @@ class DeltaRAGService:
         if provider in {"mock", "none"}:
             return FetchModelsResponse(ok=True, source="curated", models=[], detail="No remote models for mock/none")
 
+        if provider == "ollama" and req.role not in {"embedding", "llm"}:
+            raise ValueError(f"Unsupported Ollama role: {req.role}")
+
         raw_base = req.base_url.strip()
         if not raw_base:
             return FetchModelsResponse(ok=False, source="fallback", models=[], detail="Base URL is empty")
@@ -929,7 +948,9 @@ class DeltaRAGService:
 
         # Build GET /models URL
         lower = base_url.lower()
-        if "dashscope.aliyuncs.com/api/v1" in lower:
+        if provider == "ollama":
+            models_url = f"{ollama_base_url(base_url)}/api/tags"
+        elif "dashscope.aliyuncs.com/api/v1" in lower:
             models_url = "https://dashscope.aliyuncs.com/compatible-mode/v1/models"
         elif base_url.endswith("/models"):
             models_url = base_url
@@ -945,7 +966,7 @@ class DeltaRAGService:
             models_url = f"{base_url}/v1/models"
 
         headers: dict[str, str] = {"Accept": "application/json"}
-        if effective_key:
+        if effective_key and req.provider != "ollama":
             headers["Authorization"] = f"Bearer {effective_key}"
 
         try:
@@ -953,7 +974,8 @@ class DeltaRAGService:
                 resp = await client.get(models_url, headers=headers)
                 resp.raise_for_status()
                 payload = resp.json()
-            raw_list = payload.get("data") if isinstance(payload, dict) else payload
+            list_key = "models" if provider == "ollama" else "data"
+            raw_list = payload.get(list_key) if isinstance(payload, dict) else payload
             if not isinstance(raw_list, list):
                 raw_list = []
 
@@ -964,7 +986,7 @@ class DeltaRAGService:
                     mid = item.strip()
                     owned = ""
                 elif isinstance(item, dict):
-                    mid = str(item.get("id") or item.get("model") or "").strip()
+                    mid = str(item.get("id") or item.get("model") or item.get("name") or "").strip()
                     owned = str(item.get("owned_by") or "")
                 else:
                     continue
@@ -1281,6 +1303,19 @@ class DeltaRAGService:
         purged = 0
         for uri in zero_blobs:
             if self.cas.delete_blob(uri):
+                purged += 1
+        return purged
+
+    async def clear_collection(self, collection_id: str) -> int:
+        unreferenced_blobs = await self.storage.clear_collection(
+            collection_id,
+            embed_provider=self.embedder.provider_name,
+            embed_model=self.embedder.model_name,
+            embedding_dim=self.embedder.dimensions,
+        )
+        purged = 0
+        for uri in unreferenced_blobs:
+            if not await self.storage.list_blob_acls(uri) and self.cas.delete_blob(uri):
                 purged += 1
         return purged
 

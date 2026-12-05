@@ -135,7 +135,7 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
                     ) : (
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
                     )}
-                    <span className="font-mono text-[11px] font-medium text-fg">
+                    <span className="truncate font-mono text-[11px] font-medium text-fg">
                       {tool.status === "running" && isStreaming
                         ? t("chat.toolRunning", { name: tool.name })
                         : tool.status === "error"

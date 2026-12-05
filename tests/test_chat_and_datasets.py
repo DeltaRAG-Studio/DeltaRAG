@@ -22,7 +22,8 @@ def test_sample_datasets_and_real_sre_pdf(tmp_path: Path) -> None:
     with TestClient(app) as client:
         ds_list = client.get("/api/v1/system/sample-datasets").json()
         ds_ids = {d["id"] for d in ds_list}
-        assert {"saas_sla", "finance_earnings", "legal_compliance", "sre_pdf_runbook"} <= ds_ids
+        assert {"beir_scifact", "hotpotqa_distractor", "nist_fips203"} <= ds_ids
+        assert {"saas_sla", "finance_earnings", "legal_compliance", "sre_pdf_runbook"}.isdisjoint(ds_ids)
 
         # Seed real 5-page SRE PDF runbook v1 -> v2
         resp = client.post("/api/v1/collections/default/seed-demo?dataset=sre_pdf_runbook")

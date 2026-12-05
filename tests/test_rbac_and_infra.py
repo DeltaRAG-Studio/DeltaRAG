@@ -420,32 +420,52 @@ def test_multitenant_rbac_openwebui_weknora_flow(
 
 
 @pytest.mark.asyncio
-async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path: Path) -> None:
-    from deltarag.engine.demo_seed import (
-        _BENCH_DATASETS_DIR,
-        list_sample_datasets,
-        seed_demo_documents,
-    )
+async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path, monkeypatch):
+    import json
 
-    datasets = list_sample_datasets()
-    ids = [d["id"] for d in datasets]
-    assert "beir_scifact" in ids
-    assert "beir_nfcorpus" in ids
-    assert "vidore_tatdqa" in ids
+    from deltarag.engine import public_samples
+    from deltarag.engine.demo_seed import seed_demo_documents
+
+    monkeypatch.setattr(public_samples, "DATASETS_DIR", tmp_path)
+    studio = tmp_path / "studio"
+    studio.mkdir()
+    (studio / "beir_scifact.json").write_text(
+        json.dumps(
+            {
+                "documents": [
+                    {
+                        "external_id": "beir/scifact/1.md",
+                        "title": "Reference",
+                        "text": "A labeled passage.",
+                    }
+                ],
+                "cases": [
+                    {"query": "Which passage is labeled?", "expected_sources": ["Reference"]}
+                ],
+            }
+        )
+    )
+    datasets = {row["id"]: row for row in public_samples.list_sample_datasets()}
+    assert set(datasets) == {
+        "beir_scifact",
+        "beir_nfcorpus",
+        "hotpotqa_distractor",
+        "vidore_tatdqa",
+        "nist_fips203",
+    }
+    assert datasets["beir_scifact"]["unavailable_reason"] is None
+    assert datasets["beir_scifact"]["commits_count"] == 1
+    assert datasets["beir_scifact"]["cases"][0]["expected_sources"] == ["Reference"]
+    assert datasets["vidore_tatdqa"]["unavailable_reason"] == "missing"
 
     svc = _make_service(tmp_path)
     await svc.start()
     try:
-        if (_BENCH_DATASETS_DIR / "scifact" / "corpus.jsonl").exists():
-            receipts = await seed_demo_documents(svc, "bench_scifact", dataset="beir_scifact")
-            # 15 papers + 1 v2 amendment commit on paper #1
-            assert len(receipts) == 16
-            # Second commit on paper #1 should reuse the original abstract chunk(s)
-            assert receipts[1].summary.reused >= 1
-
-        if (_BENCH_DATASETS_DIR / "vidore_tatdqa" / "manifest.json").exists():
-            v_receipts = await seed_demo_documents(svc, "bench_vidore", dataset="vidore_tatdqa")
-            assert len(v_receipts) == 8
+        receipts = await seed_demo_documents(svc, "bench_scifact", dataset="all")
+        assert [receipt.external_id for receipt in receipts] == ["beir/scifact/1.md"]
+        assert receipts[0].version == 1
+        with pytest.raises(ValueError, match="unavailable"):
+            await seed_demo_documents(svc, "bench_scifact", dataset="vidore_tatdqa")
     finally:
         await svc.stop()
 

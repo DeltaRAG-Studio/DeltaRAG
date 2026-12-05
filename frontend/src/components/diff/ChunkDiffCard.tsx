@@ -69,13 +69,13 @@ export const ChunkDiffCard = React.memo(function ChunkDiffCard({
             )}
           </Badge>
           {event.section_path && (
-            <span className="truncate max-w-[320px] text-xs font-medium text-fg-secondary">
+            <span className="truncate max-w-full sm:max-w-[320px] text-xs font-medium text-fg-secondary">
               {event.section_path}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-fg-muted tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-fg-muted tabular-nums">
           {event.action === "shifted" && event.prev_page_num != null && event.page_num != null ? (
             <span className="inline-flex items-center gap-1 text-delta-shifted">
               p.{event.prev_page_num} <ArrowRight className="h-3 w-3" /> p.{event.page_num}

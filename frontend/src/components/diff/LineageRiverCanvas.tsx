@@ -159,7 +159,7 @@ export function LineageRiverCanvas({
   return (
     <div className="overflow-hidden rounded-xl border border-hairline bg-card">
       {/* Header + Interactive Timeline Scrubber */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-sidebar/55 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-hairline bg-sidebar/55 px-3 sm:px-4 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <GitCommitHorizontal className="h-4 w-4 shrink-0 text-delta-shifted" />
           <span className="text-xs font-semibold text-fg">{t("atlas.lineageTitle")}</span>

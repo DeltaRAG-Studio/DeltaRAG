@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -243,7 +244,12 @@ class QdrantVectorAdapter(VectorStoreAdapter):
         return h
 
     def _col(self, name: str) -> str:
-        return f"{self.collection_prefix}{name}"
+        if re.fullmatch(r"[a-zA-Z0-9._-]+", name):
+            return f"{self.collection_prefix}{name}"
+        slug = re.sub(r"[^a-zA-Z0-9._-]+", "_", name).strip("_")[:24]
+        digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:12]
+        suffix = f"{slug}_{digest}" if slug else digest
+        return f"{self.collection_prefix}{suffix}"
 
     async def ensure_collection(self, name: str, dimensions: int) -> None:
         col = self._col(name)

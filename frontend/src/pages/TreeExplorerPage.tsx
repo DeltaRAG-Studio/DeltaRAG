@@ -30,7 +30,7 @@ function TocTreeItem({
     <div>
       <div
         onClick={() => onSelect(node.section_path)}
-        style={{ paddingLeft: `${depth * 14 + 8}px` }}
+        style={{ paddingLeft: `${Math.min(depth, 5) * 12 + 8}px` }}
         className={cn(
           "flex items-center justify-between gap-2 rounded-md py-1.5 pr-2 text-xs transition-colors cursor-pointer",
           active
@@ -94,7 +94,7 @@ function TocDiffItem({ node, depth = 0 }: { node: TocDiffNode; depth?: number })
   return (
     <div>
       <div
-        style={{ paddingLeft: `${depth * 16 + 10}px` }}
+        style={{ paddingLeft: `${Math.min(depth, 5) * 12 + 8}px` }}
         className="flex items-center justify-between gap-2 rounded-md border border-transparent py-1.5 pr-3 text-xs hover:bg-muted/50"
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -181,19 +181,19 @@ export function TreeExplorerPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-6 py-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-fg">{t("tree.title")}</h1>
+          <h1 className="text-lg sm:text-xl font-semibold text-fg">{t("tree.title")}</h1>
           <p className="mt-0.5 text-xs text-fg-muted">{t("tree.subtitle")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <select
             value={activeLineageId}
             onChange={(e) => navigate(`/tree/${e.target.value}`)}
-            className="h-8 max-w-[260px] sm:max-w-[340px] truncate rounded-md border border-hairline bg-card px-2.5 text-xs text-fg"
+            className="h-9 sm:h-8 w-full sm:w-auto sm:max-w-[340px] truncate rounded-md border border-hairline bg-card px-2.5 text-sm sm:text-xs text-fg"
           >
             {docs.map((d) => (
               <option key={d.lineage_id} value={d.lineage_id}>
@@ -202,36 +202,39 @@ export function TreeExplorerPage() {
             ))}
           </select>
 
-          <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
+          <div className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode("atlas")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-medium cursor-pointer",
+                "flex items-center justify-center gap-1 rounded px-2 sm:px-2.5 py-1.5 sm:py-1 font-medium cursor-pointer",
                 mode === "atlas" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
               )}
             >
-              <LayoutGrid className="h-3.5 w-3.5" /> {t("atlas.modeAtlas")}
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{t("atlas.modeAtlas")}</span>
             </button>
             <button
               type="button"
               onClick={() => setMode("diff")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-medium cursor-pointer",
+                "flex items-center justify-center gap-1 rounded px-2 sm:px-2.5 py-1.5 sm:py-1 font-medium cursor-pointer",
                 mode === "diff" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
               )}
             >
-              <GitCompare className="h-3.5 w-3.5" /> {t("tree.modeDiff")}
+              <GitCompare className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{t("tree.modeDiff")}</span>
             </button>
             <button
               type="button"
               onClick={() => setMode("browse")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-medium cursor-pointer",
+                "flex items-center justify-center gap-1 rounded px-2 sm:px-2.5 py-1.5 sm:py-1 font-medium cursor-pointer",
                 mode === "browse" ? "bg-card text-fg shadow-2xs" : "text-fg-muted",
               )}
             >
-              <FileText className="h-3.5 w-3.5" /> {t("tree.modeBrowse")}
+              <FileText className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{t("tree.modeBrowse")}</span>
             </button>
           </div>
         </div>
@@ -487,10 +490,10 @@ export function TreeExplorerPage() {
                     key={`${pair.anchor_id}-${pair.change_type}`}
                     className="rounded-md border border-hairline bg-canvas p-3 space-y-2 text-xs"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <DeltaBadge state={pair.change_type} />
-                        <span className="font-medium text-fg">{pair.section_path}</span>
+                        <span className="truncate font-medium text-fg">{pair.section_path}</span>
                       </div>
                       <Badge className="text-[10px]">
                         {pair.modality === "visual_region"

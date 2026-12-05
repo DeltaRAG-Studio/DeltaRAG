@@ -22,15 +22,15 @@ export function DeltaReceiptBanner({
   const wExpired = (summary.expired / totalBar) * 100;
 
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+    <Card className="p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div>
             <div className="text-[11px] font-medium text-fg-muted">
               {t("diff.reuseRatio", { ver: version })}
             </div>
-            <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tabular-nums text-delta-reused">
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
+              <span className="font-mono text-xl sm:text-2xl font-semibold tabular-nums text-delta-reused">
                 {formatPercent(summary.reuse_ratio)}
               </span>
               <span className="text-xs text-fg-muted">
@@ -42,7 +42,7 @@ export function DeltaReceiptBanner({
             </div>
           </div>
 
-          <div className="h-9 w-px bg-hairline" />
+          <div className="hidden sm:block h-9 w-px bg-hairline" />
 
           <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
             <div className="flex items-center gap-1.5">

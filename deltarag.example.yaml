@@ -19,6 +19,9 @@ parser:
   min_text_chunk_chars: 60
   max_text_chunk_chars: 1400
 
+# Ollama can be selected for embedding and llm in Studio.
+# Use base_url: http://127.0.0.1:11434, set the installed model name, and match
+# embedding dimensions (384 for all-minilm). Ollama embedding is text-only.
 models:
   embedding:
     # 可选: "dashscope" | "vllm" | "openai_compat" | "mock"

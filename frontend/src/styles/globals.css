@@ -89,13 +89,32 @@
 @layer base {
   * {
     border-color: var(--border-hairline);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    height: 100%;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
+    min-height: 100%;
+    overscroll-behavior: none;
     font-family: var(--font-sans);
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3 {
@@ -105,6 +124,26 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Mobile-friendly utility helpers */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* Precision thin scrollbars */
@@ -199,6 +238,13 @@
   border-radius: 4px;
   background: var(--surface-muted);
   border: 1px solid var(--border-hairline);
+  overflow-wrap: anywhere;
+}
+.chat-markdown .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
 }
 .chat-markdown a {
   color: var(--delta-shifted);

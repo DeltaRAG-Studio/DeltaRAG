@@ -114,18 +114,36 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**一键导入多版本业务样本与 BEIR / ViDoRe 官方基准数据。
+打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**一键导入BEIR、HotpotQA、ViDoRe 和 NIST 的公开样本。
+
+运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
 ### 2. 生产环境栈（Docker Compose）
+
+**部署限制**：启用 RBAC 时，每个数据库仅运行一个 DeltaRAG API worker 和一个副本。用户、工作区与会话共用一条设置记录，写锁仅在进程内生效。多个 worker 或副本共享数据库时，并发写入可能丢失更新。
 
 包含 ParadeDB（PostgreSQL + pgvector + BM25）、可选 Qdrant 向量库、Redis 缓存与事件总线以及 RustFS S3 兼容对象存储：
 
 ```bash
-docker compose up -d
+docker compose --profile enterprise up -d
 cp deltarag.example.yaml deltarag.yaml
 # 在 deltarag.yaml 中将 storage.backend 设为 "postgres" 并填写模型服务配置
 uv run deltarag-api
 ```
+Compose 与 CI 使用同一组固定镜像。服务端口默认绑定本机回环地址。如需通过 `DELTARAG_BIND_HOST` 开启远程访问，请先替换 PostgreSQL 和 RustFS 的示例凭据。
+
+### Ollama 兼容选项
+
+在 **设置 → 模型服务**的嵌入或对话配置中选择 **Ollama（兼容）**，填写本地服务地址（默认 `http://127.0.0.1:11434`）并选择已安装的模型。嵌入维度需匹配模型，例如 `all-minilm` 为 384 维。切换嵌入模型时使用新的知识库。工具调用和图像输入取决于所选对话模型。
+
+可用以下命令运行 CPU 容器并拉取嵌入模型：
+
+```bash
+docker compose --profile ollama up -d --wait ollama
+docker compose exec ollama ollama pull all-minilm
+```
+
+Ollama 适配器连接本地服务，无需 API 密钥。视觉嵌入和重排可分别配置其他供应商。
 
 ### 3. 启动 MCP Server
 

@@ -638,6 +638,42 @@ class SqliteStorage(StorageBackend):
             await self.conn.commit()
             return purged
 
+    async def clear_collection(
+        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+    ) -> list[str]:
+        async with self._write_lock:
+            await self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur = await self.conn.execute(
+                    """
+                    SELECT blob_uri, hi_res_blob_uri FROM chunks_active WHERE collection_id = ?
+                    UNION ALL
+                    SELECT blob_uri, hi_res_blob_uri FROM chunks_staged WHERE collection_id = ?
+                    UNION ALL
+                    SELECT blob_uri, hi_res_blob_uri FROM chunks_history WHERE collection_id = ?
+                    """,
+                    (collection_id, collection_id, collection_id),
+                )
+                blobs = [uri for row in await cur.fetchall() for uri in row if uri]
+                await self.conn.execute(
+                    "DELETE FROM doc_lineages WHERE collection_id = ?", (collection_id,)
+                )
+                await self.conn.execute(
+                    "UPDATE collections SET churn_deletes = 0, embed_provider = ?, "
+                    "embed_model = ?, embedding_dim = ? WHERE collection_id = ?",
+                    (embed_provider, embed_model, embedding_dim, collection_id),
+                )
+                await self.conn.execute(
+                    "DELETE FROM blob_acl WHERE resource_kind = 'doc_chunk' AND resource_id = ?",
+                    (collection_id,),
+                )
+                purged = await self._decrement_blobs(blobs)
+                await self.conn.commit()
+                return purged
+            except BaseException:
+                await asyncio.shield(self.conn.rollback())
+                raise
+
     async def _decrement_blobs(self, blob_uris: list[str]) -> list[str]:
         purged: list[str] = []
         counts: dict[str, int] = {}

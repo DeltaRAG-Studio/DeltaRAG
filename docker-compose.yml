@@ -1,28 +1,45 @@
+# Default images use multi-platform index digests. CI starts this same stack.
+x-vllm: &vllm
+  image: ${VLLM_IMAGE:-vllm/vllm-openai@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1}
+  profiles: ["vllm"]
+  ipc: host
+  restart: unless-stopped
+  environment:
+    HF_TOKEN: ${HF_TOKEN:-}
+    HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+  volumes:
+    - huggingface_cache:/root/.cache/huggingface
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
 services:
-  # PostgreSQL 17 + ParadeDB (pgvector + BM25) — primary relational + lexical + vector store
+  # PostgreSQL + ParadeDB (pgvector + BM25) — primary relational + lexical + vector store
   paradedb:
-    image: paradedb/paradedb:latest
-    container_name: deltarag-paradedb
+    image: paradedb/paradedb@sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-deltarag}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deltarag}
       POSTGRES_DB: ${POSTGRES_DB:-deltarag}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - paradedb_data:/var/lib/postgresql
       - ./sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deltarag} -d ${POSTGRES_DB:-deltarag}"]
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
       timeout: 5s
       retries: 10
 
   # RustFS — high-performance Rust S3-compatible object store for CAS visual blobs & uploads
   rustfs:
-    image: rustfs/rustfs:latest
-    container_name: deltarag-rustfs
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     profiles: ["enterprise"]
     restart: unless-stopped
     environment:
@@ -30,32 +47,30 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
-      - "${RUSTFS_PORT:-9000}:9000"
-      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${RUSTFS_PORT:-9000}:9000"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${RUSTFS_CONSOLE_PORT:-9001}:9001"
     volumes:
       - rustfs_data:/data
 
   # Qdrant — dedicated distributed vector search engine with bi-temporal & tenant payload filtering
   qdrant:
-    image: qdrant/qdrant:latest
-    container_name: deltarag-qdrant
+    image: qdrant/qdrant@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
     profiles: ["enterprise"]
     restart: unless-stopped
     ports:
-      - "${QDRANT_PORT:-6333}:6333"
-      - "${QDRANT_GRPC_PORT:-6334}:6334"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${QDRANT_PORT:-6333}:6333"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${QDRANT_GRPC_PORT:-6334}:6334"
     volumes:
       - qdrant_data:/qdrant/storage
 
-  # Redis 7 — distributed embedding cache, RBAC session store & background LLM stream pub/sub bus
+  # Redis 7 — distributed cache and background LLM stream pub/sub bus
   redis:
-    image: redis:7-alpine
-    container_name: deltarag-redis
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     profiles: ["enterprise"]
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -68,18 +83,9 @@ services:
   # Requires an NVIDIA GPU. Apple Silicon cannot run this image; use `uv run deltarag-setup`.
   # Host ports match the Studio "Local vLLM" preset: embed 8001, rerank 8002, chat 8003.
   vllm-embedding:
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
-    container_name: deltarag-vllm-embedding
-    profiles: ["vllm"]
-    ipc: host
-    restart: unless-stopped
-    environment:
-      HF_TOKEN: ${HF_TOKEN:-}
-      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+    <<: *vllm
     ports:
-      - "${VLLM_EMBED_PORT:-8001}:8000"
-    volumes:
-      - huggingface_cache:/root/.cache/huggingface
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_EMBED_PORT:-8001}:8000"
     command:
       - ${VLLM_EMBED_MODEL:-Qwen/Qwen3-VL-Embedding-2B}
       - --runner
@@ -90,27 +96,11 @@ services:
       - "8000"
       - --max-model-len
       - ${VLLM_EMBED_MAX_LEN:-8192}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
 
   vllm-reranker:
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
-    container_name: deltarag-vllm-reranker
-    profiles: ["vllm"]
-    ipc: host
-    restart: unless-stopped
-    environment:
-      HF_TOKEN: ${HF_TOKEN:-}
-      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+    <<: *vllm
     ports:
-      - "${VLLM_RERANK_PORT:-8002}:8000"
-    volumes:
-      - huggingface_cache:/root/.cache/huggingface
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_RERANK_PORT:-8002}:8000"
     command:
       - ${VLLM_RERANK_MODEL:-Qwen/Qwen3-VL-Reranker-2B}
       - --runner
@@ -121,27 +111,11 @@ services:
       - "8000"
       - --max-model-len
       - ${VLLM_RERANK_MAX_LEN:-8192}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
 
   vllm-llm:
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
-    container_name: deltarag-vllm-llm
-    profiles: ["vllm"]
-    ipc: host
-    restart: unless-stopped
-    environment:
-      HF_TOKEN: ${HF_TOKEN:-}
-      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+    <<: *vllm
     ports:
-      - "${VLLM_LLM_PORT:-8003}:8000"
-    volumes:
-      - huggingface_cache:/root/.cache/huggingface
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_LLM_PORT:-8003}:8000"
     command:
       - ${VLLM_LLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}
       - --host
@@ -150,13 +124,20 @@ services:
       - "8000"
       - --max-model-len
       - ${VLLM_LLM_MAX_LEN:-8192}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
+
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd}
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   paradedb_data:
@@ -164,3 +145,4 @@ volumes:
   qdrant_data:
   redis_data:
   huggingface_cache:
+  ollama_data:

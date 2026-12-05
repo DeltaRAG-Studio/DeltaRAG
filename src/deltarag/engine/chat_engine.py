@@ -14,6 +14,7 @@ from urllib.parse import quote
 import httpx
 
 from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
+from deltarag.providers.ollama import ollama_base_url
 from deltarag.storage.adapters import InMemoryEventBus
 
 if TYPE_CHECKING:
@@ -298,7 +299,7 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
     """Return ONLY models actually configured by the user in Settings (no unconfigured models)."""
     llm_cfg = service.cfg.models.llm
     is_configured = llm_cfg.provider != "none" and (
-        llm_cfg.provider == "vllm" or bool(llm_cfg.resolved_api_key())
+        llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key())
     )
     if not is_configured:
         return []
@@ -934,9 +935,11 @@ async def stream_chat_turn(
     else:
         openai_messages.append({"role": "user", "content": full_user_text})
 
-    endpoint_url = _build_chat_endpoint_url(llm_cfg.base_url)
+    is_ollama = llm_cfg.provider == "ollama"
+    chat_base_url = ollama_base_url(llm_cfg.base_url) if is_ollama else llm_cfg.base_url
+    endpoint_url = _build_chat_endpoint_url(chat_base_url)
     headers = {"Content-Type": "application/json"}
-    if api_key:
+    if api_key and not is_ollama:
         headers["Authorization"] = f"Bearer {api_key}"
 
     is_dashscope = "dashscope.aliyuncs.com" in llm_cfg.base_url.lower()
@@ -964,7 +967,7 @@ async def stream_chat_turn(
                     budget_map = {"low": 1024, "medium": 4096, "high": 10000}
                     payload["enable_thinking"] = True
                     payload["thinking_budget"] = budget_map.get(reasoning_effort, 4096)
-            elif reasoning_effort in {"low", "medium", "high"}:
+            elif not is_ollama and reasoning_effort in {"low", "medium", "high"}:
                 payload["reasoning_effort"] = reasoning_effort
 
             round_content = ""

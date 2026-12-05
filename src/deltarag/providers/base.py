@@ -49,6 +49,9 @@ class BaseEmbedder(ABC):
     dimensions: int
     supports_vision: bool
 
+    def supports_input(self, item: ModalInput) -> bool:
+        return True
+
     @abstractmethod
     async def embed_items(self, items: list[ModalInput]) -> list[list[float]]:
         """Embed a batch of text or multimodal inputs into unit vectors of `self.dimensions`."""

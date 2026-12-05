@@ -235,7 +235,7 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
             type="button"
             aria-label="Zoom image"
             onClick={() => setZoomed(true)}
-            className="absolute right-2 top-2 rounded-md border border-hairline bg-elevated/90 p-1.5 text-fg-secondary opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:text-fg cursor-pointer"
+            className="absolute right-2 top-2 rounded-md border border-hairline bg-elevated/90 p-1.5 text-fg-secondary opacity-90 sm:opacity-0 shadow-sm transition-opacity sm:group-hover:opacity-100 hover:text-fg cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -250,18 +250,18 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
       <DialogPrimitive.Root open={zoomed} onOpenChange={setZoomed}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="dialog-overlay-anim fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-          <DialogPrimitive.Content className="fixed inset-0 z-50 flex items-center justify-center p-8 focus:outline-none pointer-events-none">
+          <DialogPrimitive.Content className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-8 focus:outline-none pointer-events-none">
             <DialogPrimitive.Title className="sr-only">{alt || "Image Preview"}</DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Close"
-              className="pointer-events-auto absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 transition-colors cursor-pointer"
+              className="pointer-events-auto absolute right-3 top-3 sm:right-5 sm:top-5 rounded-full bg-white/15 p-2.5 sm:p-2 text-white hover:bg-white/25 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </DialogPrimitive.Close>
             <img
               src={resolved}
               alt={alt || "Full view"}
-              className="pointer-events-auto max-h-[88vh] max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
+              className="pointer-events-auto max-h-[88dvh] max-w-[94vw] sm:max-w-[90vw] rounded-lg border border-white/15 object-contain shadow-2xl"
             />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
@@ -566,7 +566,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
   );
 
   return (
-    <div className={cn("chat-markdown break-words", className)}>
+    <div className={cn("chat-markdown min-w-0 max-w-full break-words", className)}>
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={REHYPE_PLUGINS}

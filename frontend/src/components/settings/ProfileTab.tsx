@@ -175,7 +175,7 @@ export function ProfileTab() {
             />
           </div>
 
-          <div className="flex-1 min-w-[220px] space-y-2.5">
+          <div className="flex-1 min-w-0 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -202,9 +202,9 @@ export function ProfileTab() {
               <span className="text-[11px] text-fg-muted">{t("profile.avatarHint")}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] text-fg-muted">{t("profile.avatarColor")}</span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {AVATAR_SWATCHES.map((hex) => (
                   <button
                     key={hex}
@@ -213,7 +213,7 @@ export function ProfileTab() {
                     onClick={() => setAvatarColor(hex)}
                     style={{ backgroundColor: hex }}
                     className={cn(
-                      "flex h-5 w-5 items-center justify-center rounded-full transition-transform cursor-pointer",
+                      "flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full transition-transform cursor-pointer",
                       avatarColor === hex
                         ? "ring-2 ring-fg ring-offset-2 ring-offset-canvas scale-110"
                         : "opacity-80 hover:opacity-100",

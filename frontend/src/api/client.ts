@@ -55,6 +55,30 @@ function encodePathSegments(rawPath: string): string {
     .join("/");
 }
 
+function formatApiDetail(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const rec = item as { loc?: unknown[]; msg?: unknown };
+          const msg =
+            typeof rec.msg === "string" ? rec.msg.replace(/^Value error,\s*/i, "") : "";
+          const field = Array.isArray(rec.loc)
+            ? rec.loc.filter((seg) => seg !== "body").join(".")
+            : "";
+          if (msg && field) return `${field}: ${msg}`;
+          if (msg) return msg;
+        }
+        return "";
+      })
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (!res.ok) {
@@ -65,7 +89,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         try {
           const data = JSON.parse(raw);
           if (data?.detail) {
-            msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+            msg = formatApiDetail(data.detail);
           } else {
             msg = raw;
           }
@@ -456,6 +480,12 @@ export const api = {
     request<{ deleted: string; blobs_purged: number }>(
       `/api/v1/collections/${encodeURIComponent(name)}`,
       { method: "DELETE" },
+    ),
+
+  clearCollection: (name: string) =>
+    request<{ cleared: string; blobs_purged: number }>(
+      `/api/v1/collections/${encodeURIComponent(name)}/clear`,
+      { method: "POST" },
     ),
 
   seedDemo: (collection: string, dataset = "saas_sla") =>

@@ -1,4 +1,5 @@
 import { CheckCircle2, Eye, EyeOff, Loader2, Plus, Trash2, X, XCircle, Zap } from "lucide-react";
+import { ollamaRoleDefaults } from "./ollama";
 import { useState } from "react";
 import type { SystemSettingsResponse, TestConnectionResponse } from "@/api/types";
 import { AiModelIcon, ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
@@ -63,8 +64,8 @@ export function RoleConfigSection({
   return (
     <section className="pt-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <ProviderBrandIcon provider={draft.provider} size={16} className="shrink-0" />
             <h2 className="text-sm font-semibold text-fg">{title}</h2>
             {serverView.has_api_key && needsEndpoint && !draft.clear_api_key && (
@@ -80,7 +81,9 @@ export function RoleConfigSection({
               </Badge>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">
+            {draft.provider === "ollama" ? t(role === "embedding" ? "settings.ollamaEmbedding" : "settings.ollamaChat") : subtitle}
+          </p>
         </div>
 
         <Button variant="secondary" size="sm" disabled={testing} onClick={onTest}>
@@ -139,6 +142,8 @@ export function RoleConfigSection({
                       ? "http://127.0.0.1:8002/v1"
                       : "http://127.0.0.1:8003/v1";
                 patch.supports_vision = role !== "llm";
+              } else if (p === "ollama") {
+                Object.assign(patch, ollamaRoleDefaults(role));
               } else if (p === "mock") {
                 patch.base_url = "local://mock";
                 patch.supports_vision = true;
@@ -168,7 +173,7 @@ export function RoleConfigSection({
             adminToken={adminToken}
             value={draft.model}
             disabled={isDisabled}
-            fallbackModels={FALLBACK_MODELS[role]}
+            fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS[role]}
             onChange={(model) => onChange({ model })}
           />
         </div>
@@ -231,7 +236,7 @@ export function RoleConfigSection({
               adminToken={adminToken}
               value={draft.default_model}
               disabled={isDisabled}
-              fallbackModels={FALLBACK_MODELS.llm}
+              fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS.llm}
               placeholder={t("settings.defaultUtilityPlaceholder")}
               onChange={(default_model) => onChange({ default_model })}
             />
@@ -276,7 +281,7 @@ export function RoleConfigSection({
               </div>
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <ModelCombobox
                 role="llm"
                 provider={draft.provider}
@@ -284,11 +289,11 @@ export function RoleConfigSection({
                 apiKey={resolvedApiKey}
                 adminToken={adminToken}
                 value={newExtraModel}
-                fallbackModels={FALLBACK_MODELS.llm}
+                fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS.llm}
                 placeholder={t("settings.addExtraModelPlaceholder")}
                 onChange={(val) => setNewExtraModel(val)}
                 onSelect={(val) => handleAddExtraModel(val)}
-                className="flex-1 max-w-md"
+                className="flex-1 sm:max-w-md"
               />
               <Button
                 type="button"
@@ -319,7 +324,7 @@ export function RoleConfigSection({
             />
           </div>
 
-          {!hideKeyInput && (
+          {!hideKeyInput && draft.provider !== "ollama" && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium text-fg-secondary">
@@ -371,7 +376,7 @@ export function RoleConfigSection({
             <input
               type="checkbox"
               checked={draft.supports_vision}
-              disabled={draft.provider === "openai_compat"}
+              disabled={["openai_compat", "ollama"].includes(draft.provider)}
               onChange={(e) => onChange({ supports_vision: e.target.checked })}
               className="h-3.5 w-3.5 rounded accent-fg"
             />

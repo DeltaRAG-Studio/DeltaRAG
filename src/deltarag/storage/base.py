@@ -64,6 +64,13 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def clear_collection(
+        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+    ) -> list[str]:
+        """Remove document lineages and return unreferenced blobs, preserving the collection."""
+        ...
+
+    @abstractmethod
     async def update_collection_embed_spec(
         self,
         collection_id: str,

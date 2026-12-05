@@ -88,6 +88,24 @@ interface RectBox {
   height: number;
 }
 
+function findVisibleTourTarget(target: string, vw: number, vh: number): Element | null {
+  const candidates = document.querySelectorAll(`[data-tour="${target}"]`);
+  for (const el of candidates) {
+    const r = el.getBoundingClientRect();
+    if (
+      r.width > 0 &&
+      r.height > 0 &&
+      r.right > 0 &&
+      r.left < vw &&
+      r.bottom > 0 &&
+      r.top < vh
+    ) {
+      return el;
+    }
+  }
+  return null;
+}
+
 export function OnboardingTour() {
   const { t } = useI18n();
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -128,15 +146,12 @@ export function OnboardingTour() {
     return () => window.clearTimeout(t1);
   }, [tourOpen, sidebarCollapsed, toggleSidebar]);
 
-  // Filter to steps that are centered OR whose target DOM node is mounted & visible
+  // Filter to steps that are centered OR whose target DOM node is mounted & visible in viewport
   const activeSteps = useMemo(() => {
     if (!tourOpen) return TOUR_STEPS;
     return TOUR_STEPS.filter((st) => {
       if (!st.target) return true;
-      const el = document.querySelector(`[data-tour="${st.target}"]`);
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
+      return Boolean(findVisibleTourTarget(st.target, vw, vh));
     });
   }, [tourOpen, sidebarCollapsed, vw, vh, measureTick]);
 
@@ -177,15 +192,17 @@ export function OnboardingTour() {
       return;
     }
 
-    const el = document.querySelector(`[data-tour="${currentStep.target}"]`);
+    const el = findVisibleTourTarget(currentStep.target, window.innerWidth, window.innerHeight);
     if (el && "scrollIntoView" in el) {
       el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     const measure = () => {
-      setVw(window.innerWidth);
-      setVh(window.innerHeight);
-      const targetEl = document.querySelector(`[data-tour="${currentStep.target}"]`);
+      const nextVw = window.innerWidth;
+      const nextVh = window.innerHeight;
+      setVw(nextVw);
+      setVh(nextVh);
+      const targetEl = findVisibleTourTarget(currentStep.target!, nextVw, nextVh);
       if (!targetEl) {
         setRect(null);
         return;

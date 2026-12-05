@@ -304,16 +304,16 @@ export function DocumentsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5 px-6 py-5">
+    <div className="mx-auto w-full max-w-[1600px] space-y-4 sm:space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
       {/* Header Row (No duplicate Upload button — uses clean status filter + search) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-fg">{t("docs.title")}</h1>
+          <h1 className="text-lg sm:text-xl font-semibold text-fg">{t("docs.title")}</h1>
           <p className="mt-0.5 text-xs text-fg-muted">{t("docs.subtitle")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-3 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
             {(
               [
                 { id: "all", label: t("docs.filterAll"), count: docs.length },
@@ -326,7 +326,7 @@ export function DocumentsPage() {
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer",
+                  "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
                   statusFilter === tab.id
                     ? "bg-card text-fg shadow-2xs"
                     : "text-fg-muted hover:text-fg",
@@ -338,8 +338,8 @@ export function DocumentsPage() {
             ))}
           </div>
 
-          <div className="relative w-64 sm:w-72">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-fg-muted" />
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
             <Input
               placeholder={t("docs.searchPlaceholder")}
               value={globalFilter}
@@ -351,38 +351,38 @@ export function DocumentsPage() {
       </div>
 
       {/* Summary Metrics Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="flex items-center justify-between px-4 py-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
+        <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div>
             <div className="text-[11px] text-fg-muted">{t("docs.statActive")}</div>
-            <div className="mt-1 font-mono text-xl font-semibold text-fg tabular-nums">
+            <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-fg tabular-nums">
               {stats.activeDocs}
             </div>
           </div>
           <FileText className="h-4 w-4 text-fg-muted/60" />
         </Card>
-        <Card className="flex items-center justify-between px-4 py-3">
+        <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div>
             <div className="text-[11px] text-fg-muted">{t("docs.statTextChunks")}</div>
-            <div className="mt-1 font-mono text-xl font-semibold text-fg tabular-nums">
+            <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-fg tabular-nums">
               {stats.totalText}
             </div>
           </div>
           <Type className="h-4 w-4 text-fg-muted/60" />
         </Card>
-        <Card className="flex items-center justify-between px-4 py-3">
+        <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div>
             <div className="text-[11px] text-fg-muted">{t("docs.statVisualChunks")}</div>
-            <div className="mt-1 font-mono text-xl font-semibold text-delta-inserted tabular-nums">
+            <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-delta-inserted tabular-nums">
               {stats.totalVisual}
             </div>
           </div>
           <ImageIcon className="h-4 w-4 text-delta-inserted/60" />
         </Card>
-        <Card className="flex items-center justify-between px-4 py-3">
+        <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div>
             <div className="text-[11px] text-fg-muted">{t("docs.statArchived")}</div>
-            <div className="mt-1 font-mono text-xl font-semibold text-fg-muted tabular-nums">
+            <div className="mt-1 font-mono text-lg sm:text-xl font-semibold text-fg-muted tabular-nums">
               {stats.archivedDocs}
             </div>
           </div>
@@ -390,8 +390,166 @@ export function DocumentsPage() {
         </Card>
       </div>
 
-      {/* Clean Full-Width Document Table with Strict Title Cap & Protected Right Columns */}
-      <Card className="overflow-hidden">
+      {/* Mobile Native Card List (< md) — Zero Horizontal Scrolling */}
+      <div className="space-y-2.5 md:hidden">
+        {isLoading ? (
+          <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t("docs.loading")}</Card>
+        ) : table.getRowModel().rows.length === 0 ? (
+          <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t("docs.empty")}</Card>
+        ) : (
+          table.getRowModel().rows.map((rowModel) => {
+            const row = rowModel.original;
+            const isPdf = row.source_format.toLowerCase() === "pdf";
+            return (
+              <Card key={rowModel.id} className="p-3.5 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <div
+                    className={cn(
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border font-mono text-[10px] font-semibold uppercase",
+                      isPdf
+                        ? "border-delta-danger/25 bg-delta-danger/8 text-delta-danger"
+                        : "border-hairline bg-sidebar text-fg-secondary",
+                    )}
+                  >
+                    {row.source_format.slice(0, 4)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            collection: activeCollection,
+                            lineageId: row.lineage_id,
+                            version: row.current_version,
+                            title: row.title,
+                          })
+                        }
+                        className="text-left text-[13.5px] font-semibold leading-snug text-fg line-clamp-2 hover:text-delta-shifted cursor-pointer"
+                      >
+                        {row.title}
+                      </button>
+                      <Badge className="shrink-0 font-mono text-[10.5px] font-medium text-fg">
+                        v{row.current_version}
+                      </Badge>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-fg-muted">
+                      <span className="truncate max-w-[200px]">{row.external_id}</span>
+                      {row.is_deleted && (
+                        <Badge className="border-delta-expired/30 text-delta-expired text-[9.5px]">
+                          {t("docs.archived")}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-hairline bg-sidebar/60 px-2 py-0.5 text-fg-secondary">
+                      <Type className="h-3 w-3 text-fg-muted" />
+                      {row.active_text_chunks}
+                      <span className="font-sans text-[10px] text-fg-muted">{t("docs.unitText")}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5",
+                        row.active_visual_chunks > 0
+                          ? "border-delta-inserted/30 bg-delta-inserted/10 text-delta-inserted"
+                          : "border-hairline bg-sidebar/40 text-fg-muted",
+                      )}
+                    >
+                      <ImageIcon className="h-3 w-3" />
+                      {row.active_visual_chunks}
+                      <span className="font-sans text-[10px] opacity-80">{t("docs.unitVisual")}</span>
+                    </span>
+                  </div>
+                  <span className="text-[10.5px] text-fg-muted">
+                    {formatDateTime(row.updated_at)}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-hairline pt-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setPreviewTarget({
+                          collection: activeCollection,
+                          lineageId: row.lineage_id,
+                          version: row.current_version,
+                          title: row.title,
+                        })
+                      }
+                      className="h-8 px-2.5 text-xs"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>{t("reader.open")}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => navigate(`/diff/${row.lineage_id}`)}
+                      className="h-8 px-2.5 text-xs"
+                    >
+                      <FileDiff className="h-3.5 w-3.5" />
+                      <span>{t("docs.actionDiff")}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("docs.actionTree")}
+                      onClick={() => navigate(`/tree/${row.lineage_id}`)}
+                      className="h-8 w-8 p-0"
+                    >
+                      <GitBranch className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  {canWrite && (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("docs.actionNextVer")}
+                        onClick={() => openUploadModal(row.external_id, row.title)}
+                        className="h-8 px-2 text-xs"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        <span className="font-mono">v{row.current_version + 1}</span>
+                      </Button>
+                      {!row.is_deleted && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={t("docs.actionArchive")}
+                          onClick={() => triggerDelete({ externalId: row.external_id, hard: false })}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Archive className="h-3.5 w-3.5 text-fg-muted" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("docs.actionDelete")}
+                        onClick={() => setDeleteTarget(row)}
+                        className="h-8 w-8 p-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-delta-danger" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Full-Width Document Table (>= md) */}
+      <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] table-fixed border-collapse text-left">
             <thead>

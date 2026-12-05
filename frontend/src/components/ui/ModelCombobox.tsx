@@ -121,16 +121,16 @@ export function ModelCombobox({
     }
   }, [open]);
 
-  // Close on outside click
+  // Close on outside click or tap
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
   // Merge remote fetched models + curated fallback models without duplicates
@@ -196,7 +196,7 @@ export function ModelCombobox({
             onChange(e.target.value);
           }}
           className={cn(
-            "flex h-8 w-full rounded-md border border-hairline bg-canvas pr-16 font-mono text-[12.5px] text-fg placeholder:font-sans placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
+            "flex h-9 sm:h-8 w-full rounded-md border border-hairline bg-canvas pr-16 font-mono text-base sm:text-[12.5px] text-fg placeholder:font-sans placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
             value.trim() ? "pl-8" : "pl-2.5",
           )}
         />
@@ -289,7 +289,7 @@ export function ModelCombobox({
           </div>
         </div>
 
-        <div className="max-h-56 overflow-y-auto p-1">
+        <div className="max-h-[min(14rem,42dvh)] overflow-y-auto p-1">
           {filtered.length === 0 ? (
             <button
               type="button"
@@ -310,10 +310,7 @@ export function ModelCombobox({
                   key={opt.id}
                   type="button"
                   onMouseEnter={() => setHighlighted(idx)}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    selectModel(opt.id);
-                  }}
+                  onClick={() => selectModel(opt.id)}
                   className={cn(
                     "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left font-mono text-xs transition-colors cursor-pointer",
                     idx === highlighted ? "bg-muted text-fg" : "text-fg-secondary hover:bg-muted/70",

@@ -338,7 +338,7 @@ export function RbacTab() {
               disabled={!isAdmin}
               onChange={(e) => setDomainsDraft(e.target.value)}
               placeholder={t("rbac.allowedDomainsPlaceholder")}
-              className="max-w-md"
+              className="w-full sm:max-w-md"
             />
             <Button
               type="submit"
@@ -458,7 +458,7 @@ export function RbacTab() {
               value={newTenantName}
               onChange={(e) => setNewTenantName(e.target.value)}
               placeholder={t("rbac.newTenantPlaceholder")}
-              className="max-w-xs"
+              className="w-full sm:max-w-xs"
             />
             <select
               className="h-8 rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
@@ -537,7 +537,7 @@ export function RbacTab() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[13px] font-medium text-fg truncate">
                           {u.username}
                         </span>
@@ -847,7 +847,7 @@ export function RbacTab() {
                 <div
                   key={tn.tenant_id}
                   className={cn(
-                    "flex items-center justify-between gap-2 rounded-lg border px-3 py-2",
+                    "flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border px-3 py-2",
                     checked ? "border-hairline-strong bg-card" : "border-hairline bg-sidebar/20",
                   )}
                 >

@@ -969,7 +969,10 @@ class DeltaDiffEngine:
         inserted_vectors: list[list[float] | None] = [
             cached_map.get(ck) for ck in unit_cache_keys
         ]
-        miss_indices = [i for i, vec in enumerate(inserted_vectors) if vec is None]
+        embeddable = [self.embedder.supports_input(item) for item in modal_inputs]
+        miss_indices = [
+            i for i, vec in enumerate(inserted_vectors) if vec is None and embeddable[i]
+        ]
 
         if miss_indices and not async_embed:
             # Deduplicate identical cache-miss items in the same commit
@@ -1057,6 +1060,9 @@ class DeltaDiffEngine:
                     input_hash=old_ch.exact_hash,
                 )
                 reused_vec = (await self.storage.get_cached_embeddings([ck])).get(ck)
+            needs_embedding = reused_vec is None and self.embedder.supports_input(
+                ModalInput(text=old_ch.text_content)
+            )
             rec = ChunkRecord(
                 chunk_id=new_id,
                 collection_id=collection.collection_id,
@@ -1077,14 +1083,14 @@ class DeltaDiffEngine:
                 valid_to=eff_valid_to,
                 tx_from=now,
                 status=status_for_new,  # type: ignore[arg-type]
-                embed_status="READY" if reused_vec is not None else "PENDING",
+                embed_status="PENDING" if needs_embedding else ("READY" if reused_vec is not None else "FAILED"),
                 doc_title=title,
                 external_id=external_id,
                 embedding=reused_vec,
             )
             inserted_records.append(rec)
             version_snapshot_chunks.append(rec)
-            if reused_vec is None:
+            if needs_embedding:
                 ck = compute_embed_cache_key(
                     model_fingerprint=model_fp,
                     dimensions=dim,
@@ -1144,6 +1150,9 @@ class DeltaDiffEngine:
                     input_hash=old_ch.exact_hash,
                 )
                 reused_vec = (await self.storage.get_cached_embeddings([ck])).get(ck)
+            needs_embedding = reused_vec is None and self.embedder.supports_input(
+                ModalInput(text=old_ch.text_content)
+            )
             rec = ChunkRecord(
                 chunk_id=new_id,
                 collection_id=collection.collection_id,
@@ -1164,14 +1173,14 @@ class DeltaDiffEngine:
                 valid_to=eff_valid_to,
                 tx_from=now,
                 status=status_for_new,  # type: ignore[arg-type]
-                embed_status="READY" if reused_vec is not None else "PENDING",
+                embed_status="PENDING" if needs_embedding else ("READY" if reused_vec is not None else "FAILED"),
                 doc_title=title,
                 external_id=external_id,
                 embedding=reused_vec,
             )
             inserted_records.append(rec)
             version_snapshot_chunks.append(rec)
-            if reused_vec is None:
+            if needs_embedding:
                 ck = compute_embed_cache_key(
                     model_fingerprint=model_fp,
                     dimensions=dim,
@@ -1302,14 +1311,14 @@ class DeltaDiffEngine:
                 valid_to=eff_valid_to,
                 tx_from=now,
                 status=status_for_new,  # type: ignore[arg-type]
-                embed_status="PENDING" if vec is None else "READY",
+                embed_status="READY" if vec is not None else ("PENDING" if embeddable[ni] else "FAILED"),
                 doc_title=title,
                 external_id=external_id,
                 embedding=vec,
             )
             inserted_records.append(rec)
             version_snapshot_chunks.append(rec)
-            if vec is None:
+            if vec is None and embeddable[ni]:
                 pending_records.append(rec)
                 pending_inputs.append(modal_inputs[ni])
                 pending_keys.append(unit_cache_keys[ni])

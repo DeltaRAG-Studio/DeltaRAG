@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import {
   Activity,
+  Download,
   FileDiff,
   FileText,
   GitBranch,
@@ -20,6 +21,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { useI18n } from "@/i18n";
+import { usePwaStore } from "@/stores/pwaStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 export function CommandPalette() {
@@ -33,6 +35,11 @@ export function CommandPalette() {
     setTheme,
     openUploadModal,
   } = useWorkspaceStore();
+  const isStandalone = usePwaStore((s) => s.isStandalone);
+  const deferredPrompt = usePwaStore((s) => s.deferredPrompt);
+  const isIosSafari = usePwaStore((s) => s.isIosSafari);
+  const promptInstall = usePwaStore((s) => s.promptInstall);
+  const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
 
   const { data: docs = [] } = useQuery({
     queryKey: ["documents", activeCollection],
@@ -63,22 +70,22 @@ export function CommandPalette() {
     <DialogPrimitive.Root open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay-anim fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
-        <DialogPrimitive.Content className="dialog-content-anim fixed left-1/2 top-[38%] z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-2xl focus:outline-none">
+        <DialogPrimitive.Content className="dialog-content-anim fixed left-1/2 top-[12%] sm:top-[38%] z-50 w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 sm:-translate-y-1/2 overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-2xl focus:outline-none">
           <DialogPrimitive.Title className="sr-only">Command Palette</DialogPrimitive.Title>
           <Command className="flex flex-col">
           <div className="flex items-center border-b border-hairline px-3">
-            <Search className="mr-2 h-4 w-4 text-fg-muted" />
+            <Search className="mr-2 h-4 w-4 shrink-0 text-fg-muted" />
             <Command.Input
               autoFocus
               placeholder={t("cmd.placeholder")}
-              className="h-11 w-full bg-transparent text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
+              className="h-11 w-full bg-transparent text-base sm:text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
             />
-            <kbd className="rounded border border-hairline bg-sidebar px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+            <kbd className="hidden sm:inline rounded border border-hairline bg-sidebar px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
               ESC
             </kbd>
           </div>
 
-          <Command.List className="max-h-[340px] overflow-y-auto p-1.5 text-xs">
+          <Command.List className="max-h-[min(340px,56dvh)] overflow-y-auto p-1.5 text-xs">
             <Command.Empty className="py-8 text-center text-fg-muted">
               {t("cmd.empty")}
             </Command.Empty>
@@ -176,6 +183,18 @@ export function CommandPalette() {
                 <Sparkles className="h-3.5 w-3.5 text-delta-inserted" />
                 {t("cmd.loadDemo")}
               </Command.Item>
+              {canInstallPwa && (
+                <Command.Item
+                  onSelect={() => {
+                    setCommandOpen(false);
+                    void promptInstall();
+                  }}
+                  className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-delta-shifted" />
+                  {t("pwa.installApp")}
+                </Command.Item>
+              )}
             </Command.Group>
 
             <Command.Group

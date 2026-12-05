@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { registerUnauthorizedHandler } from "@/api/client";
+import { PwaManager } from "@/components/layout/PwaManager";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
@@ -79,7 +80,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
   if (!loaded) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-fg-muted">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-canvas text-fg-muted">
         <BrandLogo className="h-8 w-8" />
         <Loader2 className="h-4 w-4 animate-spin" />
       </div>
@@ -92,7 +93,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
   if (currentUser.role === "pending") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4 text-fg">
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 text-fg pt-safe pb-safe">
         <div className="w-full max-w-md rounded-2xl border border-hairline-strong bg-card p-6 shadow-xl text-center space-y-4">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-delta-inserted/15 text-delta-inserted">
             <Clock className="h-5 w-5" />
@@ -103,7 +104,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
               {t("auth.pendingDesc", { email: currentUser.email })}
             </p>
           </div>
-          <div className="flex items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <Button variant="secondary" size="sm" onClick={() => void refresh()}>
               <RefreshCw className="h-3.5 w-3.5" />
               {t("auth.checkStatus")}
@@ -183,18 +184,19 @@ export function App() {
           </Suspense>
         </BrowserRouter>
       </ErrorBoundary>
+      <PwaManager />
       <Toaster
         theme={theme}
         position="top-center"
-        offset="18px"
+        offset="max(14px, env(safe-area-inset-top))"
         visibleToasts={3}
         duration={4200}
         closeButton
         richColors
         toastOptions={{
           style: {
-            minWidth: "320px",
-            maxWidth: "480px",
+            minWidth: "min(320px, calc(100vw - 24px))",
+            maxWidth: "min(480px, calc(100vw - 24px))",
             padding: "12px 40px 12px 16px",
             fontSize: "13.5px",
           },

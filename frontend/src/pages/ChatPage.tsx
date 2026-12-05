@@ -62,6 +62,7 @@ export function ChatPage() {
     () => searchParams.get("conv") || null,
   );
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+  const [mobileJumpOpen, setMobileJumpOpen] = useState(false);
 
   // Fine-grained store subscriptions so token updates in other conversations don't re-render ChatPage
   const activeStream = useChatStreamStore((s) =>
@@ -566,6 +567,11 @@ export function ChatPage() {
     return effectiveCollections[0] || activeCollection;
   })();
 
+  const activeConvTitle = useMemo(() => {
+    const found = conversations.find((c) => c.conversation_id === activeConvId);
+    return found?.title || t("chat.newChat");
+  }, [conversations, activeConvId, t]);
+
   return (
     <div
       className="relative flex h-full min-h-0 overflow-hidden bg-canvas"
@@ -643,32 +649,48 @@ export function ChatPage() {
           </button>
         </div>
 
-        {/* Mobile Floating History + New Chat Pill */}
-        <div className="flex md:hidden absolute left-3 top-3 z-20 items-center gap-1 rounded-full border border-hairline bg-canvas/90 p-1 shadow-xs backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setMobileHistoryOpen(true)}
-            aria-label={t("chat.toggleHistory")}
-            title={t("chat.toggleHistory")}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-          >
-            <PanelLeftOpen className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNewChat}
-            disabled={createConvMutation.isPending || isStreaming}
-            aria-label={t("chat.newChat")}
-            title={t("chat.newChat")}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
+        {/* Mobile Dedicated Chat Sub-Bar (Never overlaps messages or banners) */}
+        <div className="flex md:hidden shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas/90 px-2.5 py-1.5 backdrop-blur-md">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileHistoryOpen(true)}
+              aria-label={t("chat.toggleHistory")}
+              title={t("chat.toggleHistory")}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+            <span className="truncate text-xs font-medium text-fg">{activeConvTitle}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {userTurns.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMobileJumpOpen(true)}
+                aria-label={t("chat.quickJump")}
+                title={t("chat.quickJump")}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              >
+                <ListTree className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleNewChat}
+              disabled={createConvMutation.isPending || isStreaming}
+              aria-label={t("chat.newChat")}
+              title={t("chat.newChat")}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer disabled:opacity-45"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Top subtle notice if chat LLM not configured */}
         {chatMeta && !chatMeta.llm_configured && (
-          <div className="flex items-center justify-between gap-2 border-b border-hairline bg-sidebar/60 px-4 py-1.5 text-xs text-fg-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/60 px-3.5 sm:px-4 py-1.5 text-xs text-fg-secondary">
             <span>{t("chat.noLlmNotice")}</span>
             <Button variant="secondary" size="sm" onClick={() => navigate("/settings/models")}>
               {t("chat.goSettings")}
@@ -680,27 +702,27 @@ export function ChatPage() {
         <div
           ref={viewportRef}
           onScroll={handleViewportScroll}
-          className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-8"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-4 pt-4 sm:pt-6 pb-4 sm:pb-8"
         >
           <div
             className={cn(
               "mx-auto max-w-[780px]",
-              localMessages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-6",
+              localMessages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-5 sm:space-y-6",
             )}
           >
             {localMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center pt-16 pb-6 text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-hairline bg-card shadow-sm">
-                  <BrandLogo className="h-9 w-9" />
+              <div className="flex flex-col items-center justify-center pt-4 sm:pt-16 pb-4 sm:pb-6 text-center">
+                <div className="mb-3 sm:mb-4 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-hairline bg-card shadow-sm">
+                  <BrandLogo className="h-8 w-8 sm:h-9 sm:w-9" />
                 </div>
-                <h2 className="text-lg font-semibold tracking-tight text-fg">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-fg">
                   {t("chat.emptyTitle")}
                 </h2>
-                <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-fg-muted">
+                <p className="mt-1.5 max-w-md text-xs sm:text-[13px] leading-relaxed text-fg-muted">
                   {t("chat.emptyDesc")}
                 </p>
 
-                <div className="mt-7 grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 sm:mt-7 grid w-full max-w-2xl grid-cols-1 gap-2 sm:gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     t("chat.prompt1"),
                     t("chat.prompt2"),
@@ -713,7 +735,7 @@ export function ChatPage() {
                       key={prompt}
                       type="button"
                       onClick={() => void handleSend(prompt)}
-                      className="rounded-2xl border border-hairline bg-card/85 p-3.5 text-left text-xs leading-relaxed text-fg-secondary hover:border-hairline-strong hover:bg-card hover:text-fg hover:shadow-xs transition-all cursor-pointer"
+                      className="rounded-xl sm:rounded-2xl border border-hairline bg-card/85 p-3 sm:p-3.5 text-left text-xs leading-relaxed text-fg-secondary hover:border-hairline-strong hover:bg-card hover:text-fg hover:shadow-xs transition-all cursor-pointer"
                     >
                       {prompt}
                     </button>
@@ -754,7 +776,7 @@ export function ChatPage() {
         </div>
 
         {/* Sticky Floating DeepSeek / ChatGPT Desktop Capsule Composer */}
-        <div className="relative z-10 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pt-2 pb-4">
+        <div className="relative z-10 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-2.5 sm:px-4 pt-1.5 sm:pt-2 pb-2.5 sm:pb-4">
           {/* Scroll-to-Bottom Floating Pill (absolute above composer so it never shifts viewport height) */}
           {showScrollBtn && localMessages.length > 0 && (
             <div className="pointer-events-none absolute -top-11 left-0 right-0 z-20 flex justify-center">
@@ -775,11 +797,11 @@ export function ChatPage() {
               onClick={(e) => {
                 if (e.target === e.currentTarget) textareaRef.current?.focus();
               }}
-              className="rounded-[24px] border border-hairline-strong/80 bg-card/95 shadow-[0_6px_24px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition-shadow focus-within:border-hairline-strong focus-within:shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+              className="rounded-[20px] sm:rounded-[24px] border border-hairline-strong/80 bg-card/95 shadow-[0_6px_24px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition-shadow focus-within:border-hairline-strong focus-within:shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
             >
               {/* Thumbnail Attachment Strip */}
               {attachmentPreviews.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 px-3.5 pt-3">
+                <div className="flex flex-wrap items-center gap-2 px-3 sm:px-3.5 pt-2.5 sm:pt-3">
                   {attachmentPreviews.map(({ file, isImage, url }, idx) =>
                     isImage && url ? (
                       <div
@@ -797,7 +819,7 @@ export function ChatPage() {
                           onClick={() =>
                             setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-fg/80 text-canvas opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute right-1 top-1 flex h-5 w-5 sm:h-4 sm:w-4 items-center justify-center rounded-full bg-fg/85 text-canvas opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                         >
                           <X className="h-2.5 w-2.5" />
                         </button>
@@ -857,35 +879,35 @@ export function ChatPage() {
                     }
                   }}
                   placeholder={t("chat.placeholder")}
-                  className="absolute inset-0 h-full w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[14px] leading-6 text-fg placeholder:text-fg-muted focus:outline-none"
+                  className="absolute inset-0 h-full w-full resize-none bg-transparent px-3.5 sm:px-4 pt-3 sm:pt-3.5 pb-1 text-base sm:text-[14px] leading-6 text-fg placeholder:text-fg-muted focus:outline-none"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none invisible min-h-[52px] max-h-[220px] w-full overflow-y-auto whitespace-pre-wrap break-words px-4 pt-3.5 pb-1 text-[14px] leading-6"
+                  className="pointer-events-none invisible min-h-[44px] sm:min-h-[52px] max-h-[160px] sm:max-h-[220px] w-full overflow-y-auto whitespace-pre-wrap break-words px-3.5 sm:px-4 pt-3 sm:pt-3.5 pb-1 text-base sm:text-[14px] leading-6"
                 >
                   {`${input || " "}\n`}
                 </div>
               </div>
 
-              {/* Bottom Pill Controls Row */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1.5 pb-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
+              {/* Bottom Pill Controls Row (Horizontally scrollable pills on mobile so Send stays pinned right) */}
+              <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 pt-1 pb-2 sm:pt-1.5 sm:pb-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
                   {/* DeepThink Pill Switcher */}
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
                         className={cn(
-                          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                          "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                           deepThinkActive
                             ? "border-delta-shifted/40 bg-delta-shifted/10 text-delta-shifted hover:bg-delta-shifted/15"
                             : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
                         )}
                       >
-                        <Brain className="h-3.5 w-3.5" />
+                        <Brain className="h-3.5 w-3.5 shrink-0" />
                         <span>{t("chat.deepThinking")}</span>
                         {deepThinkActive && (
-                          <span className="text-[10.5px] opacity-80">
+                          <span className="hidden sm:inline text-[10.5px] opacity-80">
                             · {effortOptions.find((o) => o.id === reasoningEffort)?.label}
                           </span>
                         )}
@@ -918,25 +940,25 @@ export function ChatPage() {
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-transparent px-3 text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-transparent px-2.5 sm:px-3 text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
                       >
                         <AiModelIcon
                           model={selectedModel || chatMeta?.models?.[0]?.id}
                           size={14}
                         />
-                        <span className="max-w-[160px] truncate font-mono text-[11.5px]">
+                        <span className="max-w-[105px] sm:max-w-[160px] truncate font-mono text-[11.5px]">
                           {selectedModel ||
                             chatMeta?.models?.[0]?.id ||
                             t("chat.modelUnconfigured")}
                         </span>
-                        <ChevronDown className="h-3 w-3 text-fg-muted" />
+                        <ChevronDown className="h-3 w-3 shrink-0 text-fg-muted" />
                       </button>
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Portal>
                       <DropdownMenu.Content
                         align="start"
                         sideOffset={6}
-                        className="popover-anim z-50 w-72 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl space-y-1"
+                        className="popover-anim z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl space-y-1"
                       >
                         <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                           {t("chat.configuredModels")}
@@ -982,14 +1004,14 @@ export function ChatPage() {
                     type="button"
                     onClick={() => setScopeModalOpen(true)}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                       effectiveCollections.length > 1 || selectedLineageIds.length > 0
                         ? "border-delta-shifted/40 bg-delta-shifted/10 text-delta-shifted hover:bg-delta-shifted/15"
                         : "border-hairline bg-transparent text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg",
                     )}
                   >
-                    <Database className="h-3.5 w-3.5" />
-                    <span className="max-w-[120px] truncate">{scopeBadgeLabel}</span>
+                    <Database className="h-3.5 w-3.5 shrink-0" />
+                    <span className="max-w-[96px] sm:max-w-[120px] truncate">{scopeBadgeLabel}</span>
                   </button>
 
                   {/* Unified Tools & Skills Pill */}
@@ -997,13 +1019,13 @@ export function ChatPage() {
                     type="button"
                     onClick={() => setToolsModalOpen(true)}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                       activeToolsAndSkillsCount > 0
                         ? "border-hairline bg-sidebar/80 text-fg hover:border-hairline-strong"
                         : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
                     )}
                   >
-                    <Wrench className="h-3.5 w-3.5 text-fg-muted" />
+                    <Wrench className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
                     <span>{t("chat.toolsSkills")}</span>
                     <span className="rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-fg-secondary">
                       {activeToolsAndSkillsCount}
@@ -1012,7 +1034,7 @@ export function ChatPage() {
                 </div>
 
                 {/* Right Action Icons + Circular Send / Stop Button */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                   {userTurns.length > 0 && (
                     <button
                       type="button"
@@ -1088,10 +1110,57 @@ export function ChatPage() {
             className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] lg:hidden"
             onClick={() => setPreviewDoc(null)}
           />
-          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-hairline bg-canvas shadow-2xl lg:static lg:z-auto lg:w-[420px] lg:shrink-0 lg:shadow-none">
+          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-full sm:max-w-[440px] flex-col border-l border-hairline bg-canvas shadow-2xl lg:static lg:z-auto lg:w-[420px] lg:shrink-0 lg:shadow-none">
             <DocumentReaderBody target={previewDoc} onClose={() => setPreviewDoc(null)} />
           </aside>
         </>
+      )}
+
+      {/* Mobile / Tablet Quick Jump Outline Slide-Over */}
+      {mobileJumpOpen && userTurns.length > 0 && (
+        <div className="fixed inset-0 z-40 flex justify-end xl:hidden">
+          <div
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            onClick={() => setMobileJumpOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-[min(280px,84vw)] flex-col border-l border-hairline bg-card p-3 pt-safe pb-safe shadow-2xl">
+            <div className="mb-2 flex items-center justify-between pt-2 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
+              <span className="flex items-center gap-1.5">
+                <ListTree className="h-3.5 w-3.5" />
+                {t("chat.quickJump")} ({userTurns.length})
+              </span>
+              <button
+                type="button"
+                aria-label="Close outline"
+                onClick={() => setMobileJumpOpen(false)}
+                className="rounded-lg p-1.5 hover:bg-muted hover:text-fg cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-1 overflow-y-auto">
+              {userTurns.map((turn, idx) => (
+                <button
+                  key={`m-jump-${turn.message_id}`}
+                  type="button"
+                  onClick={() => {
+                    setMobileJumpOpen(false);
+                    messageRefs.current[turn.message_id]?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
+                  }}
+                  className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-fg-secondary hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
+                >
+                  <span className="shrink-0 font-mono text-[10.5px] text-fg-muted">
+                    {idx + 1}.
+                  </span>
+                  <span className="line-clamp-2 leading-snug">{turn.content}</span>
+                </button>
+              ))}
+            </div>
+          </aside>
+        </div>
       )}
 
       {/* Animated Flat Right Quick Jump Outline Rail */}

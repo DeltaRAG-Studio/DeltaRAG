@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Command as CommandIcon,
   Compass,
+  Download,
   FileDiff,
   FolderGit2,
   GitBranch,
@@ -44,28 +45,32 @@ import {
   DialogTitle,
   Input,
 } from "@/components/ui/primitives";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStreamStore } from "@/stores/chatStreamStore";
+import { usePwaStore } from "@/stores/pwaStore";
 import { useWorkspaceStore, type ThemePreference } from "@/stores/workspaceStore";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { CommandPalette } from "./CommandPalette";
+import { OfflineBanner } from "./PwaManager";
 import { UploadDocumentModal } from "./UploadDocumentModal";
 
 const NAV_ITEMS: {
   to: string;
   key: MessageKey;
+  shortKey: MessageKey;
   tourId: string;
   icon: typeof Activity;
   exact: boolean;
 }[] = [
-  { to: "/overview", key: "nav.overview", tourId: "nav-overview", icon: Activity, exact: true },
-  { to: "/chat", key: "nav.chat", tourId: "nav-chat", icon: MessageSquare, exact: false },
-  { to: "/documents", key: "nav.documents", tourId: "nav-documents", icon: FileDiff, exact: false },
-  { to: "/playground", key: "nav.playground", tourId: "nav-playground", icon: Search, exact: false },
-  { to: "/tree", key: "nav.tree", tourId: "nav-tree", icon: GitBranch, exact: false },
-  { to: "/settings", key: "nav.settings", tourId: "nav-settings", icon: Settings2, exact: false },
+  { to: "/overview", key: "nav.overview", shortKey: "nav.overviewShort", tourId: "nav-overview", icon: Activity, exact: true },
+  { to: "/chat", key: "nav.chat", shortKey: "nav.chatShort", tourId: "nav-chat", icon: MessageSquare, exact: false },
+  { to: "/documents", key: "nav.documents", shortKey: "nav.documentsShort", tourId: "nav-documents", icon: FileDiff, exact: false },
+  { to: "/playground", key: "nav.playground", shortKey: "nav.playgroundShort", tourId: "nav-playground", icon: Search, exact: false },
+  { to: "/tree", key: "nav.tree", shortKey: "nav.treeShort", tourId: "nav-tree", icon: GitBranch, exact: false },
+  { to: "/settings", key: "nav.settings", shortKey: "nav.settingsShort", tourId: "nav-settings", icon: Settings2, exact: false },
 ];
 
 export function AppShell() {
@@ -95,6 +100,15 @@ export function AppShell() {
   const [newWsName, setNewWsName] = useState("");
   const [newWsPlan, setNewWsPlan] = useState<"personal" | "team" | "enterprise">("team");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const isDesktop = useMediaQuery("(min-width: 768px)", true);
+  const isCollapsed = isDesktop && sidebarCollapsed;
+
+  const isStandalone = usePwaStore((s) => s.isStandalone);
+  const deferredPrompt = usePwaStore((s) => s.deferredPrompt);
+  const isIosSafari = usePwaStore((s) => s.isIosSafari);
+  const promptInstall = usePwaStore((s) => s.promptInstall);
+  const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
 
   const activeStreamsCount = useChatStreamStore((s) => s.activeCount);
   const { currentUser, activeTenant, tenants, refresh: refreshAuth, logout, switchTenant } =
@@ -226,7 +240,7 @@ export function AppShell() {
         : t("shell.themeLight");
 
   return (
-    <div className="flex h-screen w-screen gap-2.5 overflow-hidden bg-sidebar/90 dark:bg-[#0d0e11] p-2.5 text-fg">
+    <div className="flex h-dvh w-full gap-0 md:gap-2.5 overflow-hidden bg-sidebar/90 dark:bg-[#0d0e11] p-0 md:p-2.5 text-fg">
       {/* Mobile Drawer Backdrop */}
       {mobileNavOpen && (
         <div
@@ -238,36 +252,36 @@ export function AppShell() {
       {/* Floating Rounded-Rectangle Left Sidebar (Desktop static + Mobile slide-over) */}
       <aside
         className={cn(
-          "flex h-full shrink-0 flex-col rounded-2xl border border-hairline bg-card/95 backdrop-blur-md shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.35)] transition-[width,transform] duration-200 overflow-hidden",
-          "fixed inset-y-2.5 left-2.5 z-50 w-[236px] md:static md:translate-x-0",
+          "flex h-full shrink-0 flex-col border border-hairline bg-card/95 backdrop-blur-md shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.35)] transition-[width,transform] duration-200 overflow-hidden",
+          "fixed inset-y-0 left-0 z-50 w-[min(276px,84vw)] rounded-r-2xl border-l-0 pt-safe pb-safe md:static md:inset-auto md:rounded-2xl md:border md:pt-0 md:pb-0 md:translate-x-0",
           mobileNavOpen ? "translate-x-0" : "-translate-x-[calc(100%+20px)]",
-          sidebarCollapsed ? "md:w-[62px]" : "md:w-[228px]",
+          isCollapsed ? "md:w-[62px]" : "md:w-[228px]",
         )}
       >
         {/* Brand Row — clicking logo when collapsed expands the sidebar */}
         <div
           className={cn(
             "flex h-13 shrink-0 items-center px-3",
-            sidebarCollapsed ? "justify-center" : "justify-between",
+            isCollapsed ? "justify-center" : "justify-between",
           )}
         >
           <button
             type="button"
-            onClick={() => (sidebarCollapsed ? toggleSidebar() : navigate("/overview"))}
+            onClick={() => (isCollapsed ? toggleSidebar() : navigate("/overview"))}
             className={cn(
               "flex items-center gap-2.5 text-left cursor-pointer group rounded-xl transition-colors",
-              sidebarCollapsed && "p-1.5 hover:bg-muted/80",
+              isCollapsed && "p-1.5 hover:bg-muted/80",
             )}
-            title={sidebarCollapsed ? t("shell.expandSidebar") : "DeltaRAG"}
+            title={isCollapsed ? t("shell.expandSidebar") : "DeltaRAG"}
           >
             <BrandLogo className="h-7 w-7 shrink-0 transition-transform duration-150 group-hover:scale-105" />
-            {!sidebarCollapsed && (
+            {!isCollapsed && (
               <span className="text-[15px] font-semibold tracking-tight text-fg">
                 DeltaRAG
               </span>
             )}
           </button>
-          {!sidebarCollapsed && (
+          {!isCollapsed && (
             <button
               type="button"
               onClick={toggleSidebar}
@@ -282,14 +296,14 @@ export function AppShell() {
             type="button"
             onClick={() => setMobileNavOpen(false)}
             aria-label="Close"
-            className="inline-flex md:hidden rounded-lg p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+            className="inline-flex md:hidden rounded-lg p-2 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Workspace (Tenant) Switcher */}
-        {!sidebarCollapsed && (
+        {!isCollapsed && (
           <div className="px-2.5 pb-2" data-tour="sidebar-workspace">
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
@@ -310,7 +324,7 @@ export function AppShell() {
                 <DropdownMenu.Content
                   align="start"
                   sideOffset={6}
-                  className="popover-anim z-50 w-[216px] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                  className="popover-anim z-50 w-[min(220px,calc(100vw-2rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                 >
                   <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                     {t("shell.workspaces")}
@@ -376,24 +390,24 @@ export function AppShell() {
                 to={item.to}
                 end={item.exact}
                 data-tour={item.tourId}
-                title={sidebarCollapsed ? label : undefined}
+                title={isCollapsed ? label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all",
+                    "relative flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 md:py-2 text-[13.5px] md:text-[13px] font-medium transition-all",
                     isActive
                       ? "bg-muted/90 text-fg shadow-2xs"
                       : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
-                    sidebarCollapsed && "justify-center px-0",
+                    isCollapsed && "justify-center px-0",
                   )
                 }
               >
                 <span className="relative flex shrink-0">
                   <Icon className="h-4 w-4 shrink-0" />
-                  {showStreamingDot && sidebarCollapsed && (
+                  {showStreamingDot && isCollapsed && (
                     <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-delta-reused animate-pulse" />
                   )}
                 </span>
-                {!sidebarCollapsed && (
+                {!isCollapsed && (
                   <span className="flex flex-1 items-center justify-between min-w-0">
                     <span className="truncate">{label}</span>
                     {showStreamingDot && (
@@ -409,6 +423,20 @@ export function AppShell() {
           })}
         </nav>
 
+        {/* Optional PWA Install Pill inside Sidebar when installable */}
+        {canInstallPwa && !isCollapsed && (
+          <div className="px-2.5 pb-2">
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-hairline bg-sidebar/75 px-3 py-2 text-xs font-medium text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 text-delta-shifted" />
+              <span>{t("pwa.installApp")}</span>
+            </button>
+          </div>
+        )}
+
         {/* Bottom-Left Multi-Tenant User Avatar & RBAC Menu */}
         <div className="border-t border-hairline p-2">
           <DropdownMenu.Root>
@@ -416,13 +444,13 @@ export function AppShell() {
               <button
                 type="button"
                 title={
-                  sidebarCollapsed
+                  isCollapsed
                     ? currentUser?.username ?? t("shell.localUser")
                     : t("shell.userWorkspaceHint")
                 }
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-muted/70 cursor-pointer",
-                  sidebarCollapsed && "justify-center px-0",
+                  isCollapsed && "justify-center px-0",
                 )}
               >
                 <div
@@ -444,7 +472,7 @@ export function AppShell() {
                   )}
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-delta-reused" />
                 </div>
-                {!sidebarCollapsed && (
+                {!isCollapsed && (
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-[12.5px] font-medium text-fg leading-tight">
@@ -505,6 +533,16 @@ export function AppShell() {
                   <span>{t("tour.replay")}</span>
                 </DropdownMenu.Item>
 
+                {canInstallPwa && (
+                  <DropdownMenu.Item
+                    onSelect={() => void promptInstall()}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-delta-shifted" />
+                    <span>{t("pwa.installApp")}</span>
+                  </DropdownMenu.Item>
+                )}
+
                 <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
 
                 <DropdownMenu.Item
@@ -524,16 +562,17 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Right Main Floating Workspace Container */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-[0_1px_6px_rgba(0,0,0,0.03)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]">
-        {/* Top 48px Studio Bar */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-hairline bg-canvas/85 px-3 sm:px-4 backdrop-blur-md">
-          <div className="flex items-center gap-1.5 text-xs min-w-0">
+      {/* Right Main Floating Workspace Container (Edge-to-edge on mobile PWA, floating rounded panel on desktop) */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 md:rounded-2xl md:border md:border-hairline bg-canvas md:shadow-[0_1px_6px_rgba(0,0,0,0.03)] md:dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]">
+        {/* Top 48px Studio Bar + iOS Safe Area */}
+        <header className="shrink-0 border-b border-hairline bg-canvas/85 backdrop-blur-md pt-safe">
+          <div className="flex h-12 items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-xs min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label={t("shell.openMenu")}
-              className="inline-flex md:hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              className="inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -543,20 +582,20 @@ export function AppShell() {
                 <DropdownMenu.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 text-fg-secondary hover:border-hairline hover:bg-card hover:text-fg transition-colors cursor-pointer"
+                    className="inline-flex h-8 sm:h-7 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-1.5 sm:px-2 text-fg-secondary hover:border-hairline hover:bg-card hover:text-fg transition-colors cursor-pointer"
                   >
-                    <Building2 className="h-3.5 w-3.5 text-fg-muted" />
-                    <span className="max-w-[180px] truncate font-medium text-fg">
+                    <Building2 className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                    <span className="min-w-0 max-w-[32vw] truncate sm:max-w-[180px] font-medium text-fg">
                       {activeTenant?.name ?? t("shell.platformScope")}
                     </span>
-                    <ChevronDown className="h-3 w-3 text-fg-muted" />
+                    <ChevronDown className="h-3 w-3 shrink-0 text-fg-muted" />
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="popover-anim z-50 w-60 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                    className="popover-anim z-50 w-[min(15rem,calc(100vw-1.5rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                   >
                     <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                       {t("shell.workspaces")}
@@ -595,20 +634,20 @@ export function AppShell() {
                 <DropdownMenu.Trigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 text-fg-secondary hover:border-hairline hover:bg-card hover:text-fg transition-colors cursor-pointer"
+                    className="inline-flex h-8 sm:h-7 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-1.5 sm:px-2 text-fg-secondary hover:border-hairline hover:bg-card hover:text-fg transition-colors cursor-pointer"
                   >
-                    <FolderGit2 className="h-3.5 w-3.5 text-fg-muted" />
-                    <span className="max-w-[160px] truncate font-mono font-medium text-fg">
+                    <FolderGit2 className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                    <span className="min-w-0 max-w-[32vw] truncate sm:max-w-[160px] font-mono font-medium text-fg">
                       {activeCollection}
                     </span>
-                    <ChevronDown className="h-3 w-3 text-fg-muted" />
+                    <ChevronDown className="h-3 w-3 shrink-0 text-fg-muted" />
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="popover-anim z-50 w-64 rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                    className="popover-anim z-50 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                   >
                     <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                       {t("shell.collections")}
@@ -641,7 +680,7 @@ export function AppShell() {
                                   e.stopPropagation();
                                   setDeleteColTarget(c.name);
                                 }}
-                                className="rounded p-1 text-fg-muted opacity-0 group-hover:opacity-100 hover:bg-delta-danger/15 hover:text-delta-danger transition-all cursor-pointer"
+                                className="rounded p-1.5 sm:p-1 text-fg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-delta-danger/15 hover:text-delta-danger transition-all cursor-pointer"
                               >
                                 <Trash2 className="h-3 w-3" />
                               </button>
@@ -667,11 +706,22 @@ export function AppShell() {
               </DropdownMenu.Root>
             )}
 
-            <span className="text-fg-muted/50">/</span>
-            <span className="font-medium text-fg">{pageTitle}</span>
+            <span className="hidden shrink-0 text-fg-muted/50 sm:inline">/</span>
+            <span className="sr-only sm:not-sr-only sm:truncate sm:font-medium sm:text-fg">{pageTitle}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCommandOpen(true)}
+              aria-label={t("shell.search")}
+              title={t("shell.search")}
+              className="inline-flex sm:hidden h-8 w-8 rounded-lg"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </Button>
+
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -689,10 +739,10 @@ export function AppShell() {
               size="sm"
               onClick={toggleLocale}
               title={t("shell.langSwitch")}
-              className="h-7 rounded-lg px-2 text-[11px] font-medium"
+              className="h-8 sm:h-7 rounded-lg px-2 text-[11px] font-medium"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{locale === "zh" ? "中文" : "EN"}</span>
+              <span className="hidden sm:inline">{locale === "zh" ? "中文" : "EN"}</span>
             </Button>
 
             <Button
@@ -701,7 +751,7 @@ export function AppShell() {
               onClick={cycleTheme}
               aria-label={themeTooltip}
               title={themeTooltip}
-              className="h-7 w-7 rounded-lg"
+              className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg"
             >
               <ThemeIcon className="h-3.5 w-3.5" />
             </Button>
@@ -711,18 +761,23 @@ export function AppShell() {
                 variant="primary"
                 size="sm"
                 data-tour="header-upload"
+                aria-label={t("shell.uploadDoc")}
+                title={t("shell.uploadDoc")}
                 onClick={() => openUploadModal()}
-                className="rounded-lg"
+                className="h-8 sm:h-7 rounded-lg px-2.5"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t("shell.uploadDoc")}</span>
               </Button>
             )}
           </div>
+          </div>
         </header>
 
+        <OfflineBanner />
+
         {/* Main Scrollable Content */}
-        <main className="min-h-0 flex-1 overflow-auto">
+        <main className="min-h-0 flex-1 overflow-auto overscroll-y-contain">
           <ErrorBoundary>
             <Suspense
               fallback={
@@ -735,6 +790,52 @@ export function AppShell() {
             </Suspense>
           </ErrorBoundary>
         </main>
+
+        {/* Native-Style Mobile Bottom Tab Bar (PWA & Touch Ergonomics) */}
+        <nav
+          aria-label="Mobile Navigation"
+          className="md:hidden shrink-0 border-t border-hairline bg-card/95 backdrop-blur-md pb-safe"
+        >
+          <div className="grid grid-cols-6 items-center px-1 py-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
+              return (
+                <NavLink
+                  key={`mobile-${item.to}`}
+                  to={item.to}
+                  end={item.exact}
+                  data-tour={item.tourId}
+                  className={({ isActive }) =>
+                    cn(
+                      "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-0.5 text-[10px] font-medium transition-colors",
+                      isActive ? "text-fg" : "text-fg-muted hover:text-fg-secondary",
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          "relative flex h-6 w-10 items-center justify-center rounded-full transition-colors",
+                          isActive && "bg-muted",
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {showStreamingDot && (
+                          <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-delta-reused animate-pulse" />
+                        )}
+                      </span>
+                      <span className="max-w-full truncate leading-tight">
+                        {t(item.shortKey)}
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
       </div>
 
       {/* Global Modals & Onboarding Tour */}
@@ -777,8 +878,8 @@ export function AppShell() {
                 onChange={(e) => setNewColDesc(e.target.value)}
               />
             </div>
-            <div className="flex items-center justify-between pt-2">
-              <Badge className="font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <Badge className="font-mono max-w-full truncate">
                 {embedProvider?.model ?? "mock"} · {health?.embedding_dim ?? 1024}d
               </Badge>
               <div className="flex gap-2">

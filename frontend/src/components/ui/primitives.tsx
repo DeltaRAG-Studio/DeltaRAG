@@ -76,7 +76,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "flex h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
+      "flex h-9 sm:h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-base sm:text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
       className,
     )}
     {...props}
@@ -91,7 +91,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      "flex min-h-[84px] w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
+      "flex min-h-[84px] w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-base sm:text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50",
       className,
     )}
     {...props}
@@ -200,7 +200,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="dialog-overlay-anim fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          "dialog-content-anim fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl max-h-[86vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-xl border border-hairline-strong bg-elevated p-5 shadow-2xl focus:outline-none",
+          "dialog-content-anim fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] max-w-xl max-h-[88dvh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-xl border border-hairline-strong bg-elevated p-4 sm:p-5 shadow-2xl focus:outline-none",
           className,
         )}
         {...props}
@@ -208,7 +208,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label="Close"
-          className="absolute right-3.5 top-3.5 rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          className="absolute right-3 top-3 sm:right-3.5 sm:top-3.5 rounded-md p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
@@ -332,7 +332,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer data-[state=active]:bg-card data-[state=active]:text-fg data-[state=active]:shadow-xs",
+      "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer data-[state=active]:bg-card data-[state=active]:text-fg data-[state=active]:shadow-xs",
       className,
     )}
     {...props}

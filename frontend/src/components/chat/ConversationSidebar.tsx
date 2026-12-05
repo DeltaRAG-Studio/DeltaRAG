@@ -93,7 +93,12 @@ export function ConversationSidebar({
 
   const listContent = (isMobile: boolean) => (
     <>
-      <div className="flex w-[244px] shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2">
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2",
+          isMobile ? "w-full" : "w-[244px]",
+        )}
+      >
         <button
           type="button"
           onClick={() => {
@@ -101,7 +106,7 @@ export function ConversationSidebar({
             if (isMobile) onCloseMobile();
           }}
           disabled={creating || isStreaming}
-          className="flex flex-1 h-8 items-center justify-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-fg hover:border-hairline-strong hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-50"
+          className="flex flex-1 h-9 sm:h-8 items-center justify-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-fg hover:border-hairline-strong hover:bg-muted/60 transition-colors cursor-pointer disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>{t("chat.newChat")}</span>
@@ -111,13 +116,18 @@ export function ConversationSidebar({
           onClick={isMobile ? onCloseMobile : onCloseDesktop}
           aria-label={t("chat.toggleHistory")}
           title={t("chat.toggleHistory")}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          className="flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
         >
           {isMobile ? <X className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
       </div>
 
-      <div className="flex-1 w-[244px] overflow-y-auto px-2 pb-3 space-y-3">
+      <div
+        className={cn(
+          "flex-1 overflow-y-auto px-2 pb-3 space-y-3",
+          isMobile ? "w-full" : "w-[244px]",
+        )}
+      >
         {conversations.length === 0 ? (
           <div className="px-3 py-10 text-center text-[11.5px] text-fg-muted">
             {t("chat.noConversations")}
@@ -177,7 +187,7 @@ export function ConversationSidebar({
                           )}
                           <span className="truncate">{conv.title}</span>
                         </div>
-                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                           <button
                             type="button"
                             aria-label="Rename conversation"
@@ -186,7 +196,7 @@ export function ConversationSidebar({
                               setRenamingId(conv.conversation_id);
                               setRenameText(conv.title);
                             }}
-                            className="rounded p-1 text-fg-muted hover:bg-canvas hover:text-fg cursor-pointer"
+                            className="rounded p-1.5 md:p-1 text-fg-muted hover:bg-canvas hover:text-fg cursor-pointer"
                           >
                             <Pencil className="h-3 w-3" />
                           </button>
@@ -198,7 +208,7 @@ export function ConversationSidebar({
                               e.stopPropagation();
                               onDeleteRequest(conv.conversation_id, conv.title);
                             }}
-                            className="rounded p-1 text-fg-muted hover:bg-canvas hover:text-delta-danger cursor-pointer"
+                            className="rounded p-1.5 md:p-1 text-fg-muted hover:bg-canvas hover:text-delta-danger cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" />
                           </button>
@@ -237,7 +247,7 @@ export function ConversationSidebar({
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 flex h-full w-[244px] flex-col border-r border-hairline bg-card shadow-2xl">
+          <aside className="relative z-10 flex h-full w-[min(280px,84vw)] flex-col border-r border-hairline bg-card pt-safe pb-safe shadow-2xl">
             {listContent(true)}
           </aside>
         </div>

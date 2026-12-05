@@ -57,7 +57,7 @@ export interface PresetDef {
 }
 
 export const SELECT_CLS =
-  "flex h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-[13px] text-fg focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50";
+  "flex h-9 sm:h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-base sm:text-[13px] text-fg focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 disabled:opacity-50";
 
 export const FALLBACK_MODELS: Record<RoleKey, string[]> = {
   embedding: [

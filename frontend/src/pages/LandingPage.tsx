@@ -16,6 +16,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
+import { OfflineBanner } from "@/components/layout/PwaManager";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -121,7 +122,9 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-[1.06fr_1fr] bg-canvas text-fg">
+    <div className="min-h-dvh w-full flex flex-col bg-canvas text-fg">
+      <OfflineBanner />
+      <div className="flex-1 w-full grid grid-cols-1 lg:grid-cols-[1.06fr_1fr]">
       {/* ==================== LEFT: Adaptive Light/Dark Prism Showcase ==================== */}
       <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-hairline bg-gradient-to-br from-[#f8fafd] via-[#f1f5fb] to-[#e9effa] p-10 text-fg dark:border-white/[0.08] dark:from-[#080a0f] dark:via-[#06070a] dark:to-[#0b0e16] dark:text-neutral-100">
         {/* Subtle Ambient Spectrum Glow */}
@@ -196,19 +199,22 @@ export function LandingPage() {
       </aside>
 
       {/* ==================== RIGHT: Clean SaaS Login / Admin Bootstrap Panel ==================== */}
-      <main className="relative flex flex-col justify-between px-6 py-6 sm:px-10">
+      <main className="relative flex flex-col justify-between px-4 py-4 sm:px-10 sm:py-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
         {/* Top Utility Controls */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 lg:invisible">
             <BrandLogo className="h-6 w-6" />
             <span className="text-sm font-semibold tracking-tight text-fg">DeltaRAG</span>
+            <span className="rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
+              v0.2
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>{locale === "zh" ? "中文" : "EN"}</span>
@@ -218,7 +224,7 @@ export function LandingPage() {
               onClick={cycleTheme}
               aria-label={`Theme: ${theme}`}
               title={`Theme: ${theme}`}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-card text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-hairline bg-card text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
             >
               <ThemeIcon className="h-3.5 w-3.5" />
             </button>
@@ -226,7 +232,7 @@ export function LandingPage() {
         </div>
 
         {/* Centered Auth Card */}
-        <div className="mx-auto my-auto w-full max-w-[380px] py-10">
+        <div className="mx-auto my-auto w-full max-w-[380px] py-6 sm:py-10">
           {!loaded ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-fg-muted">
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -353,7 +359,7 @@ export function LandingPage() {
                       tabIndex={-1}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-muted hover:text-fg transition-colors cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="h-3.5 w-3.5" />
@@ -457,6 +463,7 @@ export function LandingPage() {
           DeltaRAG · Incremental Multimodal RAG Studio
         </div>
       </main>
+      </div>
     </div>
   );
 }

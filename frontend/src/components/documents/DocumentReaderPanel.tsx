@@ -77,9 +77,9 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
   const displayVersion = treeData?.version ?? selectedVersion ?? versions[0]?.version;
 
   return (
-    <div className={cn("flex h-full flex-col bg-canvas text-fg", className)}>
+    <div className={cn("flex h-full flex-col bg-canvas text-fg pt-safe pb-safe", className)}>
       {/* Reader Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-hairline bg-sidebar/60 px-4 py-3">
+      <div className="flex items-start justify-between gap-2 border-b border-hairline bg-sidebar/60 px-3.5 sm:px-4 py-3">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -90,7 +90,7 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
             {treeData?.external_id && (
               <>
                 <span>·</span>
-                <span className="truncate max-w-[180px]">{treeData.external_id}</span>
+                <span className="truncate max-w-[160px] sm:max-w-[180px]">{treeData.external_id}</span>
               </>
             )}
             {displayVersion != null && (
@@ -104,21 +104,21 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
           aria-label={t("reader.closePanel")}
           title={t("reader.closePanel")}
           onClick={onClose}
-          className="rounded-lg p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+          className="rounded-lg p-2 sm:p-1.5 text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Controls Bar: Version Picker, Section Filter, Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-3.5 sm:px-4 py-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
           {versions.length > 0 && (
             <select
               aria-label="Document version"
               value={displayVersion ?? versions[0].version}
               onChange={(e) => setSelectedVersion(Number(e.target.value))}
-              className="h-7 rounded-md border border-hairline bg-card px-2 font-mono text-[11px] text-fg"
+              className="h-8 sm:h-7 rounded-md border border-hairline bg-card px-2 font-mono text-xs sm:text-[11px] text-fg"
             >
               {versions.map((v) => (
                 <option key={v.version_id} value={v.version}>
@@ -133,7 +133,7 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
               aria-label={t("reader.sections")}
               value={selectedSection}
               onChange={(e) => setSelectedSection(e.target.value)}
-              className="h-7 max-w-[210px] truncate rounded-md border border-hairline bg-card px-2 text-[11px] text-fg"
+              className="h-8 sm:h-7 min-w-0 flex-1 sm:flex-initial sm:max-w-[210px] truncate rounded-md border border-hairline bg-card px-2 text-xs sm:text-[11px] text-fg"
             >
               <option value="">{t("reader.allSections")}</option>
               {flatSections.map((sec, idx) => (

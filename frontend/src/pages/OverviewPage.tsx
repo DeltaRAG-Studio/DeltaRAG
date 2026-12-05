@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import type { SampleDatasetInfo } from "@/api/types";
+import { DatasetCard } from "@/components/overview/DatasetCard";
 import {
   Badge,
   Button,
@@ -65,6 +65,8 @@ export function OverviewPage() {
     queryFn: api.listSampleDatasets,
   });
 
+  const availableDatasets = datasets.filter((dataset) => !dataset.unavailable_reason);
+
   const handleImportDataset = async (datasetId: string, displayName: string) => {
     setImportingId(datasetId);
     try {
@@ -106,7 +108,7 @@ export function OverviewPage() {
   })();
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-6 py-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-6 px-3.5 py-4 sm:px-6 sm:py-5">
       {/* Adaptive Prism Hero Banner (Light + Dark Native) */}
       <section className="relative overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-white via-[#f7f9fd] to-[#eef3fb] text-fg shadow-[0_6px_26px_rgba(15,23,42,0.06)] dark:border-white/10 dark:from-[#090b0f] dark:via-[#06070a] dark:to-[#0c1018] dark:text-white dark:shadow-[0_10px_36px_rgba(0,0,0,0.5)]">
         {/* Subtle Ambient Spectrum Wash */}
@@ -118,8 +120,8 @@ export function OverviewPage() {
               "conic-gradient(from 90deg at 50% 50%, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)",
           }}
         />
-        <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[1.15fr_1fr]">
-          <div className="relative z-10 space-y-3 p-6 sm:p-7">
+        <div className="grid grid-cols-1 items-center gap-2 sm:gap-4 md:grid-cols-[1.15fr_1fr]">
+          <div className="relative z-10 space-y-2.5 sm:space-y-3 p-4 sm:p-7">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-fg-secondary shadow-2xs dark:border-white/15 dark:bg-white/8 dark:text-neutral-200">
               <Sparkles className="h-3 w-3 text-delta-reused" />
               <span>{t("overview.heroBadge")}</span>
@@ -166,95 +168,99 @@ export function OverviewPage() {
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center justify-center px-4 pb-5 md:py-3 md:pr-6">
-            <PrismHeroArt className="h-auto w-full max-w-[330px]" />
+          <div className="relative z-10 flex items-center justify-center px-4 pb-4 md:py-3 md:pr-6">
+            <PrismHeroArt className="h-auto w-full max-w-[230px] sm:max-w-[330px]" />
           </div>
         </div>
       </section>
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>{t("overview.kpiChunks")}</span>
-            <Database className="h-3.5 w-3.5" />
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <Card className="p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+            <span className="truncate">{t("overview.kpiChunks")}</span>
+            <Database className="h-3.5 w-3.5 shrink-0" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-2xl font-semibold text-fg">{col?.active_chunks ?? 0}</span>
+          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-2 font-mono tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold text-fg">{col?.active_chunks ?? 0}</span>
           </div>
-          <div className="mt-1.5 text-[11px] text-fg-muted">
+          <div className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
             {t("overview.kpiChunksSub", {
               active: col?.active_chunks ?? 0,
               staged: col?.staged_chunks ?? 0,
               history: col?.history_chunks ?? 0,
             })}
           </div>
-          <div className="mt-1 text-[11px] text-fg-muted">
+          <div className="mt-1 text-[10.5px] sm:text-[11px] text-fg-muted">
             {t("overview.kpiDim", { dim: col?.embedding_dim ?? 1024 })}
           </div>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>{t("overview.kpiReuse")}</span>
-            <Zap className="h-3.5 w-3.5 text-delta-reused" />
+        <Card className="p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+            <span className="truncate">{t("overview.kpiReuse")}</span>
+            <Zap className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-2xl font-semibold text-delta-reused">
+          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold text-delta-reused">
               {avgReuseRatio !== null ? formatPercent(avgReuseRatio) : "—"}
             </span>
-            <span className="text-xs text-fg-muted">{t("overview.kpiReuseSub")}</span>
+            <span className="text-[11px] sm:text-xs text-fg-muted">{t("overview.kpiReuseSub")}</span>
           </div>
-          <div className="mt-2 text-[11px] text-fg-muted">{t("overview.kpiZeroLlm")}</div>
+          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
+            {t("overview.kpiZeroLlm")}
+          </div>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>{t("overview.kpiAssets")}</span>
-            <HardDrive className="h-3.5 w-3.5" />
+        <Card className="p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+            <span className="truncate">{t("overview.kpiAssets")}</span>
+            <HardDrive className="h-3.5 w-3.5 shrink-0" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-2xl font-semibold text-fg">
+          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold text-fg">
               {health?.cas_blob_count ?? 0}
             </span>
-            <span className="text-xs text-fg-muted">
+            <span className="text-[10.5px] sm:text-xs text-fg-muted">
               {t("overview.kpiAssetsUnit")} · {formatBytes(health?.cas_total_bytes ?? 0)}
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-fg-muted">{t("overview.kpiAssetsSub")}</div>
+          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
+            {t("overview.kpiAssetsSub")}
+          </div>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>{t("overview.kpiIndexHealth")}</span>
+        <Card className="p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+            <span className="truncate">{t("overview.kpiIndexHealth")}</span>
             {canWrite && (
               <button
                 type="button"
                 onClick={() => compactMutation.mutate()}
                 disabled={compactMutation.isPending}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
               >
                 <RefreshCw
                   className={cn("h-3 w-3", compactMutation.isPending && "animate-spin")}
                 />
-                {t("overview.compact")}
+                <span className="hidden sm:inline">{t("overview.compact")}</span>
               </button>
             )}
           </div>
-          <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
+          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
             <span
               className={cn(
-                "text-2xl font-semibold",
+                "text-xl sm:text-2xl font-semibold",
                 churnRatio > 0.25 ? "text-delta-inserted" : "text-fg",
               )}
             >
               {formatPercent(Math.min(churnRatio, 1))}
             </span>
-            <span className="text-xs text-fg-muted">
+            <span className="text-[10.5px] sm:text-xs text-fg-muted">
               {t("overview.deletes", { count: col?.churn_deletes ?? 0 })}
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-fg-muted">
+          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted truncate">
             {t("overview.storageBackend", { backend: health?.storage_backend ?? "sqlite" })}
           </div>
         </Card>
@@ -275,7 +281,7 @@ export function OverviewPage() {
               <Button
                 variant="primary"
                 size="sm"
-                disabled={importingId !== null}
+                disabled={importingId !== null || availableDatasets.length === 0}
                 onClick={() => handleImportDataset("all", t("datasets.importAll"))}
               >
                 {importingId === "all" ? (
@@ -328,11 +334,11 @@ export function OverviewPage() {
                 <div
                   key={item.version_id}
                   onClick={() => navigate(`/diff/${item.lineage_id}`)}
-                  className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 hover:bg-elevated/60 transition-colors cursor-pointer"
+                  className="flex items-center justify-between gap-2.5 sm:gap-4 px-3.5 sm:px-4 py-3 hover:bg-elevated/60 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-[13px] font-medium text-fg">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="truncate max-w-full text-[13px] font-medium text-fg">
                         {item.title}
                       </span>
                       <Badge className="font-mono text-[10px]">v{item.version}</Badge>
@@ -340,14 +346,14 @@ export function OverviewPage() {
                         {item.source_format}
                       </Badge>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-fg-muted">
+                    <div className="mt-0.5 flex items-center gap-1.5 sm:gap-2 font-mono text-[10.5px] sm:text-[11px] text-fg-muted">
                       <span className="truncate">{item.external_id}</span>
-                      <span>·</span>
-                      <span>{formatDateTime(item.committed_at)}</span>
+                      <span className="shrink-0">·</span>
+                      <span className="shrink-0">{formatDateTime(item.committed_at)}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
                     <div className="hidden sm:flex flex-col items-end gap-1">
                       <div className="flex h-1.5 w-28 overflow-hidden rounded-full bg-muted">
                         <div
@@ -372,7 +378,7 @@ export function OverviewPage() {
                       </div>
                     </div>
 
-                    <div className="w-20 text-right font-mono tabular-nums">
+                    <div className="text-right font-mono tabular-nums">
                       <div className="text-xs font-medium text-delta-reused">
                         {formatPercent(s.reuse_ratio || 0)}
                       </div>
@@ -393,14 +399,14 @@ export function OverviewPage() {
       {/* Sample Datasets Modal — Bounded height with pinned header/footer & scrollable body */}
       <Dialog open={datasetsOpen} onOpenChange={setDatasetsOpen}>
         <DialogContent className="max-w-3xl flex flex-col overflow-hidden p-0">
-          <div className="shrink-0 border-b border-hairline px-5 pt-5 pb-3.5 pr-11">
+          <div className="shrink-0 border-b border-hairline px-4 sm:px-5 pt-4 sm:pt-5 pb-3 sm:pb-3.5 pr-11">
             <DialogHeader className="mb-0">
               <DialogTitle>{t("datasets.title")}</DialogTitle>
               <DialogDescription>{t("datasets.subtitle")}</DialogDescription>
             </DialogHeader>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {datasets.map((ds) => (
                 <DatasetCard
@@ -417,9 +423,9 @@ export function OverviewPage() {
             </div>
           </div>
 
-          <div className="shrink-0 flex items-center justify-between gap-2 border-t border-hairline bg-sidebar/40 px-5 py-3.5">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-sidebar/40 px-4 sm:px-5 py-3 sm:py-3.5">
             <span className="text-[11px] text-fg-muted font-mono">
-              {datasets.length} {locale === "zh" ? "个可用数据集" : "datasets available"}
+              {availableDatasets.length} {locale === "zh" ? "个可用数据集" : "datasets available"}
             </span>
             <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={() => setDatasetsOpen(false)}>
@@ -427,7 +433,7 @@ export function OverviewPage() {
               </Button>
               <Button
                 variant="primary"
-                disabled={importingId !== null}
+                disabled={importingId !== null || availableDatasets.length === 0}
                 onClick={() => handleImportDataset("all", t("datasets.importAll"))}
               >
                 {importingId === "all" ? (
@@ -441,57 +447,6 @@ export function OverviewPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function DatasetCard({
-  dataset,
-  locale,
-  importing,
-  disabled,
-  onImport,
-}: {
-  dataset: SampleDatasetInfo;
-  locale: "zh" | "en";
-  importing: boolean;
-  disabled: boolean;
-  onImport: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col justify-between gap-3 rounded-lg border border-hairline bg-canvas p-3.5">
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="text-[13px] font-medium text-fg">
-            {locale === "zh" ? dataset.title_zh : dataset.title_en}
-          </span>
-        </div>
-        <p className="text-[11.5px] leading-relaxed text-fg-muted">
-          {locale === "zh" ? dataset.desc_zh : dataset.desc_en}
-        </p>
-        <div className="flex flex-wrap items-center gap-1 pt-0.5">
-          {dataset.tags.map((tag) => (
-            <Badge key={tag} className="text-[10px]">
-              {tag}
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-hairline pt-2.5">
-        <span className="text-[11px] text-fg-muted">
-          {t("datasets.meta", { docs: dataset.docs_count, commits: dataset.commits_count })}
-        </span>
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={onImport}>
-          {importing ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <Download className="h-3 w-3" />
-          )}
-          {importing ? t("datasets.importing") : t("datasets.import")}
-        </Button>
-      </div>
     </div>
   );
 }

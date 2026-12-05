@@ -1,0 +1,58 @@
+export const APP_VERSION = "0.2.0";
+export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
+
+export const RELEASE_NOTES: Record<
+  "zh" | "en",
+  Array<{ version: string; date: string; tag: string; items: string[] }>
+> = {
+  zh: [
+    {
+      version: "v0.2.0",
+      date: "2026-12-05",
+      tag: "Current",
+      items: [
+        "新增多租户工作区逻辑隔离与分级 RBAC（支持按工作区覆盖成员角色、直接添加/移除成员、会话归属隔离与设置页子路由权限控制）。",
+        "新增个人资料设置（/settings/profile），支持上传自定义头像、修改昵称/职位/简介、修改密码及下线其他设备会话。",
+        "重构目录结构视图为 50/50 分屏交互式面积图（Treemap）与可旋转双层环形图（Sunburst），并升级跨版本分块演化轨迹与多通道召回归因流水线。",
+        "接入 @lobehub/icons 官方品牌图标库，覆盖 MCP 客户端（Grok Build、Claude、Windsurf、Codex 等）、模型提供商与全量模型图标。",
+        "支持配置多个对话模型并在 AI 对话页随时切换，支持 AI 回答内联渲染知识库图表与侧栏点击预览引用文档。",
+        "核心算法升级：跨版本演化对齐改用分块 int32 CSR 精确矩阵乘（NIST FIPS 203 对齐加速 46.6x）、持久化可恢复异步回填队列与两阶段联邦检索。",
+      ],
+    },
+    {
+      version: "v0.1.0",
+      date: "2026-12-04",
+      tag: "Initial",
+      items: [
+        "发布 LLM-Free 增量多模态 RAG 引擎核心：Stage-0 页级跳过、Docling/MinerU 布局解析、BLAKE3/xxHash64 精确差分复用。",
+        "实现三分区双时态隔离（Active / Staged / History），支持零幽灵召回、历史时间点回溯（Point-in-Time）与跨版本对比。",
+        "支持阿里百炼（DashScope qwen3-vl）、本地 vLLM 与 OpenAI 兼容服务，内置 MCP Server（Stdio / Streamable HTTP）与 React Studio 工作台。",
+      ],
+    },
+  ],
+  en: [
+    {
+      version: "v0.2.0",
+      date: "2026-12-05",
+      tag: "Current",
+      items: [
+        "Multi-tenant workspace data isolation and fine-grained RBAC with per-workspace role overrides, direct member management, conversation ownership, and role-gated settings routes.",
+        "Added Personal Profile settings (/settings/profile) with custom avatar uploads, display name/title/bio editing, password updates, and multi-device session revocation.",
+        "Rebuilt Document Structure explorer into a 50/50 interactive Treemap & smoothly rotating Sunburst canvas with leader lines, version chunk timeline, and multi-channel retrieval attribution.",
+        "Integrated @lobehub/icons official brand logos for MCP clients (Grok Build, Claude, Windsurf, Codex), model providers, and models.",
+        "Multi-chat-model configuration in Settings with instant switching in AI Chat, inline Markdown media rendering, and side-panel document citation previews.",
+        "Core engine upgrades: chunked int32 CSR exact cross-version alignment (46.6x speedup on NIST FIPS 203), persistent recoverable async embedding queue, and two-phase federated search.",
+      ],
+    },
+    {
+      version: "v0.1.0",
+      date: "2026-12-04",
+      tag: "Initial",
+      items: [
+        "Launched LLM-Free incremental multimodal RAG engine with Stage-0 page-skip, Docling/MinerU layout parsing, and exact chunk-level hash reuse.",
+        "Three-partition bi-temporal isolation (Active / Staged / History) guaranteeing zero stale ghost recall with point-in-time and timeline diff queries.",
+        "Native support for Alibaba Bailian (DashScope), local vLLM, and OpenAI-compatible providers, plus 6-tool MCP Server and React Studio UI.",
+      ],
+    },
+  ],
+};

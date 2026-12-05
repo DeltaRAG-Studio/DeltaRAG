@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# Keep legacy transitive KaTeX ranges on the patched renderer used by the app.
+overrides:
+  "katex@<0.18.2": 0.19.1

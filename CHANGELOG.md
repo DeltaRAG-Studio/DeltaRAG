@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Clear knowledge base data**. Administrators can confirm a permanent purge of the selected knowledge base's documents and versions from Parsing & Search settings while keeping the knowledge base and conversations. Fresh documents use the active embedding model.
+- **Public Studio samples**. Added HotpotQA distractor questions and the official NIST FIPS 203 revision pair. BEIR and ViDoRe cards show source links, reference questions, and expected evidence. The default sample catalog uses upstream data.
+- **Installable Studio**. Added a web app manifest, app icons, installation controls, an offline fallback, and client-update prompts. Search, uploads, and chat still use live APIs.
+- **Batch document upload**. Added a multi-file drop queue with per-file progress and retry for failed uploads. Matching document IDs continue to create incremental revisions.
+- **Ollama compatibility**. Studio can list installed Ollama models, test the connection, and configure text embeddings or streaming chat. Docker Compose includes an optional Ollama profile.
+- **Cross-backend and frontend regression tests**. SQLite and PostgreSQL share core storage contract tests. Studio covers session recovery, chat streaming, chunk diffs, math rendering, and PWA state.
 - **Interactive setup (`deltarag-setup`) and vLLM launch profile**: Added `uv run deltarag-setup` to write `deltarag.yaml` and start the local or enterprise stack, a Compose `vllm` profile (embedding `:8001`, rerank `:8002`, chat `:8003`), and a chat-embeddings request body that matches current vLLM (`messages`, `continue_final_message`, `add_special_tokens`) with a text `input` fallback. On Apple Silicon the setup keeps mock embeddings and can start PyPI `vllm-metal` as a chat server on `:8003`; that package does not serve embeddings.
 - **GitHub Releases Update Check & CI/CD Workflows**: Bound `/api/v1/system/check-update` and `/settings/about` to `DeltaRAG-Studio/DeltaRAG` with Star CTA and default-collapsed historical changelog; added GitHub Actions CI (`ci.yml`, including live Docker integration tests for PostgreSQL/ParadeDB, Redis, Qdrant, and RustFS) and tag-triggered GitHub Release publishing (`release.yml`).
 - **First-Registration Interactive Onboarding Tour**: Added a spotlight-guided product tour (`OnboardingTour`) launching automatically after first registration and replayable from the user menu or `/settings/about`.
@@ -17,14 +23,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Physical Tenant Ownership & Blob ACLs**: Added non-destructive `collections.tenant_id`, `chat_conversations.(tenant_id, owner_user_id)` (filtering before `LIMIT`), and many-to-many `blob_acl` authorization across SQLite and PostgreSQL.
 
 ### Changed
+- **Mobile Studio layouts**. Updated navigation, chat history and jump controls, document cards, diff timelines and inspectors, and settings layouts for small screens. Reorganized the About page around the product summary, update check, and release notes.
+- **API route modules**. Split route registration by responsibility and centralized request authorization helpers while preserving route paths and HTTP methods.
+- **Reproducible Docker services**. Shared vLLM configuration across model roles, pinned default images to multi-platform digests, and made CI start the same enterprise Compose profile.
 - **46.6x Faster Cross-Version Evolution Alignment**: Replaced $O(N \times M)$ Python loops in `DeltaDiffEngine._two_stage_evolution_align` with exact chunked `int32` SciPy CSR token matrix multiplication, single-pass BLAS batched cosine, and bipartite connected-component dummy-slack Hungarian matching — cutting NIST FIPS 203 draft→final alignment from `12,696 ms` to `272 ms` (`14,945 ms` → `2,625 ms` total wall time).
 - **Two-Phase Federated Multi-Collection Search (`search_multi`)**: Deduplicated query embedding (1 embed per request) and replaced N× per-collection reranks with a single global budgeted rerank call, eliminating score-scale mixing on fallback.
 
 ### Fixed
+- Refresh embedding compatibility warnings after clearing a knowledge base and show warnings for the signed-in workspace.
+- **Knowledge base names**. Support Unicode names and spaces in knowledge base routes and derive compatible Qdrant collection names.
+- **PostgreSQL embedding dimensions**. Store shorter vectors in the existing indexes with zero padding and restore their original dimensions when reading them back.
 - **SPA Catch-All HTTP 405 / 307 Distortion**: Replaced `@app.get("/{full_path:path}")` with a post-routing `StarletteHTTPException` 404 handler so unmatched `/api/*` non-GET requests return proper `404`, wrong verbs return `405` with `Allow`, and trailing slashes preserve `307` redirects.
 - **Scoped-Document Retrieval Score Integrity**: Stopped assigning synthetic `vector_score = 0.0` to vectorless / `PENDING` / `FAILED` chunks during `lineage_ids`-scoped retrieval (`benchmarks/run_stage0.py --public --strict` now passes **166/166**).
 
 ### Security
+- Bind Docker service ports to loopback by default and document credential changes for remote access.
+- Updated diff and Vitest, and resolved legacy KaTeX dependencies to the patched renderer used by Studio.
 - Closed cross-collection `lineage_id` IDOR on `/lineages/{lineage_id}/versions`, `/diff`, and `/tree`.
 - Enforced `allowed_collections` intersection inside `execute_mcp_tool` so LLM tool arguments (`collections` / `"*"`) can never widen outside the active workspace.
 - Protected `/blobs/{blob_path:path}` with tenant/resource-scoped ACL verification (`doc_chunk`, `chat_attachment`, `avatar`), authenticated avatar uploads prior to CAS writes with image magic-byte sniffing, restricted `PATCH /api/v1/auth/profile` against untrusted external avatar URLs, validated `PATCH /api/v1/chat/conversations/{id}` target collection ownership, gated `/api/v1/system/activate-staged` + global settings to platform admins, hid tenant metadata from unauthenticated `/api/v1/auth/status`, and fixed path-traversal prefix checks in `LocalCAS` and SPA static serving using `Path.is_relative_to`.

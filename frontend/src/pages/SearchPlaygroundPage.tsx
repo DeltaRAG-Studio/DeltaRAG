@@ -72,12 +72,12 @@ function SearchResultCard({
         : t("search.statusSuperseded");
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="p-3.5 sm:p-4 space-y-3">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="font-mono text-xs font-semibold text-fg-muted">#{rank}</span>
-          <span className="text-[13px] font-semibold text-fg">
+          <span className="text-[13px] font-semibold text-fg break-words">
             {hit.chunk.doc_title || hit.chunk.external_id}
           </span>
           <Badge className="font-mono text-[10px]">v{hit.chunk.version}</Badge>
@@ -92,14 +92,14 @@ function SearchResultCard({
             {statusLabel}
           </Badge>
           {hit.chunk.section_path && (
-            <span className="text-xs text-fg-muted truncate max-w-[280px]">
+            <span className="text-xs text-fg-muted truncate max-w-full sm:max-w-[280px]">
               · {hit.chunk.section_path}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] text-fg-muted tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-fg-muted tabular-nums">
             {hit.vector_score != null && <span>txt {hit.vector_score.toFixed(3)}</span>}
             {hit.visual_score != null && <span>vis {hit.visual_score.toFixed(3)}</span>}
             {hit.bm25_score != null && <span>bm25 {hit.bm25_score.toFixed(2)}</span>}
@@ -297,28 +297,28 @@ export function SearchPlaygroundPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-6 py-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
       <div>
-        <h1 className="text-xl font-semibold text-fg">{t("search.title")}</h1>
+        <h1 className="text-lg sm:text-xl font-semibold text-fg">{t("search.title")}</h1>
         <p className="mt-0.5 text-xs text-fg-muted">{t("search.subtitle")}</p>
       </div>
 
       {/* Query Console Card */}
-      <Card className="p-4 space-y-3.5">
+      <Card className="p-3.5 sm:p-4 space-y-3.5">
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex items-center gap-1.5 sm:gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (query.trim() || queryImage) searchMutation.mutate(undefined);
           }}
         >
-          <div className="relative flex-1 min-w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-fg-muted" />
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
             <Input
               placeholder={t("search.placeholder")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-9 pl-9 text-[13px]"
+              className="h-9 pl-9 text-base sm:text-[13px]"
             />
           </div>
 
@@ -337,7 +337,9 @@ export function SearchPlaygroundPage() {
             variant="secondary"
             size="lg"
             onClick={() => imgInputRef.current?.click()}
+            aria-label={t("search.image")}
             title={t("search.imageTitle")}
+            className="px-2.5 sm:px-4 shrink-0"
           >
             <ImagePlus className="h-4 w-4" />
             <span className="hidden sm:inline">{t("search.image")}</span>
@@ -348,13 +350,14 @@ export function SearchPlaygroundPage() {
             variant="primary"
             size="lg"
             disabled={(!query.trim() && !queryImage) || searchMutation.isPending}
+            className="px-3 sm:px-4 shrink-0"
           >
             {searchMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Search className="h-4 w-4" />
             )}
-            {t("search.submit")}
+            <span>{t("search.submit")}</span>
           </Button>
         </form>
 
@@ -380,8 +383,8 @@ export function SearchPlaygroundPage() {
         )}
 
         {/* Controls Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-t border-hairline pt-3">
+          <div className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
             {(
               [
                 { id: "latest", label: t("search.modeLatest"), icon: ShieldCheck },
@@ -394,14 +397,14 @@ export function SearchPlaygroundPage() {
                 type="button"
                 onClick={() => setTemporalMode(id)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 font-medium transition-colors cursor-pointer",
+                  "flex items-center justify-center gap-1 sm:gap-1.5 rounded-[5px] px-2 sm:px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer min-w-0",
                   temporalMode === id
                     ? "bg-card text-fg shadow-2xs"
                     : "text-fg-muted hover:text-fg",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
@@ -575,7 +578,7 @@ export function SearchPlaygroundPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 font-mono text-[11px] text-fg-muted tabular-nums">
             <span>{t("search.resultsSummary", { count: result.hits.length })}</span>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 {t("search.embed")} {formatMs(result.timings.embed_ms)}
               </span>

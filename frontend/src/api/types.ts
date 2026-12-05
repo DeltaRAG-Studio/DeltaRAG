@@ -317,6 +317,14 @@ export interface SampleDatasetInfo {
   desc_en: string;
   docs_count: number;
   commits_count: number;
+  source_url: string;
+  cases: Array<{
+    query: string;
+    expected_sources: string[];
+    answer?: string;
+    at_time?: string;
+  }>;
+  unavailable_reason: "missing" | "vision" | null;
   tags: string[];
 }
 

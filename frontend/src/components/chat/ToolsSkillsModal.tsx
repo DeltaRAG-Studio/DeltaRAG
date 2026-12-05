@@ -88,7 +88,7 @@ export function ToolsSkillsModal({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
             {(
               [
                 { id: "all", label: t("chat.catAll") },
@@ -103,7 +103,7 @@ export function ToolsSkillsModal({
                 type="button"
                 onClick={() => setCategory(cat.id)}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                  "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                   category === cat.id
                     ? "border-accent bg-accent text-accent-fg"
                     : "border-hairline bg-sidebar/50 text-fg-secondary hover:bg-muted hover:text-fg",
@@ -131,7 +131,7 @@ export function ToolsSkillsModal({
                       if (!unconfiguredWeb) onToggleTool(tool.name);
                     }}
                     className={cn(
-                      "flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors",
+                      "flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 sm:gap-3 rounded-xl border p-3 transition-colors",
                       unconfiguredWeb
                         ? "border-hairline bg-sidebar/30"
                         : on

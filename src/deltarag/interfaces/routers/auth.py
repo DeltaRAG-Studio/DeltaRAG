@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import secrets
+from typing import Any
+
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi.responses import Response
+
+from deltarag.auth import SESSION_COOKIE_NAME
+from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.requests import (
+    ChangePasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    SwitchTenantRequest,
+    UpdateProfileRequest,
+)
+
+
+def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/api/v1/auth/status")
+    async def auth_status(request: Request) -> dict[str, Any]:
+        return await svc.rbac.get_status(access.extract_session_token(request))
+
+    @router.post("/api/v1/auth/register")
+    async def auth_register(
+        req: RegisterRequest, response: Response, request: Request
+    ) -> dict[str, Any]:
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+            # Creating the first administrator on a network-bound instance requires the
+            # one-time bootstrap token. Without it, whoever reaches the port first would
+            # otherwise be granted admin. The token is accepted only while no user exists.
+            expected = svc.cfg.server.resolved_bootstrap_token()
+            supplied = request.headers.get("X-DeltaRAG-Bootstrap-Token", "").strip()
+            if not expected:
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "First-run registration is disabled while the server is bound to a "
+                        "network interface. Set DELTARAG_BOOTSTRAP_TOKEN and supply it via the "
+                        "X-DeltaRAG-Bootstrap-Token header, or initialize on loopback."
+                    ),
+                )
+            if not supplied or not secrets.compare_digest(supplied, expected):
+                raise HTTPException(
+                    status_code=401,
+                    detail="A valid X-DeltaRAG-Bootstrap-Token header is required.",
+                )
+        try:
+            user, token = await svc.rbac.register(
+                email=req.email,
+                username=req.username,
+                password=req.password,
+                tenant_name=req.tenant_name,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+            max_age=svc.cfg.auth.session_ttl_hours * 3600,
+        )
+        return {"user": user, "token": token}
+
+    @router.post("/api/v1/auth/login")
+    async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:
+        try:
+            user, token = await svc.rbac.login(
+                email=req.email,
+                password=req.password,
+                remember_me=req.remember_me,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        max_age = (svc.cfg.auth.session_ttl_hours if req.remember_me else 24) * 3600
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+            max_age=max_age,
+        )
+        return {"user": user, "token": token}
+
+    @router.post("/api/v1/auth/logout")
+    async def auth_logout(request: Request, response: Response) -> dict[str, Any]:
+        await svc.rbac.logout(access.extract_session_token(request))
+        # A browser only overwrites a cookie when name, domain and path match. The session
+        # cookie is issued with `secure` on non-loopback deployments, so the deletion must
+        # carry the same attributes or the cookie survives a logout over HTTPS.
+        response.delete_cookie(
+            SESSION_COOKIE_NAME,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+        )
+        return {"ok": True}
+
+    @router.post("/api/v1/auth/switch-tenant")
+    async def auth_switch_tenant(req: SwitchTenantRequest, request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            tenant = await svc.rbac.switch_tenant(token, req.tenant_id)
+            return {"active_tenant": tenant}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.patch("/api/v1/auth/profile")
+    async def auth_update_profile(req: UpdateProfileRequest, request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            user = await svc.rbac.update_profile(
+                token,
+                username=req.username,
+                bio=req.bio,
+                title=req.title,
+                avatar_color=req.avatar_color,
+                avatar_url=req.avatar_url,
+            )
+            return {"user": user}
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/auth/profile/avatar")
+    async def auth_upload_avatar(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        current_user = await svc.rbac.resolve_session(token)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+
+        max_bytes = 2 * 1024 * 1024
+        raw = await file.read(max_bytes + 1)
+        if not raw or len(raw) > max_bytes:
+            raise HTTPException(status_code=400, detail="Avatar file must be under 2 MB.")
+
+        # Sniff actual image magic bytes instead of trusting client MIME/extension
+        ext: str | None = None
+        if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            ext = "png"
+        elif raw.startswith(b"\xff\xd8\xff"):
+            ext = "jpg"
+        elif raw.startswith((b"GIF87a", b"GIF89a")):
+            ext = "gif"
+        elif len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            ext = "webp"
+        if not ext:
+            raise HTTPException(
+                status_code=400,
+                detail="Only valid PNG, JPEG, WebP, or GIF image files are supported.",
+            )
+
+        blob_uri, _, _ = svc.cas.put_bytes(raw, ext=ext)
+        public_url = f"/{blob_uri.lstrip('/')}"
+        await svc.storage.delete_blob_acls_for_resource("avatar", current_user["user_id"])
+        await svc.storage.add_blob_acl(
+            blob_uri=blob_uri,
+            resource_kind="avatar",
+            resource_id=current_user["user_id"],
+            tenant_id=current_user["tenant_id"],
+            owner_user_id=current_user["user_id"],
+        )
+        try:
+            user = await svc.rbac.update_profile(
+                token, avatar_url=public_url, trusted_avatar_upload=True
+            )
+            return {"user": user, "avatar_url": public_url}
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/auth/change-password")
+    async def auth_change_password(req: ChangePasswordRequest, request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            return await svc.rbac.change_password(
+                token,
+                current_password=req.current_password,
+                new_password=req.new_password,
+                revoke_other_sessions=req.revoke_other_sessions,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return router

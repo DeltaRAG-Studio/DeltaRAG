@@ -103,7 +103,7 @@ export function SkillsTab({
             <p className="mt-0.5 text-xs text-fg-muted">{t("skills.customSub")}</p>
           </div>
           {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={skillFileRef}
               type="file"
@@ -237,7 +237,7 @@ export function SkillsTab({
                     >
                       <FileCode2 className="h-4 w-4 shrink-0 text-fg-muted" />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="text-[13px] font-medium text-fg truncate">
                             {sk.name}
                           </span>

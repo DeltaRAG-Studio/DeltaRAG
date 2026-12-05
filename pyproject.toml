@@ -46,10 +46,14 @@ dev = [
     "pytest-asyncio>=0.24.0",
     "ruff>=0.8.0",
 ]
+metal = [
+    "vllm-metal>=0.1.0; python_version >= '3.12'",
+]
 
 [project.scripts]
 deltarag-api = "deltarag.interfaces.api:main"
 deltarag-mcp = "deltarag.interfaces.mcp_server:main"
+deltarag-setup = "deltarag.setup_cli:main"
 
 [build-system]
 requires = ["hatchling"]

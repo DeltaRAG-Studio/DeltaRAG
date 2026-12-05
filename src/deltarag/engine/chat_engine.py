@@ -401,6 +401,30 @@ class ChatStreamBroker:
         return await self.bus.snapshot(sid)
 
 
+def _assistant_text_from_chat_json(payload: Any) -> str:
+    """Pull assistant text from a non-streaming chat.completion body."""
+    if not isinstance(payload, dict):
+        return ""
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return ""
+    message = choices[0].get("message")
+    if not isinstance(message, dict):
+        return ""
+    content = message.get("content") or ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        chunks: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                chunks.append(part)
+            elif isinstance(part, dict) and part.get("type") == "text":
+                chunks.append(str(part.get("text") or ""))
+        return "".join(chunks)
+    return ""
+
+
 def _build_chat_endpoint_url(base_url: str) -> str:
     clean = base_url.rstrip("/")
     if clean.endswith("/chat/completions"):
@@ -1209,7 +1233,19 @@ async def _parse_sse_line(
     tool_calls_acc: dict[int, dict[str, str]],
 ) -> AsyncIterator[dict[str, str]]:
     line = raw_line.strip()
-    if not line or not line.startswith("data:"):
+    if not line:
+        return
+    # Some OpenAI-compatible servers ignore stream=true and return one JSON body.
+    if line.startswith("{") and line.endswith("}"):
+        try:
+            body = json.loads(line)
+        except json.JSONDecodeError:
+            return
+        text = _assistant_text_from_chat_json(body)
+        if text:
+            yield {"kind": "content", "text": text}
+        return
+    if not line.startswith("data:"):
         return
     data_str = line[5:].strip()
     if not data_str or data_str == "[DONE]":

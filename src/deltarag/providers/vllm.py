@@ -43,27 +43,55 @@ class VLLMMultimodalEmbedder(BaseEmbedder):
             return f"{self._base_url}/{clean_suffix}"
         return f"{self._base_url}/v1/{clean_suffix}"
 
-    async def _embed_single(self, item: ModalInput) -> list[float]:
+    def _chat_embedding_payload(self, item: ModalInput) -> dict:
+        """vLLM Chat Embeddings body used by Qwen3-VL-Embedding.
+
+        Official servers expect a system instruction, the user content, and an empty
+        assistant turn, plus continue_final_message / add_special_tokens.
+        """
         content_parts: list[dict] = []
         if self.supports_vision and item.image_bytes:
             uri = item.to_data_uri()
             if uri:
                 content_parts.append({"type": "image_url", "image_url": {"url": uri}})
-        if item.text:
-            content_parts.append({"type": "text", "text": item.text})
-        if not content_parts:
-            content_parts.append({"type": "text", "text": " "})
-
-        payload = {
+        text = item.text if item.text else ("" if content_parts else " ")
+        if text or not content_parts:
+            content_parts.append({"type": "text", "text": text or " "})
+        return {
             "model": self.model_name,
-            "messages": [{"role": "user", "content": content_parts}],
+            "encoding_format": "float",
+            "continue_final_message": True,
+            "add_special_tokens": True,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": [{"type": "text", "text": "Represent the user's input."}],
+                },
+                {"role": "user", "content": content_parts},
+                {"role": "assistant", "content": [{"type": "text", "text": ""}]},
+            ],
+        }
+
+    def _text_input_payload(self, item: ModalInput) -> dict:
+        """OpenAI-style body accepted by text-only pooling servers."""
+        return {
+            "model": self.model_name,
+            "input": item.text.strip() or " ",
             "encoding_format": "float",
         }
+
+    async def _embed_single(self, item: ModalInput) -> list[float]:
+        url = self._endpoint_url("/embeddings")
+        headers = self._headers()
+        has_image = bool(self.supports_vision and item.image_bytes)
         resp = await self._client.post(
-            self._endpoint_url("/embeddings"),
-            headers=self._headers(),
-            json=payload,
+            url, headers=headers, json=self._chat_embedding_payload(item)
         )
+        # Text-only Metal / older pooling servers reject the chat-embeddings extension.
+        if resp.status_code in {400, 404, 422} and not has_image:
+            resp = await self._client.post(
+                url, headers=headers, json=self._text_input_payload(item)
+            )
         resp.raise_for_status()
         data = resp.json()
         raw_vec = data["data"][0]["embedding"]

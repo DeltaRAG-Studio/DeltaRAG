@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Interactive setup (`deltarag-setup`) and vLLM launch profile**: Added `uv run deltarag-setup` to write `deltarag.yaml` and start the local or enterprise stack, a Compose `vllm` profile (embedding `:8001`, rerank `:8002`, chat `:8003`), and a chat-embeddings request body that matches current vLLM (`messages`, `continue_final_message`, `add_special_tokens`) with a text `input` fallback. On Apple Silicon the setup keeps mock embeddings and can start PyPI `vllm-metal` as a chat server on `:8003`; that package does not serve embeddings.
 - **GitHub Releases Update Check & CI/CD Workflows**: Bound `/api/v1/system/check-update` and `/settings/about` to `DeltaRAG-Studio/DeltaRAG` with Star CTA and default-collapsed historical changelog; added GitHub Actions CI (`ci.yml`, including live Docker integration tests for PostgreSQL/ParadeDB, Redis, Qdrant, and RustFS) and tag-triggered GitHub Release publishing (`release.yml`).
 - **First-Registration Interactive Onboarding Tour**: Added a spotlight-guided product tour (`OnboardingTour`) launching automatically after first registration and replayable from the user menu or `/settings/about`.
 - **Diff Workbench Quick Document Switcher**: Added a searchable document selector dropdown directly next to "Back to Documents" on `/diff/:lineageId`.

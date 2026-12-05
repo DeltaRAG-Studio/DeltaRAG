@@ -125,6 +125,16 @@ cp deltarag.example.yaml deltarag.yaml
 uv run deltarag-api
 ```
 
+Or use the interactive initializer (writes `deltarag.yaml`, installs extras, and can start the stack):
+
+```bash
+uv run deltarag-setup                  # prompts: local / enterprise / vllm
+uv run deltarag-setup --yes --profile enterprise --start
+uv run deltarag-setup --yes --profile vllm --probe-vllm
+```
+
+`vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:8001` (`vllm serve --runner pooling`), rerank on `:8002`, and chat on `:8003`. DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
+
 ### 3. MCP Server
 
 ```bash

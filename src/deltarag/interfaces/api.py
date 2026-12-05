@@ -345,6 +345,18 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def _require_admin_user(request: Request) -> dict[str, Any] | None:
         status = await svc.rbac.get_status(_extract_session_token(request))
         if not status["initialized"]:
+            # Tenant and user administration must not be reachable anonymously. On a
+            # loopback-only deployment this keeps the zero-config experience, but an
+            # instance bound to a network interface must not be administered before the
+            # first account exists.
+            if not svc.cfg.server.is_loopback_bound():
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "Authentication required. Register the first administrator account "
+                        "before using administration endpoints."
+                    ),
+                )
             return None
         user = status["current_user"]
         if not user:
@@ -520,7 +532,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/auth/logout")
     async def auth_logout(request: Request, response: Response) -> dict[str, Any]:
         await svc.rbac.logout(_extract_session_token(request))
-        response.delete_cookie(SESSION_COOKIE_NAME)
+        # A browser only overwrites a cookie when name, domain and path match. The session
+        # cookie is issued with `secure` on non-loopback deployments, so the deletion must
+        # carry the same attributes or the cookie survives a logout over HTTPS.
+        response.delete_cookie(
+            SESSION_COOKIE_NAME,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+        )
         return {"ok": True}
 
     @app.post("/api/v1/auth/switch-tenant")

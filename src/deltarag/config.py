@@ -166,10 +166,14 @@ class ServerConfig(BaseModel):
     cookie_secure: bool | None = None
 
     # External MCP servers over stdio execute host commands. They stay disabled unless an
-    # operator explicitly opts in; `mcp_stdio_allowed_commands` optionally restricts which
-    # executables may be launched (matched against the full string or the path basename).
+    # operator explicitly opts in. When enabled, only commands listed in
+    # `mcp_stdio_allowed_commands` may run (exact string match, no basename matching), and
+    # an empty list permits nothing. `mcp_stdio_allow_any_command` is the explicit escape
+    # hatch for trusting every command, and is intentionally a separate switch so that an
+    # empty allowlist can never be mistaken for "allow all".
     mcp_stdio_enabled: bool = False
     mcp_stdio_allowed_commands: list[str] = Field(default_factory=list)
+    mcp_stdio_allow_any_command: bool = False
 
     def is_loopback_bound(self) -> bool:
         return self.host.strip() in {"127.0.0.1", "localhost", "::1"}

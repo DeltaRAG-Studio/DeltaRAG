@@ -64,6 +64,9 @@ server:
   # cookie_secure: true
 
   # 外部 MCP 的 stdio 传输会在宿主机执行命令，默认关闭；需要时显式开启。
-  # mcp_stdio_allowed_commands 留空表示不限制具体可执行文件。
+  # 开启后仅允许 mcp_stdio_allowed_commands 中列出的命令（必须与可执行文件完整路径完全一致，
+  # 不做 basename 匹配）。该列表为空表示不允许任何命令，而非放开全部。
+  # 确实需要放行全部命令时，请显式设置 mcp_stdio_allow_any_command: true。
   mcp_stdio_enabled: false
   mcp_stdio_allowed_commands: []
+  mcp_stdio_allow_any_command: false

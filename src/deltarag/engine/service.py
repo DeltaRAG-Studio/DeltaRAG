@@ -1085,12 +1085,21 @@ class DeltaRAGService:
                     "Stdio MCP servers execute host commands and are disabled by default. "
                     "Set server.mcp_stdio_enabled: true to opt in."
                 )
+            # An empty allowlist means "no command is permitted", never "allow everything".
+            # Permitting the full set requires the explicit `..._allow_any_command` switch.
             allowed = self.cfg.server.mcp_stdio_allowed_commands
-            if allowed and command not in allowed and Path(command).name not in allowed:
-                raise ValueError(
-                    f"Command '{command}' is not permitted by "
-                    "server.mcp_stdio_allowed_commands."
-                )
+            if not self.cfg.server.mcp_stdio_allow_any_command:
+                if not allowed:
+                    raise ValueError(
+                        "No stdio commands are permitted. Configure "
+                        "server.mcp_stdio_allowed_commands with absolute executable paths."
+                    )
+                if command not in allowed:
+                    raise ValueError(
+                        f"Command '{command}' is not permitted by "
+                        "server.mcp_stdio_allowed_commands. Entries must match the command "
+                        "exactly; basename matching is not allowed."
+                    )
 
         server_id = f"mcp_{uuid.uuid4().hex[:10]}"
         token_plain = (req.auth_token or "").strip()

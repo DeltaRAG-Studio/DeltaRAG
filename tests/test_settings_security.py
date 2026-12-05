@@ -346,27 +346,114 @@ def test_mcp_stdio_disabled_by_default_and_allowlisted(
         finally:
             await default_svc.stop()
 
-        allowlist_svc = _svc(
-            {"mcp_stdio_enabled": True, "mcp_stdio_allowed_commands": ["node"]}
-        )
-        await allowlist_svc.start()
+        empty_list_svc = _svc({"mcp_stdio_enabled": True})
+        await empty_list_svc.start()
         try:
-            with pytest.raises(ValueError, match="not permitted"):
-                await allowlist_svc.create_external_mcp_server(
+            with pytest.raises(ValueError, match="No stdio commands are permitted"):
+                await empty_list_svc.create_external_mcp_server(
                     ExternalMcpServerCreateRequest(
                         name="evil", transport="stdio", command="touch", args=["/tmp/pwned"]
                     )
                 )
+        finally:
+            await empty_list_svc.stop()
+
+        allowlist_svc = _svc(
+            {"mcp_stdio_enabled": True, "mcp_stdio_allowed_commands": ["/usr/bin/node"]}
+        )
+        await allowlist_svc.start()
+        try:
+            # Exact match only: the same basename from another directory is rejected.
+            for bad in ("/tmp/evil/node", "node", "touch"):
+                with pytest.raises(ValueError, match="not permitted"):
+                    await allowlist_svc.create_external_mcp_server(
+                        ExternalMcpServerCreateRequest(
+                            name="evil", transport="stdio", command=bad, args=[]
+                        )
+                    )
             allowed = await allowlist_svc.create_external_mcp_server(
                 ExternalMcpServerCreateRequest(
-                    name="ok", transport="stdio", command="node", args=["server.js"]
+                    name="ok", transport="stdio", command="/usr/bin/node", args=["server.js"]
                 )
             )
             assert allowed.name == "ok"
         finally:
             await allowlist_svc.stop()
 
+        any_cmd_svc = _svc(
+            {"mcp_stdio_enabled": True, "mcp_stdio_allow_any_command": True}
+        )
+        await any_cmd_svc.start()
+        try:
+            trusted = await any_cmd_svc.create_external_mcp_server(
+                ExternalMcpServerCreateRequest(
+                    name="trusted", transport="stdio", command="node", args=[]
+                )
+            )
+            assert trusted.name == "trusted"
+        finally:
+            await any_cmd_svc.stop()
+
     asyncio.run(_run())
+
+
+def test_logout_cookie_attributes_match_issued_cookie(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Secure session cookie must be deleted with a Secure Set-Cookie or it survives."""
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "logout.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        issued = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "admin@example.com",
+                "username": "admin",
+                "password": "password123",
+            },
+        )
+        assert issued.status_code == 200
+        assert "secure" in issued.headers["set-cookie"].lower()
+
+        cleared = client.post("/api/v1/auth/logout")
+        assert cleared.status_code == 200
+        header = cleared.headers["set-cookie"].lower()
+        assert "secure" in header
+        assert "httponly" in header
+        assert "samesite=lax" in header
+
+
+def test_uninitialized_admin_routes_blocked_when_exposed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tenant and user administration must not be anonymously reachable before init."""
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "admin.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        assert client.get("/api/v1/admin/users").status_code == 401
+        # `GET /api/v1/tenants` only lists workspace names and stays readable, matching the
+        # read-only allowance granted to collection routes. Mutating routes must not be.
+        assert client.get("/api/v1/tenants").status_code == 200
+        assert client.post("/api/v1/tenants", json={"name": "evil"}).status_code == 401
+        assert client.post(
+            "/api/v1/admin/users",
+            json={
+                "email": "x@example.com",
+                "username": "attacker",
+                "password": "password123",
+            },
+        ).status_code == 401
+        assert client.patch("/api/v1/admin/policy", json={}).status_code == 401
 
 def test_provider_endpoint_urls_preserve_path_prefix() -> None:
     ds_emb = DashScopeMultimodalEmbedder(

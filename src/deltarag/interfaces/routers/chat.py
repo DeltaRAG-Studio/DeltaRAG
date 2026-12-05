@@ -26,13 +26,21 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         all_skills = await list_all_chat_skills(svc)
         all_tools, _ = await list_all_chat_tools(svc)
         ws_cfg = svc.cfg.models.web_search
+        llm_cfg = svc.cfg.models.llm
+        pooled_chat = svc.cfg.models.profiles_for("llm")
+        llm_configured = (
+            llm_cfg.provider != "none"
+            and (llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key()))
+        ) or bool(pooled_chat)
+        default_model = (
+            llm_cfg.model
+            if llm_cfg.provider != "none"
+            else (pooled_chat[0].model if pooled_chat else llm_cfg.model)
+        )
         return {
-            "default_model": svc.cfg.models.llm.model,
-            "default_utility_model": svc.cfg.models.llm.resolved_default_model(),
-            "llm_configured": svc.cfg.models.llm.provider != "none"
-            and (
-                svc.cfg.models.llm.provider in {"vllm", "ollama"} or bool(svc.cfg.models.llm.resolved_api_key())
-            ),
+            "default_model": default_model,
+            "default_utility_model": llm_cfg.resolved_default_model() or default_model,
+            "llm_configured": llm_configured,
             "web_search_configured": ws_cfg.configured(),
             "web_search_provider": ws_cfg.provider,
             "models": suggested_models_for_config(svc),

@@ -61,6 +61,16 @@ class ParserConfig(BaseModel):
     render_dpi: int = 150
     min_text_chunk_chars: int = 60
     max_text_chunk_chars: int = 1400
+    # Accepted from legacy configs. PDF OCR is controlled by the page-scoped fallback.
+    docling_do_ocr: bool | None = None
+    docling_do_table_structure: bool | None = None
+    docling_generate_picture_images: bool = True
+    docling_generate_table_images: bool = True
+    # off: never OCR. scanned_only: region OCR for pages with no reliable text layer.
+    ocr_fallback: Literal["off", "scanned_only"] = "scanned_only"
+    ocr_provider: Literal["auto", "rapidocr", "docling", "trocr", "none"] = "auto"
+    ocr_confidence_threshold: float = 0.55
+    ocr_cache_dir: str = ""
 
 
 class EmbeddingModelConfig(BaseModel):
@@ -114,6 +124,43 @@ class LLMModelConfig(BaseModel):
 
     def resolved_default_model(self) -> str:
         return (self.default_model or "").strip() or self.model
+
+
+ModelRole = Literal["embedding", "reranker", "llm"]
+
+
+class ModelProfileConfig(BaseModel):
+    """A user-defined model entry, independent of the globally active role preset.
+
+    A profile lets one deployment keep several embedding / rerank / chat models from
+    different vendors side by side. Knowledge bases bind to embedding and rerank
+    profiles, while chat turns may pick any ``llm`` profile by model name.
+    """
+
+    id: str = ""
+    label: str = ""
+    role: ModelRole = "llm"
+    provider: str = "openai_compat"
+    model: str = ""
+    base_url: str = ""
+    api_key: str | None = None
+    api_key_env: str = "DASHSCOPE_API_KEY"
+    dimensions: int = 1024
+    supports_vision: bool = False
+    supports_thinking: bool = False
+    context_window: int | None = None
+    batch_size: int = 8
+    top_n_candidates: int = 12
+    timeout_seconds: float = 60.0
+    source: str = "manual"
+
+    def resolved_api_key(self) -> str:
+        if self.api_key:
+            return self.api_key
+        return os.getenv(self.api_key_env, "") if self.api_key_env else ""
+
+    def display_label(self) -> str:
+        return self.label.strip() or f"{self.model} · {self.provider}"
 
 
 WebSearchProvider = Literal["none", "tavily", "exa", "exa_free", "deepseek"]
@@ -184,6 +231,22 @@ class ModelsConfig(BaseModel):
     llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
     web_search: WebSearchConfig = Field(default_factory=WebSearchConfig)
     web_fetch: WebFetchConfig = Field(default_factory=WebFetchConfig)
+    profiles: list[ModelProfileConfig] = Field(default_factory=list)
+
+    def profile(self, profile_id: str) -> ModelProfileConfig | None:
+        clean = (profile_id or "").strip()
+        if not clean:
+            return None
+        return next((p for p in self.profiles if p.id == clean), None)
+
+    def profiles_for(self, role: ModelRole) -> list[ModelProfileConfig]:
+        return [p for p in self.profiles if p.role == role]
+
+    def chat_profile_for_model(self, model: str) -> ModelProfileConfig | None:
+        clean = (model or "").strip()
+        if not clean:
+            return None
+        return next((p for p in self.profiles if p.role == "llm" and p.model == clean), None)
 
 
 class EngineDefaultsConfig(BaseModel):

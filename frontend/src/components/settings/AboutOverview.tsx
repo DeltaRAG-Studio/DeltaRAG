@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -8,26 +7,48 @@ import {
   RefreshCw,
   Star,
 } from "lucide-react";
-import { api } from "@/api/client";
+import { useState } from "react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { usePwaStore } from "@/stores/pwaStore";
+import { useUpdateStore } from "@/stores/updateStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { APP_VERSION, GITHUB_REPO_URL } from "./aboutContent";
 
 const technologies = ["FastAPI", "React 19", "PostgreSQL / SQLite", "Docling", "MCP", "PWA"];
 
+function formatCheckedAt(value: number, locale: "zh" | "en"): string {
+  return new Date(value).toLocaleString(locale === "zh" ? "zh-CN" : "en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function AboutOverview() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const openTour = useWorkspaceStore((state) => state.openTour);
   const isStandalone = usePwaStore((state) => state.isStandalone);
   const deferredPrompt = usePwaStore((state) => state.deferredPrompt);
   const isIosSafari = usePwaStore((state) => state.isIosSafari);
   const promptInstall = usePwaStore((state) => state.promptInstall);
   const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
-  const update = useMutation({ mutationFn: () => api.checkUpdate() });
-  const result = update.data;
+
+  const result = useUpdateStore((state) => state.result);
+  const checking = useUpdateStore((state) => state.checking);
+  const lastCheckedAt = useUpdateStore((state) => state.lastCheckedAt);
+  const autoCheck = useUpdateStore((state) => state.autoCheck);
+  const setAutoCheck = useUpdateStore((state) => state.setAutoCheck);
+  const checkNow = useUpdateStore((state) => state.checkNow);
+  const [checkFailed, setCheckFailed] = useState(false);
+
+  const runCheck = async () => {
+    setCheckFailed(false);
+    const next = await checkNow({ force: true });
+    setCheckFailed(!next);
+  };
 
   return (
     <section className="overflow-hidden rounded-2xl border border-hairline bg-card">
@@ -82,43 +103,62 @@ export function AboutOverview() {
           ) : null}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-sidebar/40 px-4 py-3 sm:px-6">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={update.isPending}
-          onClick={() => update.mutate()}
-        >
-          {update.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="size-3.5" />
-          )}
-          {update.isPending ? t("about.checkingUpdate") : t("about.checkUpdate")}
-        </Button>
-        <div aria-live="polite" className="min-w-0 break-words text-xs text-fg-muted">
-          {update.isError || result?.status === "error" ? (
-            <span className="text-delta-danger">{t("about.updateCheckFailed")}</span>
-          ) : result?.status === "ok" && result.has_update ? (
-            <a
-              href={result.release_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-delta-shifted hover:underline"
-            >
-              {t("about.updateAvailable", { version: `v${result.latest_version}` })}
-              <ArrowUpRight className="size-3 shrink-0" />
-            </a>
-          ) : result?.status === "ok" ? (
-            <span className="text-delta-reused">
-              {t("about.upToDate", { version: `v${result.current_version}` })}
+      <div className="space-y-2.5 border-t border-hairline bg-sidebar/40 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={checking}
+            onClick={() => void runCheck()}
+          >
+            {checking ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            {checking ? t("about.checkingUpdate") : t("about.checkUpdate")}
+          </Button>
+          <div aria-live="polite" className="min-w-0 break-words text-xs text-fg-muted">
+            {checkFailed || result?.status === "error" ? (
+              <span className="text-delta-danger">{t("about.updateCheckFailed")}</span>
+            ) : result?.status === "ok" && result.has_update ? (
+              <a
+                href={result.release_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-delta-shifted hover:underline"
+              >
+                {t("about.updateAvailable", { version: `v${result.latest_version}` })}
+                <ArrowUpRight className="size-3 shrink-0" />
+              </a>
+            ) : result?.status === "ok" ? (
+              <span className="text-delta-reused">
+                {t("about.upToDate", { version: `v${result.current_version}` })}
+              </span>
+            ) : result?.status === "no_releases" ? (
+              t("about.noReleasesYet", { version: `v${result.current_version}` })
+            ) : (
+              t("about.updateRepoBound")
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-hairline/70 pt-2.5">
+          <label className="inline-flex items-start gap-2 text-xs text-fg-secondary">
+            <input
+              type="checkbox"
+              checked={autoCheck}
+              onChange={(event) => setAutoCheck(event.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+            />
+            <span>
+              {t("about.autoCheck")}
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-muted">
+                {t("about.autoCheckHint")}
+              </span>
             </span>
-          ) : result?.status === "no_releases" ? (
-            t("about.noReleasesYet", { version: `v${result.current_version}` })
-          ) : (
-            t("about.updateRepoBound")
-          )}
+          </label>
+          <span className="text-[11px] text-fg-muted">
+            {lastCheckedAt
+              ? t("about.lastChecked", { time: formatCheckedAt(lastCheckedAt, locale) })
+              : t("about.neverChecked")}
+          </span>
         </div>
       </div>
     </section>

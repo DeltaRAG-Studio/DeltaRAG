@@ -31,6 +31,7 @@ export interface BBox {
   t: number;
   r: number;
   b: number;
+  form_line?: string | null;
 }
 
 export interface TocNode {
@@ -42,6 +43,7 @@ export interface TocNode {
   node_hash: string;
   chunk_count: number;
   visual_count: number;
+  structure_confidence?: number;
   children: TocNode[];
 }
 
@@ -52,6 +54,12 @@ export interface CollectionInfo {
   embed_provider: string;
   embed_model: string;
   embedding_dim: number;
+  embedding_profile_id?: string;
+  rerank_provider?: string;
+  rerank_model?: string;
+  rerank_profile_id?: string;
+  requires_vision?: boolean;
+  has_vectors?: boolean;
   churn_deletes: number;
   active_chunks: number;
   staged_chunks?: number;
@@ -62,6 +70,17 @@ export interface CollectionInfo {
   creator_username?: string;
   creator_avatar_url?: string;
   creator_avatar_color?: string;
+  contributors?: CollectionContributor[];
+  my_access?: "read" | "write" | "";
+  access_mode?: "inherit" | "custom";
+  can_manage_access?: boolean;
+}
+
+export interface CollectionContributor {
+  user_id: string;
+  username: string;
+  avatar_url?: string;
+  avatar_color?: string;
 }
 
 export interface DocLineage {
@@ -152,6 +171,9 @@ export interface ChunkRecord {
   status: ChunkStatus;
   doc_title: string;
   external_id: string;
+  ocr_model?: string;
+  ocr_confidence?: number | null;
+  needs_visual_verification?: boolean;
 }
 
 export interface DiffReceipt {
@@ -195,6 +217,11 @@ export interface SearchHit {
   context_envelope: string;
   evolution_chain: ChunkRecord[];
   cross_refs?: CrossRefEdge[];
+  hop_index?: number;
+  expanded_from_chunk_id?: string | null;
+  ocr_model?: string;
+  ocr_confidence?: number | null;
+  needs_visual_verification?: boolean;
 }
 
 export interface SearchResponse {
@@ -207,6 +234,8 @@ export interface SearchResponse {
   index_freshness?: "ready" | "partial_pending";
   at_time: string | null;
   at_tx_time?: string | null;
+  snapshot_valid_time?: string | null;
+  snapshot_tx_time?: string | null;
   hits: SearchHit[];
   timings: SearchTimings;
 }
@@ -504,8 +533,79 @@ export interface SystemSettingsResponse {
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
   security: SecurityPostureView;
+  model_profiles?: ModelProfileView[];
   updated_at: string | null;
   collection_warnings: CollectionCompatibilityWarning[];
+}
+
+export type ModelRole = "embedding" | "reranker" | "llm";
+
+export interface ModelProfileView {
+  id: string;
+  label: string;
+  role: ModelRole;
+  provider: string;
+  model: string;
+  base_url: string;
+  dimensions: number;
+  supports_vision: boolean;
+  supports_thinking: boolean;
+  context_window: number | null;
+  batch_size: number;
+  top_n_candidates: number;
+  timeout_seconds: number;
+  source: string;
+  has_api_key: boolean;
+  api_key_masked: string;
+  api_key_source: "ui" | "env" | "none";
+}
+
+export interface ModelProfileUpdate {
+  id?: string | null;
+  label?: string | null;
+  role: ModelRole;
+  provider: string;
+  model: string;
+  base_url?: string;
+  api_key?: string | null;
+  clear_api_key?: boolean;
+  dimensions?: number | null;
+  supports_vision?: boolean | null;
+  supports_thinking?: boolean | null;
+  context_window?: number | null;
+  batch_size?: number | null;
+  top_n_candidates?: number | null;
+  timeout_seconds?: number | null;
+  source?: string | null;
+}
+
+export interface ModelCatalogEntry {
+  id: string;
+  model_id: string;
+  name: string;
+  provider: string;
+  provider_label: string;
+  role_hint: ModelRole | "unknown";
+  base_url: string;
+  dimensions: number | null;
+  supports_vision: boolean;
+  supports_thinking: boolean;
+  context_window: number | null;
+  max_output: number | null;
+  input_modalities: string[];
+  output_modalities: string[];
+  open_weights: boolean;
+  release_date: string;
+  description: string;
+  source: "builtin" | "models.dev" | "openrouter";
+}
+
+export interface ModelCatalogResponse {
+  models: ModelCatalogEntry[];
+  fetched_at: string | null;
+  source: "live" | "cache" | "builtin";
+  remote_sources: string[];
+  detail: string;
 }
 
 export interface ProviderRoleUpdate {
@@ -531,6 +631,8 @@ export interface SystemSettingsUpdateRequest {
   web_fetch?: WebFetchSettingsUpdate;
   parser?: ParserSettingsView;
   engine?: EngineDefaultsView;
+  model_profiles?: ModelProfileUpdate[];
+  deleted_profile_ids?: string[];
 }
 
 export interface TestConnectionRequest {
@@ -538,6 +640,7 @@ export interface TestConnectionRequest {
   provider: string;
   model: string;
   base_url: string;
+  profile_id?: string;
   test_url?: string;
   api_key?: string | null;
   dimensions?: number;
@@ -566,6 +669,20 @@ export interface FetchModelsRequest {
 export interface RemoteModelItem {
   id: string;
   owned_by?: string;
+}
+
+export interface UpdateCheckResult {
+  status: "ok" | "no_releases" | "error";
+  current_version: string;
+  latest_version: string;
+  has_update: boolean;
+  repo_url: string;
+  release_url: string;
+  release_name: string;
+  release_tag: string;
+  release_body: string;
+  published_at: string;
+  detail: string;
 }
 
 export interface FetchModelsResponse {
@@ -669,6 +786,11 @@ export interface UserView {
   is_active: boolean;
   permissions: string[];
   created_at: string;
+  email_verified?: boolean;
+  oauth_accounts?: { provider: string; email: string; linked_at: string }[];
+  passkeys?: { credential_id: string; name: string; created_at: string }[];
+  profile_visibility?: "public" | "private";
+  people_enabled?: boolean;
 }
 
 export interface AuthStatusResponse {
@@ -693,6 +815,227 @@ export interface AuthPolicyResponse {
   session_ttl_hours: number;
   allowed_email_domains: string[];
   allow_workspace_creation: boolean;
+}
+
+export interface PasskeyCreationOptions {
+  challenge: string;
+  rp: { name: string; id: string };
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: { type: "public-key"; alg: number }[];
+  timeout: number;
+  attestation: "none";
+  authenticatorSelection: {
+    residentKey: "preferred";
+    userVerification: "preferred";
+  };
+  excludeCredentials: { type: "public-key"; id: string }[];
+}
+
+export interface PasskeyRequestOptions {
+  challenge: string;
+  timeout: number;
+  rpId: string;
+  userVerification: "preferred";
+}
+
+export interface PasskeyVerifyPayload {
+  id: string;
+  name?: string;
+  response: Record<string, string>;
+}
+
+export interface WorkspaceInvite {
+  invite_id: string;
+  email: string;
+  role: string;
+  expires_at: string;
+  expired: boolean;
+  created_at: string;
+  status?: "pending" | "declined";
+  decline_reason?: string;
+}
+
+export interface PeopleMember {
+  user_id: string;
+  username: string;
+  email: string;
+  avatar_url: string;
+  avatar_color?: string;
+  role: string;
+  profile_public: boolean;
+  title?: string;
+  bio?: string;
+}
+
+export interface PublicProfile {
+  user_id: string;
+  username: string;
+  email: string;
+  avatar_url: string;
+  avatar_color: string;
+  title: string;
+  bio: string;
+}
+
+export interface JoinLink {
+  link_id: string;
+  role: string;
+  expires_at: string;
+  expired: boolean;
+  max_uses: number;
+  use_count: number;
+  created_at: string;
+  token: string;
+  url: string;
+}
+
+export interface JoinLinkPreview {
+  workspace: string;
+  role: string;
+  expires_at: string;
+  remaining_uses: number;
+}
+
+export interface PeopleInvite {
+  invite_id: string;
+  tenant_id: string;
+  workspace: string;
+  role: string;
+  inviter: string;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface PeopleDirectory {
+  members: PeopleMember[];
+  incoming: PeopleInvite[];
+}
+
+export interface CustomOauthProvider {
+  id: string;
+  name: string;
+  enabled: boolean;
+  client_id: string;
+  has_secret: boolean;
+  authorize_url: string;
+  token_url: string;
+  userinfo_url: string;
+  scopes: string;
+  icon_url: string;
+  callback_url: string;
+}
+
+export interface AuthProviders {
+  github: boolean;
+  google: boolean;
+  passkey: boolean;
+  email_verification: boolean;
+  password_reset: boolean;
+  custom: { id: string; name: string; has_icon: boolean }[];
+}
+
+export interface WorkspaceInviteResult {
+  status: "joined" | "invited";
+  email: string;
+  role: string;
+  tenant_id: string;
+  invite_id?: string;
+  token?: string;
+  invite_url?: string;
+  email_sent?: boolean;
+  expires_at?: string;
+}
+
+export interface IdentityProviderConfig {
+  enabled: boolean;
+  client_id: string;
+  has_secret: boolean;
+  callback_url: string;
+}
+
+export interface IdentityConfig {
+  public_base_url: string;
+  resolved_base_url: string;
+  oauth: {
+    github: IdentityProviderConfig;
+    google: IdentityProviderConfig;
+    custom: CustomOauthProvider[];
+  };
+  smtp: {
+    enabled: boolean;
+    host: string;
+    port: number;
+    username: string;
+    from_address: string;
+    from_name: string;
+    security: "starttls" | "ssl" | "none";
+    require_verification: boolean;
+    allow_password_reset: boolean;
+    has_password: boolean;
+  };
+}
+
+export interface IdentityConfigUpdate {
+  public_base_url?: string;
+  oauth?: {
+    github?: { enabled?: boolean; client_id?: string; client_secret?: string; clear_secret?: boolean };
+    google?: { enabled?: boolean; client_id?: string; client_secret?: string; clear_secret?: boolean };
+    custom?: {
+      id?: string;
+      name: string;
+      enabled?: boolean;
+      client_id?: string;
+      client_secret?: string;
+      clear_secret?: boolean;
+      authorize_url?: string;
+      token_url?: string;
+      userinfo_url?: string;
+      scopes?: string;
+      icon_url?: string;
+    }[];
+  };
+  smtp?: Record<string, string | number | boolean>;
+}
+
+export interface CollectionAccessMember {
+  user_id: string;
+  username: string;
+  email: string;
+  avatar_url: string;
+  avatar_color: string;
+  effective_role: string;
+  access: "read" | "write" | "none";
+  locked: boolean;
+}
+
+export interface CollectionAccessDetail {
+  mode: "inherit" | "custom";
+  members: CollectionAccessMember[];
+}
+
+export interface ImChannel {
+  channel_id: string;
+  platform: "telegram" | "feishu" | "wechat" | "qq";
+  name: string;
+  mode: string;
+  enabled: boolean;
+  collection_name: string;
+  locale: string;
+  credentials_configured: boolean;
+  callback_url: string;
+  last_error: string;
+  last_message_at: string;
+  created_at: string;
+}
+
+export interface ImChannelUpsert {
+  platform: ImChannel["platform"];
+  name: string;
+  mode: string;
+  enabled: boolean;
+  collection_name: string;
+  locale: string;
+  credentials: Record<string, string>;
 }
 
 export interface InfrastructureItem {

@@ -170,6 +170,27 @@ class RBACManager:
             "is_active": bool(u.get("is_active", True)),
             "permissions": sorted(RBAC_PERMISSIONS.get(eff_role, set())),
             "created_at": u.get("created_at", ""),
+            "email_verified": bool(u.get("email_verified", True)),
+            "oauth_accounts": [
+                {
+                    "provider": link.get("provider"),
+                    "email": link.get("email") or "",
+                    "linked_at": link.get("linked_at") or "",
+                }
+                for link in (u.get("oauth_links") or [])
+                if isinstance(link, dict)
+            ],
+            "passkeys": [
+                {
+                    "credential_id": item.get("credential_id"),
+                    "name": item.get("name") or "Passkey",
+                    "created_at": item.get("created_at") or "",
+                }
+                for item in (u.get("passkeys") or [])
+                if isinstance(item, dict) and item.get("credential_id")
+            ],
+            "profile_visibility": "public" if u.get("profile_visibility") == "public" else "private",
+            "people_enabled": u.get("people_enabled") is not False,
         }
 
     async def get_status(self, raw_token: str | None = None) -> dict[str, Any]:
@@ -261,6 +282,9 @@ class RBACManager:
         username: str,
         password: str,
         tenant_name: str = "",
+        email_verified: bool = True,
+        invite_token: str = "",
+        join_token: str = "",
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         clean_user = username.strip()
@@ -281,7 +305,19 @@ class RBACManager:
             if len(password) < min_pw:
                 raise ValueError(f"Password must be at least {min_pw} characters.")
 
-            if not is_first_user and not state.get("allow_open_signup", True):
+            invited = self._consume_invite(state, invite_token, clean_email) if invite_token else None
+            if invite_token and invited is None:
+                raise ValueError("This invitation is invalid, expired, or was issued for a different email.")
+            joined = self._take_join_link(state, join_token) if (join_token and invited is None) else None
+            if join_token and invited is None and joined is None:
+                raise ValueError("This invite link is invalid, expired, or has been used up.")
+
+            if (
+                not is_first_user
+                and invited is None
+                and joined is None
+                and not state.get("allow_open_signup", True)
+            ):
                 raise PermissionError("Open signup is disabled by the workspace administrator.")
 
             allowed_domains = [
@@ -289,7 +325,7 @@ class RBACManager:
                 for d in (state.get("allowed_email_domains") or [])
                 if str(d).strip()
             ]
-            if not is_first_user and allowed_domains:
+            if not is_first_user and invited is None and joined is None and allowed_domains:
                 domain = clean_email.split("@", 1)[-1]
                 if domain not in allowed_domains:
                     raise PermissionError(
@@ -300,11 +336,22 @@ class RBACManager:
             now_iso = now.isoformat()
             ttl_hours = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
 
+            tenant_roles: dict[str, str] = {}
             if is_first_user:
                 role: RoleType = "admin"
                 tenant_id = "default"
                 if tenant_name.strip() and state["tenants"]:
                     state["tenants"][0]["name"] = tenant_name.strip()[:60]
+            elif invited is not None:
+                inv_role = invited.get("role") if invited.get("role") in RBAC_PERMISSIONS else "member"
+                role = "member" if inv_role == "admin" else inv_role
+                tenant_id = str(invited["tenant_id"])
+                tenant_roles = {tenant_id: str(inv_role)}
+            elif joined is not None:
+                inv_role = joined.get("role") if joined.get("role") in {"member", "viewer"} else "member"
+                role = inv_role
+                tenant_id = str(joined["tenant_id"])
+                tenant_roles = {tenant_id: str(inv_role)}
             else:
                 role = state.get("default_signup_role", "member")
                 if tenant_name.strip() and state.get("allow_workspace_creation", True):
@@ -337,18 +384,27 @@ class RBACManager:
                 "avatar_color": _AVATAR_PALETTE[len(state["users"]) % len(_AVATAR_PALETTE)],
                 "is_active": True,
                 "created_at": now_iso,
+                "email_verified": True
+                if (is_first_user or invited is not None or joined is not None)
+                else bool(email_verified),
+                "oauth_links": [],
+                "passkeys": [],
+                "tenant_roles": tenant_roles,
+                "profile_visibility": "private",
             }
             state["users"].append(user_rec)
 
-            raw_token = secrets.token_urlsafe(32)
-            state.setdefault("sessions", {})[_token_digest(raw_token)] = {
-                "user_id": user_id,
-                "tenant_id": tenant_id,
-                "created_at": now_iso,
-                "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
-            }
+            raw_token = ""
+            if user_rec["email_verified"]:
+                raw_token = secrets.token_urlsafe(32)
+                state.setdefault("sessions", {})[_token_digest(raw_token)] = {
+                    "user_id": user_id,
+                    "tenant_id": tenant_id,
+                    "created_at": now_iso,
+                    "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
+                }
             await self._save(state)
-            return self._public_user(user_rec), raw_token
+            return self._public_user(user_rec, active_tenant_id=tenant_id), raw_token
 
     async def login(
         self, *, email: str, password: str, remember_me: bool = True
@@ -357,10 +413,13 @@ class RBACManager:
         async with self._lock:
             state = await self._load()
             user_rec = next((u for u in state["users"] if u["email"] == clean_email), None)
-            if not user_rec or not verify_password(password, user_rec.get("password_hash", "")):
+            stored_hash = user_rec.get("password_hash", "") if user_rec else ""
+            if not user_rec or not stored_hash or not verify_password(password, stored_hash):
                 raise ValueError("Invalid email or password.")
             if not user_rec.get("is_active", True):
                 raise PermissionError("This account has been deactivated by an administrator.")
+            if not user_rec.get("email_verified", True):
+                raise PermissionError("Verify your email before signing in.")
 
             now = datetime.now(UTC)
             base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
@@ -488,6 +547,15 @@ class RBACManager:
                 owner_map.pop(cid, None)
             state["conversation_tenants"] = conv_map
             state["conversation_owners"] = owner_map
+            acl = dict(state.get("collection_acl") or {})
+            for name in removed_cols:
+                acl.pop(name, None)
+            state["collection_acl"] = acl
+            state["invitations"] = [
+                inv
+                for inv in (state.get("invitations") or [])
+                if inv.get("tenant_id") != tenant_id
+            ]
 
             await self._save(state)
             return {
@@ -528,6 +596,8 @@ class RBACManager:
         avatar_color: str | None = None,
         avatar_url: str | None = None,
         trusted_avatar_upload: bool = False,
+        profile_visibility: str | None = None,
+        people_enabled: bool | None = None,
     ) -> dict[str, Any]:
         async with self._lock:
             state = await self._load()
@@ -561,6 +631,10 @@ class RBACManager:
                     target["avatar_url"] = u[:300]
                 else:
                     raise ValueError("Avatar image must be uploaded via /api/v1/auth/profile/avatar.")
+            if profile_visibility in {"public", "private"}:
+                target["profile_visibility"] = profile_visibility
+            if people_enabled is not None:
+                target["people_enabled"] = bool(people_enabled)
             await self._save(state)
             tid = sess.get("tenant_id") or target["tenant_id"]
             return self._public_user(target, active_tenant_id=tid)
@@ -582,7 +656,11 @@ class RBACManager:
             target = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
             if not target or not target.get("is_active", True):
                 raise PermissionError("User not found or deactivated.")
-            if not verify_password(current_password, target.get("password_hash", "")):
+            stored_hash = target.get("password_hash") or ""
+            if stored_hash:
+                if not verify_password(current_password, stored_hash):
+                    raise ValueError("Current password is incorrect.")
+            elif current_password:
                 raise ValueError("Current password is incorrect.")
             min_pw = max(6, int(state.get("min_password_length", 6)))
             if len(new_password) < min_pw:
@@ -865,13 +943,23 @@ class RBACManager:
             if owner is not None:
                 col_map[new_name] = owner
             state["collection_tenants"] = col_map
+            acl = dict(state.get("collection_acl") or {})
+            if old_name in acl:
+                acl[new_name] = acl.pop(old_name)
+                state["collection_acl"] = acl
             await self._save(state)
 
     async def unassign_collection(self, collection_name: str) -> None:
         async with self._lock:
             state = await self._load()
             col_map = dict(state.get("collection_tenants") or {})
-            if col_map.pop(collection_name, None) is not None:
+            acl = dict(state.get("collection_acl") or {})
+            changed = col_map.pop(collection_name, None) is not None
+            if collection_name in acl:
+                acl.pop(collection_name, None)
+                state["collection_acl"] = acl
+                changed = True
+            if changed:
                 state["collection_tenants"] = col_map
                 await self._save(state)
 
@@ -915,3 +1003,999 @@ class RBACManager:
                 changed = True
             if changed:
                 await self._save(state)
+
+    def _issue_session(
+        self, state: dict[str, Any], user_rec: dict[str, Any], *, remember_me: bool = True
+    ) -> str:
+        now = datetime.now(UTC)
+        base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
+        ttl_hours = base_ttl if remember_me else min(24, base_ttl)
+        raw_token = secrets.token_urlsafe(32)
+        state.setdefault("sessions", {})[_token_digest(raw_token)] = {
+            "user_id": user_rec["user_id"],
+            "tenant_id": user_rec.get("tenant_id") or "default",
+            "created_at": now.isoformat(),
+            "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
+        }
+        return raw_token
+
+    def _consume_invite(
+        self, state: dict[str, Any], raw_token: str, email: str
+    ) -> dict[str, Any] | None:
+        digest = _token_digest(raw_token)
+        now = datetime.now(UTC).isoformat()
+        for invite in state.get("invitations") or []:
+            if invite.get("token_hash") != digest or invite.get("accepted_at"):
+                continue
+            if str(invite.get("expires_at") or "") <= now:
+                return None
+            if str(invite.get("email") or "") != email:
+                return None
+            invite["accepted_at"] = now
+            return invite
+        return None
+
+    async def issue_email_verification(self, user_id: str) -> str:
+        raw = secrets.token_urlsafe(32)
+        async with self._lock:
+            state = await self._load()
+            target = next((u for u in state["users"] if u["user_id"] == user_id), None)
+            if not target:
+                raise KeyError("User not found.")
+            target["email_verify_hash"] = _token_digest(raw)
+            target["email_verify_expires"] = (datetime.now(UTC) + timedelta(hours=24)).isoformat()
+            target["email_verify_sent_at"] = datetime.now(UTC).isoformat()
+            await self._save(state)
+        return raw
+
+    async def verify_email(self, raw_token: str) -> tuple[dict[str, Any], str]:
+        digest = _token_digest(raw_token)
+        async with self._lock:
+            state = await self._load()
+            now = datetime.now(UTC).isoformat()
+            target = next(
+                (
+                    u
+                    for u in state["users"]
+                    if u.get("email_verify_hash") == digest
+                    and str(u.get("email_verify_expires") or "") > now
+                ),
+                None,
+            )
+            if not target:
+                raise ValueError("This verification link is invalid or has expired.")
+            target["email_verified"] = True
+            target["email_verify_hash"] = ""
+            target["email_verify_expires"] = ""
+            token = self._issue_session(state, target)
+            await self._save(state)
+            return self._public_user(target), token
+
+    async def resend_verification(self, email: str) -> str | None:
+        clean = email.strip().lower()
+        async with self._lock:
+            state = await self._load()
+            target = next((u for u in state["users"] if u["email"] == clean), None)
+            if not target or target.get("email_verified", True):
+                return None
+            sent_at = str(target.get("email_verify_sent_at") or "")
+            if sent_at:
+                try:
+                    elapsed = (datetime.now(UTC) - datetime.fromisoformat(sent_at)).total_seconds()
+                except ValueError:
+                    elapsed = 60
+                if elapsed < 60:
+                    wait = int(60 - elapsed)
+                    raise PermissionError(
+                        f"Wait {wait} seconds before requesting another code."
+                    )
+            raw = secrets.token_urlsafe(32)
+            target["email_verify_hash"] = _token_digest(raw)
+            target["email_verify_expires"] = (datetime.now(UTC) + timedelta(hours=24)).isoformat()
+            target["email_verify_sent_at"] = datetime.now(UTC).isoformat()
+            await self._save(state)
+            return raw
+
+    async def complete_oauth(
+        self,
+        *,
+        provider: str,
+        subject: str,
+        email: str,
+        username: str,
+        avatar_url: str = "",
+        bind_user_id: str | None = None,
+        invite_token: str = "",
+        join_token: str = "",
+    ) -> tuple[dict[str, Any], str]:
+        clean_email = email.strip().lower()
+        clean_subject = subject.strip()
+        known = provider in {"github", "google"} or provider.startswith("oc_")
+        if not known or not clean_subject or "@" not in clean_email:
+            raise ValueError("The identity provider did not return a usable account.")
+        async with self._lock:
+            state = await self._load()
+            owner = self._user_by_oauth(state, provider, clean_subject)
+            if bind_user_id:
+                target = next((u for u in state["users"] if u["user_id"] == bind_user_id), None)
+                if not target or not target.get("is_active", True):
+                    raise PermissionError("Sign in again before linking this account.")
+                if owner and owner["user_id"] != target["user_id"]:
+                    raise ValueError("This provider account is already linked to another user.")
+                self._attach_oauth(target, provider, clean_subject, clean_email)
+                if not target.get("avatar_url") and avatar_url.startswith("https://"):
+                    target["avatar_url"] = avatar_url[:300]
+                token = self._issue_session(state, target)
+                await self._save(state)
+                return self._public_user(target), token
+            if owner:
+                if not owner.get("is_active", True):
+                    raise PermissionError("This account has been deactivated by an administrator.")
+                owner["email_verified"] = True
+                token = self._issue_session(state, owner)
+                await self._save(state)
+                return self._public_user(owner), token
+            existing = next((u for u in state["users"] if u["email"] == clean_email), None)
+            if existing:
+                if not existing.get("is_active", True):
+                    raise PermissionError("This account has been deactivated by an administrator.")
+                self._attach_oauth(existing, provider, clean_subject, clean_email)
+                existing["email_verified"] = True
+                token = self._issue_session(state, existing)
+                await self._save(state)
+                return self._public_user(existing), token
+            invited = self._consume_invite(state, invite_token, clean_email) if invite_token else None
+            if invite_token and invited is None:
+                raise ValueError(
+                    "This invitation is invalid, expired, or was issued for a different email."
+                )
+            joined = self._take_join_link(state, join_token) if join_token and invited is None else None
+            if join_token and invited is None and joined is None:
+                raise ValueError("This invite link is invalid, expired, or has been used up.")
+            if (
+                state["users"]
+                and invited is None
+                and joined is None
+                and not state.get("allow_open_signup", True)
+            ):
+                raise PermissionError("Open signup is disabled. Ask an administrator to invite you.")
+            allowed_domains = [
+                str(d).strip().lower().lstrip("@")
+                for d in (state.get("allowed_email_domains") or [])
+                if str(d).strip()
+            ]
+            if state["users"] and invited is None and joined is None and allowed_domains:
+                domain = clean_email.split("@", 1)[-1]
+                if domain not in allowed_domains:
+                    listed = ", ".join(allowed_domains)
+                    raise PermissionError(f"Registration is restricted to allowed domains: {listed}")
+            now = datetime.now(UTC)
+            role: RoleType
+            tenant_id: str
+            tenant_roles: dict[str, str]
+            if not state["users"]:
+                role = "admin"
+                tenant_id = "default"
+                tenant_roles = {}
+            elif invited is not None:
+                inv_role = invited.get("role") if invited.get("role") in RBAC_PERMISSIONS else "member"
+                role = "member" if inv_role == "admin" else inv_role
+                tenant_id = str(invited["tenant_id"])
+                tenant_roles = {tenant_id: str(inv_role)}
+            elif joined is not None:
+                inv_role = joined.get("role") if joined.get("role") in {"member", "viewer"} else "member"
+                role = inv_role
+                tenant_id = str(joined["tenant_id"])
+                tenant_roles = {tenant_id: str(inv_role)}
+            else:
+                signup_role = state.get("default_signup_role", "member")
+                role = signup_role if signup_role in RBAC_PERMISSIONS else "member"
+                tenant_id = "default"
+                tenant_roles = {}
+            user_rec = {
+                "user_id": f"usr_{uuid.uuid4().hex[:12]}",
+                "email": clean_email,
+                "username": (username.strip() or clean_email.split("@", 1)[0])[:48],
+                "password_hash": "",
+                "role": role if role in RBAC_PERMISSIONS else "member",
+                "tenant_id": tenant_id,
+                "tenant_ids": [tenant_id],
+                "tenant_roles": tenant_roles,
+                "avatar_color": _AVATAR_PALETTE[len(state["users"]) % len(_AVATAR_PALETTE)],
+                "avatar_url": avatar_url[:300] if avatar_url.startswith("https://") else "",
+                "is_active": True,
+                "created_at": now.isoformat(),
+                "email_verified": True,
+                "oauth_links": [],
+                "passkeys": [],
+                "profile_visibility": "private",
+            }
+            self._attach_oauth(user_rec, provider, clean_subject, clean_email)
+            state["users"].append(user_rec)
+            token = self._issue_session(state, user_rec)
+            await self._save(state)
+            return self._public_user(user_rec), token
+
+    async def unlink_oauth(self, raw_token: str, provider: str) -> dict[str, Any]:
+        async with self._lock:
+            state = await self._load()
+            target = self._session_user(state, raw_token)
+            links = [
+                link
+                for link in (target.get("oauth_links") or [])
+                if link.get("provider") != provider
+            ]
+            target["oauth_links"] = links
+            await self._save(state)
+            sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
+            return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
+
+    def _session_user(self, state: dict[str, Any], raw_token: str) -> dict[str, Any]:
+        sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
+        if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
+            raise PermissionError("Authentication required.")
+        target = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
+        if not target or not target.get("is_active", True):
+            raise PermissionError("User not found or deactivated.")
+        return target
+
+    @staticmethod
+    def _user_by_oauth(state: dict[str, Any], provider: str, subject: str) -> dict[str, Any] | None:
+        for user in state["users"]:
+            for link in user.get("oauth_links") or []:
+                if link.get("provider") == provider and link.get("subject") == subject:
+                    return user
+        return None
+
+    @staticmethod
+    def _attach_oauth(user: dict[str, Any], provider: str, subject: str, email: str) -> None:
+        links = [link for link in (user.get("oauth_links") or []) if link.get("provider") != provider]
+        links.append(
+            {
+                "provider": provider,
+                "subject": subject,
+                "email": email,
+                "linked_at": datetime.now(UTC).isoformat(),
+            }
+        )
+        user["oauth_links"] = links
+
+    async def add_passkey(
+        self, raw_token: str, *, credential_id: str, cose_key_b64: str, sign_count: int, name: str
+    ) -> dict[str, Any]:
+        async with self._lock:
+            state = await self._load()
+            target = self._session_user(state, raw_token)
+            for user in state["users"]:
+                for item in user.get("passkeys") or []:
+                    if item.get("credential_id") == credential_id:
+                        raise ValueError("This passkey is already registered.")
+            keys = list(target.get("passkeys") or [])
+            keys.append(
+                {
+                    "credential_id": credential_id,
+                    "cose_key": cose_key_b64,
+                    "sign_count": int(sign_count),
+                    "name": (name or "Passkey").strip()[:40] or "Passkey",
+                    "created_at": datetime.now(UTC).isoformat(),
+                }
+            )
+            target["passkeys"] = keys
+            await self._save(state)
+            sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
+            return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
+
+    async def delete_passkey(self, raw_token: str, credential_id: str) -> dict[str, Any]:
+        async with self._lock:
+            state = await self._load()
+            target = self._session_user(state, raw_token)
+            target["passkeys"] = [
+                item
+                for item in (target.get("passkeys") or [])
+                if item.get("credential_id") != credential_id
+            ]
+            await self._save(state)
+            sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
+            return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
+
+    async def passkey_for_login(self, credential_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        state = await self._load()
+        for user in state["users"]:
+            for item in user.get("passkeys") or []:
+                if item.get("credential_id") == credential_id and user.get("is_active", True):
+                    return user, item
+        raise ValueError("This passkey is not registered.")
+
+    async def finish_passkey_login(self, credential_id: str, sign_count: int) -> tuple[dict[str, Any], str]:
+        async with self._lock:
+            state = await self._load()
+            found: tuple[dict[str, Any], dict[str, Any]] | None = None
+            for user in state["users"]:
+                for item in user.get("passkeys") or []:
+                    if item.get("credential_id") == credential_id:
+                        found = (user, item)
+            if not found or not found[0].get("is_active", True):
+                raise ValueError("This passkey is not registered.")
+            user, item = found
+            previous = int(item.get("sign_count") or 0)
+            if sign_count > 0 and previous > 0 and sign_count <= previous:
+                raise PermissionError("This passkey was rejected because its signature counter did not advance.")
+            if sign_count > 0:
+                item["sign_count"] = sign_count
+            token = self._issue_session(state, user)
+            await self._save(state)
+            return self._public_user(user), token
+
+    async def create_workspace_invite(
+        self,
+        *,
+        actor: dict[str, Any],
+        tenant_id: str,
+        email: str = "",
+        username: str = "",
+        role: str,
+    ) -> dict[str, Any]:
+        clean_email = email.strip().lower()
+        clean_username = username.strip()
+        if "@" not in clean_email and len(clean_username) < 2:
+            raise ValueError("Invite someone by a public username or an email address.")
+        if role not in {"admin", "member", "viewer"}:
+            raise ValueError("Invitation role must be admin, member, or viewer.")
+        if not self._is_workspace_admin(actor, tenant_id):
+            raise PermissionError("Only a workspace administrator can invite members.")
+        async with self._lock:
+            state = await self._load()
+            tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
+            if not tenant:
+                raise KeyError("Tenant workspace not found.")
+            if "@" not in clean_email:
+                matches = [
+                    user
+                    for user in state["users"]
+                    if user.get("is_active", True)
+                    and user.get("profile_visibility") == "public"
+                    and str(user.get("username") or "").lower() == clean_username.lower()
+                ]
+                if not matches:
+                    raise ValueError("No public profile uses that username.")
+                if len(matches) > 1:
+                    raise ValueError("That username matches more than one public profile. Use an email instead.")
+                clean_email = str(matches[0].get("email") or "").lower()
+            if "@" not in clean_email:
+                raise ValueError("Please provide a valid email address.")
+            existing = next((u for u in state["users"] if u["email"] == clean_email), None)
+            if existing:
+                tids = list(existing.get("tenant_ids") or [existing.get("tenant_id")])
+                if tenant_id in tids or existing.get("role") == "admin":
+                    raise ValueError("This person is already in the workspace.")
+            pending = [
+                row
+                for row in (state.get("invitations") or [])
+                if row.get("email") == clean_email
+                and row.get("tenant_id") == tenant_id
+                and not row.get("accepted_at")
+                and not row.get("declined_at")
+            ]
+            if pending:
+                raise ValueError("An invitation for this email is already waiting.")
+            raw = secrets.token_urlsafe(32)
+            invite = {
+                "invite_id": f"inv_{uuid.uuid4().hex[:10]}",
+                "email": clean_email,
+                "tenant_id": tenant_id,
+                "role": role,
+                "token_hash": _token_digest(raw),
+                "invited_by": actor.get("user_id") or "",
+                "created_at": datetime.now(UTC).isoformat(),
+                "expires_at": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
+                "accepted_at": "",
+                "declined_at": "",
+                "decline_reason": "",
+                "existing_user": existing is not None,
+            }
+            state.setdefault("invitations", []).append(invite)
+            await self._save(state)
+            return {
+                "status": "invited",
+                "email": clean_email,
+                "role": role,
+                "tenant_id": tenant_id,
+                "invite_id": invite["invite_id"],
+                "token": raw,
+                "expires_at": invite["expires_at"],
+                "existing_user": existing is not None,
+            }
+
+    async def list_workspace_invites(self, tenant_id: str) -> list[dict[str, Any]]:
+        state = await self._load()
+        now = datetime.now(UTC).isoformat()
+        rows = []
+        for invite in state.get("invitations") or []:
+            if invite.get("tenant_id") != tenant_id or invite.get("accepted_at"):
+                continue
+            rows.append(
+                {
+                    "invite_id": invite.get("invite_id"),
+                    "email": invite.get("email"),
+                    "role": invite.get("role"),
+                    "expires_at": invite.get("expires_at"),
+                    "expired": str(invite.get("expires_at") or "") <= now,
+                    "created_at": invite.get("created_at") or "",
+                    "status": "declined" if invite.get("declined_at") else "pending",
+                    "decline_reason": invite.get("decline_reason") or "",
+                }
+            )
+        return rows
+
+    async def revoke_workspace_invite(self, *, actor: dict[str, Any], tenant_id: str, invite_id: str) -> None:
+        if not self._is_workspace_admin(actor, tenant_id):
+            raise PermissionError("Only a workspace administrator can revoke invitations.")
+        async with self._lock:
+            state = await self._load()
+            before = len(state.get("invitations") or [])
+            state["invitations"] = [
+                invite
+                for invite in (state.get("invitations") or [])
+                if not (invite.get("invite_id") == invite_id and invite.get("tenant_id") == tenant_id)
+            ]
+            if len(state["invitations"]) == before:
+                raise KeyError("Invitation not found.")
+            await self._save(state)
+
+    async def preview_invite(self, raw_token: str) -> dict[str, Any]:
+        state = await self._load()
+        digest = _token_digest(raw_token)
+        now = datetime.now(UTC).isoformat()
+        invite = next(
+            (
+                row
+                for row in (state.get("invitations") or [])
+                if row.get("token_hash") == digest and not row.get("accepted_at")
+            ),
+            None,
+        )
+        if not invite or str(invite.get("expires_at") or "") <= now:
+            raise ValueError("This invitation is invalid or has expired.")
+        tenant = next((t for t in state["tenants"] if t["tenant_id"] == invite.get("tenant_id")), None)
+        return {
+            "email": invite.get("email"),
+            "role": invite.get("role"),
+            "tenant_name": tenant.get("name") if tenant else "",
+            "expires_at": invite.get("expires_at"),
+        }
+
+    @staticmethod
+    def _is_workspace_admin(user: dict[str, Any], tenant_id: str) -> bool:
+        if user.get("role") == "admin":
+            return True
+        return (user.get("tenant_roles") or {}).get(tenant_id) == "admin"
+
+    def _member_of(self, user: dict[str, Any], tenant_id: str) -> bool:
+        if user.get("role") == "admin":
+            return True
+        return tenant_id in (user.get("tenant_ids") or [user.get("tenant_id")])
+
+    def access_level(
+        self,
+        state: dict[str, Any],
+        user: dict[str, Any] | None,
+        *,
+        name: str,
+        tenant_id: str,
+        created_by: str,
+    ) -> str | None:
+        if user is None:
+            return "write"
+        if user.get("role") == "admin":
+            return "write"
+        if not self._member_of(user, tenant_id):
+            return None
+        if self._effective_role(user, tenant_id) == "admin":
+            return "write"
+        if created_by and created_by == user.get("user_id"):
+            return "write"
+        acl = (state.get("collection_acl") or {}).get(name) or {}
+        if (acl.get("mode") or "inherit") == "custom":
+            grant = (acl.get("grants") or {}).get(user.get("user_id"))
+            return grant if grant in {"read", "write"} else None
+        role = self._effective_role(user, tenant_id)
+        if role == "member":
+            return "write"
+        if role == "viewer":
+            return "read"
+        return None
+
+    async def collection_access_level(
+        self,
+        user: dict[str, Any] | None,
+        *,
+        name: str,
+        tenant_id: str,
+        created_by: str,
+    ) -> str | None:
+        state = await self._load()
+        return self.access_level(
+            state, user, name=name, tenant_id=tenant_id, created_by=created_by
+        )
+
+    async def annotate_collections(
+        self, specs: list[dict[str, Any]], user: dict[str, Any] | None
+    ) -> list[dict[str, Any]]:
+        state = await self._load()
+        cards = []
+        for account in state.get("users") or []:
+            if not account.get("is_active", True):
+                continue
+            cards.append(
+                {
+                    "user_id": account["user_id"],
+                    "username": account.get("username") or "",
+                    "avatar_url": account.get("avatar_url") or "",
+                    "avatar_color": account.get("avatar_color") or "#18181b",
+                    "role": account.get("role") or "member",
+                    "tenant_ids": list(account.get("tenant_ids") or [account.get("tenant_id")]),
+                    "tenant_roles": dict(account.get("tenant_roles") or {}),
+                    "created_at": account.get("created_at") or "",
+                }
+            )
+        by_id = {card["user_id"]: card for card in cards}
+        annotated = []
+        for spec in specs:
+            name = spec["name"]
+            tenant_id = spec["tenant_id"]
+            created_by = spec.get("created_by") or ""
+            level = self.access_level(
+                state, user, name=name, tenant_id=tenant_id, created_by=created_by
+            )
+            acl = (state.get("collection_acl") or {}).get(name) or {}
+            mode = acl.get("mode") or "inherit"
+            contributors = []
+            for card in cards:
+                if card["user_id"] == created_by:
+                    continue
+                account = next(
+                    (u for u in state["users"] if u["user_id"] == card["user_id"]),
+                    None,
+                )
+                if account is not None and self._effective_role(account, tenant_id) == "admin":
+                    continue
+                other = self.access_level(
+                    state,
+                    account,
+                    name=name,
+                    tenant_id=tenant_id,
+                    created_by=created_by,
+                )
+                if other == "write":
+                    contributors.append(
+                        {
+                            "user_id": card["user_id"],
+                            "username": card["username"],
+                            "avatar_url": card["avatar_url"],
+                            "avatar_color": card["avatar_color"],
+                        }
+                    )
+            can_manage = False
+            if user is not None:
+                can_manage = self._is_workspace_admin(user, tenant_id) or user.get("user_id") == created_by
+            annotated.append(
+                {
+                    "my_access": level or "",
+                    "access_mode": mode,
+                    "can_manage_access": can_manage,
+                    "contributors": contributors[:5],
+                    "creator": by_id.get(created_by),
+                }
+            )
+        return annotated
+
+    async def collection_access_detail(
+        self, *, name: str, tenant_id: str, created_by: str
+    ) -> dict[str, Any]:
+        state = await self._load()
+        acl = (state.get("collection_acl") or {}).get(name) or {}
+        mode = acl.get("mode") or "inherit"
+        grants = dict(acl.get("grants") or {})
+        members = []
+        for user in state.get("users") or []:
+            if not user.get("is_active", True) or not self._member_of(user, tenant_id):
+                continue
+            if user.get("role") == "admin" and tenant_id not in (
+                user.get("tenant_ids") or [user.get("tenant_id")]
+            ):
+                continue
+            level = self.access_level(
+                state, user, name=name, tenant_id=tenant_id, created_by=created_by
+            )
+            explicit = grants.get(user["user_id"]) if mode == "custom" else None
+            members.append(
+                {
+                    "user_id": user["user_id"],
+                    "username": user.get("username") or "",
+                    "email": user.get("email") or "",
+                    "avatar_url": user.get("avatar_url") or "",
+                    "avatar_color": user.get("avatar_color") or "#18181b",
+                    "effective_role": self._effective_role(user, tenant_id),
+                    "access": explicit or level or "none",
+                    "locked": user.get("role") == "admin"
+                    or self._effective_role(user, tenant_id) == "admin"
+                    or user["user_id"] == created_by,
+                }
+            )
+        return {"mode": mode, "members": members}
+
+    async def set_collection_access(
+        self, *, name: str, tenant_id: str, mode: str, grants: dict[str, str]
+    ) -> dict[str, Any]:
+        if mode not in {"inherit", "custom"}:
+            raise ValueError("Access mode must be inherit or custom.")
+        async with self._lock:
+            state = await self._load()
+            clean: dict[str, str] = {}
+            if mode == "custom":
+                for user in state.get("users") or []:
+                    if not self._member_of(user, tenant_id):
+                        continue
+                    grant = grants.get(user["user_id"])
+                    if grant in {"read", "write"}:
+                        clean[user["user_id"]] = grant
+            acl = dict(state.get("collection_acl") or {})
+            acl[name] = {"mode": mode, "grants": clean}
+            state["collection_acl"] = acl
+            await self._save(state)
+        return {"mode": mode, "grants": clean}
+
+    async def workspace_directory(self, *, actor: dict[str, Any], tenant_id: str) -> dict[str, Any]:
+        if not tenant_id:
+            raise ValueError("Choose a workspace first.")
+        if actor.get("role") != "admin" and not self._member_of(actor, tenant_id):
+            raise PermissionError("You are not a member of this workspace.")
+        state = await self._load()
+        members: list[dict[str, Any]] = []
+        for user in state.get("users") or []:
+            if not user.get("is_active", True) or not self._member_of(user, tenant_id):
+                continue
+            members.append(self._member_card(user, actor, tenant_id))
+        members.sort(key=lambda row: (row["role"] != "admin", row["username"]))
+        incoming = self._incoming_invites(state, actor)
+        return {"members": members, "incoming": incoming}
+
+    def _member_card(self, user: dict[str, Any], actor: dict[str, Any], tenant_id: str) -> dict[str, Any]:
+        public = user.get("profile_visibility") == "public"
+        own = user.get("user_id") == actor.get("user_id")
+        admin = self._is_workspace_admin(actor, tenant_id)
+        card: dict[str, Any] = {
+            "user_id": user["user_id"],
+            "username": user.get("username") or "",
+            "avatar_url": user.get("avatar_url") or "",
+            "avatar_color": user.get("avatar_color") or "#18181b",
+            "role": self._effective_role(user, tenant_id),
+            "profile_public": public,
+            "email": (user.get("email") or "") if (public or own or admin) else "",
+            "title": (user.get("title") or "") if (public or own) else "",
+            "bio": (user.get("bio") or "") if (public or own) else "",
+        }
+        return card
+
+    async def search_public_profiles(self, *, actor: dict[str, Any], query: str) -> list[dict[str, Any]]:
+        if actor.get("role") == "pending":
+            raise PermissionError("Account pending approval.")
+        needle = query.strip().lower()
+        if len(needle) < 2 or needle in {"@", "."}:
+            return []
+        state = await self._load()
+        rows: list[dict[str, Any]] = []
+        for user in state.get("users") or []:
+            if not user.get("is_active", True) or user.get("profile_visibility") != "public":
+                continue
+            username = str(user.get("username") or "")
+            email = str(user.get("email") or "")
+            if needle not in username.lower() and needle not in email.lower():
+                continue
+            rows.append(
+                {
+                    "user_id": user["user_id"],
+                    "username": username,
+                    "email": email,
+                    "avatar_url": user.get("avatar_url") or "",
+                    "avatar_color": user.get("avatar_color") or "#18181b",
+                    "title": user.get("title") or "",
+                    "bio": user.get("bio") or "",
+                }
+            )
+            if len(rows) >= 8:
+                break
+        return rows
+
+    async def create_join_link(
+        self,
+        *,
+        actor: dict[str, Any],
+        tenant_id: str,
+        role: str,
+        expires_in_days: int,
+        max_uses: int,
+    ) -> dict[str, Any]:
+        if role not in {"member", "viewer"}:
+            raise ValueError("An open invite link can only grant member or viewer access.")
+        if not 1 <= int(expires_in_days) <= 30:
+            raise ValueError("Choose an expiry between 1 and 30 days.")
+        if not 1 <= int(max_uses) <= 100:
+            raise ValueError("Choose between 1 and 100 uses.")
+        if not self._is_workspace_admin(actor, tenant_id):
+            raise PermissionError("Only a workspace administrator can create invite links.")
+        raw = secrets.token_urlsafe(24)
+        async with self._lock:
+            state = await self._load()
+            tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
+            if not tenant:
+                raise KeyError("Tenant workspace not found.")
+            link = {
+                "link_id": f"jl_{uuid.uuid4().hex[:10]}",
+                "tenant_id": tenant_id,
+                "role": role,
+                "token_hash": _token_digest(raw),
+                "token": raw,
+                "created_by": actor.get("user_id") or "",
+                "created_at": datetime.now(UTC).isoformat(),
+                "expires_at": (datetime.now(UTC) + timedelta(days=int(expires_in_days))).isoformat(),
+                "max_uses": int(max_uses),
+                "use_count": 0,
+            }
+            state.setdefault("join_links", []).append(link)
+            await self._save(state)
+        return self._public_join_link(link)
+
+    async def list_join_links(self, *, actor: dict[str, Any], tenant_id: str) -> list[dict[str, Any]]:
+        if not self._is_workspace_admin(actor, tenant_id):
+            raise PermissionError("Only a workspace administrator can view invite links.")
+        state = await self._load()
+        now = datetime.now(UTC).isoformat()
+        return [
+            self._public_join_link(link, now=now)
+            for link in (state.get("join_links") or [])
+            if link.get("tenant_id") == tenant_id
+        ]
+
+    async def delete_join_link(self, *, actor: dict[str, Any], tenant_id: str, link_id: str) -> None:
+        if not self._is_workspace_admin(actor, tenant_id):
+            raise PermissionError("Only a workspace administrator can delete invite links.")
+        async with self._lock:
+            state = await self._load()
+            before = len(state.get("join_links") or [])
+            state["join_links"] = [
+                link
+                for link in (state.get("join_links") or [])
+                if not (link.get("link_id") == link_id and link.get("tenant_id") == tenant_id)
+            ]
+            if len(state["join_links"]) == before:
+                raise KeyError("Invite link not found.")
+            await self._save(state)
+
+    def preview_join_link(self, state: dict[str, Any], raw_token: str) -> dict[str, Any]:
+        link = self._join_link_by_token(state, raw_token)
+        if not self._join_link_usable(link):
+            raise ValueError("This invite link is invalid, expired, or has been used up.")
+        assert link is not None
+        tenant = next((t for t in state["tenants"] if t["tenant_id"] == link.get("tenant_id")), {})
+        remaining = int(link.get("max_uses") or 0) - int(link.get("use_count") or 0)
+        return {
+            "workspace": tenant.get("name") or link.get("tenant_id") or "",
+            "role": link.get("role") or "member",
+            "expires_at": link.get("expires_at") or "",
+            "remaining_uses": remaining,
+        }
+
+    async def preview_join_link_token(self, raw_token: str) -> dict[str, Any]:
+        state = await self._load()
+        return self.preview_join_link(state, raw_token)
+
+    async def redeem_join_link(self, *, actor: dict[str, Any], token: str) -> dict[str, Any]:
+        if actor.get("role") == "pending":
+            raise PermissionError("Account pending approval.")
+        async with self._lock:
+            state = await self._load()
+            link = self._join_link_by_token(state, token)
+            if not self._join_link_usable(link):
+                raise ValueError("This invite link is invalid, expired, or has been used up.")
+            assert link is not None
+            user = next((row for row in state["users"] if row["user_id"] == actor["user_id"]), None)
+            if not user:
+                raise PermissionError("Authentication required.")
+            tenant_id = str(link.get("tenant_id") or "")
+            if self._member_of(user, tenant_id):
+                raise ValueError("You are already in this workspace.")
+            taken = self._take_join_link(state, token)
+            if taken is None:
+                raise ValueError("This invite link is invalid, expired, or has been used up.")
+            tids = list(user.get("tenant_ids") or [user.get("tenant_id")])
+            tids.append(tenant_id)
+            user["tenant_ids"] = tids
+            roles = dict(user.get("tenant_roles") or {})
+            roles[tenant_id] = taken.get("role") or "member"
+            user["tenant_roles"] = roles
+            await self._save(state)
+        return {"status": "joined", "tenant_id": tenant_id, "role": taken.get("role") or "member"}
+
+    def _join_link_by_token(self, state: dict[str, Any], raw_token: str) -> dict[str, Any] | None:
+        if not raw_token:
+            return None
+        digest = _token_digest(raw_token)
+        return next(
+            (link for link in (state.get("join_links") or []) if link.get("token_hash") == digest),
+            None,
+        )
+
+    def _join_link_usable(self, link: dict[str, Any] | None, *, now: str | None = None) -> bool:
+        if not link:
+            return False
+        current = now or datetime.now(UTC).isoformat()
+        if str(link.get("expires_at") or "") <= current:
+            return False
+        return int(link.get("use_count") or 0) < int(link.get("max_uses") or 0)
+
+    def _take_join_link(self, state: dict[str, Any], raw_token: str) -> dict[str, Any] | None:
+        link = self._join_link_by_token(state, raw_token)
+        if not self._join_link_usable(link):
+            return None
+        assert link is not None
+        link["use_count"] = int(link.get("use_count") or 0) + 1
+        return link
+
+    @staticmethod
+    def _public_join_link(link: dict[str, Any], *, now: str | None = None) -> dict[str, Any]:
+        current = now or datetime.now(UTC).isoformat()
+        return {
+            "link_id": link.get("link_id"),
+            "role": link.get("role") or "member",
+            "expires_at": link.get("expires_at") or "",
+            "expired": str(link.get("expires_at") or "") <= current,
+            "max_uses": int(link.get("max_uses") or 0),
+            "use_count": int(link.get("use_count") or 0),
+            "created_at": link.get("created_at") or "",
+            "token": link.get("token") or "",
+        }
+
+    def _incoming_invites(self, state: dict[str, Any], actor: dict[str, Any]) -> list[dict[str, Any]]:
+        now = datetime.now(UTC).isoformat()
+        email = str(actor.get("email") or "").lower()
+        rows: list[dict[str, Any]] = []
+        for invite in state.get("invitations") or []:
+            if str(invite.get("email") or "").lower() != email:
+                continue
+            if invite.get("accepted_at") or invite.get("declined_at"):
+                continue
+            if str(invite.get("expires_at") or "") <= now:
+                continue
+            tenant_id = str(invite.get("tenant_id") or "")
+            if self._member_of(actor, tenant_id):
+                continue
+            tenant = next((t for t in state.get("tenants") or [] if t.get("tenant_id") == tenant_id), {})
+            inviter = next(
+                (u for u in state.get("users") or [] if u.get("user_id") == invite.get("invited_by")),
+                {},
+            )
+            rows.append(
+                {
+                    "invite_id": invite.get("invite_id"),
+                    "tenant_id": tenant_id,
+                    "workspace": tenant.get("name") or tenant_id,
+                    "role": invite.get("role") or "member",
+                    "inviter": inviter.get("display_name") or inviter.get("username") or "",
+                    "expires_at": invite.get("expires_at") or "",
+                    "created_at": invite.get("created_at") or "",
+                }
+            )
+        return rows
+
+    async def respond_invite(
+        self,
+        *,
+        actor: dict[str, Any],
+        invite_id: str,
+        accept: bool,
+        reason: str = "",
+    ) -> dict[str, Any]:
+        async with self._lock:
+            state = await self._load()
+            invite = next(
+                (row for row in state.get("invitations") or [] if row.get("invite_id") == invite_id),
+                None,
+            )
+            if not invite:
+                raise KeyError("Invitation not found.")
+            if str(invite.get("email") or "").lower() != str(actor.get("email") or "").lower():
+                raise PermissionError("This invitation is for a different account.")
+            if invite.get("accepted_at") or invite.get("declined_at"):
+                raise ValueError("This invitation has already been answered.")
+            if str(invite.get("expires_at") or "") <= datetime.now(UTC).isoformat():
+                raise ValueError("This invitation has expired.")
+            user = next(u for u in state["users"] if u["user_id"] == actor["user_id"])
+            tenant_id = str(invite.get("tenant_id") or "")
+            if accept:
+                if not self._member_of(user, tenant_id):
+                    tids = list(user.get("tenant_ids") or [user.get("tenant_id")])
+                    tids.append(tenant_id)
+                    user["tenant_ids"] = tids
+                    roles = dict(user.get("tenant_roles") or {})
+                    roles[tenant_id] = invite.get("role") or "member"
+                    user["tenant_roles"] = roles
+                if user.get("role") == "pending":
+                    user["role"] = "member"
+                invite["accepted_at"] = datetime.now(UTC).isoformat()
+            else:
+                invite["declined_at"] = datetime.now(UTC).isoformat()
+                invite["decline_reason"] = reason.strip()[:280]
+            await self._save(state)
+        return {"status": "accepted" if accept else "declined", "tenant_id": tenant_id}
+
+    async def request_password_code(self, account: str) -> tuple[dict[str, Any], str]:
+        clean = account.strip()
+        async with self._lock:
+            state = await self._load()
+            user = next(
+                (
+                    row
+                    for row in state.get("users") or []
+                    if row.get("username", "").lower() == clean.lower()
+                    or row.get("email", "").lower() == clean.lower()
+                ),
+                None,
+            )
+            if user is None or not user.get("is_active", True):
+                raise KeyError("No account matches that username or email.")
+            if not user.get("email"):
+                raise ValueError("This account has no email address.")
+            reset = dict(user.get("password_reset") or {})
+            sent_at = reset.get("sent_at") or ""
+            if sent_at:
+                elapsed = (datetime.now(UTC) - datetime.fromisoformat(sent_at)).total_seconds()
+                if elapsed < 60:
+                    raise PermissionError(f"Wait {int(60 - elapsed)} seconds before requesting another code.")
+            code = f"{secrets.randbelow(1_000_000):06d}"
+            user["password_reset"] = {
+                "hash": hashlib.sha256(f"{user['user_id']}:{code}".encode()).hexdigest(),
+                "sent_at": datetime.now(UTC).isoformat(),
+                "expires_at": (datetime.now(UTC) + timedelta(minutes=10)).isoformat(),
+            }
+            await self._save(state)
+        return user, code
+
+    async def consume_password_code(
+        self, *, account: str, code: str, new_password: str | None
+    ) -> tuple[dict[str, Any], str]:
+        clean = account.strip()
+        async with self._lock:
+            state = await self._load()
+            user = next(
+                (
+                    row
+                    for row in state.get("users") or []
+                    if row.get("username", "").lower() == clean.lower()
+                    or row.get("email", "").lower() == clean.lower()
+                ),
+                None,
+            )
+            if user is None:
+                raise KeyError("No account matches that username or email.")
+            reset = dict(user.get("password_reset") or {})
+            expected = reset.get("hash") or ""
+            expires = reset.get("expires_at") or ""
+            digest = hashlib.sha256(f"{user['user_id']}:{code.strip()}".encode()).hexdigest()
+            if not expected or not hmac.compare_digest(expected, digest):
+                raise ValueError("That code is not correct.")
+            if expires <= datetime.now(UTC).isoformat():
+                raise ValueError("That code has expired. Request a new one.")
+            if new_password:
+                min_pw = max(6, int(state.get("min_password_length", 6)))
+                if len(new_password) < min_pw:
+                    raise ValueError(f"Password must be at least {min_pw} characters.")
+                user["password_hash"] = hash_password(new_password)
+            elif not user.get("password_hash"):
+                raise ValueError("Set a password to sign in. This account does not have one yet.")
+            user["password_reset"] = {}
+            user["email_verified"] = True
+            token = self._issue_session(state, user, remember_me=True)
+            await self._save(state)
+            public = self._public_user(user)
+        return public, token

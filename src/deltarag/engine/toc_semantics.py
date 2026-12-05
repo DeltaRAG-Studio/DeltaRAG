@@ -14,6 +14,10 @@ from deltarag.providers.base import BaseEmbedder, ModalInput
 if TYPE_CHECKING:
     from deltarag.storage.base import StorageBackend
 
+# Below this outline confidence, supplementary TOC recall is disabled.
+# Soft scores are still multiplied by confidence, so a flat "Document" root contributes ~0.
+TOC_RECALL_MIN_STRUCTURE_CONFIDENCE = 0.35
+
 _TERM_RE = re.compile(r"[\u4e00-\u9fff]{2,6}|[a-zA-Z][a-zA-Z0-9_-]{2,24}")
 _STOPWORDS = frozenset(
     {
@@ -209,6 +213,7 @@ async def build_toc_node_vectors(
                 visual_medoids=select_medoid_prototypes(
                     sec_vis_vecs.get(node.section_path, []), k=medoids_per_modality
                 ),
+                structure_confidence=node.structure_confidence,
             )
         )
     return results
@@ -221,7 +226,9 @@ def score_toc_soft_scoping(
     """Top-Down Multi-Prototype Soft Scoping scorer (returns (lineage_id, section_path) -> max sim).
 
     Uses max_j sim(q, prototype_j) across anchor + text_medoids + visual_medoids.
-    Never applies brittle hard exclusion (per Vector Search Dilution 2026 findings).
+    The similarity is then multiplied by `structure_confidence`, so heuristic or
+    synthetic outlines decay the tree prior used by fusion and by
+    `0.92 * rerank + 0.08 * tree_prior`. Never hard-excludes a chunk.
     """
     if not toc_vectors:
         return {}
@@ -244,5 +251,31 @@ def score_toc_soft_scoping(
         norms = np.linalg.norm(mat, axis=1, keepdims=True)
         norms = np.where(norms > 1e-12, norms, 1.0)
         best_sim = float(((mat / norms) @ q).max())
-        scores[(tv.lineage_id, tv.section_path)] = round(max(0.0, best_sim), 6)
+        confidence = max(0.0, min(1.0, float(tv.structure_confidence)))
+        scores[(tv.lineage_id, tv.section_path)] = round(max(0.0, best_sim) * confidence, 6)
     return scores
+
+
+def select_toc_recall_sections(
+    toc_priors: dict[tuple[str, str], float],
+    toc_vectors: list[TocNodeVector],
+    allowed_lineage_ids: set[str] | None = None,
+    *,
+    min_confidence: float = TOC_RECALL_MIN_STRUCTURE_CONFIDENCE,
+    min_score: float = 0.30,
+    limit: int = 2,
+) -> list[tuple[str, str]]:
+    """Sections allowed to add supplementary chunks. Weak outlines are excluded."""
+    confidence = {
+        (tv.lineage_id, tv.section_path): float(tv.structure_confidence) for tv in toc_vectors
+    }
+    chosen: list[tuple[str, str]] = []
+    for key, score in sorted(toc_priors.items(), key=lambda kv: kv[1], reverse=True):
+        if score < min_score or confidence.get(key, 1.0) < min_confidence:
+            continue
+        if allowed_lineage_ids and key[0] not in allowed_lineage_ids:
+            continue
+        chosen.append(key)
+        if len(chosen) >= limit:
+            break
+    return chosen

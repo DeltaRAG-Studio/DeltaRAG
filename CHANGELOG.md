@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-06
+
+### Added
+- **Model pool with multi-vendor models**. `/settings/models` now manages a pool of embedding, rerank, and chat models from different providers. Each entry carries its own endpoint, key, vector width, vision support, thinking support, context window, batch/top-N/timeout settings, and can be tested, edited, removed, marked as the role default, or imported from the catalogue. Chat resolves the provider/base URL/key per selected pooled model, so one conversation can switch between vendors.
+- **Model catalogue (`模型大全`)**. A curated built-in catalogue (embedding widths, vision support, rerank capability) is enriched live from `models.dev` and OpenRouter (context window, modalities, reasoning support, release dates) with a 6-hour cache and offline fallback. `GET /api/v1/system/model-catalog` supports search, role/provider filters, and explicit refresh; the Studio panel adds any entry to the pool in one click.
+- **Per-knowledge-base model bindings**. Collections now record `embedding_profile_id`, `rerank_profile_id`, provider/model, vector width, and a multimodal flag. `/kb` gained a New knowledge base dialog (shared with the sidebar), model badges on each card, and a binding editor. Embedding models and widths are immutable once vectors exist — switching requires clearing and rebuilding; rerankers stay switchable. Multimodal bases reject non-vision embedding/rerank models at creation, binding, and ingest time.
+- **Heterogeneous federated search**. `search` and `search_multi` resolve the embedder/reranker per knowledge base, embedding the query once per distinct embedding model and fusing heterogeneous result sets by rank so scores from different vector spaces never mix.
+- **Hourly release checks**. `GET /api/v1/system/check-update` now returns the release notes body and tag. Studio probes GitHub once an hour in the background, shows a clickable toast when a newer release exists, and opens a release-notes dialog (no confetti) with a **View details** button to the GitHub release. `/settings/about` adds an opt-out auto-check toggle, the last-checked time, and keeps the manual check.
+
+### Fixed
+- **TOC vector backfill race**. Serialized TOC backfill jobs behind a lock so the background embedding worker and micro-batches can no longer double-claim the same job and leave a version without TOC vectors.
+- **Thinking parameter leakage**. Chat turns now disable reasoning parameters for pooled models that do not support thinking, and resolve DashScope profiles through the compatible-mode endpoint.
+
 ## [0.2.1] - 2026-12-05
 
 ### Added

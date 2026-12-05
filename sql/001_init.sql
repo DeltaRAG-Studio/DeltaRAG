@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS collections (
     embed_provider  TEXT NOT NULL,
     embed_model     TEXT NOT NULL,
     embedding_dim   INT NOT NULL DEFAULT 1024,
+    embedding_profile_id TEXT NOT NULL DEFAULT '',
+    rerank_provider TEXT NOT NULL DEFAULT '',
+    rerank_model    TEXT NOT NULL DEFAULT '',
+    rerank_profile_id TEXT NOT NULL DEFAULT '',
+    requires_vision BOOLEAN NOT NULL DEFAULT FALSE,
     churn_deletes   BIGINT NOT NULL DEFAULT 0,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -73,6 +78,9 @@ CREATE TABLE IF NOT EXISTS chunks_active (
     valid_period    TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
     tx_period       TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
     embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY', 'FAILED')),
+    ocr_model       TEXT NOT NULL DEFAULT '',
+    ocr_confidence  DOUBLE PRECISION,
+    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
     embedding       VECTOR(1024)
 ) WITH (
     autovacuum_vacuum_scale_factor = 0.05,
@@ -100,6 +108,9 @@ CREATE TABLE IF NOT EXISTS chunks_staged (
     valid_period    TSTZRANGE NOT NULL,
     tx_period       TSTZRANGE NOT NULL DEFAULT tstzrange(now(), NULL, '[)'),
     embed_status    TEXT NOT NULL DEFAULT 'READY' CHECK (embed_status IN ('PENDING', 'READY', 'FAILED')),
+    ocr_model       TEXT NOT NULL DEFAULT '',
+    ocr_confidence  DOUBLE PRECISION,
+    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
     embedding       VECTOR(1024)
 );
 
@@ -125,6 +136,9 @@ CREATE TABLE IF NOT EXISTS chunks_history (
     valid_period    TSTZRANGE NOT NULL,
     tx_period       TSTZRANGE NOT NULL,
     embed_status    TEXT NOT NULL DEFAULT 'READY',
+    ocr_model       TEXT NOT NULL DEFAULT '',
+    ocr_confidence  DOUBLE PRECISION,
+    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
     embedding       VECTOR(1024)
 );
 
@@ -164,6 +178,7 @@ CREATE TABLE IF NOT EXISTS toc_node_vectors (
     section_path      TEXT NOT NULL,
     title             TEXT NOT NULL,
     level             INT NOT NULL,
+    structure_confidence DOUBLE PRECISION NOT NULL DEFAULT 1.0,
     keyphrases        JSONB NOT NULL DEFAULT '[]'::jsonb,
     anchor_embedding  VECTOR(1024),
     text_medoids      JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -225,6 +240,9 @@ CREATE TABLE IF NOT EXISTS doc_version_chunks (
     blob_uri        TEXT,
     page_num        INT,
     bbox            JSONB,
+    ocr_model       TEXT NOT NULL DEFAULT '',
+    ocr_confidence  DOUBLE PRECISION,
+    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (lineage_id, version, chunk_id)
 );
 CREATE INDEX IF NOT EXISTS idx_dvc_lineage_ver ON doc_version_chunks (lineage_id, version);

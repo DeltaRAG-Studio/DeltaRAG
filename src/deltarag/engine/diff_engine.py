@@ -40,6 +40,7 @@ from deltarag.models import (
 )
 from deltarag.parsers.base import BaseParser, ParseResult
 from deltarag.parsers.docling_parser import extract_zero_llm_cross_refs
+from deltarag.parsers.pdf_snapshot_order import record_pdf_chunk_order
 from deltarag.providers.base import BaseEmbedder, ModalInput
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc, intersect_valid, partition_for_valid
@@ -145,6 +146,7 @@ class DeltaDiffEngine:
         self.embedder = embedder
         self.churn_threshold = churn_threshold
         self._bg_tasks: set[asyncio.Task] = set()
+        self._toc_lock: asyncio.Lock = asyncio.Lock()
 
     def _model_fingerprint(self) -> str:
         return f"{self.embedder.provider_name}:{self.embedder.model_name}"
@@ -663,6 +665,13 @@ class DeltaDiffEngine:
             if chunk_ids is not None:
                 break
 
+        async with self._toc_lock:
+            processed += await self._process_toc_backfill_jobs(model_fp)
+
+        return processed
+
+    async def _process_toc_backfill_jobs(self, model_fp: str) -> int:
+        processed = 0
         # Process due TOC backfill jobs whose chunk dependencies have all landed
         toc_jobs = await self.storage.claim_due_embedding_jobs(
             model_fp,
@@ -674,6 +683,15 @@ class DeltaDiffEngine:
             open_chunks = await self.storage.count_open_chunk_jobs(
                 tjob["lineage_id"], tjob["version"]
             )
+            # A concurrently running micro-batch may still hold its lease; wait briefly
+            # so immediate callers (and tests) observe a fully backfilled TOC.
+            for _ in range(4):
+                if open_chunks == 0:
+                    break
+                await asyncio.sleep(0.05)
+                open_chunks = await self.storage.count_open_chunk_jobs(
+                    tjob["lineage_id"], tjob["version"]
+                )
             if open_chunks > 0:
                 await self.storage.fail_embedding_job(
                     tjob["job_id"],
@@ -1028,9 +1046,9 @@ class DeltaDiffEngine:
         )
 
         # 4a. True zero-write reused chunks
-        version_snapshot_chunks: list[ChunkRecord] = []
-        for old_ch, _u in reused_pairs:
-            version_snapshot_chunks.append(old_ch)
+        snapshot_by_unit: dict[int, ChunkRecord] = {}
+        for old_ch, unit in reused_pairs:
+            snapshot_by_unit[id(unit)] = old_ch
             diff_events.append(
                 DiffEvent(
                     action="reused",
@@ -1089,7 +1107,7 @@ class DeltaDiffEngine:
                 embedding=reused_vec,
             )
             inserted_records.append(rec)
-            version_snapshot_chunks.append(rec)
+            snapshot_by_unit[id(u)] = rec
             if needs_embedding:
                 ck = compute_embed_cache_key(
                     model_fingerprint=model_fp,
@@ -1179,7 +1197,7 @@ class DeltaDiffEngine:
                 embedding=reused_vec,
             )
             inserted_records.append(rec)
-            version_snapshot_chunks.append(rec)
+            snapshot_by_unit[id(u)] = rec
             if needs_embedding:
                 ck = compute_embed_cache_key(
                     model_fingerprint=model_fp,
@@ -1315,9 +1333,12 @@ class DeltaDiffEngine:
                 doc_title=title,
                 external_id=external_id,
                 embedding=vec,
+                ocr_model=u.ocr_model,
+                ocr_confidence=u.ocr_confidence,
+                needs_visual_verification=u.needs_visual_verification,
             )
             inserted_records.append(rec)
-            version_snapshot_chunks.append(rec)
+            snapshot_by_unit[id(u)] = rec
             if vec is None and embeddable[ni]:
                 pending_records.append(rec)
                 pending_inputs.append(modal_inputs[ni])
@@ -1362,6 +1383,7 @@ class DeltaDiffEngine:
                 )
             )
 
+        version_snapshot_chunks = [snapshot_by_unit[id(unit)] for unit in parsed.units]
         # Build Anti-Black-Hole Multi-Prototype TOC Node Vectors (cached by anchor hash -> 0 embeds on unchanged!)
         has_any_pending = bool(pending_records) or any(
             ch.embed_status == "PENDING" for ch in version_snapshot_chunks
@@ -1432,7 +1454,11 @@ class DeltaDiffEngine:
             external_id=external_id,
             title=title,
             source_format=parsed.source_format,
-            page_fingerprints=parsed.page_fingerprints,
+            page_fingerprints=(
+                record_pdf_chunk_order(parsed.page_fingerprints, version_snapshot_chunks)
+                if parsed.source_format == "pdf"
+                else parsed.page_fingerprints
+            ),
             toc_tree=parsed.toc_tree,
             toc_vectors=toc_vectors,
             diff_summary=summary,

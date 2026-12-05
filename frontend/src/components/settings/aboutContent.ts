@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.1";
+export const APP_VERSION = "0.2.2";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,21 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
+      version: "v0.2.2",
+      date: "2026-12-06",
+      tag: "Current",
+      items: [
+        "模型服务新增模型池：可从不同供应商添加多个嵌入、重排与对话模型，逐条配置端点、密钥、向量维度、多模态、思考能力与上下文长度，并支持测试、编辑、设为默认。",
+        "新增模型大全：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文、模态与思考能力，一键加入模型池。",
+        "知识库支持按库绑定嵌入与重排模型及向量维度；已有向量后嵌入模型锁定，多模态知识库强制使用支持图像的模型。/kb 新增新建入口与模型徽标。",
+        "跨知识库检索按库解析嵌入/重排模型，向量空间不同时按排名融合，避免分数混排。",
+        "新增每小时自动检查更新：设置 → 关于页可关闭，发现新版本时右下角弹出提示，点击即可查看更新内容并跳转 GitHub Release。",
+      ],
+    },
+    {
       version: "v0.2.1",
       date: "2026-12-05",
-      tag: "Current",
+      tag: "",
       items: [
         "新增知识库页（/kb）：在当前工作区里改名、改简介、删除，并打开对应文档；卡片显示创建者头像和名称，页头切换工作区。",
         "对话移到设置下方。侧栏按时间列出最近对话，对话页去掉记录抽屉，保留新建，并支持把当前对话导出为 TXT、JSON 或 Markdown。",
@@ -44,9 +56,21 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
+      version: "v0.2.2",
+      date: "2026-12-06",
+      tag: "Current",
+      items: [
+        "模型服务新增模型池：可从不同供应商添加多个嵌入、重排与对话模型，逐条配置端点、密钥、向量维度、多模态、思考能力与上下文长度，并支持测试、编辑、设为默认。",
+        "新增模型大全：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文、模态与思考能力，一键加入模型池。",
+        "知识库支持按库绑定嵌入与重排模型及向量维度；已有向量后嵌入模型锁定，多模态知识库强制使用支持图像的模型。/kb 新增新建入口与模型徽标。",
+        "跨知识库检索按库解析嵌入/重排模型，向量空间不同时按排名融合，避免分数混排。",
+        "新增每小时自动检查更新：设置 → 关于页可关闭，发现新版本时右下角弹出提示，点击即可查看更新内容并跳转 GitHub Release。",
+      ],
+    },
+    {
       version: "v0.2.1",
       date: "2026-12-05",
-      tag: "Current",
+      tag: "",
       items: [
         "Added a knowledge base page (/kb) to rename, describe, delete, and open bases in the current workspace, with the creator's avatar and name. The header switches workspaces.",
         "Moved Chat below Settings. The sidebar lists recent conversations by time, the in-page history drawer is gone, and the current thread can be exported as TXT, JSON, or Markdown.",

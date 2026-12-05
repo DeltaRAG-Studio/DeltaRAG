@@ -132,31 +132,87 @@ async def prepare_hotpot(client: httpx.AsyncClient) -> None:
 
 
 def prepare_vidore() -> None:
-    manifest = json.loads((DATASETS_DIR / "vidore_tatdqa" / "manifest.json").read_text())
+    full = DATASETS_DIR / "vidore_tatdqa_full" / "manifest.json"
+    small = DATASETS_DIR / "vidore_tatdqa" / "manifest.json"
+    manifest_path = full if full.is_file() else small
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    image_root = "vidore_tatdqa_full/images" if manifest_path == full else "vidore_tatdqa/images"
+    pages = manifest["pages"] if manifest_path == full else manifest["pages"][:8]
     docs = [
         {
             "external_id": f"vidore/tatdqa/{page['doc_id']}.pdf",
             "title": f"{page['source_pdf']} · p.{page['page']}",
-            "asset": f"vidore_tatdqa/images/{page['doc_id']}.jpg",
-            "page": int(page["page"]),
+            "asset": f"{image_root}/{page['doc_id']}.jpg",
+            "page": int(page["page"]) if str(page["page"]).isdigit() else 1,
             "kind": "visual",
         }
-        for page in manifest["pages"][:8]
+        for page in pages
     ]
     by_id = {doc["external_id"]: doc for doc in docs}
     cases = []
     for row in manifest["queries"]:
         key = f"vidore/tatdqa/{row['relevant_doc_id']}.pdf"
-        if key in by_id:
-            cases.append(
-                {
-                    "query": row["query"],
-                    "answer": row["answer"],
-                    "expected_sources": [by_id[key]["title"]],
-                    "relevance": {key: 1},
-                }
-            )
+        if key not in by_id:
+            continue
+        cases.append(
+            {
+                "query": row["query"],
+                "answer": row.get("answer") or "",
+                "expected_sources": [by_id[key]["title"]],
+                "relevance": {key: 1},
+            }
+        )
     save("vidore_tatdqa", docs, cases)
+
+
+def prepare_ultradomain() -> None:
+    root = DATASETS_DIR / "ultradomain"
+    for domain in ("agriculture", "cs", "legal", "mix"):
+        source = root / f"{domain}.jsonl"
+        if not source.is_file():
+            print(f"ultradomain_{domain}: source missing, skipped")
+            continue
+        seen: set[str] = set()
+        cases: list[dict] = []
+        with source.open(encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                row = json.loads(line)
+                context = str(row.get("context") or "")
+                if not context or context in seen:
+                    continue
+                index = len(seen)
+                seen.add(context)
+                if len(cases) >= 3:
+                    continue
+                title = next(
+                    (part.strip() for part in context.splitlines() if part.strip()),
+                    f"Document {index + 1}",
+                )
+                cases.append(
+                    {
+                        "query": str(row.get("input") or "").strip(),
+                        "expected_sources": [f"{title[:72]} · {index + 1}"],
+                        "relevance": {f"ultradomain/{domain}/{index:03d}.md": 1},
+                    }
+                )
+        target = OUTPUT_DIR / f"ultradomain_{domain}.json"
+        target.write_text(
+            json.dumps(
+                {
+                    "corpus_jsonl": f"ultradomain/{domain}.jsonl",
+                    "docs_count": len(seen),
+                    "documents": [],
+                    "cases": [case for case in cases if case["query"]],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print(f"ultradomain_{domain}: {len(seen)} documents / {len(cases)} examples")
 
 
 def prepare_nist() -> None:
@@ -191,8 +247,11 @@ async def main() -> None:
         for name, url in BEIR_URLS.items():
             await download_beir(client, name, url)
             prepare_beir(name)
-        await download_vidore_tatdqa(client, target_unique_pages=8)
+        full_manifest = DATASETS_DIR / "vidore_tatdqa_full" / "manifest.json"
+        if not full_manifest.is_file():
+            await download_vidore_tatdqa(client, target_unique_pages=8)
         prepare_vidore()
+    prepare_ultradomain()
     prepare_nist()
 
 

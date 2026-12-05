@@ -7,7 +7,8 @@ import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
-import { FALLBACK_MODELS, SELECT_CLS, type RoleDraft, type RoleKey } from "./types";
+import { OptionSelect } from "@/components/ui/OptionSelect";
+import { FALLBACK_MODELS, type RoleDraft, type RoleKey } from "./types";
 
 interface RoleConfigSectionProps {
   role: RoleKey;
@@ -124,11 +125,9 @@ export function RoleConfigSection({
           <label className="text-[11px] font-medium text-fg-secondary">
             {t("settings.provider")}
           </label>
-          <select
-            className={SELECT_CLS}
+          <OptionSelect
             value={draft.provider}
-            onChange={(e) => {
-              const p = e.target.value;
+            onValueChange={(p) => {
               const patch: Partial<RoleDraft> = { provider: p };
               if (p === "dashscope") {
                 patch.base_url = "https://dashscope.aliyuncs.com/api/v1";
@@ -162,13 +161,12 @@ export function RoleConfigSection({
               }
               onChange(patch);
             }}
-          >
-            {providers.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            options={providers.map((p) => ({
+              value: p.value,
+              label: p.label,
+              icon: <ProviderBrandIcon provider={p.value} size={14} />,
+            }))}
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -193,17 +191,17 @@ export function RoleConfigSection({
             <label className="text-[11px] font-medium text-fg-secondary">
               {t("settings.dimensions")}
             </label>
-            <select
-              className={SELECT_CLS}
-              value={draft.dimensions}
-              onChange={(e) => onChange({ dimensions: Number(e.target.value) })}
-            >
-              <option value={1024}>{t("settings.dimRec")}</option>
-              <option value={512}>512</option>
-              <option value={768}>768</option>
-              <option value={1536}>1536</option>
-              <option value={2048}>2048</option>
-            </select>
+            <OptionSelect
+              value={String(draft.dimensions)}
+              onValueChange={(next) => onChange({ dimensions: Number(next) })}
+              options={[
+                { value: "1024", label: t("settings.dimRec") },
+                { value: "512", label: "512" },
+                { value: "768", label: "768" },
+                { value: "1536", label: "1536" },
+                { value: "2048", label: "2048" },
+              ]}
+            />
           </div>
         )}
 

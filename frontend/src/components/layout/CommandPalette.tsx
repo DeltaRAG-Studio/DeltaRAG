@@ -17,11 +17,13 @@ import {
   Sparkles,
   Sun,
   Upload,
+  Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { useI18n } from "@/i18n";
+import { useAuthStore } from "@/stores/authStore";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -41,6 +43,7 @@ export function CommandPalette() {
   const isIosSafari = usePwaStore((s) => s.isIosSafari);
   const promptInstall = usePwaStore((s) => s.promptInstall);
   const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
+  const peopleEnabled = useAuthStore((s) => s.currentUser?.people_enabled !== false);
 
   const { data: docs = [] } = useQuery({
     queryKey: ["documents", activeCollection],
@@ -115,6 +118,15 @@ export function CommandPalette() {
                 <Library className="h-3.5 w-3.5 text-fg-muted" />
                 {t("page.kb")}
               </Command.Item>
+              {peopleEnabled && (
+                <Command.Item
+                  onSelect={() => go("/people")}
+                  className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
+                >
+                  <Users className="h-3.5 w-3.5 text-fg-muted" />
+                  {t("page.people")}
+                </Command.Item>
+              )}
               <Command.Item
                 onSelect={() => go("/documents")}
                 className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"

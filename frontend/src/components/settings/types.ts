@@ -11,6 +11,25 @@ export type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
 export type RoleKey = "embedding" | "reranker" | "llm";
 export type TestRoleKey = RoleKey | "web_search" | "web_fetch";
 
+export interface ModelProfileDraft {
+  id: string;
+  label: string;
+  role: RoleKey;
+  provider: string;
+  model: string;
+  base_url: string;
+  api_key: string;
+  clear_api_key: boolean;
+  dimensions: number;
+  supports_vision: boolean;
+  supports_thinking: boolean;
+  context_window: number | null;
+  batch_size: number;
+  top_n_candidates: number;
+  timeout_seconds: number;
+  source: string;
+}
+
 export interface RoleDraft {
   provider: string;
   model: string;
@@ -46,6 +65,8 @@ export interface SettingsDraft {
   web_fetch: WebFetchDraft;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
+  model_profiles: ModelProfileDraft[];
+  deleted_profile_ids: string[];
 }
 
 export interface PresetDef {
@@ -280,5 +301,24 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
     },
     parser: { ...s.parser },
     engine: { ...s.engine },
+    model_profiles: (s.model_profiles ?? []).map((p) => ({
+      id: p.id,
+      label: p.label,
+      role: p.role,
+      provider: p.provider,
+      model: p.model,
+      base_url: p.base_url,
+      api_key: "",
+      clear_api_key: false,
+      dimensions: p.dimensions,
+      supports_vision: p.supports_vision,
+      supports_thinking: p.supports_thinking,
+      context_window: p.context_window,
+      batch_size: p.batch_size,
+      top_n_candidates: p.top_n_candidates,
+      timeout_seconds: p.timeout_seconds,
+      source: p.source,
+    })),
+    deleted_profile_ids: [],
   };
 }

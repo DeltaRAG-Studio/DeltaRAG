@@ -335,7 +335,7 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
     is_configured = llm_cfg.provider != "none" and (
         llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key())
     )
-    if not is_configured:
+    if not is_configured and not service.cfg.models.profiles_for("llm"):
         return []
 
     models: list[dict[str, Any]] = []
@@ -359,12 +359,29 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
             }
         )
 
-    _add(llm_cfg.model)
-    for extra in llm_cfg.extra_models:
-        _add(extra)
-    default_util = (llm_cfg.default_model or "").strip()
-    if default_util and default_util != llm_cfg.model:
-        _add(default_util, "Default")
+    if is_configured:
+        _add(llm_cfg.model)
+        for extra in llm_cfg.extra_models:
+            _add(extra)
+        default_util = (llm_cfg.default_model or "").strip()
+        if default_util and default_util != llm_cfg.model:
+            _add(default_util, "Default")
+
+    # Cross-vendor pool models: richer metadata than the heuristic above.
+    for profile in service.cfg.models.profiles_for("llm"):
+        clean = profile.model.strip()
+        if not clean or any(m["id"] == clean for m in models):
+            continue
+        models.append(
+            {
+                "id": clean,
+                "label": profile.display_label(),
+                "provider": profile.provider,
+                "supports_vision": profile.supports_vision,
+                "supports_thinking": profile.supports_thinking,
+                "context_window": profile.context_window,
+            }
+        )
 
     return models
 
@@ -831,9 +848,17 @@ async def stream_chat_turn(
     attachment_context_text: str = "",
 ) -> AsyncIterator[dict[str, Any]]:
     """Run an agentic streaming chat turn with MCP tool calling, thinking stream, and persistence."""
-    llm_cfg = service.cfg.models.llm
-    active_model = (model_override or "").strip() or llm_cfg.model or "qwen-plus"
+    preferred_model = (model_override or "").strip() or service.cfg.models.llm.model
+    # A model pool entry may belong to a different vendor than the default chat config;
+    # resolve provider/base_url/key from the matching profile when one exists.
+    llm_cfg = service.resolve_chat_llm_config(preferred_model)
+    active_model = preferred_model or llm_cfg.model or "qwen-plus"
     api_key = llm_cfg.resolved_api_key()
+    # Pool entries declare whether the model can think; never send reasoning fields to
+    # models that would reject them.
+    model_profile = service.cfg.models.chat_profile_for_model(active_model)
+    if model_profile is not None and not model_profile.supports_thinking:
+        reasoning_effort = "off"
 
     # Persist user message first
     user_msg_id = str(uuid.uuid4())

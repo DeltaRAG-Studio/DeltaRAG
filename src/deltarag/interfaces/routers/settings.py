@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.models import (
     FetchModelsRequest,
     FetchModelsResponse,
+    ModelCatalogResponse,
     SystemSettingsResponse,
     SystemSettingsUpdateRequest,
     TestConnectionRequest,
@@ -70,6 +71,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     ) -> FetchModelsResponse:
         try:
             return await svc.fetch_provider_models(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get(
+        "/api/v1/system/model-catalog",
+        response_model=ModelCatalogResponse,
+        dependencies=[Depends(access.require_settings_access)],
+    )
+    async def model_catalog(
+        q: str = Query(default="", max_length=200),
+        role: str = Query(default="", pattern="^(all|embedding|reranker|llm)$"),
+        provider: str = Query(default="", max_length=80),
+        limit: int = Query(default=200, ge=1, le=500),
+        refresh: bool = Query(default=False),
+    ) -> ModelCatalogResponse:
+        try:
+            return await svc.fetch_model_catalog(
+                query=q, role=role, provider=provider, limit=limit, refresh=refresh
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

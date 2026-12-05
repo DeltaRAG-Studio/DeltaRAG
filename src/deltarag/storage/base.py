@@ -45,6 +45,11 @@ class StorageBackend(ABC):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool = False,
     ) -> CollectionInfo:
         ...
 
@@ -77,9 +82,36 @@ class StorageBackend(ABC):
 
     @abstractmethod
     async def clear_collection(
-        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
     ) -> list[str]:
         """Remove document lineages and return unreferenced blobs, preserving the collection."""
+        ...
+
+    @abstractmethod
+    async def update_collection_bindings(
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
+    ) -> None:
+        """Replace the embedding/rerank model bindings of a collection."""
         ...
 
     @abstractmethod

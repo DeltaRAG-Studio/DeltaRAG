@@ -11,16 +11,19 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
+import type { AuthProviders } from "@/api/types";
+import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
 import { OfflineBanner } from "@/components/layout/PwaManager";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { Button, Input } from "@/components/ui/primitives";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { loginWithPasskey } from "@/lib/passkey";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore, type ThemePreference } from "@/stores/workspaceStore";
 
@@ -49,21 +52,93 @@ export function LandingPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState("");
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
+  const [inviteToken, setInviteToken] = useState("");
+  const [providers, setProviders] = useState<AuthProviders>({
+    github: false,
+    google: false,
+    passkey: true,
+    email_verification: false,
+    password_reset: false,
+    custom: [],
+  });
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetAccount, setResetAccount] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetSent, setResetSent] = useState(false);
+  const [resetCooldown, setResetCooldown] = useState(0);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get("next") || "";
+  const joinToken =
+    searchParams.get("join") ||
+    new URLSearchParams(nextParam.includes("?") ? nextParam.slice(nextParam.indexOf("?") + 1) : "").get("join") ||
+    "";
+  const handledQuery = useRef("");
+
+  const goNext = () => {
+    const next = searchParams.get("next");
+    const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/overview";
+    navigate(dest, { replace: true });
+  };
 
   useEffect(() => {
     void refresh();
+    void api.getAuthProviders().then(setProviders).catch(() => undefined);
   }, [refresh]);
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return;
+    const timer = window.setTimeout(() => setResetCooldown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resetCooldown]);
+
+  useEffect(() => {
+    if (verifyCooldown <= 0) return;
+    const timer = window.setTimeout(() => setVerifyCooldown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [verifyCooldown]);
+
+  useEffect(() => {
+    const oauthError = searchParams.get("oauth_error");
+    const verify = searchParams.get("verify");
+    const invite = searchParams.get("invite");
+    const marker = `${oauthError || ""}|${verify || ""}|${invite || ""}`;
+    if (!marker.replace(/\|/g, "") || handledQuery.current === marker) return;
+    handledQuery.current = marker;
+    if (oauthError) toast.error(oauthError);
+    if (verify) {
+      void api
+        .verifyEmail(verify)
+        .then(async () => {
+          await refresh();
+          toast.success(t("auth.verifySuccess"));
+          goNext();
+        })
+        .catch((err: Error) => toast.error(err.message));
+    }
+    if (invite) {
+      setInviteToken(invite);
+      setMode("register");
+      void api
+        .previewInvite(invite)
+        .then((preview) => {
+          setEmail(preview.email);
+        })
+        .catch((err: Error) => toast.error(err.message));
+    }
+  }, [navigate, refresh, searchParams, t]);
 
   // If workspace is not yet initialized, force admin bootstrap mode
   const isBootstrap = loaded && !initialized;
-  const effectiveMode: "login" | "register" = isBootstrap
-    ? "register"
-    : allowOpenSignup
-      ? mode
-      : "login";
+  const canRegister = allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken);
+  const effectiveMode: "login" | "register" = isBootstrap ? "register" : canRegister ? mode : "login";
 
   if (loaded && currentUser) {
-    return <Navigate to="/overview" replace />;
+    const dest = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/overview";
+    return <Navigate to={dest} replace />;
   }
 
   const cycleTheme = () => {
@@ -94,7 +169,15 @@ export function LandingPage() {
           username: username.trim(),
           password,
           tenant_name: allowWorkspaceCreation || isBootstrap ? tenantName.trim() : "",
+          invite_token: inviteToken,
+          join_token: joinToken,
         });
+        if (res.verification_required) {
+          setVerifyNotice(email.trim());
+          setVerifyCooldown(60);
+          toast.success(t("auth.verifySent"));
+          return;
+        }
         try {
           localStorage.setItem(`deltarag-tour-pending-${res.user.user_id}`, "1");
         } catch {
@@ -113,12 +196,35 @@ export function LandingPage() {
         await refresh();
         toast.success(t("auth.loginSuccess", { name: res.user.username }));
       }
-      navigate("/overview", { replace: true });
+      goNext();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const oauthChoices: {
+    id: string;
+    label: string;
+    mark?: "github" | "google";
+    iconUrl?: string;
+  }[] = [
+    ...(providers.github ? [{ id: "github", label: "GitHub", mark: "github" as const }] : []),
+    ...(providers.google ? [{ id: "google", label: "Google", mark: "google" as const }] : []),
+    ...(providers.custom ?? []).map((item) => ({
+      id: item.id,
+      label: item.name,
+      iconUrl: item.has_icon ? `/api/v1/auth/oauth/${item.id}/icon` : undefined,
+    })),
+  ];
+
+  const startOauth = (provider: string) => {
+    const params = new URLSearchParams({ mode: "login" });
+    if (inviteToken) params.set("invite", inviteToken);
+    if (joinToken) params.set("join", joinToken);
+    const target = `/api/v1/auth/oauth/${encodeURIComponent(provider)}/start?${params.toString()}`;
+    window.location.href = target;
   };
 
   return (
@@ -266,7 +372,7 @@ export function LandingPage() {
               </div>
 
               {/* Login / Sign Up Segmented Switcher (only after Admin bootstrap & if open signup enabled) */}
-              {!isBootstrap && allowOpenSignup && (
+              {!isBootstrap && canRegister && (
                 <div className="grid grid-cols-2 rounded-xl border border-hairline bg-sidebar p-1">
                   <button
                     type="button"
@@ -403,7 +509,7 @@ export function LandingPage() {
                 )}
 
                 {effectiveMode === "login" && (
-                  <div className="flex items-center pt-0.5">
+                  <div className="flex items-center justify-between gap-3 pt-0.5">
                     <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -413,6 +519,15 @@ export function LandingPage() {
                       />
                       <span>{t("auth.rememberMe")}</span>
                     </label>
+                    {providers.password_reset && (
+                      <button
+                        type="button"
+                        className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                        onClick={() => setForgotOpen(true)}
+                      >
+                        {t("auth.forgot")}
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -449,7 +564,65 @@ export function LandingPage() {
                 </Button>
               </form>
 
-              {!isBootstrap && !allowOpenSignup && (
+              {!isBootstrap && (effectiveMode === "login" || oauthChoices.length > 0) && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3 text-[11px] text-fg-muted">
+                    <span className="h-px flex-1 bg-hairline" />
+                    <span>{t("auth.otherMethods")}</span>
+                    <span className="h-px flex-1 bg-hairline" />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {oauthChoices.map((item) => (
+                      <AltSignIn
+                        key={item.id}
+                        label={item.label}
+                        mark={item.mark}
+                        iconUrl={item.iconUrl}
+                        onClick={() => startOauth(item.id)}
+                      />
+                    ))}
+                    {effectiveMode === "login" && (
+                      <AltSignIn
+                        label={t("auth.passkey")}
+                        mark="passkey"
+                        onClick={() => {
+                          void loginWithPasskey()
+                            .then(() => refresh())
+                            .then(() => goNext())
+                            .catch((err: Error) => toast.error(err.message));
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {verifyNotice && (
+                <div className="space-y-2 rounded-xl border border-hairline bg-sidebar/40 px-3 py-3 text-xs text-fg-secondary">
+                  <p>{t("auth.verifySentDetail", { email: verifyNotice })}</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={verifyCooldown > 0}
+                    onClick={() =>
+                      api
+                        .resendVerification(verifyNotice)
+                        .then(() => {
+                          setVerifyCooldown(60);
+                          toast.success(t("auth.verifySent"));
+                        })
+                        .catch((err: Error) => toast.error(err.message))
+                    }
+                  >
+                    {verifyCooldown > 0
+                      ? t("auth.forgotWait", { seconds: verifyCooldown })
+                      : t("auth.resend")}
+                  </Button>
+                </div>
+              )}
+
+              {!isBootstrap && !canRegister && (
                 <p className="rounded-lg border border-hairline bg-sidebar/60 px-3 py-2 text-center text-[11.5px] text-fg-muted">
                   {t("auth.inviteOnlyHint")}
                 </p>
@@ -463,7 +636,129 @@ export function LandingPage() {
           DeltaRAG · Incremental Multimodal RAG Studio
         </div>
       </main>
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("auth.forgotTitle")}</DialogTitle>
+          </DialogHeader>
+          <p className="mb-3 text-xs text-fg-muted">{t("auth.forgotHint")}</p>
+          <div className="space-y-3">
+            <Input
+              value={resetAccount}
+              placeholder={t("auth.forgotAccount")}
+              onChange={(e) => setResetAccount(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={resetBusy || resetCooldown > 0 || resetAccount.trim().length < 2}
+              onClick={() => {
+                setResetBusy(true);
+                void api
+                  .sendPasswordReset(resetAccount.trim())
+                  .then(() => {
+                    setResetSent(true);
+                    setResetCooldown(60);
+                    toast.success(t("auth.forgotSent"));
+                  })
+                  .catch((err: Error) => toast.error(err.message))
+                  .finally(() => setResetBusy(false));
+              }}
+            >
+              {resetCooldown > 0 ? t("auth.forgotWait", { seconds: resetCooldown }) : t("auth.forgotSend")}
+            </Button>
+            {resetSent && (
+              <>
+                <Input
+                  value={resetCode}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder={t("auth.forgotCode")}
+                  onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
+                <Input
+                  type="password"
+                  value={resetPassword}
+                  placeholder={t("auth.forgotNewPassword")}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={resetBusy || resetCode.length !== 6 || resetPassword.length < 6}
+                    onClick={() => {
+                      setResetBusy(true);
+                      void api
+                        .confirmPasswordReset({
+                          account: resetAccount.trim(),
+                          code: resetCode,
+                          new_password: resetPassword,
+                        })
+                        .then(() => refresh())
+                        .then(() => goNext())
+                        .catch((err: Error) => toast.error(err.message))
+                        .finally(() => setResetBusy(false));
+                    }}
+                  >
+                    {t("auth.forgotUpdate")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={resetBusy || resetCode.length !== 6}
+                    onClick={() => {
+                      setResetBusy(true);
+                      void api
+                        .confirmPasswordReset({ account: resetAccount.trim(), code: resetCode })
+                        .then(() => refresh())
+                        .then(() => goNext())
+                        .catch((err: Error) => toast.error(err.message))
+                        .finally(() => setResetBusy(false));
+                    }}
+                  >
+                    {t("auth.forgotSignIn")}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       </div>
     </div>
+  );
+}
+
+function AltSignIn({
+  label,
+  mark,
+  iconUrl,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  mark?: "github" | "google" | "passkey";
+  iconUrl?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-10 min-w-[8.5rem] flex-1 items-center justify-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-xs font-medium text-fg hover:border-hairline-strong disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {iconUrl ? (
+        <img src={iconUrl} alt="" className="h-4 w-4 rounded-sm object-cover" />
+      ) : mark ? (
+        <OfficialMark name={mark} />
+      ) : null}
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

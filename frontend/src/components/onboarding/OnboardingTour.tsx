@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { APP_VERSION } from "@/components/settings/aboutContent";
+import { hasSeenRelease, RELEASE_SEEN_EVENT } from "@/lib/releaseSeen";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -42,6 +44,13 @@ const TOUR_STEPS: TourStep[] = [
     target: "nav-kb",
     titleKey: "tour.stepKbTitle",
     descKey: "tour.stepKbDesc",
+    placement: "right",
+  },
+  {
+    id: "people",
+    target: "nav-people",
+    titleKey: "tour.stepPeopleTitle",
+    descKey: "tour.stepPeopleDesc",
     placement: "right",
   },
   {
@@ -128,19 +137,24 @@ export function OnboardingTour() {
   useEffect(() => {
     const uid = currentUser?.user_id;
     if (!uid) return;
-    try {
-      const pending = localStorage.getItem(`deltarag-tour-pending-${uid}`);
-      const done = localStorage.getItem(`deltarag-tour-done-${uid}`);
-      if (pending === "1" && !done) {
-        const timer = window.setTimeout(() => {
+    const launch = () => {
+      try {
+        const pending = localStorage.getItem(`deltarag-tour-pending-${uid}`);
+        const done = localStorage.getItem(`deltarag-tour-done-${uid}`);
+        if (pending === "1" && !done && hasSeenRelease(APP_VERSION)) {
           localStorage.removeItem(`deltarag-tour-pending-${uid}`);
           openTour();
-        }, 500);
-        return () => window.clearTimeout(timer);
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
+    };
+    const timer = window.setTimeout(launch, 500);
+    window.addEventListener(RELEASE_SEEN_EVENT, launch);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(RELEASE_SEEN_EVENT, launch);
+    };
   }, [currentUser?.user_id, openTour]);
 
   // Ensure sidebar is expanded while tour is open on desktop, then re-measure after CSS transition

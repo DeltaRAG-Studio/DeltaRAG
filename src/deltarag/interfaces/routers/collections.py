@@ -7,17 +7,21 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
+    CollectionAccessRequest,
     CreateCollectionRequest,
     UpdateCollectionRequest,
 )
 from deltarag.models import (
+    CollectionContributor,
     CollectionInfo,
     DiffReceipt,
 )
 
 
 async def _with_creators(
-    svc: DeltaRAGService, collections: list[CollectionInfo]
+    svc: DeltaRAGService,
+    collections: list[CollectionInfo],
+    user: dict[str, Any] | None,
 ) -> list[CollectionInfo]:
     cards = await svc.rbac.list_user_cards()
     by_id = {card["user_id"]: card for card in cards}
@@ -35,15 +39,30 @@ async def _with_creators(
             return None
         return min(pool, key=lambda card: card["created_at"])
 
+    notes = await svc.rbac.annotate_collections(
+        [
+            {
+                "name": collection.name,
+                "tenant_id": collection.tenant_id,
+                "created_by": collection.created_by,
+            }
+            for collection in collections
+        ],
+        user,
+    )
     decorated: list[CollectionInfo] = []
-    for collection in collections:
-        card = by_id.get(collection.created_by) or fallback(collection.tenant_id)
+    for collection, note in zip(collections, notes, strict=True):
+        card = by_id.get(collection.created_by) or note.get("creator") or fallback(collection.tenant_id)
         decorated.append(
             collection.model_copy(
                 update={
                     "creator_username": card["username"] if card else "",
                     "creator_avatar_url": card["avatar_url"] if card else "",
                     "creator_avatar_color": card["avatar_color"] if card else "",
+                    "contributors": [CollectionContributor(**item) for item in note["contributors"]],
+                    "my_access": note["my_access"] or "write",
+                    "access_mode": note["access_mode"],
+                    "can_manage_access": bool(note["can_manage_access"]),
                 }
             )
         )
@@ -55,19 +74,30 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/collections", response_model=list[CollectionInfo])
     async def list_collections(request: Request) -> list[CollectionInfo]:
-        rbac_active, active_tid, active_tenant, _ = await access.resolve_tenant_context(
+        rbac_active, active_tid, active_tenant, user = await access.resolve_tenant_context(
             request, required_permission="docs:read"
         )
         all_cols = await svc.list_collections()
         if not rbac_active:
-            return await _with_creators(svc, all_cols)
+            return await _with_creators(svc, all_cols, None)
         scoped = [c for c in all_cols if c.tenant_id == active_tid]
         if not scoped:
             starter = await access.ensure_tenant_starter_collection(
                 active_tenant or {"tenant_id": active_tid, "slug": active_tid}
             )
             scoped = [starter]
-        return await _with_creators(svc, scoped)
+        decorated = await _with_creators(svc, scoped, user)
+        if user is None or user.get("role") == "admin":
+            return decorated
+        return [col for col in decorated if col.my_access in {"read", "write"}]
+
+    @router.get("/api/v1/collections/model-options")
+    async def collection_model_options(
+        request: Request,
+    ) -> list[dict[str, Any]]:
+        """Available embedding/rerank profiles for knowledge-base binding."""
+        await access.resolve_tenant_context(request, required_permission="docs:read")
+        return [profile.model_dump(mode="json") for profile in svc.model_binding_options()]
 
     @router.post("/api/v1/collections", response_model=CollectionInfo)
     async def create_collection(req: CreateCollectionRequest, request: Request) -> CollectionInfo:
@@ -85,6 +115,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             description=req.description,
             tenant_id=active_tid,
             created_by=(user or {}).get("user_id", ""),
+            embedding_profile_id=(req.embedding_profile_id or "").strip(),
+            rerank_profile_id=(req.rerank_profile_id or "").strip(),
+            embedding_dim=req.embedding_dim,
+            requires_vision=req.requires_vision,
         )
         if rbac_active and col.tenant_id != active_tid:
             raise HTTPException(
@@ -92,7 +126,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 detail=f"Collection name '{req.name}' is already in use by another workspace.",
             )
         await svc.rbac.assign_collection(col.name, active_tid)
-        return (await _with_creators(svc, [col]))[0]
+        return (await _with_creators(svc, [col], user))[0]
 
     @router.patch("/api/v1/collections/{name}", response_model=CollectionInfo)
     async def update_collection(
@@ -101,7 +135,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         await access.assert_collection_access(
             request, name, required_permission="collections:write"
         )
-        if req.name is None and req.description is None:
+        if (
+            req.name is None
+            and req.description is None
+            and req.embedding_profile_id is None
+            and req.rerank_profile_id is None
+            and req.embedding_dim is None
+            and req.requires_vision is None
+        ):
             raise HTTPException(status_code=400, detail="Nothing to update.")
         if name == "default" and req.name is not None and req.name != name:
             raise HTTPException(status_code=400, detail="Cannot rename the default collection.")
@@ -114,9 +155,16 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 )
         try:
             updated = await svc.update_collection(
-                name, new_name=req.name, description=req.description
+                name,
+                new_name=req.name,
+                description=req.description,
+                embedding_profile_id=req.embedding_profile_id,
+                rerank_profile_id=req.rerank_profile_id,
+                embedding_dim=req.embedding_dim,
+                requires_vision=req.requires_vision,
             )
-            return (await _with_creators(svc, [updated]))[0]
+            status = await svc.rbac.get_status(access.extract_session_token(request))
+            return (await _with_creators(svc, [updated], status.get("current_user")))[0]
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"Collection '{name}' not found.") from exc
         except ValueError as exc:
@@ -176,6 +224,53 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             return await svc.compact_collection(name)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.get("/api/v1/collections/{name}/access")
+    async def get_collection_access(name: str, request: Request) -> dict[str, Any]:
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        collection = await svc.get_collection(name)
+        if collection is None:
+            raise HTTPException(status_code=404, detail="Knowledge base not found.")
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        user = status.get("current_user") or {}
+        if not (
+            user.get("role") == "admin"
+            or (user.get("tenant_roles") or {}).get(collection.tenant_id) == "admin"
+            or user.get("user_id") == collection.created_by
+        ):
+            raise HTTPException(status_code=403, detail="You cannot manage access for this knowledge base.")
+        return await svc.rbac.collection_access_detail(
+            name=collection.name,
+            tenant_id=collection.tenant_id,
+            created_by=collection.created_by,
+        )
+
+    @router.put("/api/v1/collections/{name}/access")
+    async def set_collection_access(
+        name: str, req: CollectionAccessRequest, request: Request
+    ) -> dict[str, Any]:
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        collection = await svc.get_collection(name)
+        if collection is None:
+            raise HTTPException(status_code=404, detail="Knowledge base not found.")
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        user = status.get("current_user") or {}
+        if not (
+            user.get("role") == "admin"
+            or (user.get("tenant_roles") or {}).get(collection.tenant_id) == "admin"
+            or user.get("user_id") == collection.created_by
+        ):
+            raise HTTPException(status_code=403, detail="You cannot manage access for this knowledge base.")
+        try:
+            saved = await svc.rbac.set_collection_access(
+                name=collection.name,
+                tenant_id=collection.tenant_id,
+                mode=req.mode,
+                grants=req.grants,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return saved
 
     @router.get("/api/v1/collections/{name}/commits")
     async def recent_commits(

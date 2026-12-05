@@ -59,6 +59,8 @@ def create_router(svc: DeltaRAGService) -> APIRouter:
                     "repo_url": repo_url,
                     "release_url": releases_url,
                     "release_name": "",
+                    "release_tag": "",
+                    "release_body": "",
                     "published_at": "",
                     "detail": "No GitHub releases published yet.",
                 }
@@ -75,6 +77,9 @@ def create_router(svc: DeltaRAGService) -> APIRouter:
                 "repo_url": repo_url,
                 "release_url": str(data.get("html_url") or releases_url),
                 "release_name": str(data.get("name") or tag),
+                "release_tag": tag,
+                # Release notes are shown in the in-app dialog, so keep a bounded slice.
+                "release_body": str(data.get("body") or "")[:8000],
                 "published_at": str(data.get("published_at") or ""),
                 "detail": "",
             }
@@ -87,6 +92,8 @@ def create_router(svc: DeltaRAGService) -> APIRouter:
                 "repo_url": repo_url,
                 "release_url": releases_url,
                 "release_name": "",
+                "release_tag": "",
+                "release_body": "",
                 "published_at": "",
                 "detail": str(exc)[:180],
             }

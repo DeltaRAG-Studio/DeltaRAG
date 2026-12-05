@@ -35,3 +35,6 @@ benchmarks/runs/
 
 # OS
 .DS_Store
+
+# WorkBuddy local project memory
+.workbuddy/

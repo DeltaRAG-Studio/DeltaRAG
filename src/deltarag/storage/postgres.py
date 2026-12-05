@@ -36,6 +36,24 @@ from deltarag.storage.sqlite import _bm25_score_rows
 logger = logging.getLogger(__name__)
 
 
+def _ocr_kwargs(row: Any) -> dict[str, Any]:
+    def pick(name: str, default: Any) -> Any:
+        keys = set(row.keys()) if hasattr(row, "keys") else None
+        if keys is not None and name not in keys:
+            return default
+        try:
+            return row[name]
+        except (KeyError, IndexError):
+            return default
+
+    confidence = pick("ocr_confidence", None)
+    return {
+        "ocr_model": pick("ocr_model", "") or "",
+        "ocr_confidence": None if confidence is None else float(confidence),
+        "needs_visual_verification": bool(pick("needs_visual_verification", False)),
+    }
+
+
 def _utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=UTC)
@@ -101,12 +119,44 @@ class PostgresStorage(StorageBackend):
             await conn.execute(
                 "ALTER TABLE collections ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''"
             )
+            for column, ddl in (
+                ("embedding_profile_id", "TEXT NOT NULL DEFAULT ''"),
+                ("rerank_provider", "TEXT NOT NULL DEFAULT ''"),
+                ("rerank_model", "TEXT NOT NULL DEFAULT ''"),
+                ("rerank_profile_id", "TEXT NOT NULL DEFAULT ''"),
+                ("requires_vision", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ):
+                await conn.execute(f"ALTER TABLE collections ADD COLUMN IF NOT EXISTS {column} {ddl}")
             await conn.execute(
                 "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
             )
             await conn.execute(
                 "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS owner_user_id TEXT NOT NULL DEFAULT ''"
             )
+            await conn.execute(
+                """
+                ALTER TABLE toc_node_vectors
+                ADD COLUMN IF NOT EXISTS structure_confidence DOUBLE PRECISION NOT NULL DEFAULT 1.0
+                """
+            )
+            for ocr_table in (
+                "chunks_active",
+                "chunks_staged",
+                "chunks_history",
+                "doc_version_chunks",
+            ):
+                await conn.execute(
+                    f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_model TEXT NOT NULL DEFAULT ''"
+                )
+                await conn.execute(
+                    f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_confidence DOUBLE PRECISION"
+                )
+                await conn.execute(
+                    f"""
+                    ALTER TABLE {ocr_table}
+                    ADD COLUMN IF NOT EXISTS needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE
+                    """
+                )
             await conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations (tenant_id, updated_at DESC)"
             )
@@ -201,6 +251,9 @@ class PostgresStorage(StorageBackend):
                     blob_uri        TEXT,
                     page_num        INT,
                     bbox            JSONB,
+                    ocr_model       TEXT NOT NULL DEFAULT '',
+                    ocr_confidence  DOUBLE PRECISION,
+                    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
                     UNIQUE(lineage_id, version, chunk_id)
                 )
                 """
@@ -318,6 +371,11 @@ class PostgresStorage(StorageBackend):
             embed_status=row.get("embed_status", "READY"),
             doc_title=row.get("doc_title") or "",
             external_id=row.get("external_id") or "",
+            ocr_model=row.get("ocr_model") or "",
+            ocr_confidence=(
+                None if row.get("ocr_confidence") is None else float(row.get("ocr_confidence"))
+            ),
+            needs_visual_verification=bool(row.get("needs_visual_verification") or False),
             embedding=parse_vector(row.get("embedding"), row["embedding_dim"])
             if include_embedding
             else None,
@@ -343,6 +401,12 @@ class PostgresStorage(StorageBackend):
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=int(row["embedding_dim"]),
+            embedding_profile_id=row.get("embedding_profile_id") or "",
+            rerank_provider=row.get("rerank_provider") or "",
+            rerank_model=row.get("rerank_model") or "",
+            rerank_profile_id=row.get("rerank_profile_id") or "",
+            requires_vision=bool(row.get("requires_vision") or False),
+            has_vectors=(int(r1["c"]) + int(r2["c"]) + int(r3["c"])) > 0,
             churn_deletes=int(row["churn_deletes"]),
             active_chunks=int(r1["c"]),
             staged_chunks=int(r2["c"]),
@@ -361,16 +425,38 @@ class PostgresStorage(StorageBackend):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool = False,
     ) -> CollectionInfo:
         async with self.pool.connection() as conn:
             cur = await conn.execute(
                 """
-                INSERT INTO collections (name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO collections (
+                    name, tenant_id, description, created_by, embed_provider, embed_model,
+                    embedding_dim, embedding_profile_id, rerank_provider, rerank_model,
+                    rerank_profile_id, requires_vision
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
                 RETURNING *
                 """,
-                (name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim),
+                (
+                    name,
+                    tenant_id,
+                    description,
+                    created_by,
+                    embed_provider,
+                    embed_model,
+                    embedding_dim,
+                    embedding_profile_id,
+                    rerank_provider,
+                    rerank_model,
+                    rerank_profile_id,
+                    requires_vision,
+                ),
             )
             row = await cur.fetchone()
             await conn.commit()
@@ -450,7 +536,17 @@ class PostgresStorage(StorageBackend):
             return purged
 
     async def clear_collection(
-        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
     ) -> list[str]:
         async with self.pool.connection() as conn, conn.transaction():
             await conn.execute(
@@ -473,8 +569,21 @@ class PostgresStorage(StorageBackend):
             )
             await conn.execute(
                 "UPDATE collections SET churn_deletes = 0, embed_provider = %s, "
-                "embed_model = %s, embedding_dim = %s WHERE collection_id = %s::uuid",
-                (embed_provider, embed_model, embedding_dim, collection_id),
+                "embed_model = %s, embedding_dim = %s, embedding_profile_id = %s, "
+                "rerank_provider = %s, rerank_model = %s, rerank_profile_id = %s"
+                + (", requires_vision = %s" if requires_vision is not None else "")
+                + " WHERE collection_id = %s::uuid",
+                (
+                    embed_provider,
+                    embed_model,
+                    embedding_dim,
+                    embedding_profile_id,
+                    rerank_provider,
+                    rerank_model,
+                    rerank_profile_id,
+                    *([requires_vision] if requires_vision is not None else []),
+                    collection_id,
+                ),
             )
             await conn.execute(
                 "DELETE FROM blob_acl WHERE resource_kind = 'doc_chunk' AND resource_id = %s",
@@ -641,6 +750,11 @@ class PostgresStorage(StorageBackend):
                         status="CURRENT" if (lin and version == lin.current_version) else "SUPERSEDED",
                         doc_title=doc_title,
                         external_id=external_id,
+                        ocr_model=r.get("ocr_model") or "",
+                        ocr_confidence=(
+                            None if r.get("ocr_confidence") is None else float(r.get("ocr_confidence"))
+                        ),
+                        needs_visual_verification=bool(r.get("needs_visual_verification") or False),
                     )
                     for r in snap_rows
                 ]
@@ -869,6 +983,9 @@ class PostgresStorage(StorageBackend):
         tx_to: datetime | None,
         embed_status: str,
         embedding_lit: str | None,
+        ocr_model: str = "",
+        ocr_confidence: float | None = None,
+        needs_visual_verification: bool = False,
     ) -> None:
         await conn.execute(
             f"""
@@ -876,14 +993,16 @@ class PostgresStorage(StorageBackend):
                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                 exact_hash, perceptual_hash, section_path, text_content,
                 blob_uri, hi_res_blob_uri, page_num, bbox,
-                valid_period, tx_period, embed_status, embedding
+                valid_period, tx_period, embed_status, embedding,
+                ocr_model, ocr_confidence, needs_visual_verification
             ) VALUES (
                 %s::uuid, %s::uuid, %s::uuid, %s::uuid, %s, %s, %s,
                 %s, %s, %s, %s,
                 %s, %s, %s, %s::jsonb,
                 tstzrange(%s::timestamptz, %s::timestamptz, '[)'),
                 tstzrange(%s::timestamptz, %s::timestamptz, '[)'),
-                %s, %s::vector
+                %s, %s::vector,
+                %s, %s, %s
             )
             """,
             (
@@ -908,6 +1027,9 @@ class PostgresStorage(StorageBackend):
                 ensure_utc(tx_to) if tx_to is not None else None,
                 embed_status,
                 embedding_lit,
+                ocr_model or "",
+                ocr_confidence,
+                needs_visual_verification,
             ),
         )
 
@@ -990,6 +1112,7 @@ class PostgresStorage(StorageBackend):
                         tx_to=ts_tx,
                         embed_status=r["embed_status"],
                         embedding_lit=r["embedding_txt"],
+                        **_ocr_kwargs(r),
                     )
                     await conn.execute(
                         f"DELETE FROM {src_table} WHERE chunk_id = %s::uuid",
@@ -1024,6 +1147,7 @@ class PostgresStorage(StorageBackend):
                         tx_to=None,
                         embed_status=r["embed_status"],
                         embedding_lit=r["embedding_txt"],
+                        **_ocr_kwargs(r),
                     )
                     await self._increment_blob_ref(conn, r["blob_uri"])
                     await self._increment_blob_ref(conn, r["hi_res_blob_uri"])
@@ -1205,6 +1329,9 @@ class PostgresStorage(StorageBackend):
                         tx_to=None,
                         embed_status=ch.embed_status,
                         embedding_lit=vector_literal(ch.embedding),
+                        ocr_model=ch.ocr_model,
+                        ocr_confidence=ch.ocr_confidence,
+                        needs_visual_verification=ch.needs_visual_verification,
                     )
 
                 if version_snapshot_chunks:
@@ -1214,11 +1341,13 @@ class PostgresStorage(StorageBackend):
                             INSERT INTO doc_version_chunks (
                                 lineage_id, version, chunk_id, anchor_id, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
-                                blob_uri, page_num, bbox
+                                blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification
                             ) VALUES (
                                 %s::uuid, %s, %s::uuid, %s::uuid, %s,
                                 %s, %s, %s, %s,
-                                %s, %s, %s::jsonb
+                                %s, %s, %s::jsonb,
+                                %s, %s, %s
                             )
                             ON CONFLICT (lineage_id, version, chunk_id) DO NOTHING
                             """,
@@ -1235,6 +1364,9 @@ class PostgresStorage(StorageBackend):
                                 snap.blob_uri,
                                 snap.page_num,
                                 snap.bbox.model_dump_json() if snap.bbox else None,
+                                snap.ocr_model,
+                                snap.ocr_confidence,
+                                snap.needs_visual_verification,
                             ),
                         )
 
@@ -1286,9 +1418,10 @@ class PostgresStorage(StorageBackend):
                         """
                         INSERT INTO toc_node_vectors (
                             collection_id, lineage_id, version, section_path, title, level,
-                            keyphrases, anchor_embedding, text_medoids, visual_medoids
-                        ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s::jsonb, %s::vector, %s::jsonb, %s::jsonb)
+                            structure_confidence, keyphrases, anchor_embedding, text_medoids, visual_medoids
+                        ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s::jsonb, %s::vector, %s::jsonb, %s::jsonb)
                         ON CONFLICT (lineage_id, version, section_path) DO UPDATE SET
+                            structure_confidence = EXCLUDED.structure_confidence,
                             keyphrases = EXCLUDED.keyphrases,
                             anchor_embedding = EXCLUDED.anchor_embedding,
                             text_medoids = EXCLUDED.text_medoids,
@@ -1301,6 +1434,7 @@ class PostgresStorage(StorageBackend):
                             tv.section_path,
                             tv.title,
                             tv.level,
+                            tv.structure_confidence,
                             json.dumps(tv.keyphrases, ensure_ascii=False),
                             vector_literal(tv.anchor_embedding),
                             json.dumps(tv.text_medoids),
@@ -1568,12 +1702,14 @@ class PostgresStorage(StorageBackend):
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             )
                             SELECT
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             FROM retired
                             RETURNING lineage_id::text AS lid
@@ -1599,12 +1735,14 @@ class PostgresStorage(StorageBackend):
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             )
                             SELECT
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             FROM expired_staged
                             RETURNING lineage_id::text AS lid
@@ -1632,12 +1770,14 @@ class PostgresStorage(StorageBackend):
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             )
                             SELECT
                                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
                                 blob_uri, hi_res_blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification,
                                 valid_period, tx_period, embed_status, embedding
                             FROM due
                             RETURNING lineage_id::text AS lid
@@ -1969,6 +2109,7 @@ class PostgresStorage(StorageBackend):
                     anchor_embedding=parse_vector(r["anchor_embedding"], r["embedding_dim"]),
                     text_medoids=r["text_medoids"] or [],
                     visual_medoids=r["visual_medoids"] or [],
+                    structure_confidence=float(r.get("structure_confidence") if r.get("structure_confidence") is not None else 1.0),
                 )
                 for r in rows
             ]
@@ -2027,9 +2168,10 @@ class PostgresStorage(StorageBackend):
                     """
                     INSERT INTO toc_node_vectors (
                         collection_id, lineage_id, version, section_path, title, level,
-                        keyphrases, anchor_embedding, text_medoids, visual_medoids
-                    ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s::jsonb, %s::vector, %s::jsonb, %s::jsonb)
+                        structure_confidence, keyphrases, anchor_embedding, text_medoids, visual_medoids
+                    ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s::jsonb, %s::vector, %s::jsonb, %s::jsonb)
                     ON CONFLICT (lineage_id, version, section_path) DO UPDATE SET
+                        structure_confidence = EXCLUDED.structure_confidence,
                         keyphrases = EXCLUDED.keyphrases,
                         anchor_embedding = EXCLUDED.anchor_embedding,
                         text_medoids = EXCLUDED.text_medoids,
@@ -2042,6 +2184,7 @@ class PostgresStorage(StorageBackend):
                         tv.section_path,
                         tv.title,
                         tv.level,
+                        tv.structure_confidence,
                         json.dumps(tv.keyphrases, ensure_ascii=False),
                         vector_literal(tv.anchor_embedding),
                         json.dumps(tv.text_medoids),
@@ -2107,6 +2250,48 @@ class PostgresStorage(StorageBackend):
             "action": "REINDEX INDEX CONCURRENTLY (text + visual HNSW)",
             "elapsed_ms": round(elapsed, 2),
         }
+
+    async def update_collection_bindings(
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
+    ) -> None:
+        async with self.pool.connection() as conn:
+            assignments = [
+                "embed_provider = %s",
+                "embed_model = %s",
+                "embedding_dim = %s",
+                "embedding_profile_id = %s",
+                "rerank_provider = %s",
+                "rerank_model = %s",
+                "rerank_profile_id = %s",
+            ]
+            params: list[Any] = [
+                embed_provider,
+                embed_model,
+                embedding_dim,
+                embedding_profile_id,
+                rerank_provider,
+                rerank_model,
+                rerank_profile_id,
+            ]
+            if requires_vision is not None:
+                assignments.append("requires_vision = %s")
+                params.append(requires_vision)
+            params.append(collection_id)
+            await conn.execute(
+                f"UPDATE collections SET {', '.join(assignments)} WHERE collection_id = %s::uuid",
+                tuple(params),
+            )
+            await conn.commit()
 
     async def update_collection_embed_spec(
         self,

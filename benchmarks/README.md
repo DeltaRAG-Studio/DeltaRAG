@@ -7,6 +7,15 @@
 - `prepare_studio_samples.py` 准备 Studio 的 6 组公开样本（BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA、NIST FIPS 203）。
 - `run_stage0.py` 对比全量重建与增量写入。
 - `run_update_scale.py` 测量同一修订在不同文档规模下的更新成本。
+- `run_hotpot_shared.py` 在统一段落库中对比单跳、固定追查、按需追查和改写。输入 HotpotQA 官方 JSON 或 Hugging Face Rows 导出，指定本地 MiniLM 的 ONNX 权重与 tokenizer，并用 `--background` 传入共享背景集。
+- `run_hotpot_fullwiki.py` 使用 Anserini 对完整的 HotpotQA FullWiki 段落索引做同样对照，单独读取 distractor 侧标注用于恢复官方支持句。需要 Java、Anserini 0.25.0 和 `beir-v1.0.0-hotpotqa.flat` Lucene 索引。
+  使用 `--chain-comparison` 在固定两次检索时分别比较[联合重排和缺口追查](../docs/FULLWIKI_EVIDENCE_CHAIN_COMPARISON_2026-12-06.md)。
+  使用 `--adaptive-holdout` 对照[单跳、固定两跳和联合重排后按需追查](../docs/FULLWIKI_ADAPTIVE_HOLDOUT_2026-12-06.md)。
+  使用 `--gate-calibration` 追加[旧门槛与校准门槛的对照](../docs/FULLWIKI_GATE_CALIBRATION_2026-12-06.md)。
+  使用 `--structured-holdout` 比较[多对象覆盖及角色到演员桥接](../docs/FULLWIKI_STRUCTURED_EVIDENCE_2026-12-06.md)。
+  使用 `--role-alias-holdout` 复跑[角色名拼写、别名和 FullWiki 混合题](../docs/FULLWIKI_ROLE_ALIAS_2026-12-06.md)。
+- `run_public_weak_layout.py` 在隔离的 SQLite 库中对照字段定位和混排阅读顺序。输入 [公开文档清单与人工标注](fixtures/public_weak_layout.json) 对应的 PDF 目录，两臂均使用同一 MiniLM。复跑参数、样本边界与实测数据见[公开检索对照](../docs/PUBLIC_RETRIEVAL_FOLLOWUP_2026-12-06.md)。
+- `run_qasper_mixed.py` 从 QASPER 官方测试集提取可与原始 arXiv PDF 对齐的证据，在各题所属文档内对照自动标题推断。文档列表和验证结果见[本轮复测](../docs/PUBLIC_FULLWIKI_AND_WEAK_LAYOUT_2026-12-06.md)。
 
 仍在跟踪的评测维度：
 - **增量写入效率**：重算跳过率（Reuse Ratio）、端到端更新延迟、写入 LLM Token 消耗（对比 LightRAG / Graphiti / PageIndex）。

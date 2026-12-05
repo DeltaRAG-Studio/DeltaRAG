@@ -1,10 +1,12 @@
 import type {
+  AuthProviders,
   AuthStatusResponse,
   BrowseTreeResponse,
   ChatConversation,
   ChatMessage,
   ChatMetaResponse,
   ChunkRecord,
+  CollectionAccessDetail,
   CollectionInfo,
   CustomSkillCreateRequest,
   CustomSkillView,
@@ -16,8 +18,21 @@ import type {
   ExternalMcpServerView,
   FetchModelsRequest,
   FetchModelsResponse,
+  IdentityConfig,
+  IdentityConfigUpdate,
+  JoinLink,
+  JoinLinkPreview,
+  PeopleDirectory,
+  PublicProfile,
+  ImChannel,
+  ImChannelUpsert,
   InfrastructureItem,
   McpConfigResponse,
+  ModelCatalogResponse,
+  ModelProfileView,
+  PasskeyCreationOptions,
+  PasskeyRequestOptions,
+  PasskeyVerifyPayload,
   RecentCommitItem,
   SampleDatasetInfo,
   SearchLatencyMode,
@@ -30,8 +45,11 @@ import type {
   TenantView,
   TestConnectionRequest,
   TestConnectionResponse,
+  UpdateCheckResult,
   UserRole,
   UserView,
+  WorkspaceInvite,
+  WorkspaceInviteResult,
   VersionCompareResult,
 } from "./types";
 
@@ -115,18 +133,7 @@ export const api = {
 
   getInfrastructure: () => request<InfrastructureItem[]>("/api/v1/system/infrastructure"),
 
-  checkUpdate: () =>
-    request<{
-      status: "ok" | "no_releases" | "error";
-      current_version: string;
-      latest_version: string;
-      has_update: boolean;
-      repo_url: string;
-      release_url: string;
-      release_name: string;
-      published_at: string;
-      detail: string;
-    }>("/api/v1/system/check-update"),
+  checkUpdate: () => request<UpdateCheckResult>("/api/v1/system/check-update"),
 
   // Multi-Tenant Auth & RBAC
   getAuthStatus: () => request<AuthStatusResponse>("/api/v1/auth/status"),
@@ -136,8 +143,10 @@ export const api = {
     username: string;
     password: string;
     tenant_name?: string;
+    invite_token?: string;
+    join_token?: string;
   }) =>
-    request<{ user: UserView; token: string }>("/api/v1/auth/register", {
+    request<{ user: UserView; token: string; verification_required?: boolean }>("/api/v1/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -165,6 +174,8 @@ export const api = {
     title?: string;
     avatar_color?: string;
     avatar_url?: string;
+    profile_visibility?: "public" | "private";
+    people_enabled?: boolean;
   }) =>
     request<{ user: UserView }>("/api/v1/auth/profile", {
       method: "PATCH",
@@ -191,6 +202,210 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+
+  getAuthProviders: () => request<AuthProviders>("/api/v1/auth/providers"),
+
+  sendPasswordReset: (account: string) =>
+    request<{ ok: boolean; cooldown: number }>("/api/v1/auth/password-reset/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account }),
+    }),
+
+  confirmPasswordReset: (payload: { account: string; code: string; new_password?: string }) =>
+    request<{ user: UserView; token: string }>("/api/v1/auth/password-reset/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  verifyEmail: (token: string) =>
+    request<{ user: UserView; token: string }>("/api/v1/auth/verify-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    }),
+
+  resendVerification: (email: string) =>
+    request<{ ok: boolean; cooldown?: number }>("/api/v1/auth/resend-verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    }),
+
+  unlinkOauth: (provider: string) =>
+    request<{ user: UserView }>(`/api/v1/auth/oauth/${encodeURIComponent(provider)}`, {
+      method: "DELETE",
+    }),
+
+  passkeyRegisterOptions: () =>
+    request<PasskeyCreationOptions>("/api/v1/auth/passkeys/register/options", { method: "POST" }),
+
+  passkeyRegisterVerify: (payload: PasskeyVerifyPayload) =>
+    request<{ user: UserView }>("/api/v1/auth/passkeys/register/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  passkeyLoginOptions: () =>
+    request<PasskeyRequestOptions>("/api/v1/auth/passkeys/login/options", { method: "POST" }),
+
+  passkeyLoginVerify: (payload: PasskeyVerifyPayload) =>
+    request<{ user: UserView; token: string }>("/api/v1/auth/passkeys/login/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  deletePasskey: (credentialId: string) =>
+    request<{ user: UserView }>(`/api/v1/auth/passkeys/${encodeURIComponent(credentialId)}`, {
+      method: "DELETE",
+    }),
+
+  previewInvite: (token: string) =>
+    request<{ email: string; role: string; tenant_name: string; expires_at: string }>(
+      `/api/v1/auth/invitations/preview?token=${encodeURIComponent(token)}`,
+    ),
+
+  listInvitations: (tenantId: string) =>
+    request<WorkspaceInvite[]>("/api/v1/tenants/" + encodeURIComponent(tenantId) + "/invitations"),
+
+  createInvitation: (
+    tenantId: string,
+    payload: { email?: string; username?: string; role: string },
+  ) =>
+    request<WorkspaceInviteResult>(
+      `/api/v1/tenants/${encodeURIComponent(tenantId)}/invitations`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  getPeople: () => request<PeopleDirectory>("/api/v1/people"),
+
+  searchPeople: (query: string) =>
+    request<PublicProfile[]>(`/api/v1/people/search?q=${encodeURIComponent(query)}`),
+
+  previewJoinLink: (token: string) =>
+    request<JoinLinkPreview>(`/api/v1/auth/join-links/preview?token=${encodeURIComponent(token)}`),
+
+  redeemJoinLink: (token: string) =>
+    request<{ status: string; tenant_id: string; role: string }>("/api/v1/people/join-links/redeem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    }),
+
+  listJoinLinks: (tenantId: string) =>
+    request<JoinLink[]>(`/api/v1/tenants/${encodeURIComponent(tenantId)}/join-links`),
+
+  createJoinLink: (
+    tenantId: string,
+    payload: { role: string; expires_in_days: number; max_uses: number },
+  ) =>
+    request<JoinLink>(`/api/v1/tenants/${encodeURIComponent(tenantId)}/join-links`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteJoinLink: (tenantId: string, linkId: string) =>
+    request<{ deleted: string }>(
+      `/api/v1/tenants/${encodeURIComponent(tenantId)}/join-links/${encodeURIComponent(linkId)}`,
+      { method: "DELETE" },
+    ),
+
+  acceptInvite: (inviteId: string) =>
+    request<{ status: string; tenant_id: string }>(
+      `/api/v1/people/invitations/${encodeURIComponent(inviteId)}/accept`,
+      { method: "POST" },
+    ),
+
+  declineInvite: (inviteId: string, reason: string) =>
+    request<{ status: string; tenant_id: string }>(
+      `/api/v1/people/invitations/${encodeURIComponent(inviteId)}/decline`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invite_id: inviteId, reason }),
+      },
+    ),
+
+  uploadOauthIcon: async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<{ icon_url: string }>("/api/v1/identity/oauth-icon", {
+      method: "POST",
+      body: fd,
+    });
+  },
+
+  revokeInvitation: (tenantId: string, inviteId: string) =>
+    request<{ deleted: string }>(
+      `/api/v1/tenants/${encodeURIComponent(tenantId)}/invitations/${encodeURIComponent(inviteId)}`,
+      { method: "DELETE" },
+    ),
+
+  getIdentityConfig: () => request<IdentityConfig>("/api/v1/identity/config"),
+
+  updateIdentityConfig: (payload: IdentityConfigUpdate) =>
+    request<IdentityConfig>("/api/v1/identity/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  testSmtp: (to: string) =>
+    request<{ ok: boolean; to: string }>("/api/v1/identity/smtp/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to }),
+    }),
+
+  getCollectionAccess: (name: string) =>
+    request<CollectionAccessDetail>(
+      `/api/v1/collections/${encodeURIComponent(name)}/access`,
+    ),
+
+  setCollectionAccess: (name: string, payload: { mode: "inherit" | "custom"; grants: Record<string, string> }) =>
+    request<{ mode: string; grants: Record<string, string> }>(
+      `/api/v1/collections/${encodeURIComponent(name)}/access`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  listImChannels: () => request<ImChannel[]>("/api/v1/im/channels"),
+
+  createImChannel: (payload: ImChannelUpsert) =>
+    request<ImChannel>("/api/v1/im/channels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  updateImChannel: (channelId: string, payload: ImChannelUpsert) =>
+    request<ImChannel>(`/api/v1/im/channels/${encodeURIComponent(channelId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteImChannel: (channelId: string) =>
+    request<{ deleted: string }>(`/api/v1/im/channels/${encodeURIComponent(channelId)}`, {
+      method: "DELETE",
+    }),
+
+  testImChannel: (channelId: string) =>
+    request<{ ok: boolean; detail: string }>(
+      `/api/v1/im/channels/${encodeURIComponent(channelId)}/test`,
+      { method: "POST" },
+    ),
 
   createTenant: (payload: { name: string; plan?: string }) =>
     request<TenantView>("/api/v1/tenants", {
@@ -386,6 +601,22 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  fetchModelCatalog: (
+    params: { q?: string; role?: string; provider?: string; limit?: number; refresh?: boolean } = {},
+    adminToken?: string,
+  ) => {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.role) search.set("role", params.role);
+    if (params.provider) search.set("provider", params.provider);
+    if (params.limit) search.set("limit", String(params.limit));
+    if (params.refresh) search.set("refresh", "true");
+    const qs = search.toString();
+    return request<ModelCatalogResponse>(`/api/v1/system/model-catalog${qs ? `?${qs}` : ""}`, {
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    });
+  },
+
   // External MCP Servers
   listExternalMcp: (adminToken?: string) =>
     request<ExternalMcpServerView[]>("/api/v1/mcp/external", {
@@ -469,14 +700,36 @@ export const api = {
   // Collections
   listCollections: () => request<CollectionInfo[]>("/api/v1/collections"),
 
-  createCollection: (name: string, description = "") =>
+  getCollectionModelOptions: () =>
+    request<ModelProfileView[]>("/api/v1/collections/model-options"),
+
+  createCollection: (
+    name: string,
+    description = "",
+    options?: {
+      embedding_profile_id?: string;
+      rerank_profile_id?: string;
+      embedding_dim?: number | null;
+      requires_vision?: boolean;
+    },
+  ) =>
     request<CollectionInfo>("/api/v1/collections", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, description }),
+      body: JSON.stringify({ name, description, ...(options ?? {}) }),
     }),
 
-  updateCollection: (name: string, patch: { name?: string; description?: string }) =>
+  updateCollection: (
+    name: string,
+    patch: {
+      name?: string;
+      description?: string;
+      embedding_profile_id?: string;
+      rerank_profile_id?: string;
+      embedding_dim?: number | null;
+      requires_vision?: boolean;
+    },
+  ) =>
     request<CollectionInfo>(`/api/v1/collections/${encodeURIComponent(name)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

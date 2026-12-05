@@ -9,7 +9,8 @@ import { cn, formatBytes, formatMs } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { ClearKnowledgeBase } from "./ClearKnowledgeBase";
-import { SELECT_CLS, type SettingsDraft } from "./types";
+import { OptionSelect } from "@/components/ui/OptionSelect";
+import { type SettingsDraft } from "./types";
 
 interface EngineTabProps {
   draft: SettingsDraft;
@@ -48,43 +49,41 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
             <label className="text-[11px] font-medium text-fg-secondary">
               {t("settings.parserBackend")}
             </label>
-            <select
-              className={SELECT_CLS}
+            <OptionSelect
               value={draft.parser.backend}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 onUpdateDraft((prev) => ({
                   ...prev,
                   parser: {
                     ...prev.parser,
-                    backend: e.target.value as "docling" | "mineru",
+                    backend: next as "docling" | "mineru",
                   },
                 }))
               }
-            >
-              <option value="docling">Docling</option>
-              <option value="mineru">MinerU</option>
-            </select>
+              options={[
+                { value: "docling", label: "Docling" },
+                { value: "mineru", label: "MinerU" },
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-fg-secondary">
               {t("settings.renderDpi")}
             </label>
-            <select
-              className={SELECT_CLS}
-              value={draft.parser.render_dpi}
-              onChange={(e) =>
+            <OptionSelect
+              value={String(draft.parser.render_dpi)}
+              onValueChange={(next) =>
                 onUpdateDraft((prev) => ({
                   ...prev,
-                  parser: { ...prev.parser, render_dpi: Number(e.target.value) },
+                  parser: { ...prev.parser, render_dpi: Number(next) },
                 }))
               }
-            >
-              <option value={120}>120 DPI</option>
-              <option value={150}>150 DPI</option>
-              <option value={200}>200 DPI</option>
-              <option value={300}>300 DPI</option>
-            </select>
+              options={[120, 150, 200, 300].map((dpi) => ({
+                value: String(dpi),
+                label: `${dpi} DPI`,
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -146,22 +145,22 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
             <label className="text-[11px] font-medium text-fg-secondary">
               {t("settings.fusionMode")}
             </label>
-            <select
-              className={SELECT_CLS}
+            <OptionSelect
               value={draft.engine.default_fusion_mode}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 onUpdateDraft((prev) => ({
                   ...prev,
                   engine: {
                     ...prev.engine,
-                    default_fusion_mode: e.target.value as "potas" | "rrf",
+                    default_fusion_mode: next as "potas" | "rrf",
                   },
                 }))
               }
-            >
-              <option value="potas">{t("settings.fusionPotas")}</option>
-              <option value="rrf">{t("settings.fusionRrf")}</option>
-            </select>
+              options={[
+                { value: "potas", label: t("settings.fusionPotas") },
+                { value: "rrf", label: t("settings.fusionRrf") },
+              ]}
+            />
           </div>
 
           <div className="flex items-end pb-1.5">

@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Camera,
   Check,
@@ -12,9 +12,12 @@ import {
   User,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
+import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { Badge, Button, Input } from "@/components/ui/primitives";
+import { passkeySupported, registerPasskey } from "@/lib/passkey";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -39,12 +42,17 @@ export function ProfileTab() {
     refresh: refreshAuth,
   } = useAuthStore();
 
+  const providers = useQuery({ queryKey: ["auth-providers"], queryFn: () => api.getAuthProviders() });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [searchParams] = useSearchParams();
+  const announced = useRef("");
 
   const [username, setUsername] = useState("");
   const [title, setTitle] = useState("");
   const [bio, setBio] = useState("");
   const [avatarColor, setAvatarColor] = useState("#18181b");
+  const [profilePublic, setProfilePublic] = useState(false);
+  const [peopleBusy, setPeopleBusy] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -53,11 +61,25 @@ export function ProfileTab() {
   const [showPw, setShowPw] = useState(false);
 
   useEffect(() => {
+    const marker = `${searchParams.get("oauth_error") || ""}|${searchParams.get("linked") || ""}`;
+    if (!marker.replace("|", "") || announced.current === marker) return;
+    announced.current = marker;
+    const err = searchParams.get("oauth_error");
+    const linked = searchParams.get("linked");
+    if (err) toast.error(err);
+    if (linked) {
+      void refreshAuth();
+      toast.success(t("profile.connected"));
+    }
+  }, [refreshAuth, searchParams, t]);
+
+  useEffect(() => {
     if (!currentUser) return;
     setUsername(currentUser.username || "");
     setTitle(currentUser.title || "");
     setBio(currentUser.bio || "");
     setAvatarColor(currentUser.avatar_color || "#18181b");
+    setProfilePublic(currentUser.profile_visibility === "public");
   }, [currentUser]);
 
   const updateProfileMutation = useMutation({
@@ -67,6 +89,7 @@ export function ProfileTab() {
       bio?: string;
       avatar_color?: string;
       avatar_url?: string;
+      profile_visibility?: "public" | "private";
     }) => api.updateProfile(payload),
     onSuccess: async () => {
       await refreshAuth();
@@ -105,6 +128,21 @@ export function ProfileTab() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const oauthRows = [
+    ...(providers.data?.github
+      ? [{ id: "github", name: "GitHub", mark: "github" as const, hasIcon: false }]
+      : []),
+    ...(providers.data?.google
+      ? [{ id: "google", name: "Google", mark: "google" as const, hasIcon: false }]
+      : []),
+    ...(providers.data?.custom ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      mark: undefined,
+      hasIcon: Boolean(item.has_icon),
+    })),
+  ];
+
   if (!currentUser) {
     return (
       <div className="rounded-xl border border-dashed border-hairline px-6 py-10 text-center text-xs text-fg-muted">
@@ -118,7 +156,8 @@ export function ProfileTab() {
     username.trim() !== currentUser.username ||
     title.trim() !== (currentUser.title || "") ||
     bio.trim() !== (currentUser.bio || "") ||
-    avatarColor !== (currentUser.avatar_color || "#18181b");
+    avatarColor !== (currentUser.avatar_color || "#18181b") ||
+    profilePublic !== (currentUser.profile_visibility === "public");
 
   return (
     <div className="flex flex-col gap-6 divide-y divide-hairline">
@@ -241,6 +280,7 @@ export function ProfileTab() {
               title: title.trim(),
               bio: bio.trim(),
               avatar_color: avatarColor,
+              profile_visibility: profilePublic ? "public" : "private",
             });
           }}
         >
@@ -290,6 +330,45 @@ export function ProfileTab() {
               className="w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-hairline-strong focus:outline-none focus:ring-2 focus:ring-fg/10 resize-none"
             />
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-fg-secondary">
+            <input
+              type="checkbox"
+              checked={profilePublic}
+              onChange={(e) => setProfilePublic(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+            />
+            <span>
+              <span className="font-medium text-fg">{t("profile.visibility")}</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-muted">
+                {t("profile.visibilityHint")}
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2 text-xs text-fg-secondary">
+            <input
+              type="checkbox"
+              checked={currentUser.people_enabled !== false}
+              disabled={peopleBusy}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setPeopleBusy(true);
+                api
+                  .updateProfile({ people_enabled: next })
+                  .then(() => refreshAuth())
+                  .catch((err: Error) => toast.error(err.message))
+                  .finally(() => setPeopleBusy(false));
+              }}
+              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+            />
+            <span>
+              <span className="font-medium text-fg">{t("profile.peopleEnabled")}</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-muted">
+                {t("profile.peopleEnabledHint")}
+              </span>
+            </span>
+          </label>
 
           <div className="flex items-center gap-2 pt-1">
             <Button
@@ -411,6 +490,125 @@ export function ProfileTab() {
             </Button>
           </div>
         </form>
+      </section>
+
+      <section className="space-y-4 pt-6">
+        <div>
+          <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-fg-muted" />
+            {t("profile.signInMethods")}
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("profile.signInMethodsSub")}</p>
+        </div>
+        {oauthRows.length > 0 && (
+          <div className="space-y-2">
+            {oauthRows.map((provider) => {
+              const linked = (currentUser.oauth_accounts ?? []).find(
+                (item) => item.provider === provider.id,
+              );
+              return (
+                <div
+                  key={provider.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-sidebar/30 px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-2 text-sm text-fg">
+                    {provider.mark ? (
+                      <OfficialMark name={provider.mark} className="h-5 w-5" />
+                    ) : provider.hasIcon ? (
+                      <img
+                        src={`/api/v1/auth/oauth/${provider.id}/icon`}
+                        alt=""
+                        className="h-5 w-5 rounded-sm object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-sm bg-sidebar text-[10px] text-fg-muted">
+                        {provider.name.slice(0, 1)}
+                      </span>
+                    )}
+                    <span className="font-medium">{provider.name}</span>
+                    <span className="text-[11px] text-fg-muted">
+                      {linked ? linked.email || t("profile.connected") : t("profile.notConnected")}
+                    </span>
+                  </div>
+                  {linked ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        api
+                          .unlinkOauth(provider.id)
+                          .then(() => refreshAuth())
+                          .then(() => toast.success(t("profile.unbound")))
+                          .catch((err: Error) => toast.error(err.message))
+                      }
+                    >
+                      {t("profile.unbind")}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        window.location.href = `/api/v1/auth/oauth/${provider.id}/start?mode=bind`;
+                      }}
+                    >
+                      {t("profile.bind")}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-fg-secondary">{t("profile.passkeyTitle")}</span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!passkeySupported()}
+              onClick={() => {
+                void registerPasskey("Passkey")
+                  .then(() => refreshAuth())
+                  .then(() => toast.success(t("profile.passkeyAdded")))
+                  .catch((err: Error) => toast.error(err.message));
+              }}
+            >
+              {t("profile.addPasskey")}
+            </Button>
+          </div>
+          {(currentUser.passkeys ?? []).length === 0 ? (
+            <p className="text-[11px] text-fg-muted">{t("profile.noPasskeys")}</p>
+          ) : (
+            (currentUser.passkeys ?? []).map((item) => (
+              <div
+                key={item.credential_id}
+                className="flex items-center justify-between rounded-xl border border-hairline px-3 py-2"
+              >
+                <span className="flex items-center gap-2 text-xs text-fg">
+                  <OfficialMark name="passkey" />
+                  {item.name}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    api
+                      .deletePasskey(item.credential_id)
+                      .then(() => refreshAuth())
+                      .catch((err: Error) => toast.error(err.message))
+                  }
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ))
+          )}
+        </div>
       </section>
 
       {/* Section 3: Current Role & Workspace Permissions Summary */}

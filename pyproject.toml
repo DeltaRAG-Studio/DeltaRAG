@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.2.1"
+version = "0.2.2"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -66,6 +66,7 @@ packages = ["src/deltarag"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

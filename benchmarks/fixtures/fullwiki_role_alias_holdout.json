@@ -1,0 +1,219 @@
+{
+  "dataset": "hotpotqa/hotpot_qa",
+  "split": "validation",
+  "dataset_rows": 7405,
+  "parquet_sha256": {
+    "fullwiki": "78933c0a31a5f7b420d4effdf4cd4eed573b28c6a3da6179dcf7a02b39e51d03",
+    "distractor": "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6"
+  },
+  "prior_questions_excluded": 1802,
+  "mixed_ranges_zero_based_half_open": [
+    [
+      320,
+      380
+    ],
+    [
+      900,
+      960
+    ],
+    [
+      1630,
+      1690
+    ],
+    [
+      2800,
+      2860
+    ],
+    [
+      4450,
+      4510
+    ],
+    [
+      6380,
+      6440
+    ]
+  ],
+  "role_questions": [
+    {
+      "row": 1,
+      "role": "Corliss Archer",
+      "id": "5a8c7595554299585d9e36b6"
+    },
+    {
+      "row": 186,
+      "role": "Dexter Morgan",
+      "id": "5abba4855542993f40c73b68"
+    },
+    {
+      "row": 469,
+      "role": "Vasilisa Dragomir",
+      "id": "5a7757215542993569682d58"
+    },
+    {
+      "row": 978,
+      "role": "Luc Deveraux",
+      "id": "5ae6b6065542991bbc976168"
+    },
+    {
+      "row": 1118,
+      "role": "melanie owen",
+      "id": "5adfd22255429906c02daa4f"
+    },
+    {
+      "row": 1213,
+      "role": "Johnny Verona",
+      "id": "5ac1c18855429964131be279"
+    },
+    {
+      "row": 1390,
+      "role": "Colonel Sherman T. Potter",
+      "id": "5ac23f9555429951e9e684db"
+    },
+    {
+      "row": 1812,
+      "role": "Laurie Keller",
+      "id": "5a80707e5542992bc0c4a70e"
+    },
+    {
+      "row": 1838,
+      "role": "Michael Scott",
+      "id": "5add1aa65542990d50227de1"
+    },
+    {
+      "row": 1968,
+      "role": "Miles O'Brien",
+      "id": "5a7b18d25542992d025e6768"
+    },
+    {
+      "row": 2091,
+      "role": "Gutthi",
+      "id": "5a8d9e0f554299441c6ba015"
+    },
+    {
+      "row": 3770,
+      "role": "Sheriff Roy Coffee",
+      "id": "5ab572ff5542992aa134a31b"
+    },
+    {
+      "row": 3920,
+      "role": "Sally Draper",
+      "id": "5a7f6f4b5542994857a76740"
+    },
+    {
+      "row": 4763,
+      "role": "Winnie Foster",
+      "id": "5a7b971255429927d897bff3"
+    },
+    {
+      "row": 4896,
+      "role": "Kato",
+      "id": "5a7326cd5542991f29ee2d11"
+    },
+    {
+      "row": 5043,
+      "role": "C. C. Babcock",
+      "id": "5ade595e5542992fa25da761"
+    },
+    {
+      "row": 5296,
+      "role": "Katharine Hepburn",
+      "id": "5abff0785542997d64295957"
+    },
+    {
+      "row": 5369,
+      "role": "Robin Hood",
+      "id": "5a7bea3d5542996dd594b847"
+    },
+    {
+      "row": 5430,
+      "role": "Lucy Baker",
+      "id": "5ab7a1f65542991d3222378f"
+    },
+    {
+      "row": 5500,
+      "role": "Glenn Quagmire",
+      "id": "5abd0b9a5542996e802b46b7"
+    },
+    {
+      "row": 5794,
+      "role": "Belle Gold",
+      "id": "5a7f87755542994857a76769"
+    },
+    {
+      "row": 5904,
+      "role": "Candace Flynn",
+      "id": "5a7af23a55429931da12c994"
+    },
+    {
+      "row": 6134,
+      "role": "Bob Charles",
+      "id": "5ae1ab2f554299234fd042ba"
+    },
+    {
+      "row": 6178,
+      "role": "Blair Cramer",
+      "id": "5a7e96f655429934daa2fc39"
+    },
+    {
+      "row": 6301,
+      "role": "Josh Taylor",
+      "id": "5abc7d6d5542993a06baf8f3"
+    },
+    {
+      "row": 6476,
+      "role": "captain hook",
+      "id": "5a7ef18c55429934daa2fc84"
+    },
+    {
+      "row": 6992,
+      "role": "Pearl Gallagher",
+      "id": "5adc0644554299438c868d08"
+    },
+    {
+      "row": 7322,
+      "role": "Celene",
+      "id": "5ae1e22a5542997f29b3c160"
+    },
+    {
+      "row": 7323,
+      "role": "Juliet Starling",
+      "id": "5abe364e5542993f32c2a08e"
+    }
+  ],
+  "spelling_variants": {
+    "1": "What government position was held by the woman who portrayed Corilss Archer in the film Kiss and Tell?",
+    "186": "Who were the directors of the 2009 American science fiction film starring the actor who played Dexetr Morgan in the Showtime TV Network series \"Dexter\"?",
+    "469": "What 2016 film stars actor Xavier Samuel and an actress who portrayed Vasiilsa Dragomir in the film \"Vampire Academy\"?",
+    "978": "Out of the actors who have played the role of Luc Devearux in the Universal Soldier franchise, which actor has also starred in the movies Holby City, Doctor Strange, the Bourne Ultimatum and Zero Dark Thirty?",
+    "1118": "which actress was a notable practitioner at the white bear theatre and is also known for playing the role of melnaie owen in the BBC one soap opera \"eatenders\"?",
+    "1213": "In the CBS television sitcome Double Rush, Jonhny Verona, manager of a bicycle delivery service in New York City was played by an actor of what nationality?",
+    "1390": "What role did the actor who played Colnoel Sherman T. Potter in \"M*A*S*H\" play in \"Kentucky Jones\"",
+    "1812": "The actress who played Lauire Keller in the episode \"Pilot\" of the show Cougartown won what award in 2011?",
+    "1838": "Who was the director of the 2007 American fantasy comedy film in which the actor best known for playing Micahel Scott on the the American version of \"The Office\" starred?",
+    "1968": "Who distributed a American-Indian-Irish computer-animated comedy-adventure film starring an Irish actor known for playing Miels O'Brien?",
+    "2091": "The actor that played Guthti on Comedy nights with Kapil Show also starred in what 2016 Punjabi film directed by Smeep Kang?",
+    "3770": "Who directed the film which starred Steve Cochran and the actor who played Sheirff Roy Coffee in \"Bonanza\"?",
+    "3920": "Flowers in the Attic starred what actress known for playing Sally Draepr on Mad Men?",
+    "4763": "What season of Gilmore Girls featured an actress as a maid of honor who had also played the role of Winine Foster?",
+    "4896": "In the television series Green Hornet, which actor played the role of Kaot?",
+    "5043": "The actress who portrayed C. C. Babocck on \"The Nanny\" played alongside which actor who portrayed Punk #1 in \"Interface\"?",
+    "5296": " Heaven starred what Australian actress who portrayed Kathraine Hepburn in the 2004 film \"The Aviator?\"",
+    "5369": "What actor replaced the Welch actor born in 1978 who played Roibn Hood in the first season of \"Once upon a Time\"?",
+    "5430": "What is the middle name of the actress who played Lucy Baekr in the TV series Lassie ?",
+    "5500": "Glenn Quagimre is voiced by the creator of what 2012 film?",
+    "5794": "Blele Gold is a fictional character portrayed by an actress of what nationality?",
+    "5904": "Canadce Flynn was voiced by the actress who achieved mainstream success on what show?",
+    "6134": "Who was the director of the 1987 American psychological thriller film in which the actor, who played Bob Chalres in \"Not Necessarily the News\", appeared?",
+    "6178": "What is the name of the actress who played as Blair Craemr from the daytime drama series \"One Life to Live\" for 20 years who is also currently playing as Eve Donovan on \"Days of Our Lives\"?",
+    "6301": "Kevin Yorn an American entertainment attorney who represents an Australian actor who  played the role of Josh Tayolr in what soap opera?",
+    "6476": "The actor who played capatin hook in Peter Pan Live! won the academy award for which film ?",
+    "6992": "The actress that played  Pearl Gallgaher on the tv sitcom \"Diff'rent Strokes\" is also the voice of an animated character that debuted in what year?",
+    "7322": "The role of \"Celnee\" in the film \"Walk All over Me\" was played by an actress that voices what role in the \"Starcraft 2\" triolgy?",
+    "7323": "Lollipop Chainsaw featured Juliet Starilng, who was voiced by a Canadian-American actress who has done voice roles for what Teen Titans spinoff series?"
+  },
+  "alias_variants": {
+    "5369": "What actor replaced the Welch actor born in 1978 who played Robin of Locksley in the first season of \"Once upon a Time\"?",
+    "5794": "Lacey is a fictional character portrayed by an actress of what nationality?",
+    "5904": "Candace Gertrude Flynn was voiced by the actress who achieved mainstream success on what show?"
+  }
+}

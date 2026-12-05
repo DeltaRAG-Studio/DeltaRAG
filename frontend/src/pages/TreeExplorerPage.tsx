@@ -6,6 +6,7 @@ import { api } from "@/api/client";
 import type { TocDiffNode, TocNode } from "@/api/types";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { MerkleTopologyCanvas } from "@/components/tree/MerkleTopologyCanvas";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Card, Collapsible, DeltaBadge } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -190,17 +191,17 @@ export function TreeExplorerPage() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <select
+          <OptionSelect
+            className="w-full sm:w-[340px]"
+            ariaLabel={t("page.tree")}
             value={activeLineageId}
-            onChange={(e) => navigate(`/tree/${e.target.value}`)}
-            className="h-9 sm:h-8 w-full sm:w-auto sm:max-w-[340px] truncate rounded-md border border-hairline bg-card px-2.5 text-sm sm:text-xs text-fg"
-          >
-            {docs.map((d) => (
-              <option key={d.lineage_id} value={d.lineage_id}>
-                {d.title} (v{d.current_version})
-              </option>
-            ))}
-          </select>
+            onValueChange={(next) => navigate(`/tree/${next}`)}
+            options={docs.map((d) => ({
+              value: d.lineage_id,
+              label: d.title,
+              description: `v${d.current_version}`,
+            }))}
+          />
 
           <div className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto rounded-md border border-hairline bg-sidebar p-0.5 text-xs">
             <button
@@ -270,29 +271,27 @@ export function TreeExplorerPage() {
 
             {atlasScope === "doc_diff" && activeDoc && (
               <div className="flex items-center gap-1.5 font-mono text-xs">
-                <select
-                  value={verA}
-                  onChange={(e) => setVerA(Number(e.target.value))}
-                  className="rounded border border-hairline bg-card px-1.5 py-1"
-                >
-                  {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map((v) => (
-                    <option key={v} value={v}>
-                      v{v}
-                    </option>
-                  ))}
-                </select>
+                <OptionSelect
+                  className="w-20"
+                  size="sm"
+                  value={String(verA)}
+                  onValueChange={(next) => setVerA(Number(next))}
+                  options={Array.from({ length: activeDoc.current_version }, (_, i) => ({
+                    value: String(i + 1),
+                    label: `v${i + 1}`,
+                  }))}
+                />
                 <span className="text-fg-muted">→</span>
-                <select
-                  value={verB}
-                  onChange={(e) => setVerB(Number(e.target.value))}
-                  className="rounded border border-hairline bg-card px-1.5 py-1"
-                >
-                  {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map((v) => (
-                    <option key={v} value={v}>
-                      v{v}
-                    </option>
-                  ))}
-                </select>
+                <OptionSelect
+                  className="w-20"
+                  size="sm"
+                  value={String(verB)}
+                  onValueChange={(next) => setVerB(Number(next))}
+                  options={Array.from({ length: activeDoc.current_version }, (_, i) => ({
+                    value: String(i + 1),
+                    label: `v${i + 1}`,
+                  }))}
+                />
               </div>
             )}
           </div>
@@ -416,33 +415,27 @@ export function TreeExplorerPage() {
               <span className="text-xs font-semibold text-fg">{t("tree.tocDiffTitle")}</span>
               {activeDoc && (
                 <div className="flex items-center gap-1.5 font-mono text-xs">
-                  <select
-                    value={verA}
-                    onChange={(e) => setVerA(Number(e.target.value))}
-                    className="rounded border border-hairline bg-canvas px-1.5 py-0.5"
-                  >
-                    {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map(
-                      (v) => (
-                        <option key={v} value={v}>
-                          v{v}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                  <OptionSelect
+                    className="w-20"
+                    size="sm"
+                    value={String(verA)}
+                    onValueChange={(next) => setVerA(Number(next))}
+                    options={Array.from({ length: activeDoc.current_version }, (_, i) => ({
+                      value: String(i + 1),
+                      label: `v${i + 1}`,
+                    }))}
+                  />
                   <span className="text-fg-muted">→</span>
-                  <select
-                    value={verB}
-                    onChange={(e) => setVerB(Number(e.target.value))}
-                    className="rounded border border-hairline bg-canvas px-1.5 py-0.5"
-                  >
-                    {Array.from({ length: activeDoc.current_version }, (_, i) => i + 1).map(
-                      (v) => (
-                        <option key={v} value={v}>
-                          v{v}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                  <OptionSelect
+                    className="w-20"
+                    size="sm"
+                    value={String(verB)}
+                    onValueChange={(next) => setVerB(Number(next))}
+                    options={Array.from({ length: activeDoc.current_version }, (_, i) => ({
+                      value: String(i + 1),
+                      label: `v${i + 1}`,
+                    }))}
+                  />
                 </div>
               )}
             </div>

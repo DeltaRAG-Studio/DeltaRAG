@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, copyToClipboard } from "@/lib/utils";
-import { SELECT_CLS } from "./types";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 
 export function McpTab({
   adminToken,
@@ -234,14 +234,14 @@ export function McpTab({
                 <label className="text-[11px] font-medium text-fg-secondary">
                   {t("mcp.extTransport")}
                 </label>
-                <select
-                  className={SELECT_CLS}
+                <OptionSelect
                   value={mcpTransport}
-                  onChange={(e) => setMcpTransport(e.target.value as "http" | "stdio")}
-                >
-                  <option value="http">Streamable HTTP / SSE</option>
-                  <option value="stdio">Local Stdio Process</option>
-                </select>
+                  onValueChange={(next) => setMcpTransport(next as "http" | "stdio")}
+                  options={[
+                    { value: "http", label: "Streamable HTTP / SSE" },
+                    { value: "stdio", label: "Local Stdio Process" },
+                  ]}
+                />
               </div>
             </div>
 

@@ -453,6 +453,10 @@ async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path, 
         "hotpotqa_distractor",
         "vidore_tatdqa",
         "nist_fips203",
+        "ultradomain_agriculture",
+        "ultradomain_cs",
+        "ultradomain_legal",
+        "ultradomain_mix",
     }
     assert datasets["beir_scifact"]["unavailable_reason"] is None
     assert datasets["beir_scifact"]["commits_count"] == 1

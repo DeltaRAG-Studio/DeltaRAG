@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -22,6 +23,78 @@ class RegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=48)
     password: str = Field(min_length=6, max_length=128)
     tenant_name: str = ""
+    invite_token: str = ""
+    join_token: str = ""
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=8, max_length=256)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+
+
+class PasskeyVerifyRequest(BaseModel):
+    id: str = Field(min_length=8, max_length=512)
+    response: dict[str, str]
+    name: str = "Passkey"
+
+
+class WorkspaceInviteRequest(BaseModel):
+    email: str = ""
+    username: str = ""
+    role: str = "member"
+
+
+class JoinLinkCreateRequest(BaseModel):
+    role: str = "member"
+    expires_in_days: int = Field(default=7, ge=1, le=30)
+    max_uses: int = Field(default=1, ge=1, le=100)
+
+
+class JoinLinkRedeemRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+
+
+class CollectionAccessRequest(BaseModel):
+    mode: str = "inherit"
+    grants: dict[str, str] = Field(default_factory=dict)
+
+
+class IdentityConfigUpdate(BaseModel):
+    public_base_url: str | None = None
+    oauth: dict[str, Any] = Field(default_factory=dict)
+    smtp: dict[str, Any] = Field(default_factory=dict)
+
+
+class SmtpTestRequest(BaseModel):
+    to: str = ""
+
+
+class PasswordResetSendRequest(BaseModel):
+    account: str = Field(min_length=1, max_length=120)
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    account: str = Field(min_length=1, max_length=120)
+    code: str = Field(min_length=6, max_length=6)
+    new_password: str = ""
+
+
+class InviteRespondRequest(BaseModel):
+    invite_id: str = Field(min_length=4, max_length=40)
+    reason: str = Field(default="", max_length=280)
+
+
+class ImChannelUpsert(BaseModel):
+    platform: str
+    name: str = ""
+    mode: str = ""
+    enabled: bool = True
+    collection_name: str = ""
+    locale: str = "en"
+    credentials: dict[str, str] = Field(default_factory=dict)
 
 
 class LoginRequest(BaseModel):
@@ -50,6 +123,8 @@ class UpdateProfileRequest(BaseModel):
     title: str | None = Field(default=None, max_length=64)
     avatar_color: str | None = Field(default=None, max_length=16)
     avatar_url: str | None = Field(default=None, max_length=300)
+    profile_visibility: str | None = None
+    people_enabled: bool | None = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -90,6 +165,10 @@ _INVALID_COLLECTION_CHARS_RE = re.compile(r"[/\\?#%\x00-\x1f\x7f]")
 class UpdateCollectionRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=64)
     description: str | None = None
+    embedding_profile_id: str | None = None
+    rerank_profile_id: str | None = None
+    embedding_dim: int | None = Field(default=None, ge=16, le=4096)
+    requires_vision: bool | None = None
 
     @field_validator("name", mode="before")
     @classmethod
@@ -102,6 +181,10 @@ class UpdateCollectionRequest(BaseModel):
 class CreateCollectionRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64, strict=True)
     description: str = ""
+    embedding_profile_id: str | None = None
+    rerank_profile_id: str | None = None
+    embedding_dim: int | None = Field(default=None, ge=16, le=4096)
+    requires_vision: bool = False
 
     @field_validator("name", mode="before")
     @classmethod

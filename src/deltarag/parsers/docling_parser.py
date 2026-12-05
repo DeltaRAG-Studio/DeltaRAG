@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import re
+import tempfile
 from pathlib import Path
 
 import pymupdf as fitz
@@ -18,14 +20,51 @@ from deltarag.engine.hasher import (
 )
 from deltarag.models import BBox, ChunkRecord, CrossRefEdge, ParsedUnit, TocNode
 from deltarag.parsers.base import BaseParser, ParseResult
+from deltarag.parsers.heading_infer import (
+    EXPLICIT_STRUCTURE_CONFIDENCE,
+    SYNTHETIC_STRUCTURE_CONFIDENCE,
+    HeadingJudgement,
+    TextBlockObs,
+    body_font_size,
+    body_indent,
+    judge_heading,
+    refine_numbering_continuity,
+    weighted_median,
+)
+from deltarag.parsers.ocr import (
+    OCRRegionRequest,
+    OCRResultCache,
+    RegionOCRProvider,
+    resolve_ocr_provider,
+)
 from deltarag.parsers.page_skip import (
     compute_page_reuse_plan,
     compute_pdf_page_fingerprints,
     parse_page_manifest,
-    tall_box_gated_xy_cut,
+    triage_pdf_page,
 )
+from deltarag.parsers.pdf_form_layout import (
+    add_form_locations,
+    form_widgets,
+    order_form_blocks,
+    separate_form_cells,
+)
+from deltarag.parsers.pdf_snapshot_order import order_reusable_chunks
+
+
+def _norm_bbox(raw: tuple, page_width: float, page_height: float) -> BBox:
+    x0, y0, x1, y1 = raw
+    return BBox(
+        l=round(float(x0) / page_width, 4),
+        t=round(float(y0) / page_height, 4),
+        r=round(float(x1) / page_width, 4),
+        b=round(float(y1) / page_height, 4),
+    )
+
 
 _MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+# level, title, section_path, page_num, structure_confidence
+HeadingRec = tuple[int, str, str, int | None, float]
 
 # Zero-LLM Cross-Reference & Explicit Amendment Patterns (CJK + English)
 _INTERNAL_SEC_RE = re.compile(
@@ -195,6 +234,7 @@ def stitch_cross_page_tables(units: list[ParsedUnit]) -> list[ParsedUnit]:
                         text_content=merged_txt,
                         page_num=cur.page_num,
                         bbox=cur.bbox,
+                        reading_order=cur.reading_order,
                         exact_hash=compute_text_exact_hash(merged_txt),
                         stitched_from_pages=pages_chain,
                     )
@@ -206,8 +246,25 @@ def stitch_cross_page_tables(units: list[ParsedUnit]) -> list[ParsedUnit]:
     return stitched
 
 
+def _unpack_heading(item: tuple) -> HeadingRec:
+    """Accept legacy 4-tuples from older call sites. Missing confidence stays explicit (1.0)."""
+    if len(item) >= 5:
+        level, title, section_path, page_num, confidence = item[:5]
+    else:
+        level, title, section_path, page_num = item[:4]
+        confidence = EXPLICIT_STRUCTURE_CONFIDENCE
+    page = int(page_num) if page_num is not None else None
+    try:
+        conf = float(confidence)
+    except (TypeError, ValueError):
+        conf = EXPLICIT_STRUCTURE_CONFIDENCE
+    if math.isnan(conf):
+        conf = EXPLICIT_STRUCTURE_CONFIDENCE
+    return int(level), str(title), str(section_path), page, max(0.0, min(1.0, conf))
+
+
 def _build_toc_tree_from_headings(
-    headings: list[tuple[int, str, str, int | None]],
+    headings: list[tuple],
     units: list[ParsedUnit],
 ) -> list[TocNode]:
     """Assemble nested TocNode tree with Merkle subtree hashes (content-decoupled from page_num)."""
@@ -236,6 +293,7 @@ def _build_toc_tree_from_headings(
                 node_hash=compute_text_exact_hash(hashes or "empty"),
                 chunk_count=tc,
                 visual_count=vc,
+                structure_confidence=SYNTHETIC_STRUCTURE_CONFIDENCE,
                 children=[],
             )
         ]
@@ -244,7 +302,8 @@ def _build_toc_tree_from_headings(
     stack: list[TocNode] = []
     seen_paths: set[str] = set()
 
-    for idx, (level, title, section_path, page_num) in enumerate(headings):
+    for idx, raw in enumerate(headings):
+        level, title, section_path, page_num, confidence = _unpack_heading(raw)
         if section_path in seen_paths:
             continue
         seen_paths.add(section_path)
@@ -261,6 +320,7 @@ def _build_toc_tree_from_headings(
             node_hash=compute_text_exact_hash(content_sig),
             chunk_count=tc,
             visual_count=vc,
+            structure_confidence=confidence,
             children=[],
         )
         while stack and stack[-1].level >= level:
@@ -282,6 +342,83 @@ def _build_toc_tree_from_headings(
     return roots
 
 
+def _line_style(line: dict) -> dict | None:
+    samples: list[tuple[float, int]] = []
+    bold_weight = 0
+    total_weight = 0
+    parts: list[str] = []
+    for span in line.get("spans") or []:
+        text = span.get("text") or ""
+        if not text:
+            continue
+        parts.append(text)
+        weight = len(text.replace(" ", "")) or 1
+        size = float(span.get("size") or 0.0)
+        samples.append((size, weight))
+        total_weight += weight
+        if int(span.get("flags") or 0) & 16:
+            bold_weight += weight
+    raw = "".join(parts)
+    if not raw.strip():
+        return None
+    return {
+        "text": raw,
+        "bbox": tuple(line.get("bbox") or (0.0, 0.0, 0.0, 0.0)),
+        "font_size": weighted_median(samples) if samples else 0.0,
+        "bold_ratio": (bold_weight / total_weight) if total_weight else 0.0,
+        "weight": total_weight or len(raw.strip()),
+    }
+
+
+def _group_styled_lines(block: dict, *, form_cells: bool = False) -> list[list[dict]]:
+    """Split a text block when font size or bold changes, so a title is not glued to its body."""
+    groups: list[list[dict]] = []
+    for line in block.get("lines") or []:
+        style = _line_style(line)
+        if style is None:
+            continue
+        if groups:
+            prev = groups[-1][-1]
+            same_size = abs(prev["font_size"] - style["font_size"]) < 0.6
+            same_bold = abs(prev["bold_ratio"] - style["bold_ratio"]) < 0.25
+            separate_cells = form_cells and separate_form_cells(prev, style)
+            if same_size and same_bold and not separate_cells:
+                groups[-1].append(style)
+                continue
+        groups.append([style])
+    return groups
+
+
+def _obs_from_line_group(
+    group: list[dict],
+    *,
+    page_num: int,
+    reading_index: int,
+    page_width: float,
+    page_height: float,
+    prev_bottom: float | None,
+) -> TextBlockObs:
+    text = normalize_text("\n".join(str(line["text"]) for line in group))
+    weight = sum(int(line["weight"]) for line in group) or max(1, len(text))
+    font_size = weighted_median([(float(line["font_size"]), int(line["weight"])) for line in group])
+    bold_ratio = sum(float(line["bold_ratio"]) * int(line["weight"]) for line in group) / weight
+    x0 = min(float(line["bbox"][0]) for line in group)
+    y0 = min(float(line["bbox"][1]) for line in group)
+    gap = (y0 - prev_bottom) if prev_bottom is not None else y0
+    return TextBlockObs(
+        page_num=page_num,
+        reading_index=reading_index,
+        text=text,
+        font_size=font_size,
+        bold_ratio=bold_ratio,
+        indent_norm=x0 / page_width,
+        gap_before=max(0.0, gap),
+        y_norm=y0 / page_height,
+        line_count=len(group),
+        char_count=len(text),
+    )
+
+
 class DoclingParser(BaseParser):
     """Primary DeltaRAG v0.2 parser: IBM Docling (MIT) + Tier-0 Tall-Box XY-Cut Page Skip.
 
@@ -294,6 +431,98 @@ class DoclingParser(BaseParser):
     def __init__(self, cfg: ParserConfig) -> None:
         self.cfg = cfg
         self._converter = None
+        self._ocr_provider: RegionOCRProvider | None = None
+        self.last_ocr_notice: str = ""
+
+    def _resolve_ocr_provider(self) -> RegionOCRProvider:
+        if self._ocr_provider is None:
+            self._ocr_provider = resolve_ocr_provider(self.cfg.ocr_provider)
+        return self._ocr_provider
+
+    def _ocr_cache(self) -> OCRResultCache:
+        raw = (self.cfg.ocr_cache_dir or "").strip()
+        directory = Path(raw) if raw else Path(tempfile.gettempdir()) / "deltarag-ocr-cache"
+        return OCRResultCache(directory)
+
+    def _page_fingerprint(self, page_fingerprints: dict[str, str] | None, page_num: int) -> str:
+        if not page_fingerprints:
+            return f"page:{page_num}"
+        manifest = parse_page_manifest(page_fingerprints.get(str(page_num), ""))
+        return str(manifest.get("page_hash") or f"page:{page_num}")
+
+    def _page_needs_region_ocr(self, page: fitz.Page) -> bool:
+        """OCR only for a scanned / unreadable page, and only when the option is on."""
+        if self.cfg.ocr_fallback != "scanned_only":
+            return False
+        if triage_pdf_page(page) != "scanned":
+            return False
+        provider = self._resolve_ocr_provider()
+        if not provider.available:
+            self.last_ocr_notice = provider.unavailable_reason
+            return False
+        return True
+
+    def _region_ocr_units(
+        self,
+        page: fitz.Page,
+        *,
+        page_num: int,
+        section_path: str,
+        page_fingerprint: str,
+    ) -> list[ParsedUnit]:
+        """Partition OCR for one unreadable page. The rendered PNG is always kept."""
+        provider = self._resolve_ocr_provider()
+        pw, ph = max(1.0, page.rect.width), max(1.0, page.rect.height)
+        zoom = self.cfg.render_dpi / 72.0
+        matrix = fitz.Matrix(zoom, zoom)
+        regions: list[tuple[BBox, fitz.Rect, bytes]] = []
+        for block in page.get_text("dict").get("blocks", []):
+            if int(block.get("type", 0)) != 1:
+                continue
+            raw = tuple(block.get("bbox") or (0.0, 0.0, pw, ph))
+            clip = fitz.Rect(*raw)
+            if clip.width < 24 or clip.height < 24:
+                continue
+            png = page.get_pixmap(matrix=matrix, clip=clip).tobytes("png")
+            regions.append((_norm_bbox(raw, pw, ph), clip, png))
+        if not regions:
+            png = page.get_pixmap(matrix=matrix).tobytes("png")
+            regions.append((BBox(l=0.0, t=0.0, r=1.0, b=1.0), page.rect, png))
+
+        page_png = regions[0][2] if len(regions) == 1 else page.get_pixmap(matrix=matrix).tobytes("png")
+        requests = [OCRRegionRequest(bbox=bbox, image_bytes=png) for bbox, _clip, png in regions]
+        cached = self._ocr_cache().get(page_fingerprint, provider.model_signature)
+        if cached is None:
+            recognized = provider.recognize_regions(page_png, requests)
+            self._ocr_cache().put(page_fingerprint, provider.model_signature, recognized)
+        else:
+            recognized = cached
+
+        units: list[ParsedUnit] = []
+        threshold = self.cfg.ocr_confidence_threshold
+        for index, (bbox, _clip, png) in enumerate(regions):
+            result = recognized[index] if index < len(recognized) else None
+            text = result.text if result is not None else ""
+            confidence = None if result is None else result.confidence
+            conf = None if confidence is None else max(0.0, min(1.0, float(confidence)))
+            caption = text.strip() or f"Figure ({section_path})"
+            units.append(
+                ParsedUnit(
+                    modality="visual_region",
+                    section_path=section_path,
+                    text_content=caption,
+                    page_num=page_num,
+                    reading_order=index,
+                    bbox=result.bbox if result is not None else bbox,
+                    image_bytes=png,
+                    exact_hash=compute_visual_exact_hash(png, caption),
+                    perceptual_hash=compute_phash(png),
+                    ocr_model=provider.model_signature,
+                    ocr_confidence=conf,
+                    needs_visual_verification=conf is None or conf < threshold,
+                )
+            )
+        return units
 
     def _get_docling_converter(self):
         if self._converter is not None:
@@ -303,9 +532,7 @@ class DoclingParser(BaseParser):
         from docling.document_converter import DocumentConverter, PdfFormatOption
 
         pdf_opts = PdfPipelineOptions()
-        pdf_opts.generate_picture_images = True
-        pdf_opts.generate_table_images = True
-        pdf_opts.images_scale = max(1.0, self.cfg.render_dpi / 72.0)
+        self._configure_pdf_pipeline(pdf_opts)
 
         self._converter = DocumentConverter(
             format_options={
@@ -314,11 +541,25 @@ class DoclingParser(BaseParser):
         )
         return self._converter
 
+    def _configure_pdf_pipeline(self, pdf_opts: object) -> None:
+        """Map ParserConfig onto Docling PdfPipelineOptions.
+
+        Picture and table crops stay on so visual regions remain first-class.
+        Region OCR runs separately, after checking the native PDF text layer.
+        """
+        pdf_opts.generate_picture_images = self.cfg.docling_generate_picture_images  # type: ignore[attr-defined]
+        pdf_opts.generate_table_images = self.cfg.docling_generate_table_images  # type: ignore[attr-defined]
+        pdf_opts.images_scale = max(1.0, self.cfg.render_dpi / 72.0)  # type: ignore[attr-defined]
+        if hasattr(pdf_opts, "do_ocr"):
+            pdf_opts.do_ocr = False  # type: ignore[attr-defined]
+        if self.cfg.docling_do_table_structure is not None and hasattr(pdf_opts, "do_table_structure"):
+            pdf_opts.do_table_structure = self.cfg.docling_do_table_structure  # type: ignore[attr-defined]
+
     def parse_text(self, text: str, *, title: str = "", source_format: str = "md") -> ParseResult:
         """v0.2 AST-section + paragraph-atomic Markdown parser (prevents boundary shift cascade)."""
         lines = text.replace("\r\n", "\n").split("\n")
         heading_stack: list[tuple[int, str]] = []
-        headings: list[tuple[int, str, str, int | None]] = []
+        headings: list[HeadingRec] = []
         units: list[ParsedUnit] = []
 
         current_section = title or "Document"
@@ -400,11 +641,15 @@ class DoclingParser(BaseParser):
                     heading_stack.pop()
                 heading_stack.append((level, htitle))
                 current_section = " > ".join(h[1] for h in heading_stack)
-                headings.append((level, htitle, current_section, 1))
+                headings.append(
+                    (level, htitle, current_section, 1, EXPLICIT_STRUCTURE_CONFIDENCE)
+                )
             else:
                 buf_lines.append(line)
 
         _flush_buffer()
+        for index, unit in enumerate(units):
+            unit.reading_order = index
         toc_tree = _build_toc_tree_from_headings(headings, units)
         return ParseResult(
             units=units,
@@ -432,10 +677,13 @@ class DoclingParser(BaseParser):
                 old_to_new_pages.setdefault(old_p, []).append(new_p)
 
         out: list[ParsedUnit] = []
+        order_on_page: dict[int, int] = {}
         for ch in prev_active_chunks:
             if ch.page_num is None or ch.page_num not in old_to_new_pages:
                 continue
             for new_p in old_to_new_pages[ch.page_num]:
+                reading_order = order_on_page.get(new_p, 0)
+                order_on_page[new_p] = reading_order + 1
                 out.append(
                     ParsedUnit(
                         modality=ch.modality,
@@ -443,10 +691,19 @@ class DoclingParser(BaseParser):
                         text_content=ch.text_content,
                         page_num=new_p,
                         bbox=ch.bbox,
+                        reading_order=reading_order,
                         exact_hash=ch.exact_hash,
                         perceptual_hash=ch.perceptual_hash,
                         blob_uri=ch.blob_uri,
                         hi_res_blob_uri=ch.hi_res_blob_uri,
+                        ocr_model=ch.ocr_model,
+                        ocr_confidence=ch.ocr_confidence,
+                        needs_visual_verification=(
+                            ch.needs_visual_verification
+                            if not ch.ocr_model
+                            else ch.ocr_confidence is None
+                            or ch.ocr_confidence < self.cfg.ocr_confidence_threshold
+                        ),
                     )
                 )
         return out
@@ -460,9 +717,15 @@ class DoclingParser(BaseParser):
     ) -> tuple[list[ParsedUnit], list[tuple[int, str, str, int | None]]]:
         converter = self._get_docling_converter()
         units: list[ParsedUnit] = []
-        headings: list[tuple[int, str, str, int | None]] = []
+        headings: list[HeadingRec] = []
         heading_stack: list[tuple[int, str]] = []
         current_section = root_section or file_path.stem
+        page_orders: dict[int, int] = {}
+
+        def _next_order(page_no: int) -> int:
+            nxt = page_orders.get(page_no, 0)
+            page_orders[page_no] = nxt + 1
+            return nxt
 
         ranges_to_run = page_ranges if page_ranges is not None else [None]
         for rng in ranges_to_run:
@@ -493,7 +756,10 @@ class DoclingParser(BaseParser):
                         heading_stack.pop()
                     heading_stack.append((hlevel, htitle))
                     current_section = " > ".join(h[1] for h in heading_stack)
-                    headings.append((hlevel, htitle, current_section, page_no))
+                    headings.append(
+                        (hlevel, htitle, current_section, page_no, EXPLICIT_STRUCTURE_CONFIDENCE)
+                    )
+                    _next_order(page_no)
                     continue
 
                 if "picture" in label or "table" in label:
@@ -524,6 +790,7 @@ class DoclingParser(BaseParser):
                                 section_path=current_section,
                                 text_content=assoc_text or f"[{label} on page {page_no}]",
                                 page_num=page_no,
+                                reading_order=_next_order(page_no),
                                 bbox=bbox_obj,
                                 image_bytes=png_bytes,
                                 exact_hash=compute_visual_exact_hash(png_bytes, assoc_text),
@@ -539,6 +806,7 @@ class DoclingParser(BaseParser):
                                 section_path=current_section,
                                 text_content=assoc_text,
                                 page_num=page_no,
+                                reading_order=_next_order(page_no),
                                 bbox=bbox_obj,
                                 exact_hash=compute_text_exact_hash(assoc_text),
                             )
@@ -554,6 +822,7 @@ class DoclingParser(BaseParser):
                                 section_path=current_section,
                                 text_content=piece,
                                 page_num=page_no,
+                                reading_order=_next_order(page_no),
                                 bbox=bbox_obj,
                                 exact_hash=compute_text_exact_hash(piece),
                             )
@@ -561,95 +830,246 @@ class DoclingParser(BaseParser):
 
         return stitch_cross_page_tables(units), headings
 
+    def _supplement_scanned_ocr(
+        self,
+        file_path: Path,
+        units: list[ParsedUnit],
+        page_fingerprints: dict[str, str],
+        dirty_ranges: list[tuple[int, int]] | None,
+        *,
+        root_section: str,
+    ) -> list[ParsedUnit]:
+        """Docling path: OCR a dirty scanned page that still has no readable text."""
+        if self.cfg.ocr_fallback != "scanned_only" or file_path.suffix.lower() != ".pdf":
+            return units
+        dirty: set[int] | None = None
+        if dirty_ranges is not None:
+            dirty = set()
+            for start, end in dirty_ranges:
+                dirty.update(range(start, end + 1))
+        kept: list[ParsedUnit] = []
+        replaced_pages: set[int] = set()
+        with fitz.open(str(file_path)) as doc:
+            for unit in units:
+                page_num = unit.page_num or 0
+                if dirty is not None and page_num not in dirty:
+                    kept.append(unit)
+                    continue
+                if page_num < 1 or page_num > len(doc):
+                    kept.append(unit)
+                    continue
+                page = doc[page_num - 1]
+                if not self._page_needs_region_ocr(page):
+                    kept.append(unit)
+                    continue
+                if page_num not in replaced_pages:
+                    kept.extend(
+                        self._region_ocr_units(
+                            page,
+                            page_num=page_num,
+                            section_path=unit.section_path or root_section,
+                            page_fingerprint=self._page_fingerprint(page_fingerprints, page_num),
+                        )
+                    )
+                    replaced_pages.add(page_num)
+            for page_num in range(1, len(doc) + 1):
+                if dirty is not None and page_num not in dirty:
+                    continue
+                if page_num in replaced_pages or any(unit.page_num == page_num for unit in units):
+                    continue
+                page = doc[page_num - 1]
+                if not self._page_needs_region_ocr(page):
+                    continue
+                kept.extend(
+                    self._region_ocr_units(
+                        page,
+                        page_num=page_num,
+                        section_path=root_section,
+                        page_fingerprint=self._page_fingerprint(page_fingerprints, page_num),
+                    )
+                )
+        return kept
+
     def _parse_pdf_pymupdf_fallback(
         self,
         pdf_path: Path,
         page_ranges: list[tuple[int, int]] | None,
         *,
         root_section: str | None = None,
-    ) -> tuple[list[ParsedUnit], list[tuple[int, str, str, int | None]]]:
-        """PyMuPDF fallback with Tall-Box Gated XY-Cut reading order & paragraph-atomic blocks."""
+        page_fingerprints: dict[str, str] | None = None,
+    ) -> tuple[list[ParsedUnit], list[HeadingRec]]:
+        """PyMuPDF fallback: XY-Cut order, then font/number heading recovery. No generative LLM."""
         units: list[ParsedUnit] = []
-        headings: list[tuple[int, str, str, int | None]] = []
-        current_section = root_section or pdf_path.stem
+        headings: list[HeadingRec] = []
+        root = root_section or pdf_path.stem
+        current_section = root
+        heading_stack: list[tuple[int, str]] = []
 
         with fitz.open(str(pdf_path)) as doc:
             pages_to_scan: list[int] = []
             if page_ranges is None:
                 pages_to_scan = list(range(1, len(doc) + 1))
             else:
-                for s, e in page_ranges:
-                    pages_to_scan.extend(range(s, min(e, len(doc)) + 1))
+                for start, end in page_ranges:
+                    pages_to_scan.extend(range(start, min(end, len(doc)) + 1))
 
             zoom_idx = self.cfg.render_dpi / 72.0
             mat_idx = fitz.Matrix(zoom_idx, zoom_idx)
+            prepared: list[tuple[int, object, float, float, list[dict]]] = []
+            page_widgets: dict[int, list[fitz.Widget]] = {}
+            all_obs: list[TextBlockObs] = []
+            ocr_units_by_page: dict[int, list[ParsedUnit]] = {}
 
             for pno in pages_to_scan:
                 page = doc[pno - 1]
                 pw, ph = max(1.0, page.rect.width), max(1.0, page.rect.height)
-                raw_blocks = page.get_text("dict").get("blocks", [])
-                ordered_blocks = tall_box_gated_xy_cut(raw_blocks, pw, ph)
-
-                for blk in ordered_blocks:
-                    btype = blk.get("type", 0)
-                    bx0, by0, bx1, by1 = blk.get("bbox", (0, 0, pw, ph))
-                    norm_bbox = BBox(
-                        l=round(bx0 / pw, 4),
-                        t=round(by0 / ph, 4),
-                        r=round(bx1 / pw, 4),
-                        b=round(by1 / ph, 4),
+                if self._page_needs_region_ocr(page):
+                    ocr_units_by_page[pno] = self._region_ocr_units(
+                        page,
+                        page_num=pno,
+                        section_path=current_section,
+                        page_fingerprint=self._page_fingerprint(page_fingerprints, pno),
                     )
-                    if btype == 1:
-                        clip = fitz.Rect(bx0, by0, bx1, by1)
-                        if clip.width >= 24 and clip.height >= 24:
-                            pix = page.get_pixmap(matrix=mat_idx, clip=clip)
-                            png_bytes = pix.tobytes("png")
-                            # Page-number-free caption so shifted figures keep identical exact_hash!
-                            caption = f"Figure ({current_section})"
-                            units.append(
-                                ParsedUnit(
-                                    modality="visual_region",
-                                    section_path=current_section,
-                                    text_content=caption,
-                                    page_num=pno,
-                                    bbox=norm_bbox,
-                                    image_bytes=png_bytes,
-                                    exact_hash=compute_visual_exact_hash(png_bytes, caption),
-                                    perceptual_hash=compute_phash(png_bytes),
+                    prepared.append((pno, page, pw, ph, []))
+                    continue
+                widgets = form_widgets(page)
+                if widgets:
+                    page_widgets[pno] = widgets
+                ordered_blocks = order_form_blocks(
+                    page.get_text("dict").get("blocks", []), widgets, pw, ph
+                )
+                segments: list[dict] = []
+                prev_bottom: float | None = None
+                reading_index = 0
+                for blk in ordered_blocks:
+                    btype = int(blk.get("type", 0))
+                    if btype == 0:
+                        for group in _group_styled_lines(blk, form_cells=bool(widgets)):
+                            obs = _obs_from_line_group(
+                                group,
+                                page_num=pno,
+                                reading_index=reading_index,
+                                page_width=pw,
+                                page_height=ph,
+                                prev_bottom=prev_bottom,
+                            )
+                            bbox = (
+                                min(float(line["bbox"][0]) for line in group),
+                                min(float(line["bbox"][1]) for line in group),
+                                max(float(line["bbox"][2]) for line in group),
+                                max(float(line["bbox"][3]) for line in group),
+                            )
+                            segments.append({"kind": "text", "obs": obs, "bbox": bbox})
+                            all_obs.append(obs)
+                            prev_bottom = bbox[3]
+                            reading_index += 1
+                    else:
+                        raw_bbox = tuple(blk.get("bbox") or (0.0, 0.0, pw, ph))
+                        segments.append({"kind": "image", "block": blk, "bbox": raw_bbox})
+                        prev_bottom = float(raw_bbox[3])
+                        reading_index += 1
+                prepared.append((pno, page, pw, ph, segments))
+
+            doc_body = body_font_size(all_obs)
+            doc_indent = body_indent(all_obs)
+            by_page: dict[int, list[TextBlockObs]] = {}
+            for obs in all_obs:
+                by_page.setdefault(obs.page_num, []).append(obs)
+            judgements: dict[tuple[int, int], HeadingJudgement] = {}
+            for pno, obs_list in by_page.items():
+                page_chars = sum(obs.char_count for obs in obs_list)
+                page_body = body_font_size(obs_list) if page_chars >= 40 else doc_body
+                raw = [
+                    judge_heading(
+                        obs,
+                        body_size=doc_body,
+                        page_body_size=page_body,
+                        body_indent_norm=doc_indent,
+                    )
+                    for obs in obs_list
+                ]
+                judged = refine_numbering_continuity(obs_list, raw)
+                for obs, judgement in zip(obs_list, judged, strict=True):
+                    judgements[(pno, obs.reading_index)] = judgement
+
+            for pno, page, pw, ph, segments in prepared:
+                if pno in ocr_units_by_page:
+                    units.extend(ocr_units_by_page[pno])
+                    continue
+                first_unit = len(units)
+                emit_order = 0
+                for seg in segments:
+                    if seg["kind"] == "text":
+                        obs = seg["obs"]
+                        bx0, by0, bx1, by1 = seg["bbox"]
+                        norm_bbox = BBox(
+                            l=round(bx0 / pw, 4),
+                            t=round(by0 / ph, 4),
+                            r=round(bx1 / pw, 4),
+                            b=round(by1 / ph, 4),
+                        )
+                        judgement = judgements.get((pno, obs.reading_index))
+                        if judgement is not None and judgement.is_heading:
+                            while heading_stack and heading_stack[-1][0] >= judgement.level:
+                                heading_stack.pop()
+                            heading_stack.append((judgement.level, obs.text))
+                            current_section = " > ".join(item[1] for item in heading_stack) or root
+                            headings.append(
+                                (
+                                    judgement.level,
+                                    obs.text,
+                                    current_section,
+                                    pno,
+                                    judgement.confidence,
                                 )
                             )
-                    elif btype == 0:
-                        lines_txt = []
-                        max_font = 0.0
-                        for ln in blk.get("lines", []):
-                            span_txts = []
-                            for sp in ln.get("spans", []):
-                                span_txts.append(sp.get("text", ""))
-                                max_font = max(max_font, float(sp.get("size", 0.0)))
-                            lines_txt.append("".join(span_txts))
-                        block_txt = normalize_text("\n".join(lines_txt))
-                        if not block_txt:
+                            emit_order += 1
                             continue
-                        if max_font >= 15.0 and len(block_txt) <= 100 and "\n" not in block_txt:
-                            lvl = 1 if max_font >= 18.0 else 2
-                            current_section = block_txt
-                            headings.append((lvl, block_txt, current_section, pno))
-                        else:
-                            # Emit block atomically (anti-reflow!)
-                            for piece in _split_paragraph_v02(block_txt, self.cfg.max_text_chunk_chars):
-                                units.append(
-                                    ParsedUnit(
-                                        modality="text",
-                                        section_path=current_section,
-                                        text_content=piece,
-                                        page_num=pno,
-                                        bbox=norm_bbox,
-                                        exact_hash=compute_text_exact_hash(piece),
-                                    )
+                        for piece in _split_paragraph_v02(obs.text, self.cfg.max_text_chunk_chars):
+                            units.append(
+                                ParsedUnit(
+                                    modality="text",
+                                    section_path=current_section,
+                                    text_content=piece,
+                                    page_num=pno,
+                                    reading_order=emit_order,
+                                    bbox=norm_bbox,
+                                    exact_hash=compute_text_exact_hash(piece),
                                 )
+                            )
+                            emit_order += 1
+                    else:
+                        bx0, by0, bx1, by1 = seg["bbox"]
+                        clip = fitz.Rect(bx0, by0, bx1, by1)
+                        if clip.width < 24 or clip.height < 24:
+                            emit_order += 1
+                            continue
+                        pix = page.get_pixmap(matrix=mat_idx, clip=clip)
+                        png_bytes = pix.tobytes("png")
+                        # Caption omits page number so a shifted figure keeps the same exact_hash.
+                        caption = f"Figure ({current_section})"
+                        units.append(
+                            ParsedUnit(
+                                modality="visual_region",
+                                section_path=current_section,
+                                text_content=caption,
+                                page_num=pno,
+                                reading_order=emit_order,
+                                bbox=BBox(
+                                    l=round(bx0 / pw, 4),
+                                    t=round(by0 / ph, 4),
+                                    r=round(bx1 / pw, 4),
+                                    b=round(by1 / ph, 4),
+                                ),
+                                image_bytes=png_bytes,
+                                exact_hash=compute_visual_exact_hash(png_bytes, caption),
+                                perceptual_hash=compute_phash(png_bytes),
+                            )
+                        )
+                        emit_order += 1
 
                 if (
-                    not any(u.page_num == pno and u.modality == "visual_region" for u in units)
+                    not any(unit.page_num == pno and unit.modality == "visual_region" for unit in units)
                     and len(page.get_drawings()) >= 6
                 ):
                     pix = page.get_pixmap(matrix=mat_idx)
@@ -661,12 +1081,16 @@ class DoclingParser(BaseParser):
                             section_path=current_section,
                             text_content=caption,
                             page_num=pno,
+                            reading_order=emit_order,
                             bbox=BBox(l=0.0, t=0.0, r=1.0, b=1.0),
                             image_bytes=png_bytes,
                             exact_hash=compute_visual_exact_hash(png_bytes, caption),
                             perceptual_hash=compute_phash(png_bytes),
                         )
                     )
+
+                if pno in page_widgets:
+                    add_form_locations(units[first_unit:], page_widgets[pno], page)
 
         return units, headings
 
@@ -722,7 +1146,14 @@ class DoclingParser(BaseParser):
         parser_sig = f"{self.name}:{self.cfg.render_dpi}"
 
         if ext == "pdf":
-            page_fps = compute_pdf_page_fingerprints(file_path, parser_signature=parser_sig)
+            ocr_signature = ""
+            if self.cfg.ocr_fallback == "scanned_only":
+                provider = self._resolve_ocr_provider()
+                if provider.available:
+                    ocr_signature = f"{self.cfg.ocr_provider}:{provider.model_signature}"
+            page_fps = compute_pdf_page_fingerprints(
+                file_path, parser_signature=parser_sig, scanned_ocr_signature=ocr_signature
+            )
             pages_total = len(page_fps)
             if self.cfg.enable_page_skip and prev_page_fingerprints:
                 dirty_ranges, reused_map, _preserved = compute_page_reuse_plan(
@@ -765,12 +1196,14 @@ class DoclingParser(BaseParser):
                     dirty_ranges.append((rs, rp))
 
         carried_units = self._units_from_prev_chunks(
-            prev_active_chunks, reused_map, invalidated_old_pages
+            order_reusable_chunks(prev_active_chunks, reused_map, prev_page_fingerprints),
+            reused_map,
+            invalidated_old_pages,
         )
         use_docling = is_docling_installed()
 
         new_units: list[ParsedUnit] = []
-        dirty_headings: list[tuple[int, str, str, int | None]] = []
+        dirty_headings: list[HeadingRec] = []
 
         if dirty_ranges == [] and reused_map:
             parser_used = "tier0-full-skip"
@@ -778,10 +1211,21 @@ class DoclingParser(BaseParser):
             new_units, dirty_headings = self._parse_with_docling_sdk(
                 file_path, dirty_ranges, root_section=root_section
             )
+            if ext == "pdf":
+                new_units = self._supplement_scanned_ocr(
+                    file_path,
+                    new_units,
+                    page_fps,
+                    dirty_ranges,
+                    root_section=root_section,
+                )
             parser_used = "docling"
         elif ext == "pdf":
             new_units, dirty_headings = self._parse_pdf_pymupdf_fallback(
-                file_path, dirty_ranges, root_section=root_section
+                file_path,
+                dirty_ranges,
+                root_section=root_section,
+                page_fingerprints=page_fps,
             )
             parser_used = "pymupdf-xycut-fallback"
         else:
@@ -790,44 +1234,56 @@ class DoclingParser(BaseParser):
             )
 
         # Replay per-page headings in page order 1..N so skipped pages preserve TOC & propagate heading stack!
-        headings_by_new_page: dict[int, list[tuple[int, str]]] = {}
-        for lvl, htitle, _sp, pno in dirty_headings:
-            headings_by_new_page.setdefault(pno or 1, []).append((lvl, htitle))
+        headings_by_new_page: dict[int, list[tuple[int, str, float]]] = {}
+        for raw in dirty_headings:
+            level, title, _section, page_num, confidence = _unpack_heading(raw)
+            headings_by_new_page.setdefault(page_num or 1, []).append((level, title, confidence))
 
         if prev_page_fingerprints and reused_map:
             for new_p, old_p in reused_map.items():
                 pm = parse_page_manifest(prev_page_fingerprints.get(str(old_p), ""))
                 cached_h = pm.get("headings") or []
-                if cached_h:
-                    headings_by_new_page[new_p] = [(int(h[0]), str(h[1])) for h in cached_h]
+                if not cached_h:
+                    continue
+                restored: list[tuple[int, str, float]] = []
+                for item in cached_h:
+                    if not isinstance(item, (list, tuple)) or len(item) < 2:
+                        continue
+                    confidence = EXPLICIT_STRUCTURE_CONFIDENCE
+                    if len(item) >= 3:
+                        try:
+                            confidence = max(0.0, min(1.0, float(item[2])))
+                        except (TypeError, ValueError):
+                            confidence = EXPLICIT_STRUCTURE_CONFIDENCE
+                    restored.append((int(item[0]), str(item[1]), confidence))
+                if restored:
+                    headings_by_new_page[new_p] = restored
 
         # Reconstruct authoritative heading stack across all pages & update units' section_path cleanly
         heading_stack: list[tuple[int, str]] = []
-        all_headings: list[tuple[int, str, str, int | None]] = []
+        all_headings: list[HeadingRec] = []
         page_entry_section: dict[int, str] = {}
-        page_exit_section: dict[int, str] = {}
         cur_sec = root_section
 
         for pno in range(1, pages_total + 1):
             page_entry_section[pno] = cur_sec
-            for lvl, htitle in headings_by_new_page.get(pno, []):
+            for lvl, htitle, confidence in headings_by_new_page.get(pno, []):
                 while heading_stack and heading_stack[-1][0] >= lvl:
                     heading_stack.pop()
                 heading_stack.append((lvl, htitle))
                 cur_sec = " > ".join(h[1] for h in heading_stack)
-                all_headings.append((lvl, htitle, cur_sec, pno))
-            page_exit_section[pno] = cur_sec
+                all_headings.append((lvl, htitle, cur_sec, pno, confidence))
 
         # Propagate upstream heading changes to skipped/dirty pages that have no local heading of their own
         all_units = carried_units + new_units
         for u in all_units:
             pno = u.page_num or 1
-            if pno not in headings_by_new_page and page_entry_section.get(pno):
-                u.section_path = page_entry_section[pno]
-            elif not u.section_path or u.section_path == root_section:
-                u.section_path = page_exit_section.get(pno, root_section)
+            # Root-scoped units on a page with headings precede its first local heading.
+            # Inherit the entry section, never the last heading on the page.
+            if pno not in headings_by_new_page or not u.section_path or u.section_path == root_section:
+                u.section_path = page_entry_section.get(pno, root_section)
 
-        all_units.sort(key=lambda u: (u.page_num or 0, u.bbox.t if u.bbox else 0.0, u.section_path))
+        all_units.sort(key=lambda u: (u.page_num or 0, u.reading_order))
         all_units = stitch_cross_page_tables(all_units)
 
         # Persist headings + stitched page groups into page_fingerprints for future incremental runs
@@ -851,7 +1307,9 @@ class DoclingParser(BaseParser):
             pstr = str(pno)
             if pstr in page_fps:
                 manifest = parse_page_manifest(page_fps[pstr])
-                manifest["headings"] = [[lvl, ht] for lvl, ht in headings_by_new_page.get(pno, [])]
+                manifest["headings"] = [
+                    [lvl, ht, round(conf, 4)] for lvl, ht, conf in headings_by_new_page.get(pno, [])
+                ]
                 manifest["stitched_pages"] = stitched_by_page.get(pno, [])
                 page_fps[pstr] = json.dumps(manifest, ensure_ascii=False)
 
@@ -861,7 +1319,13 @@ class DoclingParser(BaseParser):
                 if u.section_path and u.section_path not in seen:
                     seen.add(u.section_path)
                     all_headings.append(
-                        (1, u.section_path.split(" > ")[-1], u.section_path, u.page_num)
+                        (
+                            1,
+                            u.section_path.split(" > ")[-1],
+                            u.section_path,
+                            u.page_num,
+                            SYNTHETIC_STRUCTURE_CONFIDENCE,
+                        )
                     )
 
         toc_tree = _build_toc_tree_from_headings(all_headings, all_units)

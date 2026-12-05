@@ -35,6 +35,25 @@ _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 _INF_ISO = "9999-12-31T23:59:59+00:00"
 
 
+def _ocr_kwargs(row: Any) -> dict[str, Any]:
+    keys = set(row.keys()) if hasattr(row, "keys") else set()
+
+    def pick(name: str, default: Any) -> Any:
+        if keys and name not in keys:
+            return default
+        try:
+            return row[name]
+        except (KeyError, IndexError):
+            return default
+
+    confidence = pick("ocr_confidence", None)
+    return {
+        "ocr_model": pick("ocr_model", "") or "",
+        "ocr_confidence": None if confidence is None else float(confidence),
+        "needs_visual_verification": bool(pick("needs_visual_verification", 0)),
+    }
+
+
 def _to_iso(dt: datetime | None) -> str:
     if dt is None:
         return _INF_ISO
@@ -176,6 +195,11 @@ class SqliteStorage(StorageBackend):
                 embed_provider  TEXT NOT NULL,
                 embed_model     TEXT NOT NULL,
                 embedding_dim   INTEGER NOT NULL DEFAULT 1024,
+                embedding_profile_id TEXT NOT NULL DEFAULT '',
+                rerank_provider TEXT NOT NULL DEFAULT '',
+                rerank_model    TEXT NOT NULL DEFAULT '',
+                rerank_profile_id TEXT NOT NULL DEFAULT '',
+                requires_vision INTEGER NOT NULL DEFAULT 0,
                 churn_deletes   INTEGER NOT NULL DEFAULT 0,
                 created_at      TEXT NOT NULL
             );
@@ -230,6 +254,9 @@ class SqliteStorage(StorageBackend):
                 tx_from         TEXT NOT NULL,
                 tx_to           TEXT NOT NULL,
                 embed_status    TEXT NOT NULL DEFAULT 'READY',
+                ocr_model       TEXT NOT NULL DEFAULT '',
+                ocr_confidence  REAL,
+                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
                 embedding       BLOB
             );
 
@@ -255,6 +282,9 @@ class SqliteStorage(StorageBackend):
                 tx_from         TEXT NOT NULL,
                 tx_to           TEXT NOT NULL,
                 embed_status    TEXT NOT NULL DEFAULT 'READY',
+                ocr_model       TEXT NOT NULL DEFAULT '',
+                ocr_confidence  REAL,
+                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
                 embedding       BLOB
             );
 
@@ -280,6 +310,9 @@ class SqliteStorage(StorageBackend):
                 tx_from         TEXT NOT NULL,
                 tx_to           TEXT NOT NULL,
                 embed_status    TEXT NOT NULL DEFAULT 'READY',
+                ocr_model       TEXT NOT NULL DEFAULT '',
+                ocr_confidence  REAL,
+                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
                 embedding       BLOB
             );
 
@@ -316,6 +349,7 @@ class SqliteStorage(StorageBackend):
                 section_path      TEXT NOT NULL,
                 title             TEXT NOT NULL,
                 level             INTEGER NOT NULL,
+                structure_confidence REAL NOT NULL DEFAULT 1.0,
                 keyphrases        TEXT NOT NULL DEFAULT '[]',
                 anchor_embedding  BLOB,
                 text_medoids      TEXT NOT NULL DEFAULT '[]',
@@ -376,7 +410,10 @@ class SqliteStorage(StorageBackend):
                 text_content    TEXT NOT NULL DEFAULT '',
                 blob_uri        TEXT,
                 page_num        INTEGER,
-                bbox            TEXT
+                bbox            TEXT,
+                ocr_model       TEXT NOT NULL DEFAULT '',
+                ocr_confidence  REAL,
+                needs_visual_verification INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS idx_dvc_lin_ver ON doc_version_chunks(lineage_id, version);
 
@@ -461,6 +498,17 @@ class SqliteStorage(StorageBackend):
             await self._conn.execute(
                 "ALTER TABLE collections ADD COLUMN created_by TEXT NOT NULL DEFAULT ''"
             )
+        for column, ddl in (
+            ("embedding_profile_id", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_provider", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_model", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_profile_id", "TEXT NOT NULL DEFAULT ''"),
+            ("requires_vision", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if column not in col_cols:
+                await self._conn.execute(
+                    f"ALTER TABLE collections ADD COLUMN {column} {ddl}"
+                )
         conv_cols = {
             r["name"]
             for r in await (
@@ -475,6 +523,23 @@ class SqliteStorage(StorageBackend):
             await self._conn.execute(
                 "ALTER TABLE chat_conversations ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''"
             )
+        toc_cols = {
+            r["name"]
+            for r in await (
+                await self._conn.execute("PRAGMA table_info(toc_node_vectors)")
+            ).fetchall()
+        }
+        if "structure_confidence" not in toc_cols:
+            await self._conn.execute(
+                "ALTER TABLE toc_node_vectors ADD COLUMN structure_confidence REAL NOT NULL DEFAULT 1.0"
+            )
+        for ocr_table in (
+            "chunks_active",
+            "chunks_staged",
+            "chunks_history",
+            "doc_version_chunks",
+        ):
+            await self._ensure_ocr_columns(ocr_table)
         await self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations(tenant_id, updated_at DESC)"
         )
@@ -484,6 +549,22 @@ class SqliteStorage(StorageBackend):
         if self._conn is not None:
             await self._conn.close()
             self._conn = None
+
+    async def _ensure_ocr_columns(self, table: str) -> None:
+        cols = {
+            r["name"]
+            for r in await (await self._conn.execute(f"PRAGMA table_info({table})")).fetchall()
+        }
+        if "ocr_model" not in cols:
+            await self._conn.execute(
+                f"ALTER TABLE {table} ADD COLUMN ocr_model TEXT NOT NULL DEFAULT ''"
+            )
+        if "ocr_confidence" not in cols:
+            await self._conn.execute(f"ALTER TABLE {table} ADD COLUMN ocr_confidence REAL")
+        if "needs_visual_verification" not in cols:
+            await self._conn.execute(
+                f"ALTER TABLE {table} ADD COLUMN needs_visual_verification INTEGER NOT NULL DEFAULT 0"
+            )
 
     def _row_to_chunk(
         self,
@@ -524,6 +605,16 @@ class SqliteStorage(StorageBackend):
             doc_title=row["doc_title"] if "doc_title" in keys else "",
             external_id=row["external_id"] if "external_id" in keys else "",
             embedding=_unpack_vec(row["embedding"]) if include_embedding else None,
+            ocr_model=row["ocr_model"] if "ocr_model" in keys and row["ocr_model"] else "",
+            ocr_confidence=(
+                None if "ocr_confidence" not in keys or row["ocr_confidence"] is None
+                else float(row["ocr_confidence"])
+            ),
+            needs_visual_verification=(
+                bool(row["needs_visual_verification"])
+                if "needs_visual_verification" in keys
+                else False
+            ),
         )
 
     async def _enrich_collection(self, row: aiosqlite.Row) -> CollectionInfo:
@@ -569,6 +660,16 @@ class SqliteStorage(StorageBackend):
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=row["embedding_dim"],
+            embedding_profile_id=(
+                row["embedding_profile_id"] if "embedding_profile_id" in row_keys else ""
+            ),
+            rerank_provider=row["rerank_provider"] if "rerank_provider" in row_keys else "",
+            rerank_model=row["rerank_model"] if "rerank_model" in row_keys else "",
+            rerank_profile_id=(
+                row["rerank_profile_id"] if "rerank_profile_id" in row_keys else ""
+            ),
+            requires_vision=bool(row["requires_vision"]) if "requires_vision" in row_keys else False,
+            has_vectors=(active_c + staged_c + hist_c) > 0,
             churn_deletes=row["churn_deletes"],
             active_chunks=active_c,
             staged_chunks=staged_c,
@@ -587,6 +688,11 @@ class SqliteStorage(StorageBackend):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool = False,
     ) -> CollectionInfo:
         async with self._write_lock:
             existing = await self.get_collection(name)
@@ -597,10 +703,27 @@ class SqliteStorage(StorageBackend):
             await self.conn.execute(
                 """
                 INSERT INTO collections (
-                    collection_id, name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim, churn_deletes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                    collection_id, name, tenant_id, description, created_by, embed_provider, embed_model,
+                    embedding_dim, embedding_profile_id, rerank_provider, rerank_model,
+                    rerank_profile_id, requires_vision, churn_deletes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
-                (cid, name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim, now),
+                (
+                    cid,
+                    name,
+                    tenant_id,
+                    description,
+                    created_by,
+                    embed_provider,
+                    embed_model,
+                    embedding_dim,
+                    embedding_profile_id,
+                    rerank_provider,
+                    rerank_model,
+                    rerank_profile_id,
+                    1 if requires_vision else 0,
+                    now,
+                ),
             )
             await self.conn.commit()
         col = await self.get_collection(name)
@@ -674,7 +797,17 @@ class SqliteStorage(StorageBackend):
             return purged
 
     async def clear_collection(
-        self, collection_id: str, *, embed_provider: str, embed_model: str, embedding_dim: int
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
     ) -> list[str]:
         async with self._write_lock:
             await self.conn.execute("BEGIN IMMEDIATE")
@@ -695,8 +828,21 @@ class SqliteStorage(StorageBackend):
                 )
                 await self.conn.execute(
                     "UPDATE collections SET churn_deletes = 0, embed_provider = ?, "
-                    "embed_model = ?, embedding_dim = ? WHERE collection_id = ?",
-                    (embed_provider, embed_model, embedding_dim, collection_id),
+                    "embed_model = ?, embedding_dim = ?, embedding_profile_id = ?, "
+                    "rerank_provider = ?, rerank_model = ?, rerank_profile_id = ?"
+                    + (", requires_vision = ?" if requires_vision is not None else "")
+                    + " WHERE collection_id = ?",
+                    (
+                        embed_provider,
+                        embed_model,
+                        embedding_dim,
+                        embedding_profile_id,
+                        rerank_provider,
+                        rerank_model,
+                        rerank_profile_id,
+                        *([1 if requires_vision else 0] if requires_vision is not None else []),
+                        collection_id,
+                    ),
                 )
                 await self.conn.execute(
                     "DELETE FROM blob_acl WHERE resource_kind = 'doc_chunk' AND resource_id = ?",
@@ -865,6 +1011,7 @@ class SqliteStorage(StorageBackend):
                     status="CURRENT" if (lin and version == lin.current_version) else "SUPERSEDED",
                     doc_title=doc_title,
                     external_id=external_id,
+                    **_ocr_kwargs(r),
                 )
                 for r in snap_rows
             ]
@@ -1080,6 +1227,9 @@ class SqliteStorage(StorageBackend):
         tx_to_iso: str,
         embed_status: str,
         embedding_blob: bytes | None,
+        ocr_model: str = "",
+        ocr_confidence: float | None = None,
+        needs_visual_verification: bool = False,
     ) -> None:
         await self.conn.execute(
             f"""
@@ -1087,8 +1237,9 @@ class SqliteStorage(StorageBackend):
                 chunk_id, collection_id, lineage_id, anchor_id, version, generation, modality,
                 exact_hash, perceptual_hash, section_path, text_content,
                 blob_uri, hi_res_blob_uri, page_num, bbox,
-                valid_from, valid_to, tx_from, tx_to, embed_status, embedding
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                valid_from, valid_to, tx_from, tx_to, embed_status, embedding,
+                ocr_model, ocr_confidence, needs_visual_verification
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 chunk_id,
@@ -1112,6 +1263,9 @@ class SqliteStorage(StorageBackend):
                 tx_to_iso,
                 embed_status,
                 embedding_blob,
+                ocr_model or "",
+                ocr_confidence,
+                1 if needs_visual_verification else 0,
             ),
         )
 
@@ -1180,6 +1334,7 @@ class SqliteStorage(StorageBackend):
                         tx_to_iso=ts_tx,
                         embed_status=r["embed_status"],
                         embedding_blob=r["embedding"],
+                        **_ocr_kwargs(r),
                     )
                     await self.conn.execute(
                         f"DELETE FROM {src_table} WHERE chunk_id = ?", (r["chunk_id"],)
@@ -1213,6 +1368,7 @@ class SqliteStorage(StorageBackend):
                         tx_to_iso=_INF_ISO,
                         embed_status=r["embed_status"],
                         embedding_blob=r["embedding"],
+                        **_ocr_kwargs(r),
                     )
                     for b_uri in (r["blob_uri"], r["hi_res_blob_uri"]):
                         if b_uri:
@@ -1393,6 +1549,9 @@ class SqliteStorage(StorageBackend):
                         tx_to_iso=_INF_ISO,
                         embed_status=ch.embed_status,
                         embedding_blob=_pack_vec(ch.embedding),
+                        ocr_model=ch.ocr_model,
+                        ocr_confidence=ch.ocr_confidence,
+                        needs_visual_verification=ch.needs_visual_verification,
                     )
 
                 # 3. Immutable per-version member snapshot (`doc_version_chunks`)
@@ -1403,8 +1562,9 @@ class SqliteStorage(StorageBackend):
                             INSERT INTO doc_version_chunks (
                                 lineage_id, version, chunk_id, anchor_id, modality,
                                 exact_hash, perceptual_hash, section_path, text_content,
-                                blob_uri, page_num, bbox
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                blob_uri, page_num, bbox,
+                                ocr_model, ocr_confidence, needs_visual_verification
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                             (
                                 lineage_id,
@@ -1419,6 +1579,9 @@ class SqliteStorage(StorageBackend):
                                 snap.blob_uri,
                                 snap.page_num,
                                 snap.bbox.model_dump_json() if snap.bbox else None,
+                                snap.ocr_model,
+                                snap.ocr_confidence,
+                                1 if snap.needs_visual_verification else 0,
                             ),
                         )
 
@@ -1474,9 +1637,10 @@ class SqliteStorage(StorageBackend):
                         """
                         INSERT INTO toc_node_vectors (
                             collection_id, lineage_id, version, section_path, title, level,
-                            keyphrases, anchor_embedding, text_medoids, visual_medoids
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            structure_confidence, keyphrases, anchor_embedding, text_medoids, visual_medoids
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT(lineage_id, version, section_path) DO UPDATE SET
+                            structure_confidence = excluded.structure_confidence,
                             keyphrases = excluded.keyphrases,
                             anchor_embedding = excluded.anchor_embedding,
                             text_medoids = excluded.text_medoids,
@@ -1489,6 +1653,7 @@ class SqliteStorage(StorageBackend):
                             tv.section_path,
                             tv.title,
                             tv.level,
+                            tv.structure_confidence,
                             json.dumps(tv.keyphrases, ensure_ascii=False),
                             _pack_vec(tv.anchor_embedding),
                             json.dumps(tv.text_medoids),
@@ -1771,6 +1936,7 @@ class SqliteStorage(StorageBackend):
                         tx_to_iso=r["tx_to"],
                         embed_status=r["embed_status"],
                         embedding_blob=r["embedding"],
+                        **_ocr_kwargs(r),
                     )
                     await self.conn.execute(
                         "DELETE FROM chunks_active WHERE chunk_id = ?", (r["chunk_id"],)
@@ -1809,6 +1975,7 @@ class SqliteStorage(StorageBackend):
                         tx_to_iso=r["tx_to"],
                         embed_status=r["embed_status"],
                         embedding_blob=r["embedding"],
+                        **_ocr_kwargs(r),
                     )
                     await self.conn.execute(
                         "DELETE FROM chunks_staged WHERE chunk_id = ?", (r["chunk_id"],)
@@ -2086,6 +2253,9 @@ class SqliteStorage(StorageBackend):
                     anchor_embedding=_unpack_vec(r["anchor_embedding"]),
                     text_medoids=json.loads(r["text_medoids"] or "[]"),
                     visual_medoids=json.loads(r["visual_medoids"] or "[]"),
+                    structure_confidence=float(
+                        1.0 if r["structure_confidence"] is None else r["structure_confidence"]
+                    ),
                 )
             )
         return out
@@ -2142,9 +2312,10 @@ class SqliteStorage(StorageBackend):
                     """
                     INSERT INTO toc_node_vectors (
                         collection_id, lineage_id, version, section_path, title, level,
-                        keyphrases, anchor_embedding, text_medoids, visual_medoids
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        structure_confidence, keyphrases, anchor_embedding, text_medoids, visual_medoids
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(lineage_id, version, section_path) DO UPDATE SET
+                        structure_confidence = excluded.structure_confidence,
                         keyphrases = excluded.keyphrases,
                         anchor_embedding = excluded.anchor_embedding,
                         text_medoids = excluded.text_medoids,
@@ -2157,6 +2328,7 @@ class SqliteStorage(StorageBackend):
                         tv.section_path,
                         tv.title,
                         tv.level,
+                        tv.structure_confidence,
                         json.dumps(tv.keyphrases, ensure_ascii=False),
                         _pack_vec(tv.anchor_embedding),
                         json.dumps(tv.text_medoids),
@@ -2218,6 +2390,48 @@ class SqliteStorage(StorageBackend):
             "action": "ANALYZE + reset churn counter",
             "elapsed_ms": round(elapsed, 2),
         }
+
+    async def update_collection_bindings(
+        self,
+        collection_id: str,
+        *,
+        embed_provider: str,
+        embed_model: str,
+        embedding_dim: int,
+        embedding_profile_id: str = "",
+        rerank_provider: str = "",
+        rerank_model: str = "",
+        rerank_profile_id: str = "",
+        requires_vision: bool | None = None,
+    ) -> None:
+        async with self._write_lock:
+            assignments = [
+                "embed_provider = ?",
+                "embed_model = ?",
+                "embedding_dim = ?",
+                "embedding_profile_id = ?",
+                "rerank_provider = ?",
+                "rerank_model = ?",
+                "rerank_profile_id = ?",
+            ]
+            params: list[Any] = [
+                embed_provider,
+                embed_model,
+                embedding_dim,
+                embedding_profile_id,
+                rerank_provider,
+                rerank_model,
+                rerank_profile_id,
+            ]
+            if requires_vision is not None:
+                assignments.append("requires_vision = ?")
+                params.append(1 if requires_vision else 0)
+            params.append(collection_id)
+            await self.conn.execute(
+                f"UPDATE collections SET {', '.join(assignments)} WHERE collection_id = ?",
+                tuple(params),
+            )
+            await self.conn.commit()
 
     async def update_collection_embed_spec(
         self,

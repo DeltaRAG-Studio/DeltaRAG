@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from deltarag.config import WebFetchProvider, WebSearchProvider
 
@@ -41,6 +42,18 @@ class BBox(BaseModel):
     t: float
     r: float
     b: float
+    form_line: str | None = None
+
+
+def _clamp_unit_interval(value: object) -> float:
+    """Old rows omit this field; invalid numbers fall back to full confidence."""
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 1.0
+    if math.isnan(number):
+        return 1.0
+    return max(0.0, min(1.0, number))
 
 
 class TocNode(BaseModel):
@@ -53,7 +66,13 @@ class TocNode(BaseModel):
     chunk_count: int = 0
     visual_count: int = 0
     keyphrases: list[str] = Field(default_factory=list)
+    structure_confidence: float = 1.0
     children: list[TocNode] = Field(default_factory=list)
+
+    @field_validator("structure_confidence", mode="before")
+    @classmethod
+    def _clamp_structure_confidence(cls, value: object) -> float:
+        return _clamp_unit_interval(value)
 
 
 class TocNodeVector(BaseModel):
@@ -69,6 +88,12 @@ class TocNodeVector(BaseModel):
     anchor_embedding: list[float] | None = None
     text_medoids: list[list[float]] = Field(default_factory=list)
     visual_medoids: list[list[float]] = Field(default_factory=list)
+    structure_confidence: float = 1.0
+
+    @field_validator("structure_confidence", mode="before")
+    @classmethod
+    def _clamp_structure_confidence(cls, value: object) -> float:
+        return _clamp_unit_interval(value)
 
 
 class ParsedUnit(BaseModel):
@@ -78,6 +103,7 @@ class ParsedUnit(BaseModel):
     section_path: str = ""
     text_content: str = ""
     page_num: int | None = None
+    reading_order: int = 0
     bbox: BBox | None = None
     image_bytes: bytes | None = Field(default=None, exclude=True)
     hi_res_image_bytes: bytes | None = Field(default=None, exclude=True)
@@ -86,6 +112,9 @@ class ParsedUnit(BaseModel):
     blob_uri: str | None = None
     hi_res_blob_uri: str | None = None
     stitched_from_pages: list[int] = Field(default_factory=list)
+    ocr_model: str = ""
+    ocr_confidence: float | None = None
+    needs_visual_verification: bool = False
 
 
 class LineageEdge(BaseModel):
@@ -110,6 +139,13 @@ class CrossRefEdge(BaseModel):
     ref_type: CrossRefType = "internal_section"
 
 
+class CollectionContributor(BaseModel):
+    user_id: str
+    username: str = ""
+    avatar_url: str = ""
+    avatar_color: str = ""
+
+
 class CollectionInfo(BaseModel):
     collection_id: str
     name: str
@@ -118,6 +154,12 @@ class CollectionInfo(BaseModel):
     embed_provider: str
     embed_model: str
     embedding_dim: int = 1024
+    embedding_profile_id: str = ""
+    rerank_provider: str = ""
+    rerank_model: str = ""
+    rerank_profile_id: str = ""
+    requires_vision: bool = False
+    has_vectors: bool = False
     churn_deletes: int = 0
     active_chunks: int = 0
     staged_chunks: int = 0
@@ -128,6 +170,10 @@ class CollectionInfo(BaseModel):
     creator_username: str = ""
     creator_avatar_url: str = ""
     creator_avatar_color: str = ""
+    contributors: list[CollectionContributor] = Field(default_factory=list)
+    my_access: str = "write"
+    access_mode: str = "inherit"
+    can_manage_access: bool = False
 
 
 class DocLineage(BaseModel):
@@ -233,6 +279,9 @@ class ChunkRecord(BaseModel):
     doc_title: str = ""
     external_id: str = ""
     embedding: list[float] | None = Field(default=None, exclude=True)
+    ocr_model: str = ""
+    ocr_confidence: float | None = None
+    needs_visual_verification: bool = False
 
 
 class DiffReceipt(BaseModel):
@@ -282,6 +331,21 @@ class SearchHit(BaseModel):
     context_envelope: str
     evolution_chain: list[ChunkRecord] = Field(default_factory=list)
     cross_refs: list[CrossRefEdge] = Field(default_factory=list)
+    hop_index: int = 1
+    expanded_from_chunk_id: str | None = None
+    ocr_model: str = ""
+    ocr_confidence: float | None = None
+    needs_visual_verification: bool = False
+
+    @model_validator(mode="after")
+    def _surface_ocr_citation(self) -> SearchHit:
+        if not self.ocr_model:
+            self.ocr_model = self.chunk.ocr_model
+        if self.ocr_confidence is None:
+            self.ocr_confidence = self.chunk.ocr_confidence
+        if not self.needs_visual_verification:
+            self.needs_visual_verification = self.chunk.needs_visual_verification
+        return self
 
 
 class SearchResponse(BaseModel):
@@ -294,6 +358,8 @@ class SearchResponse(BaseModel):
     index_freshness: Literal["ready", "partial_pending"] = "ready"
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
+    snapshot_valid_time: datetime | None = None
+    snapshot_tx_time: datetime | None = None
     hits: list[SearchHit] = Field(default_factory=list)
     timings: SearchTimings = Field(default_factory=SearchTimings)
 
@@ -446,6 +512,74 @@ class CollectionCompatibilityWarning(BaseModel):
     chunk_count: int
 
 
+class ModelProfileView(BaseModel):
+    id: str
+    label: str = ""
+    role: Literal["embedding", "reranker", "llm"]
+    provider: str
+    model: str
+    base_url: str = ""
+    dimensions: int = 1024
+    supports_vision: bool = False
+    supports_thinking: bool = False
+    context_window: int | None = None
+    batch_size: int = 8
+    top_n_candidates: int = 12
+    timeout_seconds: float = 60.0
+    source: str = "manual"
+    has_api_key: bool = False
+    api_key_masked: str = ""
+    api_key_source: Literal["ui", "env", "none"] = "none"
+
+
+class ModelProfileUpdate(BaseModel):
+    id: str | None = None
+    label: str | None = None
+    role: Literal["embedding", "reranker", "llm"]
+    provider: str
+    model: str
+    base_url: str = ""
+    api_key: str | None = None
+    clear_api_key: bool = False
+    dimensions: int | None = Field(default=None, ge=16, le=4096)
+    supports_vision: bool | None = None
+    supports_thinking: bool | None = None
+    context_window: int | None = Field(default=None, ge=0, le=20_000_000)
+    batch_size: int | None = Field(default=None, ge=1, le=64)
+    top_n_candidates: int | None = Field(default=None, ge=1, le=100)
+    timeout_seconds: float | None = Field(default=None, ge=3.0, le=300.0)
+    source: str | None = None
+
+
+class ModelCatalogEntry(BaseModel):
+    id: str
+    model_id: str = ""
+    name: str
+    provider: str
+    provider_label: str = ""
+    role_hint: Literal["embedding", "reranker", "llm", "unknown"] = "unknown"
+    base_url: str = ""
+    dimensions: int | None = None
+    supports_vision: bool = False
+    supports_thinking: bool = False
+    context_window: int | None = None
+    max_output: int | None = None
+    input_modalities: list[str] = Field(default_factory=list)
+    output_modalities: list[str] = Field(default_factory=list)
+    open_weights: bool = False
+    release_date: str = ""
+    description: str = ""
+    source: Literal["builtin", "models.dev", "openrouter"] = "builtin"
+
+
+class ModelCatalogResponse(BaseModel):
+    models: list[ModelCatalogEntry] = Field(default_factory=list)
+    fetched_at: datetime | None = None
+    source: Literal["live", "cache", "builtin"] = "builtin"
+    remote_sources: list[str] = Field(default_factory=list)
+    detail: str = ""
+
+
 class SystemSettingsResponse(BaseModel):
     embedding: ProviderRoleSettingsView
     reranker: ProviderRoleSettingsView
@@ -455,6 +589,7 @@ class SystemSettingsResponse(BaseModel):
     parser: ParserSettingsView
     engine: EngineDefaultsView
     security: SecurityPostureView
+    model_profiles: list[ModelProfileView] = Field(default_factory=list)
     updated_at: datetime | None = None
     collection_warnings: list[CollectionCompatibilityWarning] = Field(default_factory=list)
 
@@ -482,6 +617,8 @@ class SystemSettingsUpdateRequest(BaseModel):
     web_fetch: WebFetchSettingsUpdate | None = None
     parser: ParserSettingsView | None = None
     engine: EngineDefaultsView | None = None
+    model_profiles: list[ModelProfileUpdate] | None = None
+    deleted_profile_ids: list[str] | None = None
 
 
 class TestConnectionRequest(BaseModel):
@@ -489,6 +626,7 @@ class TestConnectionRequest(BaseModel):
     provider: str
     model: str = ""
     base_url: str = ""
+    profile_id: str | None = None
     test_url: str | None = Field(default=None, max_length=8192)
     api_key: str | None = None
     dimensions: int = Field(default=1024, ge=64, le=4096)

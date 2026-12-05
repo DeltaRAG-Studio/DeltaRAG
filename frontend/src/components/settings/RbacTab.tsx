@@ -15,6 +15,7 @@ import {
   DialogTitle,
   Input,
 } from "@/components/ui/primitives";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -61,12 +62,40 @@ export function RbacTab() {
   const [wsDraftIds, setWsDraftIds] = useState<string[]>([]);
   const [wsDraftRoles, setWsDraftRoles] = useState<Record<string, UserRole>>({});
   const [domainsDraft, setDomainsDraft] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer">("member");
+  const [inviteLink, setInviteLink] = useState("");
 
   useEffect(() => {
     setDomainsDraft(allowedEmailDomains.join(", "));
   }, [allowedEmailDomains]);
 
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
+  const canInvite =
+    isAdmin || (currentUser?.tenant_roles?.[activeTenant?.tenant_id || ""] === "admin");
+
+  const invitesQuery = useQuery({
+    queryKey: ["workspace-invites", activeTenant?.tenant_id],
+    queryFn: () => api.listInvitations(activeTenant!.tenant_id),
+    enabled: Boolean(activeTenant && canInvite),
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: () =>
+      api.createInvitation(activeTenant!.tenant_id, {
+        ...(inviteEmail.includes("@")
+          ? { email: inviteEmail.trim() }
+          : { username: inviteEmail.trim() }),
+        role: inviteRole,
+      }),
+    onSuccess: async (res) => {
+      setInviteEmail("");
+      setInviteLink(res.invite_url || "");
+      await invitesQuery.refetch();
+      toast.success(res.status === "joined" ? t("rbac.inviteJoined") : t("rbac.invitePending"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
 
   const filteredTenants = useMemo(() => {
     const q = tenantSearch.trim().toLowerCase();
@@ -211,10 +240,90 @@ export function RbacTab() {
     setWsDraftRoles({ ...(u.tenant_roles ?? {}) });
   };
 
+  const invitePanel = canInvite ? (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-sm font-semibold text-fg">{t("rbac.inviteTitle")}</h2>
+        <p className="mt-0.5 text-xs text-fg-muted">
+          {t("rbac.inviteSub", { workspace: activeTenant?.name || "" })}
+        </p>
+      </div>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!inviteEmail.trim()) return;
+          inviteMutation.mutate();
+        }}
+      >
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-fg-secondary">{t("rbac.inviteAccount")}</span>
+          <Input
+            required
+            value={inviteEmail}
+            onChange={(e) => setInviteEmail(e.target.value)}
+            placeholder={t("rbac.inviteAccount")}
+            className="w-56"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-fg-secondary">{t("rbac.inviteRole")}</span>
+          <OptionSelect
+            className="w-32"
+            value={inviteRole}
+            onValueChange={(next) => setInviteRole(next as typeof inviteRole)}
+            options={[
+              { value: "admin", label: "admin" },
+              { value: "member", label: "member" },
+              { value: "viewer", label: "viewer" },
+            ]}
+          />
+        </label>
+        <Button type="submit" variant="primary" size="sm" disabled={inviteMutation.isPending}>
+          <UserPlus className="h-3.5 w-3.5" />
+          {t("rbac.inviteSend")}
+        </Button>
+      </form>
+      {inviteLink && (
+        <p className="break-all font-mono text-[11px] text-fg-muted">
+          {t("rbac.inviteLink")}: {inviteLink}
+        </p>
+      )}
+      <ul className="space-y-1">
+        {(invitesQuery.data ?? []).map((invite) => (
+          <li key={invite.invite_id} className="flex items-center justify-between text-xs text-fg-secondary">
+            <span>
+              {invite.email} · {invite.role}
+              {invite.status === "declined" ? ` · ${t("rbac.declined")}` : ""}
+              {invite.decline_reason ? ` · ${invite.decline_reason}` : ""}
+            </span>
+            <button
+              type="button"
+              className="text-delta-danger"
+              onClick={() =>
+                api
+                  .revokeInvitation(activeTenant!.tenant_id, invite.invite_id)
+                  .then(() => invitesQuery.refetch())
+                  .catch((err: Error) => toast.error(err.message))
+              }
+            >
+              {t("chat.deleteMessage")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+
+  if (!isAdmin) {
+    return <div className="flex flex-col gap-6">{invitePanel}</div>;
+  }
+
   return (
     <div className="flex flex-col gap-6 divide-y divide-hairline">
+      {invitePanel}
       {/* Role Matrix Summary */}
-      <section className="space-y-3">
+      <section className="space-y-3 pt-6">
         <div>
           <h2 className="text-sm font-semibold text-fg">{t("rbac.title")}</h2>
           <p className="mt-0.5 text-xs text-fg-muted">{t("rbac.subtitle")}</p>
@@ -271,52 +380,45 @@ export function RbacTab() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <label className="text-xs text-fg-secondary">{t("rbac.defaultRole")}</label>
-            <select
-              className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
+            <OptionSelect
               value={defaultSignupRole}
               disabled={!isAdmin}
-              onChange={(e) =>
-                updatePolicyMutation.mutate({ default_signup_role: e.target.value })
-              }
-            >
-              <option value="member">member</option>
-              <option value="viewer">viewer</option>
-              <option value="pending">pending (approval)</option>
-            </select>
+              onValueChange={(next) => updatePolicyMutation.mutate({ default_signup_role: next })}
+              options={[
+                { value: "member", label: "member" },
+                { value: "viewer", label: "viewer" },
+                { value: "pending", label: "pending", description: "approval" },
+              ]}
+            />
           </div>
 
           <div className="space-y-1">
             <label className="text-xs text-fg-secondary">{t("rbac.minPasswordLen")}</label>
-            <select
-              className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
-              value={minPasswordLength}
+            <OptionSelect
+              value={String(minPasswordLength)}
               disabled={!isAdmin}
-              onChange={(e) =>
-                updatePolicyMutation.mutate({ min_password_length: Number(e.target.value) })
+              onValueChange={(next) =>
+                updatePolicyMutation.mutate({ min_password_length: Number(next) })
               }
-            >
-              <option value={6}>6</option>
-              <option value={8}>8</option>
-              <option value={10}>10</option>
-              <option value={12}>12</option>
-            </select>
+              options={["6", "8", "10", "12"].map((item) => ({ value: item, label: item }))}
+            />
           </div>
 
           <div className="space-y-1">
             <label className="text-xs text-fg-secondary">{t("rbac.sessionTtl")}</label>
-            <select
-              className="h-8 w-full rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
-              value={sessionTtlHours}
+            <OptionSelect
+              value={String(sessionTtlHours)}
               disabled={!isAdmin}
-              onChange={(e) =>
-                updatePolicyMutation.mutate({ session_ttl_hours: Number(e.target.value) })
+              onValueChange={(next) =>
+                updatePolicyMutation.mutate({ session_ttl_hours: Number(next) })
               }
-            >
-              <option value={24}>24h (1d)</option>
-              <option value={72}>72h (3d)</option>
-              <option value={168}>168h (7d)</option>
-              <option value={720}>720h (30d)</option>
-            </select>
+              options={[
+                { value: "24", label: "24h (1d)" },
+                { value: "72", label: "72h (3d)" },
+                { value: "168", label: "168h (7d)" },
+                { value: "720", label: "720h (30d)" },
+              ]}
+            />
           </div>
         </div>
 
@@ -460,17 +562,16 @@ export function RbacTab() {
               placeholder={t("rbac.newTenantPlaceholder")}
               className="w-full sm:max-w-xs"
             />
-            <select
-              className="h-8 rounded-md border border-hairline bg-canvas px-2.5 text-xs text-fg"
+            <OptionSelect
+              className="w-36"
               value={newTenantPlan}
-              onChange={(e) =>
-                setNewTenantPlan(e.target.value as "personal" | "team" | "enterprise")
-              }
-            >
-              <option value="personal">personal</option>
-              <option value="team">team</option>
-              <option value="enterprise">enterprise</option>
-            </select>
+              onValueChange={(next) => setNewTenantPlan(next as "personal" | "team" | "enterprise")}
+              options={[
+                { value: "personal", label: "personal" },
+                { value: "team", label: "team" },
+                { value: "enterprise", label: "enterprise" },
+              ]}
+            />
             <Button
               type="submit"
               variant="primary"
@@ -572,22 +673,22 @@ export function RbacTab() {
                       </Button>
                     )}
 
-                    <select
+                    <OptionSelect
+                      className="w-28"
+                      size="sm"
                       value={u.role}
                       disabled={!isAdmin}
-                      onChange={(e) => {
-                        const nextRole = e.target.value as UserRole;
-                        if (nextRole !== u.role) {
-                          setPendingUserChange({ user: u, role: nextRole });
-                        }
+                      onValueChange={(next) => {
+                        const nextRole = next as UserRole;
+                        if (nextRole !== u.role) setPendingUserChange({ user: u, role: nextRole });
                       }}
-                      className="h-7 rounded-md border border-hairline bg-canvas px-2 font-mono text-xs text-fg"
-                    >
-                      <option value="admin">admin</option>
-                      <option value="member">member</option>
-                      <option value="viewer">viewer</option>
-                      <option value="pending">pending</option>
-                    </select>
+                      options={[
+                        { value: "admin", label: "admin" },
+                        { value: "member", label: "member" },
+                        { value: "viewer", label: "viewer" },
+                        { value: "pending", label: "pending" },
+                      ]}
+                    />
 
                     <label className="inline-flex items-center gap-1.5 text-xs text-fg-secondary cursor-pointer">
                       <input
@@ -660,17 +761,15 @@ export function RbacTab() {
               <label className="text-xs font-medium text-fg-secondary">
                 {t("shell.workspacePlanLabel")}
               </label>
-              <select
-                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2.5 text-xs text-fg"
+              <OptionSelect
                 value={editTenantPlan}
-                onChange={(e) =>
-                  setEditTenantPlan(e.target.value as "personal" | "team" | "enterprise")
-                }
-              >
-                <option value="personal">personal</option>
-                <option value="team">team</option>
-                <option value="enterprise">enterprise</option>
-              </select>
+                onValueChange={(next) => setEditTenantPlan(next as "personal" | "team" | "enterprise")}
+                options={[
+                  { value: "personal", label: "personal" },
+                  { value: "team", label: "team" },
+                  { value: "enterprise", label: "enterprise" },
+                ]}
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setEditTenant(null)}>
@@ -758,15 +857,15 @@ export function RbacTab() {
               <label className="text-xs font-medium text-fg-secondary">
                 {t("rbac.defaultRole")}
               </label>
-              <select
+              <OptionSelect
                 value={newMemberRole}
-                onChange={(e) => setNewMemberRole(e.target.value as UserRole)}
-                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2.5 text-xs text-fg"
-              >
-                <option value="member">member</option>
-                <option value="viewer">viewer</option>
-                <option value="admin">admin</option>
-              </select>
+                onValueChange={(next) => setNewMemberRole(next as UserRole)}
+                options={[
+                  { value: "member", label: "member" },
+                  { value: "viewer", label: "viewer" },
+                  { value: "admin", label: "admin" },
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-fg-secondary">
@@ -870,27 +969,30 @@ export function RbacTab() {
                     <span className="font-mono text-[10px] text-fg-muted">{tn.slug}</span>
                   </label>
 
-                  <select
+                  <OptionSelect
+                    className="w-40"
+                    size="sm"
                     disabled={!checked}
                     value={overrideRole}
-                    onChange={(e) => {
-                      const val = e.target.value as UserRole | "";
+                    onValueChange={(next) => {
+                      const val = next as UserRole | "";
                       setWsDraftRoles((prev) => {
-                        const next = { ...prev };
-                        if (!val) delete next[tn.tenant_id];
-                        else next[tn.tenant_id] = val;
-                        return next;
+                        const roles = { ...prev };
+                        if (!val) delete roles[tn.tenant_id];
+                        else roles[tn.tenant_id] = val;
+                        return roles;
                       });
                     }}
-                    className="h-7 rounded-md border border-hairline bg-canvas px-2 font-mono text-[11px] text-fg disabled:opacity-40"
-                  >
-                    <option value="">
-                      {t("rbac.workspaceRoleInherit", { role: wsAccessUser?.role ?? "member" })}
-                    </option>
-                    <option value="member">member</option>
-                    <option value="viewer">viewer</option>
-                    <option value="admin">admin</option>
-                  </select>
+                    options={[
+                      {
+                        value: "",
+                        label: t("rbac.workspaceRoleInherit", { role: wsAccessUser?.role ?? "member" }),
+                      },
+                      { value: "member", label: "member" },
+                      { value: "viewer", label: "viewer" },
+                      { value: "admin", label: "admin" },
+                    ]}
+                  />
                 </div>
               );
             })}

@@ -31,6 +31,7 @@ import {
   type DocumentReaderTarget,
 } from "@/components/documents/DocumentReaderPanel";
 import { PrismRetrievalFlow } from "@/components/search/PrismRetrievalFlow";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, copyToClipboard, formatDateTime, formatMs } from "@/lib/utils";
@@ -468,17 +469,13 @@ export function SearchPlaygroundPage() {
 
             <label className="flex items-center gap-1.5 text-xs text-fg-muted">
               Top
-              <select
-                value={topK}
-                onChange={(e) => setTopK(Number(e.target.value))}
-                className="rounded border border-hairline bg-canvas px-1.5 py-1 font-mono text-xs text-fg"
-              >
-                {[3, 5, 8, 10].map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
+              <OptionSelect
+                className="w-16"
+                size="sm"
+                value={String(topK)}
+                onValueChange={(next) => setTopK(Number(next))}
+                options={[3, 5, 8, 10].map((k) => ({ value: String(k), label: String(k) }))}
+              />
             </label>
           </div>
         </div>

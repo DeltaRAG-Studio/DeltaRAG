@@ -50,17 +50,37 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     status_code=401,
                     detail="A valid X-DeltaRAG-Bootstrap-Token header is required.",
                 )
+        from deltarag.identity import load_identity
+
+        config = await load_identity(svc.storage)
+        require_verification = bool(
+            config["smtp"]["enabled"] and config["smtp"]["require_verification"]
+        )
         try:
             user, token = await svc.rbac.register(
                 email=req.email,
                 username=req.username,
                 password=req.password,
                 tenant_name=req.tenant_name,
+                email_verified=not require_verification,
+                invite_token=req.invite_token,
+                join_token=req.join_token,
             )
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not user.get("email_verified", True):
+            from deltarag.interfaces.routers.identity import maybe_send_verification
+
+            try:
+                await maybe_send_verification(svc, request, user)
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Account was created but the verification email could not be sent: {exc}",
+                ) from exc
+            return {"user": user, "token": "", "verification_required": True}
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=token,
@@ -134,6 +154,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 title=req.title,
                 avatar_color=req.avatar_color,
                 avatar_url=req.avatar_url,
+                profile_visibility=req.profile_visibility,
+                people_enabled=req.people_enabled,
             )
             return {"user": user}
         except PermissionError as exc:

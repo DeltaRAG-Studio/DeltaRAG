@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { registerUnauthorizedHandler } from "@/api/client";
 import { PwaManager } from "@/components/layout/PwaManager";
@@ -31,6 +31,9 @@ const DocumentsPage = lazy(() =>
 );
 const KnowledgeBasesPage = lazy(() =>
   import("@/pages/KnowledgeBasesPage").then((m) => ({ default: m.KnowledgeBasesPage })),
+);
+const PeoplePage = lazy(() =>
+  import("@/pages/PeoplePage").then((m) => ({ default: m.PeoplePage })),
 );
 const DiffWorkbenchPage = lazy(() =>
   import("@/pages/DiffWorkbenchPage").then((m) => ({ default: m.DiffWorkbenchPage })),
@@ -73,6 +76,7 @@ function GlobalNavBridge() {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { t } = useI18n();
+  const location = useLocation();
   const { loaded, currentUser, refresh, logout } = useAuthStore();
 
   useEffect(() => {
@@ -91,7 +95,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (!currentUser) {
-    return <Navigate to="/login" replace />;
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?next=${next}`} replace />;
   }
 
   if (currentUser.role === "pending") {
@@ -174,6 +179,7 @@ export function App() {
               >
                 <Route path="/overview" element={<OverviewPage />} />
                 <Route path="/kb" element={<KnowledgeBasesPage />} />
+                <Route path="/people" element={<PeoplePage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/documents" element={<DocumentsPage />} />
                 <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />

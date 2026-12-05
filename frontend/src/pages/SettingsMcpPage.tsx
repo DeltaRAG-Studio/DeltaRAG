@@ -10,6 +10,8 @@ import {
   Info,
   KeyRound,
   Loader2,
+  Mail,
+  MessagesSquare,
   Plug,
   RefreshCw,
   RotateCcw,
@@ -30,9 +32,13 @@ import type {
   TestConnectionResponse,
 } from "@/api/types";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { AboutTab } from "@/components/settings/AboutTab";
 import { EngineTab } from "@/components/settings/EngineTab";
+import { ImTab } from "@/components/settings/ImTab";
 import { McpTab } from "@/components/settings/McpTab";
+import { ModelPoolSection } from "@/components/settings/ModelPoolSection";
+import { OthersTab } from "@/components/settings/OthersTab";
 import { ProfileTab } from "@/components/settings/ProfileTab";
 import { RbacTab } from "@/components/settings/RbacTab";
 import { RoleConfigSection } from "@/components/settings/RoleConfigSection";
@@ -40,7 +46,6 @@ import { SkillsTab } from "@/components/settings/SkillsTab";
 import {
   buildDraftFromServer,
   PRESETS,
-  SELECT_CLS,
   type PresetDef,
   type RoleDraft,
   type RoleKey,
@@ -64,7 +69,7 @@ import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
-const VALID_SETTINGS_TABS = ["profile", "models", "engine", "mcp", "skills", "teams", "about"] as const;
+const VALID_SETTINGS_TABS = ["profile", "models", "engine", "mcp", "skills", "teams", "im", "others", "about"] as const;
 type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
 
 function isValidSettingsTab(value: string | undefined): value is SettingsTabSlug {
@@ -80,12 +85,14 @@ export function SettingsMcpPage() {
 
   const effectiveRole = currentUser?.effective_role ?? currentUser?.role;
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
+  const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
 
   const allowedTabs = useMemo<SettingsTabSlug[]>(() => {
-    if (isAdmin) return ["profile", "models", "engine", "mcp", "skills", "teams", "about"];
-    if (effectiveRole === "member") return ["profile", "mcp", "skills", "about"];
-    return ["profile", "mcp", "about"];
-  }, [isAdmin, effectiveRole]);
+    if (isAdmin) return ["profile", "models", "engine", "mcp", "skills", "teams", "im", "others", "about"];
+    if (isWorkspaceAdmin) return ["profile", "mcp", "skills", "teams", "im", "about"];
+    if (effectiveRole === "member") return ["profile", "mcp", "skills", "im", "about"];
+    return ["profile", "mcp", "im", "about"];
+  }, [isAdmin, isWorkspaceAdmin, effectiveRole]);
 
   const fallbackTab: SettingsTabSlug = isAdmin ? "models" : "profile";
   const activeTab: SettingsTabSlug =
@@ -188,6 +195,37 @@ export function SettingsMcpPage() {
     updateDraft((prev) => ({
       ...prev,
       web_search: { ...prev.web_search, ...patch },
+    }));
+  };
+
+  const updateProfiles = (profiles: SettingsDraft["model_profiles"]) => {
+    updateDraft((prev) => ({ ...prev, model_profiles: profiles }));
+  };
+
+  const makeProfileDefault = (profile: SettingsDraft["model_profiles"][number]) => {
+    updateDraft((prev) => {
+      const patch = {
+        provider: profile.provider,
+        model: profile.model,
+        base_url: profile.base_url,
+        supports_vision: profile.supports_vision,
+        dimensions:
+          profile.role === "embedding" ? profile.dimensions : prev[profile.role].dimensions,
+        api_key: profile.api_key,
+        clear_api_key: profile.clear_api_key,
+      };
+      return { ...prev, [profile.role]: { ...prev[profile.role], ...patch } };
+    });
+    toast.success(t("settings.poolDefaultSet", { model: profile.model }));
+  };
+
+  const deleteProfile = (id: string) => {
+    updateDraft((prev) => ({
+      ...prev,
+      model_profiles: prev.model_profiles.filter((p) => p.id !== id),
+      deleted_profile_ids: prev.deleted_profile_ids.includes(id)
+        ? prev.deleted_profile_ids
+        : [...prev.deleted_profile_ids, id],
     }));
   };
 
@@ -347,6 +385,25 @@ export function SettingsMcpPage() {
       },
       parser: draft.parser,
       engine: draft.engine,
+      model_profiles: draft.model_profiles.map((p) => ({
+        id: p.id,
+        label: p.label,
+        role: p.role,
+        provider: p.provider,
+        model: p.model,
+        base_url: p.base_url,
+        api_key: p.api_key.trim() || undefined,
+        clear_api_key: p.clear_api_key,
+        dimensions: p.role === "embedding" ? p.dimensions : null,
+        supports_vision: p.supports_vision,
+        supports_thinking: p.supports_thinking,
+        context_window: p.context_window,
+        batch_size: p.batch_size,
+        top_n_candidates: p.top_n_candidates,
+        timeout_seconds: p.timeout_seconds,
+        source: p.source,
+      })),
+      deleted_profile_ids: draft.deleted_profile_ids,
     };
     saveMutation.mutate(payload);
   };
@@ -474,6 +531,16 @@ export function SettingsMcpPage() {
           {allowedTabs.includes("teams") && (
             <TabsTrigger value="teams">
               <Shield className="h-3.5 w-3.5" /> {t("settings.tabRbac")}
+            </TabsTrigger>
+          )}
+          {allowedTabs.includes("im") && (
+            <TabsTrigger value="im">
+              <MessagesSquare className="h-3.5 w-3.5" /> {t("settings.tabIm")}
+            </TabsTrigger>
+          )}
+          {allowedTabs.includes("others") && (
+            <TabsTrigger value="others">
+              <Mail className="h-3.5 w-3.5" /> {t("settings.tabOthers")}
             </TabsTrigger>
           )}
           <TabsTrigger value="about">
@@ -611,6 +678,15 @@ export function SettingsMcpPage() {
                   </div>
                 )}
               </section>
+
+              <ModelPoolSection
+                profiles={draft.model_profiles}
+                savedProfiles={settings.model_profiles}
+                adminToken={adminToken || undefined}
+                onChange={updateProfiles}
+                onDelete={deleteProfile}
+                onMakeDefault={makeProfileDefault}
+              />
 
               <RoleConfigSection
                 role="embedding"
@@ -763,11 +839,10 @@ export function SettingsMcpPage() {
                     <label className="text-[11px] font-medium text-fg-secondary">
                       {t("settings.webSearchProvider")}
                     </label>
-                    <select
-                      className={SELECT_CLS}
+                    <OptionSelect
                       value={draft.web_search.provider}
-                      onChange={(e) => {
-                        const p = e.target.value as WebSearchDraft["provider"];
+                      onValueChange={(next) => {
+                        const p = next as WebSearchDraft["provider"];
                         updateWebSearch({
                           provider: p,
                           base_url:
@@ -779,13 +854,14 @@ export function SettingsMcpPage() {
                           clear_api_key: false,
                         });
                       }}
-                    >
-                      <option value="none">{t("settings.webSearchNone")}</option>
-                      <option value="tavily">Tavily Search</option>
-                      <option value="exa_free">{t("settings.exaFree")}</option>
-                      <option value="exa">Exa Search (API Key)</option>
-                      <option value="deepseek">DeepSeek Search</option>
-                    </select>
+                      options={[
+                        { value: "none", label: t("settings.webSearchNone"), icon: <ProviderBrandIcon provider="none" size={14} /> },
+                        { value: "tavily", label: "Tavily Search", icon: <ProviderBrandIcon provider="tavily" size={14} /> },
+                        { value: "exa_free", label: t("settings.exaFree"), description: t("settings.exaFreeHint"), icon: <ProviderBrandIcon provider="exa" size={14} /> },
+                        { value: "exa", label: "Exa Search (API Key)", icon: <ProviderBrandIcon provider="exa" size={14} /> },
+                        { value: "deepseek", label: "DeepSeek Search", description: t("settings.deepseekHint"), icon: <ProviderBrandIcon provider="deepseek" size={14} /> },
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
@@ -815,19 +891,19 @@ export function SettingsMcpPage() {
                     <label className="text-[11px] font-medium text-fg-secondary">
                       {t("settings.webSearchDepth")}
                     </label>
-                    <select
-                      className={SELECT_CLS}
+                    <OptionSelect
                       disabled={draft.web_search.provider !== "tavily"}
                       value={draft.web_search.search_depth}
-                      onChange={(e) =>
+                      onValueChange={(next) =>
                         updateWebSearch({
-                          search_depth: e.target.value as "basic" | "advanced",
+                          search_depth: next as "basic" | "advanced",
                         })
                       }
-                    >
-                      <option value="basic">Basic (Fast)</option>
-                      <option value="advanced">Advanced (Deep)</option>
-                    </select>
+                      options={[
+                        { value: "basic", label: "Basic", description: "Fast" },
+                        { value: "advanced", label: "Advanced", description: "Deep" },
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -955,6 +1031,16 @@ export function SettingsMcpPage() {
         {allowedTabs.includes("teams") && (
           <TabsContent value="teams">
             <RbacTab />
+          </TabsContent>
+        )}
+
+        <TabsContent value="im">
+          <ImTab />
+        </TabsContent>
+
+        {allowedTabs.includes("others") && (
+          <TabsContent value="others">
+            <OthersTab />
           </TabsContent>
         )}
 

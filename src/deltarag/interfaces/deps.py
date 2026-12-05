@@ -139,8 +139,16 @@ class RequestAccess:
     async def assert_collection_access(
         self, request: Request, collection_name: str, *, required_permission: str = "docs:read"
     ) -> str:
-        rbac_active, active_tid, _, _ = await self.resolve_tenant_context(
-            request, required_permission=required_permission
+        # A per-knowledge-base write grant can let a workspace viewer change files
+        # in that library. Renaming or deleting the library still needs the
+        # workspace collections:write permission. Before any account exists, keep
+        # the original write gate so a network-bound server stays closed.
+        status = await self.service.rbac.get_status(self.extract_session_token(request))
+        role_permission = required_permission
+        if status["initialized"] and required_permission == "docs:write":
+            role_permission = "docs:read"
+        rbac_active, active_tid, _, user = await self.resolve_tenant_context(
+            request, required_permission=role_permission
         )
         if rbac_active:
             owner = await self.get_collection_owner_tid(collection_name)
@@ -149,6 +157,20 @@ class RequestAccess:
                     status_code=403,
                     detail=f"Collection '{collection_name}' does not belong to the active workspace.",
                 )
+            collection = await self.service.get_collection(collection_name)
+            if collection is not None and user is not None:
+                level = await self.service.rbac.collection_access_level(
+                    user,
+                    name=collection.name,
+                    tenant_id=collection.tenant_id,
+                    created_by=collection.created_by,
+                )
+                needs_write = required_permission.endswith(":write")
+                if level is None or (needs_write and level != "write"):
+                    raise HTTPException(
+                        status_code=403,
+                        detail="You do not have permission to use this knowledge base.",
+                    )
         return active_tid
 
     async def assert_conversation_access(

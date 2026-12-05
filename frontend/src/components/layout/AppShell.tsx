@@ -28,6 +28,7 @@ import {
   Sun,
   Trash2,
   Upload,
+  Users,
   User,
   X,
 } from "lucide-react";
@@ -38,7 +39,6 @@ import { api } from "@/api/client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import {
-  Badge,
   Button,
   ConfirmDialog,
   Dialog,
@@ -49,6 +49,7 @@ import {
   Input,
 } from "@/components/ui/primitives";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useUpdateWatcher } from "@/hooks/useUpdateWatcher";
 import { useI18n, type MessageKey } from "@/i18n";
 import { groupConversationsByTime } from "@/lib/conversationGroups";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,10 @@ import { useChatStreamStore } from "@/stores/chatStreamStore";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useWorkspaceStore, type ThemePreference } from "@/stores/workspaceStore";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { CreateKnowledgeBaseDialog } from "@/components/kb/CreateKnowledgeBaseDialog";
+import { UpdateNotesDialog } from "@/components/release/UpdateNotesDialog";
+import { WhatsNewDialog } from "@/components/release/WhatsNewDialog";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { CommandPalette } from "./CommandPalette";
 import { OfflineBanner } from "./PwaManager";
 import { UploadDocumentModal } from "./UploadDocumentModal";
@@ -73,6 +78,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { to: "/overview", key: "nav.overview", shortKey: "nav.overviewShort", tourId: "nav-overview", icon: Activity, exact: true },
   { to: "/kb", key: "nav.kb", shortKey: "nav.kbShort", tourId: "nav-kb", icon: Library, exact: true },
+  { to: "/people", key: "nav.people", shortKey: "nav.peopleShort", tourId: "nav-people", icon: Users, exact: true },
   { to: "/documents", key: "nav.documents", shortKey: "nav.documentsShort", tourId: "nav-documents", icon: FileDiff, exact: false },
   { to: "/playground", key: "nav.playground", shortKey: "nav.playgroundShort", tourId: "nav-playground", icon: Search, exact: false },
   { to: "/tree", key: "nav.tree", shortKey: "nav.treeShort", tourId: "nav-tree", icon: GitBranch, exact: false },
@@ -85,6 +91,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { locale, setLocale, t } = useI18n();
+  useUpdateWatcher();
 
   const {
     activeCollection,
@@ -101,8 +108,6 @@ export function AppShell() {
   } = useWorkspaceStore();
 
   const [newColOpen, setNewColOpen] = useState(false);
-  const [newColName, setNewColName] = useState("");
-  const [newColDesc, setNewColDesc] = useState("");
 
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [newWsName, setNewWsName] = useState("");
@@ -134,6 +139,9 @@ export function AppShell() {
     },
   });
   const canWrite = (currentUser?.effective_role ?? currentUser?.role) !== "viewer";
+  const navItems = NAV_ITEMS.filter(
+    (item) => item.to !== "/people" || currentUser?.people_enabled !== false,
+  );
 
   // Close mobile nav drawer on route change
   useEffect(() => {
@@ -211,27 +219,6 @@ export function AppShell() {
     }
   }, [collections, activeCollection, setActiveCollection]);
 
-  const { data: health } = useQuery({
-    queryKey: ["system-health"],
-    queryFn: () => api.getHealth(false),
-    staleTime: 30_000,
-  });
-
-  const embedProvider = health?.providers.find((p) => p.role === "embedding");
-
-  const createColMutation = useMutation({
-    mutationFn: () => api.createCollection(newColName.trim(), newColDesc.trim()),
-    onSuccess: (col) => {
-      qc.invalidateQueries({ queryKey: ["collections"] });
-      setActiveCollection(col.name);
-      setNewColOpen(false);
-      setNewColName("");
-      setNewColDesc("");
-      toast.success(t("shell.colCreated", { name: col.name }));
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
   const createWsMutation = useMutation({
     mutationFn: () => api.createTenant({ name: newWsName.trim(), plan: newWsPlan }),
     onSuccess: async (tn) => {
@@ -257,6 +244,7 @@ export function AppShell() {
     if (location.pathname.startsWith("/playground")) return t("page.playground");
     if (location.pathname.startsWith("/tree")) return t("page.tree");
     if (location.pathname === "/kb" || location.pathname.startsWith("/kb/")) return t("page.kb");
+    if (location.pathname.startsWith("/people")) return t("page.people");
     if (location.pathname.startsWith("/settings")) {
       const sub = location.pathname.split("/")[2];
       const subMap: Record<string, MessageKey> = {
@@ -266,6 +254,8 @@ export function AppShell() {
         mcp: "settings.tabMcp",
         skills: "settings.tabSkills",
         teams: "settings.tabRbac",
+        im: "settings.tabIm",
+        others: "settings.tabOthers",
         about: "settings.tabAbout",
       };
       return sub && subMap[sub] ? `${t("page.settings")} / ${t(subMap[sub])}` : t("page.settings");
@@ -432,7 +422,7 @@ export function AppShell() {
 
         {/* Primary Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-1.5">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const label = t(item.key);
             const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
@@ -954,8 +944,11 @@ export function AppShell() {
           aria-label="Mobile Navigation"
           className="md:hidden shrink-0 border-t border-hairline bg-card/95 backdrop-blur-md pb-safe"
         >
-          <div className="grid grid-cols-7 items-center px-1 py-1">
-            {NAV_ITEMS.map((item) => {
+          <div
+            className="grid items-center px-1 py-1"
+            style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+          >
+            {navItems.map((item) => {
               const Icon = item.icon;
               const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
               return (
@@ -1000,62 +993,18 @@ export function AppShell() {
       <CommandPalette />
       <UploadDocumentModal />
       <OnboardingTour />
+      <WhatsNewDialog />
+      <UpdateNotesDialog />
 
-      {/* Create Collection Dialog */}
-      <Dialog open={newColOpen} onOpenChange={setNewColOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>{t("shell.createColTitle")}</DialogTitle>
-            <DialogDescription>{t("shell.createColDesc")}</DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (newColName.trim()) createColMutation.mutate();
-            }}
-          >
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-fg-secondary">
-                {t("shell.colName")}
-              </label>
-              <Input
-                placeholder={t("shell.colNamePlaceholder")}
-                value={newColName}
-                onChange={(e) => setNewColName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-fg-secondary">
-                {t("shell.colDesc")}
-              </label>
-              <Input
-                placeholder={t("shell.colDescPlaceholder")}
-                value={newColDesc}
-                onChange={(e) => setNewColDesc(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <Badge className="font-mono max-w-full truncate">
-                {embedProvider?.model ?? "mock"} · {health?.embedding_dim ?? 1024}d
-              </Badge>
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" onClick={() => setNewColOpen(false)}>
-                  {t("shell.cancel")}
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={!newColName.trim() || createColMutation.isPending}
-                >
-                  {createColMutation.isPending ? t("shell.creating") : t("shell.create")}
-                </Button>
-              </div>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateKnowledgeBaseDialog
+        open={newColOpen}
+        onOpenChange={setNewColOpen}
+        onCreated={(col) => {
+          setActiveCollection(col.name);
+          qc.invalidateQueries({ queryKey: ["collections"] });
+          toast.success(t("shell.colCreated", { name: col.name }));
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteChatTarget)}
@@ -1114,17 +1063,15 @@ export function AppShell() {
               <label className="text-xs font-medium text-fg-secondary">
                 {t("shell.workspacePlanLabel")}
               </label>
-              <select
-                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2.5 text-xs text-fg"
+              <OptionSelect
                 value={newWsPlan}
-                onChange={(e) =>
-                  setNewWsPlan(e.target.value as "personal" | "team" | "enterprise")
-                }
-              >
-                <option value="personal">personal</option>
-                <option value="team">team</option>
-                <option value="enterprise">enterprise</option>
-              </select>
+                onValueChange={(next) => setNewWsPlan(next as "personal" | "team" | "enterprise")}
+                options={[
+                  { value: "personal", label: "personal" },
+                  { value: "team", label: "team" },
+                  { value: "enterprise", label: "enterprise" },
+                ]}
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" onClick={() => setNewWsOpen(false)}>

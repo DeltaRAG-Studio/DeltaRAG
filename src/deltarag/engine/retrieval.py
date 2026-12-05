@@ -8,7 +8,8 @@ from typing import Any, Literal
 
 import numpy as np
 
-from deltarag.engine.toc_semantics import score_toc_soft_scoping
+from deltarag.engine.field_rescue import form_field_lexical_bonus
+from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -18,6 +19,7 @@ from deltarag.models import (
     SearchResponse,
     SearchTemporalMode,
     SearchTimings,
+    TocNodeVector,
 )
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput
 from deltarag.storage.base import StorageBackend
@@ -25,6 +27,34 @@ from deltarag.storage.cas import LocalCAS
 from deltarag.storage.sqlite import _bm25_score_rows
 
 _UNSET: Any = object()
+
+
+def chunk_in_snapshot(
+    chunk: ChunkRecord,
+    *,
+    valid_time: datetime,
+    tx_time: datetime | None,
+) -> bool:
+    """True when a chunk is visible at one frozen (valid_time, tx_time) pair."""
+    if chunk.valid_from > valid_time:
+        return False
+    if chunk.valid_to is not None and chunk.valid_to <= valid_time:
+        return False
+    if tx_time is not None:
+        if chunk.tx_from is not None and chunk.tx_from > tx_time:
+            return False
+        if chunk.tx_to is not None and chunk.tx_to <= tx_time:
+            return False
+    return True
+
+
+def blend_rerank_with_tree_prior(rerank_score: float, tree_prior_score: float | None) -> float:
+    """`0.92 * rerank + 0.08 * tree_prior`.
+
+    `tree_prior_score` is already scaled by outline `structure_confidence`.
+    """
+    tp = float(tree_prior_score or 0.0)
+    return round(0.92 * float(rerank_score) + 0.08 * tp, 6)
 
 
 def format_context_envelope(chunk: ChunkRecord) -> str:
@@ -44,7 +74,15 @@ def format_context_envelope(chunk: ChunkRecord) -> str:
         header_parts.append(f"Section: {chunk.section_path}")
     if chunk.page_num is not None:
         header_parts.append(f"Page: {chunk.page_num}")
+    if chunk.bbox and chunk.bbox.form_line:
+        header_parts.append(f"Form line: {chunk.bbox.form_line}")
     header_parts.append(f"Modality: {chunk.modality}")
+    if chunk.ocr_model:
+        header_parts.append(f"OCR: {chunk.ocr_model}")
+    if chunk.ocr_confidence is not None:
+        header_parts.append(f"OCRConfidence: {chunk.ocr_confidence:.2f}")
+    if chunk.needs_visual_verification:
+        header_parts.append("NeedsVisualVerification: true")
     if chunk.embed_status == "PENDING":
         header_parts.append("IndexState: PENDING_VECTOR")
     header = "[" + " | ".join(header_parts) + "]"
@@ -184,6 +222,7 @@ class TemporalRetrievalEngine:
         # 2. Auto-refresh due staged partitions (fast no-op when nothing is due) + TOC Soft Scoping
         t_tree = time.perf_counter()
         toc_priors: dict[tuple[str, str], float] = {}
+        toc_vecs: list[TocNodeVector] = []
         if not skip_staged_activation and temporal_mode != "point_in_time":
             await self.storage.activate_due_staged(now)
         if tree_boost_enabled and temporal_mode != "point_in_time" and eff_q_vec is not None:
@@ -234,16 +273,14 @@ class TemporalRetrievalEngine:
                 collection.collection_id, query, top_k=recall_k, as_of_valid=now
             )
 
-            # Bounded TOC Supplementary Recall: fetch up to 2 chunks from top-2 matching sections
+            # Bounded TOC Supplementary Recall. Weak outlines (low structure_confidence) add nothing.
             toc_recall_chunks = []
             if toc_priors:
-                top_sections = [
-                    sec_key
-                    for sec_key, sc in sorted(
-                        toc_priors.items(), key=lambda kv: kv[1], reverse=True
-                    )
-                    if sc >= 0.30 and (not allowed_scope or sec_key[0] in allowed_scope)
-                ][:2]
+                top_sections = select_toc_recall_sections(
+                    toc_priors,
+                    toc_vecs,
+                    allowed_scope or None,
+                )
                 if top_sections:
                     toc_recall_chunks = await self.storage.get_chunks_by_sections(
                         collection.collection_id,
@@ -365,6 +402,7 @@ class TemporalRetrievalEngine:
                 e["fused"] += w * cal_bm25.get(ch.chunk_id, 0.0)
         else:
             rrf_k = 60.0
+            field_bonus = form_field_lexical_bonus(query, lex_hits)
             for rank, (ch, s) in enumerate(text_vec_hits, start=1):
                 e = _ensure(ch)
                 e["vector_score"] = s
@@ -376,7 +414,8 @@ class TemporalRetrievalEngine:
             for rank, (ch, s) in enumerate(lex_hits, start=1):
                 e = _ensure(ch)
                 e["bm25_score"] = s
-                e["fused"] += 1.0 / (rrf_k + rank)
+                lexical_weight = 1.0 + field_bonus if rank == 1 else 1.0
+                e["fused"] += lexical_weight / (rrf_k + rank)
                 if ch.embed_status in {"PENDING", "FAILED"}:
                     e["fused"] += 0.85 / (rrf_k + rank)
 
@@ -433,8 +472,9 @@ class TemporalRetrievalEngine:
                     if 0 <= r.index < len(candidates):
                         ent = candidates[r.index]
                         ent["rerank_score"] = round(r.score, 6)
-                        tp = ent.get("tree_prior_score") or 0.0
-                        ent["final_score"] = round(0.92 * r.score + 0.08 * tp, 6)
+                        ent["final_score"] = blend_rerank_with_tree_prior(
+                            r.score, ent.get("tree_prior_score")
+                        )
                         final_entries.append(ent)
                 final_entries.sort(key=lambda x: x["final_score"], reverse=True)
             except Exception:
@@ -503,6 +543,89 @@ class TemporalRetrievalEngine:
             )
         return out, rerank_ms
 
+    async def _expand_structural_hop(
+        self,
+        hits: list[SearchHit],
+        *,
+        collection: CollectionInfo,
+        valid_time: datetime,
+        tx_time: datetime | None,
+        temporal_mode: SearchTemporalMode,
+        lineage_ids: list[str] | None,
+        max_hop2_chunks: int,
+    ) -> list[SearchHit]:
+        """Follow stored cross-refs inside the caller's snapshot. No generative model."""
+        if max_hop2_chunks <= 0 or not hits:
+            return hits
+        allowed = {item.strip() for item in (lineage_ids or []) if item and item.strip()}
+        seen = {hit.chunk.chunk_id for hit in hits}
+        added: list[SearchHit] = []
+
+        def _in_scope(chunk: ChunkRecord) -> bool:
+            if not allowed:
+                return True
+            return chunk.lineage_id in allowed or chunk.external_id in allowed
+
+        async def _lexical(query_text: str, limit: int) -> list[ChunkRecord]:
+            if temporal_mode == "point_in_time":
+                _text, _vis, lex = await self.storage.search_point_in_time(
+                    collection.collection_id,
+                    [],
+                    query_text,
+                    valid_time,
+                    at_tx_time=tx_time,
+                    top_k=limit,
+                )
+                return [chunk for chunk, _score in lex]
+            pairs = await self.storage.bm25_search_active(
+                collection.collection_id,
+                query_text,
+                top_k=limit,
+                as_of_valid=valid_time,
+            )
+            return [chunk for chunk, _score in pairs]
+
+        for hit in hits:
+            if len(added) >= max_hop2_chunks:
+                break
+            for ref in hit.cross_refs:
+                if len(added) >= max_hop2_chunks:
+                    break
+                candidates: list[ChunkRecord] = []
+                if ref.ref_type in {"internal_section", "table_fig"} and ref.target_section_path:
+                    section_chunks = await self.storage.get_section_chunks(
+                        hit.chunk.lineage_id,
+                        hit.chunk.version,
+                        section_path_prefix=ref.target_section_path,
+                    )
+                    candidates = [
+                        chunk
+                        for chunk in section_chunks
+                        if chunk_in_snapshot(chunk, valid_time=valid_time, tx_time=tx_time)
+                    ]
+                elif ref.ref_type == "amendment" and ref.target_ref_text.strip():
+                    candidates = await _lexical(ref.target_ref_text, max(4, max_hop2_chunks))
+                for chunk in candidates:
+                    if len(added) >= max_hop2_chunks:
+                        break
+                    if chunk.chunk_id in seen or not _in_scope(chunk):
+                        continue
+                    if not chunk_in_snapshot(chunk, valid_time=valid_time, tx_time=tx_time):
+                        continue
+                    seen.add(chunk.chunk_id)
+                    parent_score = hit.final_score
+                    added.append(
+                        SearchHit(
+                            chunk=chunk,
+                            rrf_score=round(parent_score * 0.5, 6),
+                            final_score=round(parent_score * 0.5, 6),
+                            context_envelope=format_context_envelope(chunk),
+                            hop_index=2,
+                            expanded_from_chunk_id=hit.chunk.chunk_id,
+                        )
+                    )
+        return hits + added
+
     async def search(
         self,
         *,
@@ -517,33 +640,54 @@ class TemporalRetrievalEngine:
         at_tx_time: datetime | None = None,
         top_k: int = 5,
         lineage_ids: list[str] | None = None,
+        frozen_now: datetime | None = None,
+        structural_hop: bool = False,
+        max_hop2_chunks: int = 4,
     ) -> SearchResponse:
         t_start = time.perf_counter()
         timings = SearchTimings()
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
         q_vec, timings.embed_ms = await self._embed_query_safe(modal_query)
-        now = datetime.now(UTC)
+        now = frozen_now or datetime.now(UTC)
+        snapshot_valid = (at_time or now) if temporal_mode == "point_in_time" else now
+        snapshot_tx = (at_tx_time or now) if temporal_mode == "point_in_time" else now
+        frozen = structural_hop or frozen_now is not None
+        # The active table can change between hops. Audited reads use the stored
+        # valid/transaction intervals for both waves, including frozen latest requests.
+        recall_mode = "point_in_time" if frozen else temporal_mode
 
         ranked, timings.tree_prior_ms, timings.recall_ms = await self._recall_and_fuse_collection(
             collection=collection,
             query=query,
             q_vec=q_vec,
-            temporal_mode=temporal_mode,
+            temporal_mode=recall_mode,
             fusion_mode=fusion_mode,
             tree_boost_enabled=tree_boost_enabled,
-            at_time=at_time,
-            at_tx_time=at_tx_time,
+            at_time=snapshot_valid if frozen else at_time,
+            at_tx_time=snapshot_tx if frozen else at_tx_time,
             top_k=top_k,
             lineage_ids=lineage_ids,
             now=now,
+            skip_staged_activation=frozen_now is not None,
         )
         final_pairs, timings.rerank_ms = await self._rerank_and_finalize(
             ranked=ranked,
             modal_query=modal_query,
-            temporal_mode=temporal_mode,
+            temporal_mode=recall_mode,
             latency_mode=latency_mode,
             top_k=top_k,
         )
+        hits = [hit for _, hit in final_pairs]
+        if structural_hop:
+            hits = await self._expand_structural_hop(
+                hits,
+                collection=collection,
+                valid_time=snapshot_valid,
+                tx_time=snapshot_tx,
+                temporal_mode=recall_mode,
+                lineage_ids=lineage_ids,
+                max_hop2_chunks=max_hop2_chunks,
+            )
         has_pending = await self.storage.has_pending_embeddings(collection.collection_id)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         return SearchResponse(
@@ -556,7 +700,9 @@ class TemporalRetrievalEngine:
             index_freshness="partial_pending" if has_pending else "ready",
             at_time=at_time,
             at_tx_time=at_tx_time,
-            hits=[hit for _, hit in final_pairs],
+            snapshot_valid_time=snapshot_valid,
+            snapshot_tx_time=snapshot_tx,
+            hits=hits,
             timings=timings,
         )
 
@@ -574,14 +720,15 @@ class TemporalRetrievalEngine:
         at_tx_time: datetime | None = None,
         top_k: int = 5,
         lineage_ids: list[str] | None = None,
+        frozen_now: datetime | None = None,
     ) -> tuple[list[tuple[str, SearchHit]], float]:
         """Two-phase federated search: 1 shared query embedding + per-collection recall + 1 global rerank."""
         t0 = time.perf_counter()
         if not collections:
             return [], 0.0
 
-        now = datetime.now(UTC)
-        if temporal_mode != "point_in_time":
+        now = frozen_now or datetime.now(UTC)
+        if frozen_now is None and temporal_mode != "point_in_time":
             await self.storage.activate_due_staged(now)
 
         modal_query = ModalInput(text=query, image_bytes=image_bytes)

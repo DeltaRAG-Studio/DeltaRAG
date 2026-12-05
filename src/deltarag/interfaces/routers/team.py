@@ -12,7 +12,11 @@ from deltarag.interfaces.requests import (
     AdminPolicyUpdateRequest,
     AdminUpdateUserRequest,
     CreateTenantRequest,
+    InviteRespondRequest,
+    JoinLinkCreateRequest,
+    JoinLinkRedeemRequest,
     UpdateTenantRequest,
+    WorkspaceInviteRequest,
 )
 
 
@@ -158,5 +162,224 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             allowed_email_domains=req.allowed_email_domains,
             allow_workspace_creation=req.allow_workspace_creation,
         )
+
+    async def _workspace_actor(request: Request, tenant_id: str) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if user.get("role") != "admin" and (user.get("tenant_roles") or {}).get(tenant_id) != "admin":
+            raise HTTPException(status_code=403, detail="Only a workspace administrator can invite members.")
+        return user
+
+    async def _with_join_url(request: Request, link: dict[str, Any]) -> dict[str, Any]:
+        from deltarag.identity import load_identity
+
+        config = await load_identity(svc.storage)
+        origin = (request.headers.get("origin") or "").rstrip("/")
+        base = (config.get("public_base_url") or origin or str(request.base_url)).rstrip("/")
+        token = str(link.get("token") or "")
+        view = dict(link)
+        view["url"] = f"{base}/people?join={token}" if token else ""
+        return view
+
+    @router.get("/api/v1/tenants/{tenant_id}/invitations")
+    async def list_invitations(tenant_id: str, request: Request) -> list[dict[str, Any]]:
+        await _workspace_actor(request, tenant_id)
+        return await svc.rbac.list_workspace_invites(tenant_id)
+
+    @router.post("/api/v1/tenants/{tenant_id}/invitations")
+    async def create_invitation(
+        tenant_id: str, req: WorkspaceInviteRequest, request: Request
+    ) -> dict[str, Any]:
+        actor = await _workspace_actor(request, tenant_id)
+        try:
+            result = await svc.rbac.create_workspace_invite(
+                actor=actor,
+                tenant_id=tenant_id,
+                email=req.email,
+                username=req.username,
+                role=req.role,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if result.get("status") == "invited" and result.get("token"):
+            from deltarag.interfaces.routers.identity import maybe_send_invite
+
+            status = await svc.rbac.get_status(access.extract_session_token(request))
+            workspace = (status.get("active_tenant") or {}).get("name") or tenant_id
+            tenants = status.get("tenants") or []
+            named = next((t for t in tenants if t.get("tenant_id") == tenant_id), None)
+            if named:
+                workspace = named.get("name") or workspace
+            try:
+                result["invite_url"] = await maybe_send_invite(
+                    svc,
+                    request,
+                    email=result["email"],
+                    token=result["token"],
+                    role=result["role"],
+                    workspace=workspace,
+                    existing_user=bool(result.get("existing_user")),
+                )
+            except Exception:
+                result["email_sent"] = False
+                base = str(request.base_url).rstrip("/")
+                path = "/people" if result.get("existing_user") else "/login"
+                result["invite_url"] = f"{base}{path}?invite={result['token']}"
+            else:
+                result["email_sent"] = True
+        return result
+
+    @router.delete("/api/v1/tenants/{tenant_id}/invitations/{invite_id}")
+    async def revoke_invitation(tenant_id: str, invite_id: str, request: Request) -> dict[str, Any]:
+        actor = await _workspace_actor(request, tenant_id)
+        try:
+            await svc.rbac.revoke_workspace_invite(
+                actor=actor, tenant_id=tenant_id, invite_id=invite_id
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        return {"deleted": invite_id}
+
+    @router.get("/api/v1/people/search")
+    async def search_people(request: Request, q: str = "") -> list[dict[str, Any]]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            return await svc.rbac.search_public_profiles(actor=user, query=q[:80])
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    @router.get("/api/v1/auth/join-links/preview")
+    async def preview_join_link(token: str) -> dict[str, Any]:
+        try:
+            return await svc.rbac.preview_join_link_token(token)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/people/join-links/redeem")
+    async def redeem_join_link(req: JoinLinkRedeemRequest, request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            return await svc.rbac.redeem_join_link(actor=user, token=req.token)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/v1/tenants/{tenant_id}/join-links")
+    async def list_join_links(tenant_id: str, request: Request) -> list[dict[str, Any]]:
+        actor = await _workspace_actor(request, tenant_id)
+        try:
+            links = await svc.rbac.list_join_links(actor=actor, tenant_id=tenant_id)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        views = []
+        for link in links:
+            views.append(await _with_join_url(request, link))
+        return views
+
+    @router.post("/api/v1/tenants/{tenant_id}/join-links")
+    async def create_join_link(
+        tenant_id: str, req: JoinLinkCreateRequest, request: Request
+    ) -> dict[str, Any]:
+        actor = await _workspace_actor(request, tenant_id)
+        try:
+            link = await svc.rbac.create_join_link(
+                actor=actor,
+                tenant_id=tenant_id,
+                role=req.role,
+                expires_in_days=req.expires_in_days,
+                max_uses=req.max_uses,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return await _with_join_url(request, link)
+
+    @router.delete("/api/v1/tenants/{tenant_id}/join-links/{link_id}")
+    async def delete_join_link(tenant_id: str, link_id: str, request: Request) -> dict[str, str]:
+        actor = await _workspace_actor(request, tenant_id)
+        try:
+            await svc.rbac.delete_join_link(actor=actor, tenant_id=tenant_id, link_id=link_id)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {"deleted": link_id}
+
+    @router.get("/api/v1/people")
+    async def people_directory(request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        status = await svc.rbac.get_status(token)
+        tenant = status.get("active_tenant") or {}
+        tenant_id = str(tenant.get("tenant_id") or user.get("tenant_id") or "")
+        try:
+            return await svc.rbac.workspace_directory(actor=user, tenant_id=tenant_id)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/people/invitations/{invite_id}/accept")
+    async def accept_invitation(invite_id: str, request: Request) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            return await svc.rbac.respond_invite(actor=user, invite_id=invite_id, accept=True)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/people/invitations/{invite_id}/decline")
+    async def decline_invitation(
+        invite_id: str, request: Request, req: InviteRespondRequest
+    ) -> dict[str, Any]:
+        token = access.extract_session_token(request)
+        user = await svc.rbac.resolve_session(token) if token else None
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if req.invite_id != invite_id:
+            raise HTTPException(status_code=400, detail="Invitation id does not match.")
+        try:
+            return await svc.rbac.respond_invite(
+                actor=user, invite_id=invite_id, accept=False, reason=req.reason
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/v1/auth/invitations/preview")
+    async def preview_invitation(token: str) -> dict[str, Any]:
+        try:
+            return await svc.rbac.preview_invite(token)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return router

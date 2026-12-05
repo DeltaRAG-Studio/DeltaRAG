@@ -7,6 +7,7 @@ import { api } from "@/api/client";
 import type { TocNode } from "@/api/types";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { VisualRegionCanvas } from "@/components/diff/VisualRegionCanvas";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -114,35 +115,35 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-3.5 sm:px-4 py-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
           {versions.length > 0 && (
-            <select
-              aria-label="Document version"
-              value={displayVersion ?? versions[0].version}
-              onChange={(e) => setSelectedVersion(Number(e.target.value))}
-              className="h-8 sm:h-7 rounded-md border border-hairline bg-card px-2 font-mono text-xs sm:text-[11px] text-fg"
-            >
-              {versions.map((v) => (
-                <option key={v.version_id} value={v.version}>
-                  v{v.version}
-                </option>
-              ))}
-            </select>
+            <OptionSelect
+              className="w-20"
+              size="sm"
+              ariaLabel="Document version"
+              value={String(displayVersion ?? versions[0].version)}
+              onValueChange={(next) => setSelectedVersion(Number(next))}
+              options={versions.map((v) => ({
+                value: String(v.version),
+                label: `v${v.version}`,
+              }))}
+            />
           )}
 
           {flatSections.length > 0 && (
-            <select
-              aria-label={t("reader.sections")}
+            <OptionSelect
+              className="min-w-0 flex-1 sm:w-[210px] sm:flex-none"
+              size="sm"
+              ariaLabel={t("reader.sections")}
               value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="h-8 sm:h-7 min-w-0 flex-1 sm:flex-initial sm:max-w-[210px] truncate rounded-md border border-hairline bg-card px-2 text-xs sm:text-[11px] text-fg"
-            >
-              <option value="">{t("reader.allSections")}</option>
-              {flatSections.map((sec, idx) => (
-                <option key={`${sec.node_id}-${idx}`} value={sec.section_path}>
-                  {"  ".repeat(Math.max(0, sec.level - 1))}
-                  {sec.title}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedSection}
+              options={[
+                { value: "", label: t("reader.allSections") },
+                ...flatSections.map((sec) => ({
+                  value: sec.section_path,
+                  label: sec.title,
+                  description: sec.level > 1 ? `L${sec.level}` : undefined,
+                })),
+              ]}
+            />
           )}
         </div>
 

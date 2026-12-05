@@ -10,8 +10,13 @@ import blake3
 import pymupdf as fitz
 
 from deltarag.engine.hasher import normalize_text
+from deltarag.parsers.pdf_form_layout import form_widgets, order_form_blocks
+from deltarag.parsers.pdf_reading_order import tall_box_gated_xy_cut
 
 PageClass = Literal["born_digital_simple", "born_digital_complex", "scanned"]
+
+# Letters, digits, CJK, and ordinary punctuation. Latin-1 mojibake stays outside this set.
+_READABLE_EXTRA = set(".,;:!?()[]{}+-*/=%#@&'\"，。；：！？（）【】、《》·")
 
 # Strict standalone page-number patterns only (NEVER strip bare numbers like "999" or "1299"!)
 _STRICT_PAGE_NUM_RE = re.compile(
@@ -103,86 +108,106 @@ def _hash_page_drawings(drawings: list[dict[str, Any]]) -> str:
     return h.hexdigest()
 
 
-def tall_box_gated_xy_cut(blocks: list[dict], page_width: float, page_height: float) -> list[dict]:
-    """Tall-Box Gated XY-Cut reading order reconstruction for single/multi-column PDFs."""
-    if len(blocks) <= 1:
-        return blocks
+def readable_char_ratio(text: str) -> float:
+    """Share of characters that look like real prose rather than extraction noise."""
+    if not text:
+        return 0.0
+    good = 0
+    for ch in text:
+        if ch.isspace() or ch.isdigit() or ("A" <= ch <= "Z") or ("a" <= ch <= "z"):
+            good += 1
+            continue
+        code = ord(ch)
+        if 0x4E00 <= code <= 0x9FFF or 0x3040 <= code <= 0x30FF or 0xAC00 <= code <= 0xD7AF:
+            good += 1
+            continue
+        if ch in _READABLE_EXTRA:
+            good += 1
+    return good / len(text)
 
-    gutter_x = None
-    mid_start = page_width * 0.35
-    mid_end = page_width * 0.65
-    best_score = -1
-    for i in range(9):
-        cx = mid_start + (mid_end - mid_start) * (i / 8.0)
-        crossing = 0
-        left_b: list[dict] = []
-        right_b: list[dict] = []
-        for b in blocks:
-            x0, _y0, x1, _y1 = b["bbox"]
-            if x1 <= cx + 2.0:
-                left_b.append(b)
-            elif x0 >= cx - 2.0:
-                right_b.append(b)
-            elif b["bbox"][3] > page_height * 0.25:
-                crossing += 1
-        if crossing == 0 and left_b and right_b:
-            left_span = max(b["bbox"][3] for b in left_b) - min(b["bbox"][1] for b in left_b)
-            right_span = max(b["bbox"][3] for b in right_b) - min(b["bbox"][1] for b in right_b)
-            if left_span >= page_height * 0.22 and right_span >= page_height * 0.22:
-                score = len(left_b) + len(right_b)
-                if score > best_score:
-                    best_score = score
-                    gutter_x = cx
 
-    if gutter_x is None:
-        return sorted(blocks, key=lambda b: (round(b["bbox"][1], 1), round(b["bbox"][0], 1)))
+def has_reliable_text_layer(text: str) -> bool:
+    """True when the extracted layer is long enough and mostly readable. No model call."""
+    stripped = text.strip()
+    if len(stripped) < 25:
+        return False
+    return readable_char_ratio(stripped) >= 0.6
 
-    top_banners: list[dict] = []
-    left_col: list[dict] = []
-    right_col: list[dict] = []
-    bottom_banners: list[dict] = []
 
-    col_top = min(
-        b["bbox"][1]
-        for b in blocks
-        if b["bbox"][2] <= gutter_x + 2.0 or b["bbox"][0] >= gutter_x - 2.0
-    )
+def scanned_fingerprint_dpi(parser_signature: str) -> int:
+    """DPI used to fingerprint a scanned page.
 
-    for b in blocks:
-        x0, y0, x1, _y1 = b["bbox"]
-        if x1 <= gutter_x + 2.0:
-            left_col.append(b)
-        elif x0 >= gutter_x - 2.0:
-            right_col.append(b)
-        elif y0 <= col_top + 10.0:
-            top_banners.append(b)
-        else:
-            bottom_banners.append(b)
+    The pixmap is at least 150 DPI, and higher when `render_dpi` is higher, so a small
+    handwritten digit or table digit changes the hash. Embedded image-stream bytes are
+    hashed as well.
 
-    top_banners.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
-    left_col.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
-    right_col.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
-    bottom_banners.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
-    return top_banners + left_col + right_col + bottom_banners
+    This only matches the same electronic PDF (a swapped page or an edited page stream).
+    A physical rescan adds sensor noise and will not reuse the previous fingerprint.
+    """
+    match = re.search(r":(\d+)\s*$", parser_signature)
+    configured = int(match.group(1)) if match else 150
+    return max(configured, 150)
 
 
 def triage_pdf_page(page: fitz.Page) -> PageClass:
-    """Fast (<2ms/page) triage into born_digital_simple, born_digital_complex, or scanned."""
-    text = page.get_text("text").strip()
+    """Fast triage into born_digital_simple, born_digital_complex, or scanned.
+
+    A page is scanned when raster content dominates the page and its native text
+    layer is empty, sparse, or mostly mojibake.
+    """
+    text = page.get_text("text")
+    stripped = text.strip()
     imgs = page.get_images(full=True)
     drawings = page.get_drawings()
+    garbled = len(stripped) >= 8 and readable_char_ratio(stripped) < 0.45
 
-    if len(text) < 25 and len(imgs) >= 1 and len(drawings) == 0:
-        return "scanned"
+    if len(stripped) < 25 or garbled:
+        raster_area = sum(
+            (fitz.Rect(image["bbox"]) & page.rect).get_area()
+            for image in page.get_image_info()
+        )
+        if raster_area >= page.rect.get_area() * 0.50:
+            return "scanned"
     if len(drawings) >= 15 or len(imgs) >= 2:
         return "born_digital_complex"
     return "born_digital_simple"
+
+
+def _embedded_image_bytes(document: fitz.Document, xref: int) -> bytes:
+    try:
+        info = document.extract_image(xref)
+    except Exception:
+        return b""
+    raw = info.get("image") or b""
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw)
+    return b""
+
+
+def _embedded_image_digest(page: fitz.Page) -> str:
+    """BLAKE3 of the raw embedded image streams on a page, in xref order."""
+    hasher = blake3.blake3()
+    found = False
+    document = page.parent
+    if document is None:
+        return ""
+    for image in page.get_images(full=True):
+        raw = _embedded_image_bytes(document, image[0])
+        if not raw:
+            continue
+        found = True
+        hasher.update(raw)
+        hasher.update(b"|")
+    if not found:
+        return ""
+    return hasher.hexdigest()
 
 
 def compute_pdf_page_fingerprints(
     pdf_path: Path,
     *,
     parser_signature: str = "docling:150",
+    scanned_ocr_signature: str = "",
 ) -> dict[str, str]:
     """Sound Tier-0 Layout-Aware Fingerprinter (BLAKE3).
 
@@ -202,8 +227,20 @@ def compute_pdf_page_fingerprints(
             geom_sig = f"{parser_signature}:{round(pw)}x{round(ph)}"
 
             if pclass == "scanned":
-                pix = page.get_pixmap(dpi=72)
-                bhash = blake3.blake3(geom_sig.encode() + b"|" + pix.samples).hexdigest()
+                # >=150 DPI pixmap plus the embedded image stream. 72 DPI downsampling
+                # can hide a one-digit edit. A later physical rescan still will not match.
+                dpi = scanned_fingerprint_dpi(parser_signature)
+                pix = page.get_pixmap(dpi=dpi)
+                image_digest = _embedded_image_digest(page)
+                scan_hasher = blake3.blake3()
+                scan_hasher.update(f"{geom_sig}:scan@{dpi}".encode())
+                scan_hasher.update(b"|stream=")
+                scan_hasher.update(image_digest.encode("ascii"))
+                scan_hasher.update(b"|pix=")
+                scan_hasher.update(pix.samples)
+                if scanned_ocr_signature:
+                    scan_hasher.update(f"|ocr={scanned_ocr_signature}".encode())
+                bhash = scan_hasher.hexdigest()
                 fps[str(idx + 1)] = json.dumps(
                     {
                         "page_hash": bhash,
@@ -216,6 +253,10 @@ def compute_pdf_page_fingerprints(
                 )
                 continue
 
+            widgets = form_widgets(page)
+            if widgets:
+                field_geometry = tuple(sorted(_quantize_bbox(widget.rect) for widget in widgets))
+                geom_sig += f":form-v1:{field_geometry}"
             raw_blocks = page.get_text("dict").get("blocks", [])
             norm_blocks: list[dict] = []
             for blk in raw_blocks:
@@ -257,7 +298,11 @@ def compute_pdf_page_fingerprints(
                     norm_blocks.append({"type": 1, "bbox": bbox, "qbbox": qbbox, "img_hash": ih})
 
             cleaned = _strip_margin_noise(norm_blocks, ph)
-            ordered = tall_box_gated_xy_cut(cleaned, pw, ph)
+            ordered = (
+                order_form_blocks(cleaned, widgets, pw, ph)
+                if widgets
+                else tall_box_gated_xy_cut(cleaned, pw, ph)
+            )
             drawings_hash = _hash_page_drawings(page.get_drawings())
 
             block_hashes: list[str] = []

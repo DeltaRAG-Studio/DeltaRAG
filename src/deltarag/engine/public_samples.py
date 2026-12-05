@@ -51,8 +51,8 @@ CATALOG = {
     "vidore_tatdqa": (
         "ViDoRe TAT-DQA · 财报视觉页",
         "ViDoRe TAT-DQA · Financial page retrieval",
-        "真实财报页面、官方问题和参考答案。导入需要支持视觉嵌入的模型。",
-        "Real financial report pages and labeled QA. Import requires a vision embedding model.",
+        "官方测试集已在本地：277 张财报页、1663 条查询。导入使用这些图片，不再重新下载。需要视觉嵌入模型。",
+        "The official test split is stored locally: 277 financial pages and 1,663 queries. Import uses those images. A vision embedding model is required.",
         "https://huggingface.co/datasets/vidore/tatdqa_test",
         ["ViDoRe", "Vision"],
     ),
@@ -72,6 +72,38 @@ CATALOG = {
         "https://csrc.nist.gov/pubs/fips/203/final",
         ["PDF", "Point in time"],
     ),
+    "ultradomain_agriculture": (
+        "UltraDomain · 农业",
+        "UltraDomain · Agriculture",
+        "LightRAG 评测用的农业长文档，已保存在本地，导入不再重新下载。",
+        "The agriculture long documents used by the LightRAG evaluation, stored locally.",
+        "https://huggingface.co/datasets/TommyChien/UltraDomain",
+        ["UltraDomain", "Long document"],
+    ),
+    "ultradomain_cs": (
+        "UltraDomain · 计算机",
+        "UltraDomain · Computer science",
+        "LightRAG 评测用的计算机长文档，已保存在本地，导入不再重新下载。",
+        "The computer-science long documents used by the LightRAG evaluation, stored locally.",
+        "https://huggingface.co/datasets/TommyChien/UltraDomain",
+        ["UltraDomain", "Long document"],
+    ),
+    "ultradomain_legal": (
+        "UltraDomain · 法律",
+        "UltraDomain · Legal",
+        "LightRAG 评测用的法律长文档，已保存在本地，导入不再重新下载。",
+        "The legal long documents used by the LightRAG evaluation, stored locally.",
+        "https://huggingface.co/datasets/TommyChien/UltraDomain",
+        ["UltraDomain", "Long document"],
+    ),
+    "ultradomain_mix": (
+        "UltraDomain · 混合",
+        "UltraDomain · Mix",
+        "LightRAG 评测用的混合域长文档，已保存在本地，导入不再重新下载。",
+        "The mixed-domain long documents used by the LightRAG evaluation, stored locally.",
+        "https://huggingface.co/datasets/TommyChien/UltraDomain",
+        ["UltraDomain", "Long document"],
+    ),
 }
 
 
@@ -82,12 +114,48 @@ def _asset(relative: str) -> Path:
     return path
 
 
-def _load(dataset: str) -> dict[str, Any] | None:
+def _context_title(context: str, index: int) -> str:
+    line = next((part.strip() for part in context.splitlines() if part.strip()), f"Document {index}")
+    return f"{line[:72]} · {index + 1}"
+
+
+def _documents_from_jsonl(dataset: str, relative: str) -> list[dict[str, Any]]:
+    path = _asset(relative)
+    domain = dataset.removeprefix("ultradomain_")
+    seen: set[str] = set()
+    documents: list[dict[str, Any]] = []
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            context = str(json.loads(line).get("context") or "")
+            if not context or context in seen:
+                continue
+            seen.add(context)
+            index = len(documents)
+            documents.append(
+                {
+                    "external_id": f"ultradomain/{domain}/{index:03d}.md",
+                    "title": _context_title(context, index),
+                    "text": context,
+                }
+            )
+    return documents
+
+
+def _load(dataset: str, *, include_text: bool = False) -> dict[str, Any] | None:
     path = DATASETS_DIR / "studio" / f"{dataset}.json"
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    docs = data["documents"]
+    corpus = str(data.get("corpus_jsonl") or "")
+    if corpus:
+        if not _asset(corpus).is_file():
+            return None
+        data["documents"] = _documents_from_jsonl(dataset, corpus) if include_text else []
+        return data
+    docs = data.get("documents") or []
     if not docs or any(doc.get("asset") and not _asset(doc["asset"]).is_file() for doc in docs):
         return None
     return data
@@ -99,6 +167,7 @@ def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
         data = _load(dataset)
         documents = data["documents"] if data else []
         requires_vision = dataset == "vidore_tatdqa"
+        stored_count = int(data.get("docs_count") or 0) if data else 0
         cards.append(
             {
                 "id": dataset,
@@ -108,8 +177,8 @@ def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
                 "desc_en": desc_en,
                 "source_url": source_url,
                 "tags": tags,
-                "docs_count": len({doc["external_id"] for doc in documents}),
-                "commits_count": len(documents),
+                "docs_count": stored_count or len({doc["external_id"] for doc in documents}),
+                "commits_count": stored_count or len(documents),
                 "cases": data["cases"] if data else [],
                 "unavailable_reason": "missing"
                 if data is None
@@ -159,7 +228,7 @@ async def seed_public_datasets(
         targets = [dataset]
     receipts = []
     for name in targets:
-        data = _load(name)
+        data = _load(name, include_text=True)
         if data is None:
             raise ValueError(f"{name} is unavailable. Run benchmarks/prepare_studio_samples.py.")
         if name == "vidore_tatdqa" and not service.embedder.supports_vision:

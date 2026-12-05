@@ -1,6 +1,7 @@
 import { Loader2, Zap } from "lucide-react";
 import { useState } from "react";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button } from "@/components/ui/primitives";
 import type { TestConnectionResponse, WebFetchProvider, WebFetchSettingsView } from "@/api/types";
 import { useI18n } from "@/i18n";
@@ -58,19 +59,19 @@ export function WebFetchSection({ draft, saved, onChange, onTest, testing, testR
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="space-y-1.5 text-[11px] font-medium text-fg-secondary">
           <span>{t("settings.provider")}</span>
-          <select
-            className={SELECT_CLS}
+          <OptionSelect
             value={draft.provider}
-            onChange={(event) => onChange({
-              provider: event.target.value as WebFetchProvider,
+            onValueChange={(next) => onChange({
+              provider: next as WebFetchProvider,
               api_key: "",
               clear_api_key: false,
             })}
-          >
-            {Object.entries(options).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
+            options={Object.entries(options).map(([value, label]) => ({
+              value,
+              label,
+              icon: <ProviderBrandIcon provider={value} size={14} />,
+            }))}
+          />
         </label>
         <label className="space-y-1.5 text-[11px] font-medium text-fg-secondary">
           <span>{t("settings.webFetchTimeout")}</span>

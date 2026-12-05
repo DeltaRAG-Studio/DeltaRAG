@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import os
 import time
 import uuid
@@ -17,6 +18,8 @@ from deltarag.config import (
     WEB_SEARCH_URLS,
     DeltaRAGConfig,
     EmbeddingModelConfig,
+    LLMModelConfig,
+    ModelProfileConfig,
     RerankerModelConfig,
     WebFetchConfig,
     WebSearchConfig,
@@ -30,9 +33,16 @@ from deltarag.engine.extensions import (
     parse_uploaded_skill_file,
     probe_external_mcp_server,
 )
+from deltarag.engine.multihop import (
+    BridgeRewriter,
+    BudgetedTwoHopRetriever,
+    HopBudget,
+    TwoHopResult,
+)
 from deltarag.engine.retrieval import TemporalRetrievalEngine
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.model_catalog import catalog_service
 from deltarag.models import (
     ChunkRecord,
     CollectionCompatibilityWarning,
@@ -49,6 +59,10 @@ from deltarag.models import (
     FetchModelsRequest,
     FetchModelsResponse,
     FusionMode,
+    ModelCatalogEntry,
+    ModelCatalogResponse,
+    ModelProfileUpdate,
+    ModelProfileView,
     ParserSettingsView,
     ProviderRoleSettingsView,
     SearchLatencyMode,
@@ -84,6 +98,8 @@ from deltarag.storage.adapters import (
 from deltarag.storage.cas import create_cas
 from deltarag.storage.factory import create_storage
 from deltarag.storage.postgres_vectors import POSTGRES_VECTOR_DIMENSIONS
+
+logger = logging.getLogger(__name__)
 
 RUNTIME_SETTINGS_KEY = "runtime_config"
 EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
@@ -129,6 +145,10 @@ class DeltaRAGService:
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
         )
         self._settings_updated_at: datetime | None = None
+        self._embedder_cache: dict[str, Any] = {}
+        self._reranker_cache: dict[str, Any] = {}
+        self._diff_engine_cache: dict[str, DeltaDiffEngine] = {}
+        self._retrieval_cache: dict[str, TemporalRetrievalEngine] = {}
         self._backfill_worker_task: asyncio.Task[None] | None = None
         self._initialized = False
 
@@ -164,9 +184,13 @@ class DeltaRAGService:
                 await self.diff_engine.recover_pending_embeddings()
             while True:
                 try:
-                    processed = await self.diff_engine.process_pending_embedding_jobs(
-                        batch_size=32, max_batches=4
-                    )
+                    processed = 0
+                    for engine in self._embedding_engines():
+                        with contextlib.suppress(Exception):
+                            await engine.recover_pending_embeddings()
+                        processed += await engine.process_pending_embedding_jobs(
+                            batch_size=32, max_batches=2
+                        )
                     await asyncio.sleep(0.15 if processed > 0 else 0.25)
                 except asyncio.CancelledError:
                     break
@@ -174,6 +198,18 @@ class DeltaRAGService:
                     await asyncio.sleep(0.5)
 
         self._backfill_worker_task = asyncio.create_task(_loop())
+
+    def _embedding_engines(self) -> list[DeltaDiffEngine]:
+        engines: list[DeltaDiffEngine] = [self.diff_engine]
+        for profile in self.cfg.models.profiles_for("embedding"):
+            try:
+                engine = self.diff_engine_for(self._embedder_for_profile(profile.id))
+            except Exception as exc:
+                logger.warning("Skipping embedding profile %s: %s", profile.id, exc)
+                continue
+            if all(engine is not existing for existing in engines):
+                engines.append(engine)
+        return engines
 
     async def _stop_backfill_worker(self) -> None:
         task = self._backfill_worker_task
@@ -199,6 +235,12 @@ class DeltaRAGService:
             t.cancel()
         await self.embedder.close()
         await self.reranker.close()
+        for engine in self._embedder_cache.values():
+            with contextlib.suppress(Exception):
+                await engine.close()
+        for engine in self._reranker_cache.values():
+            with contextlib.suppress(Exception):
+                await engine.close()
         await self.storage.close()
         self._initialized = False
 
@@ -233,8 +275,157 @@ class DeltaRAGService:
             await old_embedder.close()
         with contextlib.suppress(Exception):
             await old_reranker.close()
+        for engine in self._embedder_cache.values():
+            with contextlib.suppress(Exception):
+                await engine.close()
+        for engine in self._reranker_cache.values():
+            with contextlib.suppress(Exception):
+                await engine.close()
+        self._embedder_cache.clear()
+        self._reranker_cache.clear()
+        self._diff_engine_cache.clear()
+        self._retrieval_cache.clear()
         if was_running:
             self._start_backfill_worker()
+
+    # --- Model profiles & per-collection model resolution ---
+
+    def _embedding_config_for_profile(self, profile_id: str) -> EmbeddingModelConfig:
+        profile = self.cfg.models.profile(profile_id)
+        if profile is None or profile.role != "embedding":
+            return self.cfg.models.embedding
+        return EmbeddingModelConfig(
+            provider=profile.provider,  # type: ignore[arg-type]
+            model=profile.model,
+            base_url=profile.base_url or self.cfg.models.embedding.base_url,
+            api_key=profile.resolved_api_key() or None,
+            api_key_env=profile.api_key_env,
+            dimensions=profile.dimensions,
+            supports_vision=profile.supports_vision,
+            batch_size=profile.batch_size,
+            timeout_seconds=profile.timeout_seconds,
+        )
+
+    def _reranker_config_for_profile(self, profile_id: str) -> RerankerModelConfig:
+        profile = self.cfg.models.profile(profile_id)
+        if profile is None or profile.role != "reranker":
+            return self.cfg.models.reranker
+        return RerankerModelConfig(
+            provider=profile.provider,  # type: ignore[arg-type]
+            model=profile.model,
+            base_url=profile.base_url or self.cfg.models.reranker.base_url,
+            api_key=profile.resolved_api_key() or None,
+            api_key_env=profile.api_key_env,
+            supports_vision=profile.supports_vision,
+            top_n_candidates=profile.top_n_candidates,
+            timeout_seconds=profile.timeout_seconds,
+        )
+
+    def _embedder_signature(self, emb_cfg: EmbeddingModelConfig) -> str:
+        return (
+            f"{emb_cfg.provider}:{emb_cfg.model}:{emb_cfg.dimensions}:"
+            f"{emb_cfg.base_url}:{int(emb_cfg.supports_vision)}"
+        )
+
+    def _reranker_signature(self, rr_cfg: RerankerModelConfig) -> str:
+        return f"{rr_cfg.provider}:{rr_cfg.model}:{rr_cfg.base_url}"
+
+    def _embedder_for_profile(self, profile_id: str):
+        cfg = self._embedding_config_for_profile(profile_id)
+        if not profile_id:
+            return self.embedder
+        key = self._embedder_signature(cfg)
+        cached = self._embedder_cache.get(key)
+        if cached is None:
+            cached = create_embedder(cfg)
+            self._embedder_cache[key] = cached
+        return cached
+
+    def _reranker_for_profile(self, profile_id: str):
+        cfg = self._reranker_config_for_profile(profile_id)
+        if not profile_id:
+            return self.reranker
+        key = self._reranker_signature(cfg)
+        cached = self._reranker_cache.get(key)
+        if cached is None:
+            cached = create_reranker(cfg)
+            self._reranker_cache[key] = cached
+        return cached
+
+    def embedder_for_collection(self, collection: CollectionInfo):
+        return self._embedder_for_profile(collection.embedding_profile_id)
+
+    def reranker_for_collection(self, collection: CollectionInfo):
+        return self._reranker_for_profile(collection.rerank_profile_id)
+
+    def diff_engine_for(self, embedder) -> DeltaDiffEngine:
+        if embedder is self.embedder:
+            return self.diff_engine
+        key = f"{embedder.provider_name}:{embedder.model_name}:{embedder.dimensions}"
+        engine = self._diff_engine_cache.get(key)
+        if engine is None:
+            engine = DeltaDiffEngine(
+                storage=self.storage,
+                cas=self.cas,
+                parser=self.parser,
+                embedder=embedder,
+                churn_threshold=self.cfg.storage.churn_reindex_threshold,
+            )
+            self._diff_engine_cache[key] = engine
+        return engine
+
+    def _assert_vision_capable(self, collection: CollectionInfo) -> None:
+        if not collection.requires_vision:
+            return
+        embedder = self.embedder_for_collection(collection)
+        if not embedder.supports_vision:
+            raise ValueError(
+                f"Knowledge base '{collection.name}' is marked multimodal but "
+                f"'{embedder.model_name}' has no image support. Bind a multimodal embedding model."
+            )
+
+    def retrieval_for_collection(self, collection: CollectionInfo) -> TemporalRetrievalEngine:
+        embedder = self.embedder_for_collection(collection)
+        reranker = self.reranker_for_collection(collection)
+        if embedder is self.embedder and reranker is self.reranker:
+            return self.retrieval
+        key = f"{self._embedder_signature(self._embedding_config_for_profile(collection.embedding_profile_id))}|{self._reranker_signature(self._reranker_config_for_profile(collection.rerank_profile_id))}"
+        engine = self._retrieval_cache.get(key)
+        if engine is None:
+            engine = TemporalRetrievalEngine(
+                storage=self.storage,
+                cas=self.cas,
+                embedder=embedder,
+                reranker=reranker,
+                rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+            )
+            self._retrieval_cache[key] = engine
+        return engine
+
+    def resolve_chat_llm_config(self, model: str):
+        """Return the chat config for a model name, honouring cross-vendor profiles."""
+        profile = self.cfg.models.chat_profile_for_model(model)
+        if profile is None:
+            return self.cfg.models.llm
+
+        provider = profile.provider
+        base_url = profile.base_url or self.cfg.models.llm.base_url
+        if provider == "dashscope":
+            provider = "openai_compat"
+            if "compatible-mode" not in base_url:
+                base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        elif provider not in _VALID_LLM_PROVIDERS:
+            provider = "openai_compat"
+        return LLMModelConfig(
+            provider=provider,  # type: ignore[arg-type]
+            model=profile.model,
+            default_model=self.cfg.models.llm.default_model,
+            extra_models=list(self.cfg.models.llm.extra_models),
+            base_url=base_url,
+            api_key=profile.resolved_api_key() or None,
+            api_key_env=profile.api_key_env,
+            timeout_seconds=profile.timeout_seconds,
+        )
 
     async def _load_persisted_settings(self) -> None:
         row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
@@ -297,6 +488,41 @@ class DeltaRAGService:
                 self.cfg.models.llm.timeout_seconds = float(llm_data["timeout_seconds"])
             enc_key = llm_data.get("api_key_enc")
             self.cfg.models.llm.api_key = self.secret_box.decrypt(enc_key) or None
+
+        profiles_data = data.get("model_profiles")
+        if isinstance(profiles_data, list):
+            profiles: list[ModelProfileConfig] = []
+            for item in profiles_data:
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                try:
+                    profile = ModelProfileConfig(
+                        id=str(item["id"]),
+                        label=str(item.get("label") or ""),
+                        role=item.get("role") or "llm",
+                        provider=str(item.get("provider") or "openai_compat"),
+                        model=str(item.get("model") or ""),
+                        base_url=str(item.get("base_url") or ""),
+                        api_key=self.secret_box.decrypt(item.get("api_key_enc")) or None,
+                        api_key_env=str(item.get("api_key_env") or "DASHSCOPE_API_KEY"),
+                        dimensions=int(item.get("dimensions") or 1024),
+                        supports_vision=bool(item.get("supports_vision")),
+                        supports_thinking=bool(item.get("supports_thinking")),
+                        context_window=(
+                            int(item["context_window"])
+                            if item.get("context_window") is not None
+                            else None
+                        ),
+                        batch_size=int(item.get("batch_size") or 8),
+                        top_n_candidates=int(item.get("top_n_candidates") or 12),
+                        timeout_seconds=float(item.get("timeout_seconds") or 60.0),
+                        source=str(item.get("source") or "manual"),
+                    )
+                except Exception as exc:
+                    logger.warning("Dropping malformed model profile entry: %s", exc)
+                    continue
+                profiles.append(profile)
+            self.cfg.models.profiles = profiles
 
         ws_data = data.get("web_search")
         if isinstance(ws_data, dict):
@@ -442,6 +668,12 @@ class DeltaRAGService:
             total_chunks = c.active_chunks + c.staged_chunks + c.history_chunks
             if total_chunks == 0:
                 continue
+            # Collections bound to an explicit profile are expected to differ from the
+            # global default; only collections that follow the default can drift.
+            if c.embedding_profile_id:
+                profile = self.cfg.models.profile(c.embedding_profile_id)
+                if profile is not None and profile.role == "embedding":
+                    continue
             if (
                 c.embed_provider != emb.provider
                 or c.embed_model != emb.model
@@ -457,6 +689,30 @@ class DeltaRAGService:
                     )
                 )
         return warnings
+
+    def _mask_profile_view(self, profile: ModelProfileConfig) -> ModelProfileView:
+        ui_key = (profile.api_key or "").strip()
+        env_key = os.getenv(profile.api_key_env, "").strip() if profile.api_key_env else ""
+        resolved = ui_key or env_key
+        return ModelProfileView(
+            id=profile.id,
+            label=profile.label,
+            role=profile.role,
+            provider=profile.provider,
+            model=profile.model,
+            base_url=profile.base_url,
+            dimensions=profile.dimensions,
+            supports_vision=profile.supports_vision,
+            supports_thinking=profile.supports_thinking,
+            context_window=profile.context_window,
+            batch_size=profile.batch_size,
+            top_n_candidates=profile.top_n_candidates,
+            timeout_seconds=profile.timeout_seconds,
+            source=profile.source,
+            has_api_key=bool(resolved),
+            api_key_masked=mask_secret(resolved) if resolved else "",
+            api_key_source="ui" if ui_key else ("env" if env_key else "none"),
+        )
 
     async def get_masked_settings(
         self, *, warning_tenant_id: str | None = None
@@ -480,6 +736,7 @@ class DeltaRAGService:
                 default_tree_boost=self.cfg.engine.default_tree_boost,
                 default_async_embed=self.cfg.engine.default_async_embed,
             ),
+            model_profiles=[self._mask_profile_view(p) for p in self.cfg.models.profiles],
             security=SecurityPostureView(
                 bind_host=self.cfg.server.host,
                 encryption_enabled=True,
@@ -708,6 +965,14 @@ class DeltaRAGService:
             self.cfg.engine.default_async_embed = req.engine.default_async_embed
             stored["engine"] = self.cfg.engine.model_dump()
 
+        if req.model_profiles is not None or req.deleted_profile_ids is not None:
+            await self._apply_profile_updates(
+                req.model_profiles,
+                deleted_ids=req.deleted_profile_ids,
+                stored=stored,
+                allow_local=allow_local,
+            )
+
         self._settings_updated_at = await self.storage.put_setting(RUNTIME_SETTINGS_KEY, stored)
         await self._rebuild_runtime_components()
 
@@ -715,6 +980,8 @@ class DeltaRAGService:
         cols = await self.storage.list_collections()
         for c in cols:
             if c.active_chunks == 0 and c.staged_chunks == 0 and c.history_chunks == 0:
+                if c.embedding_profile_id:
+                    continue
                 await self.storage.update_collection_embed_spec(
                     c.collection_id,
                     embed_provider=self.embedder.provider_name,
@@ -723,6 +990,164 @@ class DeltaRAGService:
                 )
 
         return await self.get_masked_settings(warning_tenant_id=warning_tenant_id)
+
+    async def _apply_profile_updates(
+        self,
+        updates: list[ModelProfileUpdate] | None,
+        *,
+        deleted_ids: list[str] | None,
+        stored: dict[str, Any],
+        allow_local: bool,
+    ) -> None:
+        """Persist the optional per-role model pool and guard bound collections."""
+        previous = {p.id: p for p in self.cfg.models.profiles}
+        prev_enc = {
+            str(item.get("id")): str(item.get("api_key_enc") or "")
+            for item in (stored.get("model_profiles") or [])
+            if isinstance(item, dict)
+        }
+        deleted = {str(i) for i in (deleted_ids or []) if str(i).strip()}
+        cols = await self.storage.list_collections()
+
+        if updates is not None:
+            profiles: list[ModelProfileConfig] = []
+            seen: set[str] = set()
+            for upd in updates:
+                role = upd.role
+                valid = (
+                    _VALID_EMBED_PROVIDERS
+                    if role == "embedding"
+                    else _VALID_RERANK_PROVIDERS
+                    if role == "reranker"
+                    else _VALID_LLM_PROVIDERS
+                )
+                if upd.provider not in valid:
+                    raise ValueError(f"Unsupported {role} provider: {upd.provider}")
+                model = upd.model.strip()
+                if not model:
+                    raise ValueError("Model profile requires a model name.")
+                base_url = upd.base_url.strip()
+                if upd.provider not in {"mock", "none", "ollama"} and base_url:
+                    base_url = validate_provider_base_url(base_url, allow_local=allow_local)
+                pid = (upd.id or "").strip() or uuid.uuid4().hex[:12]
+                if pid in seen:
+                    raise ValueError(f"Duplicate model profile id: {pid}")
+                seen.add(pid)
+                prior = previous.get(pid)
+                if upd.clear_api_key or upd.provider == "ollama":
+                    enc = ""
+                    live_key = None
+                elif upd.api_key is not None and upd.api_key.strip():
+                    live_key = upd.api_key.strip()
+                    enc = self.secret_box.encrypt(live_key)
+                else:
+                    enc = prev_enc.get(pid, "")
+                    live_key = self.secret_box.decrypt(enc) or (prior.api_key if prior else None)
+                dimensions = upd.dimensions or (prior.dimensions if prior else 1024)
+                if (
+                    role == "embedding"
+                    and self.cfg.storage.backend == "postgres"
+                    and dimensions > POSTGRES_VECTOR_DIMENSIONS
+                ):
+                    raise ValueError(
+                        f"PostgreSQL supports up to {POSTGRES_VECTOR_DIMENSIONS} embedding dimensions"
+                    )
+                profiles.append(
+                    ModelProfileConfig(
+                        id=pid,
+                        label=(upd.label or (prior.label if prior else "")).strip(),
+                        role=role,
+                        provider=upd.provider,
+                        model=model,
+                        base_url=base_url,
+                        api_key=live_key,
+                        api_key_env=prior.api_key_env if prior else "DASHSCOPE_API_KEY",
+                        dimensions=dimensions,
+                        supports_vision=(
+                            upd.supports_vision
+                            if upd.supports_vision is not None
+                            else (prior.supports_vision if prior else False)
+                        ),
+                        supports_thinking=(
+                            upd.supports_thinking
+                            if upd.supports_thinking is not None
+                            else (prior.supports_thinking if prior else False)
+                        ),
+                        context_window=(
+                            upd.context_window
+                            if upd.context_window is not None
+                            else (prior.context_window if prior else None)
+                        ),
+                        batch_size=upd.batch_size or (prior.batch_size if prior else 8),
+                        top_n_candidates=(
+                            upd.top_n_candidates or (prior.top_n_candidates if prior else 12)
+                        ),
+                        timeout_seconds=(
+                            upd.timeout_seconds or (prior.timeout_seconds if prior else 60.0)
+                        ),
+                        source=(upd.source or (prior.source if prior else "manual")),
+                    )
+                )
+            profiles = [p for p in profiles if p.id not in deleted]
+            by_id = {p.id: p for p in profiles}
+            for col in cols:
+                if not col.has_vectors:
+                    continue
+                for pid, field in (
+                    (col.embedding_profile_id, "embedding"),
+                    (col.rerank_profile_id, "reranker"),
+                ):
+                    if not pid:
+                        continue
+                    if pid not in by_id:
+                        raise ValueError(
+                            f"Knowledge base '{col.name}' still uses model profile '{pid}'. "
+                            "Clear it before removing the profile."
+                        )
+                    new_prof = by_id[pid]
+                    if field == "embedding" and (
+                        new_prof.provider != col.embed_provider
+                        or new_prof.model != col.embed_model
+                        or new_prof.dimensions != col.embedding_dim
+                    ):
+                        raise ValueError(
+                            f"Knowledge base '{col.name}' already contains vectors from "
+                            f"{col.embed_model} ({col.embedding_dim}d). Clearing is required before "
+                            "changing its embedding profile."
+                        )
+            self.cfg.models.profiles = profiles
+        else:
+            for col in cols:
+                if not col.has_vectors:
+                    continue
+                if col.embedding_profile_id in deleted or col.rerank_profile_id in deleted:
+                    raise ValueError(
+                        f"Knowledge base '{col.name}' still uses a model profile you tried to remove. "
+                        "Clear it or rebind it first."
+                    )
+            self.cfg.models.profiles = [p for p in self.cfg.models.profiles if p.id not in deleted]
+
+        stored["model_profiles"] = [
+            {
+                "id": p.id,
+                "label": p.label,
+                "role": p.role,
+                "provider": p.provider,
+                "model": p.model,
+                "base_url": p.base_url,
+                "api_key_env": p.api_key_env,
+                "dimensions": p.dimensions,
+                "supports_vision": p.supports_vision,
+                "supports_thinking": p.supports_thinking,
+                "context_window": p.context_window,
+                "batch_size": p.batch_size,
+                "top_n_candidates": p.top_n_candidates,
+                "timeout_seconds": p.timeout_seconds,
+                "source": p.source,
+                "api_key_enc": self.secret_box.encrypt(p.api_key or ""),
+            }
+            for p in self.cfg.models.profiles
+        ]
 
     async def test_provider_connection(
         self, req: TestConnectionRequest
@@ -745,6 +1170,14 @@ class DeltaRAGService:
         def _resolve_test_key(saved_provider: str, saved_base_url: str, saved_key: str) -> str:
             if req.api_key and req.api_key.strip():
                 return req.api_key.strip()
+            if req.profile_id:
+                profile = self.cfg.models.profile(req.profile_id)
+                if (
+                    profile is not None
+                    and req.provider == profile.provider
+                    and base_url == (profile.base_url or "").rstrip("/")
+                ):
+                    return profile.resolved_api_key()
             # Prevent credential exfiltration: only reuse stored key if provider & base_url match saved config
             if req.provider == saved_provider and base_url == saved_base_url.rstrip("/"):
                 return saved_key
@@ -972,6 +1405,61 @@ class DeltaRAGService:
                     latency_ms=ms,
                     detail=_format_exc(exc),
                 )
+
+    async def fetch_model_catalog(
+        self,
+        *,
+        query: str = "",
+        role: str = "",
+        provider: str = "",
+        limit: int = 200,
+        refresh: bool = False,
+    ) -> ModelCatalogResponse:
+        """Browse the builtin + live model catalogue (models.dev / OpenRouter)."""
+        catalog = catalog_service()
+        response = await catalog.load(refresh=refresh)
+        response.models = catalog.filter(
+            response,
+            query=query,
+            role=role,
+            provider=provider,
+            limit=max(1, min(limit, 500)),
+        )
+        return response
+
+    def model_binding_options(self) -> list[ModelProfileView]:
+        """Masked model pool for knowledge-base binding (no credentials leave the server)."""
+        return [
+            self._mask_profile_view(p)
+            for p in self.cfg.models.profiles
+            if p.role in {"embedding", "reranker"}
+        ]
+
+    def profile_entries(self, role: str | None = None) -> list[ModelCatalogEntry]:
+        """Expose the configured pool in catalogue shape so the UI can merge both sources."""
+        entries: list[ModelCatalogEntry] = []
+        for profile in self.cfg.models.profiles:
+            if role and profile.role != role:
+                continue
+            entries.append(
+                ModelCatalogEntry(
+                    id=f"profile:{profile.id}",
+                    name=profile.display_label(),
+                    provider=profile.provider,
+                    provider_label=f"Configured · {profile.provider}",
+                    role_hint=profile.role,
+                    base_url=profile.base_url,
+                    dimensions=profile.dimensions if profile.role == "embedding" else None,
+                    supports_vision=profile.supports_vision,
+                    supports_thinking=profile.supports_thinking,
+                    context_window=profile.context_window,
+                    input_modalities=["text", "image"]
+                    if profile.supports_vision
+                    else ["text"],
+                    source="builtin",
+                )
+            )
+        return entries
 
     async def fetch_provider_models(
         self, req: FetchModelsRequest
@@ -1337,20 +1825,98 @@ class DeltaRAGService:
 
     # --- Collections ---
 
+    def _validate_vision_binding(
+        self, embedding_profile_id: str, rerank_profile_id: str
+    ) -> None:
+        emb_cfg = self._embedding_config_for_profile(embedding_profile_id)
+        if not emb_cfg.supports_vision:
+            raise ValueError(
+                f"'{emb_cfg.model}' cannot embed images. Bind a multimodal embedding model first."
+            )
+        rr_cfg = self._reranker_config_for_profile(rerank_profile_id)
+        if rr_cfg.provider != "none" and not rr_cfg.supports_vision:
+            raise ValueError(
+                f"'{rr_cfg.model}' cannot rerank images. Bind a vision-capable rerank model first."
+            )
+
+    def _validate_collection_models(
+        self,
+        *,
+        embedding_profile_id: str,
+        rerank_profile_id: str,
+        embedding_dim: int | None,
+        requires_vision: bool,
+    ) -> tuple[EmbeddingModelConfig, RerankerModelConfig]:
+        """Resolve and validate a knowledge base's embedding/rerank bindings."""
+        emb_profile = self.cfg.models.profile(embedding_profile_id)
+        if embedding_profile_id and (emb_profile is None or emb_profile.role != "embedding"):
+            raise ValueError(f"Unknown embedding model profile: {embedding_profile_id}")
+        rr_profile = self.cfg.models.profile(rerank_profile_id)
+        if rerank_profile_id and (rr_profile is None or rr_profile.role != "reranker"):
+            raise ValueError(f"Unknown reranker model profile: {rerank_profile_id}")
+        emb_cfg = self._embedding_config_for_profile(embedding_profile_id)
+        rr_cfg = self._reranker_config_for_profile(rerank_profile_id)
+        if embedding_dim is not None and embedding_dim != emb_cfg.dimensions:
+            if emb_profile is not None:
+                raise ValueError(
+                    f"Model '{emb_cfg.model}' outputs {emb_cfg.dimensions}d vectors; "
+                    f"the requested width {embedding_dim}d is incompatible."
+                )
+            raise ValueError(
+                f"The global embedding model outputs {emb_cfg.dimensions}d. Add a model profile "
+                "with the desired width and bind it to this knowledge base instead."
+            )
+        if self.cfg.storage.backend == "postgres" and emb_cfg.dimensions > POSTGRES_VECTOR_DIMENSIONS:
+            raise ValueError(
+                f"PostgreSQL supports up to {POSTGRES_VECTOR_DIMENSIONS} embedding dimensions"
+            )
+        if requires_vision:
+            if not emb_cfg.supports_vision:
+                raise ValueError(
+                    f"'{emb_cfg.model}' cannot embed images. A multimodal knowledge base needs a "
+                    "vision-capable embedding model."
+                )
+            if rr_cfg.provider not in {"none"} and not rr_cfg.supports_vision:
+                raise ValueError(
+                    f"'{rr_cfg.model}' cannot rerank images. A multimodal knowledge base needs a "
+                    "vision-capable rerank model."
+                )
+        return emb_cfg, rr_cfg
+
     async def ensure_collection(
-        self, name: str, description: str = "", *, tenant_id: str = "default", created_by: str = ""
+        self,
+        name: str,
+        description: str = "",
+        *,
+        tenant_id: str = "default",
+        created_by: str = "",
+        embedding_profile_id: str = "",
+        rerank_profile_id: str = "",
+        embedding_dim: int | None = None,
+        requires_vision: bool = False,
     ) -> CollectionInfo:
         existing = await self.storage.get_collection(name)
         if existing:
             return existing
+        emb_cfg, rr_cfg = self._validate_collection_models(
+            embedding_profile_id=embedding_profile_id,
+            rerank_profile_id=rerank_profile_id,
+            embedding_dim=embedding_dim,
+            requires_vision=requires_vision,
+        )
         return await self.storage.create_collection(
             name=name,
-            embed_provider=self.embedder.provider_name,
-            embed_model=self.embedder.model_name,
-            embedding_dim=self.embedder.dimensions,
+            embed_provider=emb_cfg.provider,
+            embed_model=emb_cfg.model,
+            embedding_dim=emb_cfg.dimensions,
             description=description,
             tenant_id=tenant_id,
             created_by=created_by,
+            embedding_profile_id=embedding_profile_id,
+            rerank_provider=rr_cfg.provider,
+            rerank_model=rr_cfg.model,
+            rerank_profile_id=rerank_profile_id,
+            requires_vision=requires_vision,
         )
 
     async def list_collections(self) -> list[CollectionInfo]:
@@ -1365,11 +1931,98 @@ class DeltaRAGService:
         *,
         new_name: str | None = None,
         description: str | None = None,
+        embedding_profile_id: str | None = None,
+        rerank_profile_id: str | None = None,
+        embedding_dim: int | None = None,
+        requires_vision: bool | None = None,
     ) -> CollectionInfo:
         current = await self.get_collection(name)
         if current is None:
             raise KeyError(name)
         target = new_name.strip() if new_name is not None else name
+
+        binding_requested = any(
+            value is not None
+            for value in (
+                embedding_profile_id,
+                rerank_profile_id,
+                embedding_dim,
+                requires_vision,
+            )
+        )
+        if binding_requested:
+            next_embed_pid = (
+                current.embedding_profile_id
+                if embedding_profile_id is None
+                else embedding_profile_id.strip()
+            )
+            next_rerank_pid = (
+                current.rerank_profile_id
+                if rerank_profile_id is None
+                else rerank_profile_id.strip()
+            )
+            next_vision = current.requires_vision if requires_vision is None else requires_vision
+
+            if embedding_profile_id is None and embedding_dim is None:
+                # Only rerank/vision changed: keep the stored embedding spec untouched so a
+                # legacy width mismatch can never masquerade as a model change.
+                embed_provider, embed_model, embed_dim = (
+                    current.embed_provider,
+                    current.embed_model,
+                    current.embedding_dim,
+                )
+                if next_vision:
+                    self._validate_vision_binding(next_embed_pid, next_rerank_pid)
+            else:
+                emb_cfg, _ = self._validate_collection_models(
+                    embedding_profile_id=next_embed_pid,
+                    rerank_profile_id=next_rerank_pid,
+                    embedding_dim=embedding_dim,
+                    requires_vision=next_vision,
+                )
+                embed_provider, embed_model, embed_dim = (
+                    emb_cfg.provider,
+                    emb_cfg.model,
+                    emb_cfg.dimensions,
+                )
+                embedding_changed = (
+                    embed_provider != current.embed_provider
+                    or embed_model != current.embed_model
+                    or embed_dim != current.embedding_dim
+                    or next_embed_pid != current.embedding_profile_id
+                )
+                if embedding_changed and current.has_vectors:
+                    raise ValueError(
+                        f"'{name}' already contains vectors built with {current.embed_model} "
+                        f"({current.embedding_dim}d). Embedding models are immutable once data is "
+                        "indexed — clear the knowledge base and rebuild it to switch models."
+                    )
+
+            if rerank_profile_id is not None:
+                rr_profile = self.cfg.models.profile(next_rerank_pid)
+                if next_rerank_pid and (rr_profile is None or rr_profile.role != "reranker"):
+                    raise ValueError(f"Unknown reranker model profile: {next_rerank_pid}")
+                rr_cfg = self._reranker_config_for_profile(next_rerank_pid)
+                if next_vision and rr_cfg.provider != "none" and not rr_cfg.supports_vision:
+                    raise ValueError(
+                        f"'{rr_cfg.model}' cannot rerank images. A multimodal knowledge base "
+                        "needs a vision-capable rerank model."
+                    )
+            else:
+                rr_cfg = None
+
+            await self.storage.update_collection_bindings(
+                current.collection_id,
+                embed_provider=embed_provider,
+                embed_model=embed_model,
+                embedding_dim=embed_dim,
+                embedding_profile_id=next_embed_pid,
+                rerank_provider=(rr_cfg.provider if rr_cfg else current.rerank_provider),
+                rerank_model=(rr_cfg.model if rr_cfg else current.rerank_model),
+                rerank_profile_id=next_rerank_pid,
+                requires_vision=next_vision,
+            )
+
         updated = await self.storage.update_collection_profile(
             name,
             new_name=target if target != name else None,
@@ -1379,7 +2032,7 @@ class DeltaRAGService:
             raise KeyError(name)
         if target != name:
             await self.rbac.rename_collection(name, target)
-        return updated
+        return await self.get_collection(target) or updated
 
     async def delete_collection(self, name: str) -> int:
         zero_blobs = await self.storage.delete_collection(name)
@@ -1390,11 +2043,24 @@ class DeltaRAGService:
         return purged
 
     async def clear_collection(self, collection_id: str) -> int:
+        current = next(
+            (c for c in await self.storage.list_collections() if c.collection_id == collection_id),
+            None,
+        )
         unreferenced_blobs = await self.storage.clear_collection(
             collection_id,
             embed_provider=self.embedder.provider_name,
             embed_model=self.embedder.model_name,
             embedding_dim=self.embedder.dimensions,
+            embedding_profile_id="",
+            rerank_provider=self.reranker.provider_name,
+            rerank_model=self.reranker.model_name,
+            rerank_profile_id="",
+            requires_vision=(
+                bool(current.requires_vision) if current is not None else None
+            )
+            if self.cfg.models.embedding.supports_vision
+            else False,
         )
         purged = 0
         for uri in unreferenced_blobs:
@@ -1416,10 +2082,11 @@ class DeltaRAGService:
         async_embed: bool = False,
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
+        self._assert_vision_capable(col)
         path = Path(file_path)
         if not path.exists():
             raise FileNotFoundError(f"File not found: {path}")
-        return await self.diff_engine.upsert(
+        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
             collection=col,
             external_id=external_id,
             title=title or path.stem,
@@ -1442,7 +2109,8 @@ class DeltaRAGService:
         async_embed: bool = False,
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
-        return await self.diff_engine.upsert(
+        self._assert_vision_capable(col)
+        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
             collection=col,
             external_id=external_id,
             title=title or external_id,
@@ -1465,7 +2133,8 @@ class DeltaRAGService:
         async_embed: bool = False,
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
-        return await self.diff_engine.upsert(
+        self._assert_vision_capable(col)
+        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
             collection=col,
             external_id=external_id,
             title=title,
@@ -1488,7 +2157,7 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
-        return await self.diff_engine.delete(
+        return await self.diff_engine_for(self.embedder_for_collection(col)).delete(
             collection=col, external_id=external_id, hard_delete=hard_delete
         )
 
@@ -1653,11 +2322,14 @@ class DeltaRAGService:
         at_tx_time: datetime | None = None,
         top_k: int = 5,
         lineage_ids: list[str] | None = None,
+        frozen_now: datetime | None = None,
+        structural_hop: bool = False,
+        max_hop2_chunks: int = 4,
     ) -> SearchResponse:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
-        return await self.retrieval.search(
+        return await self.retrieval_for_collection(col).search(
             collection=col,
             query=query,
             image_bytes=image_bytes,
@@ -1669,6 +2341,44 @@ class DeltaRAGService:
             at_tx_time=at_tx_time,
             top_k=top_k,
             lineage_ids=lineage_ids,
+            frozen_now=frozen_now,
+            structural_hop=structural_hop,
+            max_hop2_chunks=max_hop2_chunks,
+        )
+
+    async def search_two_hop(
+        self,
+        *,
+        collection_names: list[str],
+        query: str,
+        lineage_ids: list[str] | None = None,
+        temporal_mode: SearchTemporalMode = "latest",
+        latency_mode: SearchLatencyMode = "fast",
+        at_time: datetime | None = None,
+        at_tx_time: datetime | None = None,
+        budget: HopBudget | None = None,
+        rewriter: BridgeRewriter | None = None,
+        frozen_now: datetime | None = None,
+    ) -> TwoHopResult:
+        """Semantic two-hop over one frozen scope. The rewriter, if any, is caller-supplied."""
+        locked = frozen_now or datetime.now(UTC)
+        if temporal_mode != "point_in_time":
+            await self.storage.activate_due_staged(locked)
+        retriever = BudgetedTwoHopRetriever(
+            self.search,
+            latency_mode=latency_mode,
+            rerank_enabled=self.retrieval.reranker.provider_name not in {"", "none"},
+            rewriter=rewriter,
+        )
+        return await retriever.retrieve(
+            collections=collection_names,
+            query=query,
+            lineage_ids=lineage_ids,
+            temporal_mode=temporal_mode,
+            at_time=at_time,
+            at_tx_time=at_tx_time,
+            budget=budget or HopBudget(),
+            frozen_now=locked,
         )
 
     async def search_multi(
@@ -1703,20 +2413,65 @@ class DeltaRAGService:
             return [], 0.0, []
 
         target_cols = [existing_map[col_name] for col_name in targets]
-        merged_hits, elapsed_ms = await self.retrieval.search_multi(
-            collections=target_cols,
-            query=query,
-            image_bytes=image_bytes,
-            temporal_mode=temporal_mode,
-            latency_mode=latency_mode,
-            fusion_mode=fusion_mode,
-            tree_boost_enabled=tree_boost_enabled,
-            at_time=at_time,
-            at_tx_time=at_tx_time,
-            top_k=top_k,
-            lineage_ids=lineage_ids,
-        )
-        return merged_hits, elapsed_ms, targets
+        groups: dict[int, tuple[TemporalRetrievalEngine, list[CollectionInfo]]] = {}
+        for col in target_cols:
+            engine = self.retrieval_for_collection(col)
+            entry = groups.setdefault(id(engine), (engine, []))
+            entry[1].append(col)
+
+        if len(groups) == 1:
+            engine, group_cols = next(iter(groups.values()))
+            merged_hits, elapsed_ms = await engine.search_multi(
+                collections=group_cols,
+                query=query,
+                image_bytes=image_bytes,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
+            )
+            return merged_hits, elapsed_ms, targets
+
+        # Heterogeneous knowledge bases: each group embeds the query with its own model,
+        # then results are fused by rank so scores from different vector spaces never mix.
+        started = time.perf_counter()
+        tasks = [
+            engine.search_multi(
+                collections=group_cols,
+                query=query,
+                image_bytes=image_bytes,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=max(top_k, self.rerank_candidates),
+                lineage_ids=lineage_ids,
+            )
+            for engine, group_cols in groups.values()
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        fused: list[tuple[float, str, Any]] = []
+        seen: set[str] = set()
+        for result in results:
+            if isinstance(result, BaseException):
+                continue
+            pairs, _ = result
+            for rank, (col_name, hit) in enumerate(pairs, start=1):
+                cid = hit.chunk.chunk_id
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                fused.append((1.0 / (60.0 + rank), col_name, hit))
+        fused.sort(key=lambda item: item[0], reverse=True)
+        merged = [(col_name, hit) for _, col_name, hit in fused[:top_k]]
+        elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        return merged, elapsed_ms, targets
 
     # --- Maintenance, Demo Seed & Health ---
 

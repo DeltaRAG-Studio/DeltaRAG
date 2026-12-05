@@ -56,6 +56,14 @@ CATALOG = {
         "https://huggingface.co/datasets/vidore/tatdqa_test",
         ["ViDoRe", "Vision"],
     ),
+    "beir_fiqa": (
+        "BEIR FiQA-2018 · 金融问答检索",
+        "BEIR FiQA-2018 · Financial QA",
+        "StackExchange 金融问答的官方语料、查询和相关性标注，用来核对专业问答的召回。",
+        "Official financial QA passages, queries, and relevance labels from the BEIR FiQA-2018 task.",
+        "https://sites.google.com/view/fiqa/",
+        ["BEIR", "Finance"],
+    ),
     "nist_fips203": (
         "NIST FIPS 203 · 草案与终稿",
         "NIST FIPS 203 · Draft and final",

@@ -1,3 +1,4 @@
+import { WebFetchSection } from "@/components/settings/WebFetchSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -46,6 +47,7 @@ import {
   type SettingsDraft,
   type TestRoleKey,
   type WebSearchDraft,
+  type WebFetchDraft,
 } from "@/components/settings/types";
 import {
   Badge,
@@ -203,7 +205,7 @@ export function SettingsMcpPage() {
 
   const resolveKeyForRole = (role: RoleKey): string | undefined => {
     if (!draft || draft[role].provider === "ollama") return undefined;
-    if (shareApiKey && sharedKeyInput.trim()) {
+    if (draft[role].provider !== "deepseek" && shareApiKey && sharedKeyInput.trim()) {
       return sharedKeyInput.trim();
     }
     return draft[role].api_key.trim() || undefined;
@@ -253,23 +255,24 @@ export function SettingsMcpPage() {
     }
   };
 
-  const handleTestWebSearch = async () => {
+  const handleTestWebTool = async (role: "web_search" | "web_fetch", testUrl?: string) => {
     if (!draft) return;
-    const ws = draft.web_search;
-    setTestingRole("web_search");
+    const ws = draft[role];
+    setTestingRole(role);
     try {
       const res = await api.testConnection(
         {
-          role: "web_search",
+          role,
           provider: ws.provider,
           model: ws.provider,
-          base_url: ws.base_url,
+          base_url: role === "web_search" ? draft.web_search.base_url : "",
+          test_url: testUrl?.trim() || undefined,
           api_key: ws.api_key.trim() || undefined,
           timeout_seconds: Math.min(25, ws.timeout_seconds),
         },
         adminToken || undefined,
       );
-      setTestResults((prev) => ({ ...prev, web_search: res }));
+      setTestResults((prev) => ({ ...prev, [role]: res }));
       if (res.ok) {
         toast.success(t("settings.testOk", { ms: formatMs(res.latency_ms) }));
       } else {
@@ -279,9 +282,9 @@ export function SettingsMcpPage() {
       const msg = err instanceof Error ? err.message : String(err);
       setTestResults((prev) => ({
         ...prev,
-        web_search: {
+        [role]: {
           ok: false,
-          role: "web_search",
+          role,
           provider: ws.provider,
           model: ws.provider,
           latency_ms: 0,
@@ -337,6 +340,10 @@ export function SettingsMcpPage() {
         max_results: draft.web_search.max_results,
         search_depth: draft.web_search.search_depth,
         timeout_seconds: draft.web_search.timeout_seconds,
+      },
+      web_fetch: {
+        ...draft.web_fetch,
+        api_key: draft.web_fetch.api_key.trim() || undefined,
       },
       parser: draft.parser,
       engine: draft.engine,
@@ -671,11 +678,12 @@ export function SettingsMcpPage() {
                 adminToken={adminToken || undefined}
                 providers={[
                   { value: "openai_compat", label: "OpenAI-Compatible" },
+                  { value: "deepseek", label: "DeepSeek" },
                   { value: "vllm", label: "Local vLLM" },
                   { value: "ollama", label: t("settings.ollamaProvider") },
                   { value: "none", label: "Disabled" },
                 ]}
-                hideKeyInput={shareApiKey && draft.llm.provider !== "none"}
+                hideKeyInput={shareApiKey && !["none", "deepseek"].includes(draft.llm.provider)}
                 showKey={Boolean(showKey.llm)}
                 onToggleShowKey={() => setShowKey((s) => ({ ...s, llm: !s.llm }))}
                 onChange={(patch) => updateRole("llm", patch)}
@@ -716,7 +724,7 @@ export function SettingsMcpPage() {
                     variant="secondary"
                     size="sm"
                     disabled={testingRole === "web_search"}
-                    onClick={() => void handleTestWebSearch()}
+                    onClick={() => void handleTestWebTool("web_search")}
                   >
                     {testingRole === "web_search" ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -759,17 +767,24 @@ export function SettingsMcpPage() {
                       className={SELECT_CLS}
                       value={draft.web_search.provider}
                       onChange={(e) => {
-                        const p = e.target.value as "none" | "tavily" | "exa";
+                        const p = e.target.value as WebSearchDraft["provider"];
                         updateWebSearch({
                           provider: p,
                           base_url:
-                            p === "exa" ? "https://api.exa.ai" : "https://api.tavily.com",
+                            p === "exa_free" ? "https://mcp.exa.ai/mcp" :
+                            p === "exa" ? "https://api.exa.ai" :
+                            p === "deepseek" ? "https://api.deepseek.com" :
+                            p === "tavily" ? "https://api.tavily.com" : "",
+                          api_key: "",
+                          clear_api_key: false,
                         });
                       }}
                     >
                       <option value="none">{t("settings.webSearchNone")}</option>
                       <option value="tavily">Tavily Search</option>
-                      <option value="exa">Exa Search</option>
+                      <option value="exa_free">{t("settings.exaFree")}</option>
+                      <option value="exa">Exa Search (API Key)</option>
+                      <option value="deepseek">DeepSeek Search</option>
                     </select>
                   </div>
 
@@ -816,7 +831,13 @@ export function SettingsMcpPage() {
                   </div>
                 </div>
 
-                <Collapsible open={draft.web_search.provider !== "none"}>
+                {draft.web_search.provider === "exa_free" && (
+                  <p className="text-xs text-fg-muted">{t("settings.exaFreeHint")}</p>
+                )}
+                {draft.web_search.provider === "deepseek" && (
+                  <p className="text-xs text-fg-muted">{t("settings.deepseekHint")}</p>
+                )}
+                <Collapsible open={["tavily", "exa", "deepseek"].includes(draft.web_search.provider)}>
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-1">
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-medium text-fg-secondary">
@@ -829,7 +850,9 @@ export function SettingsMcpPage() {
                         placeholder={
                           draft.web_search.provider === "exa"
                             ? "https://api.exa.ai"
-                            : "https://api.tavily.com"
+                            : draft.web_search.provider === "deepseek"
+                              ? "https://api.deepseek.com"
+                              : "https://api.tavily.com"
                         }
                       />
                     </div>
@@ -872,7 +895,9 @@ export function SettingsMcpPage() {
                                 })
                               : draft.web_search.provider === "exa"
                                 ? "exa-..."
-                                : "tvly-..."
+                                : draft.web_search.provider === "deepseek"
+                                  ? "sk-..."
+                                  : "tvly-..."
                           }
                         />
                         <button
@@ -894,6 +919,17 @@ export function SettingsMcpPage() {
                   </div>
                 </Collapsible>
               </section>
+              <WebFetchSection
+                draft={draft.web_fetch}
+                saved={settings.web_fetch}
+                onChange={(patch: Partial<WebFetchDraft>) => updateDraft((prev) => ({
+                  ...prev,
+                  web_fetch: { ...prev.web_fetch, ...patch },
+                }))}
+                onTest={(url) => void handleTestWebTool("web_fetch", url)}
+                testing={testingRole === "web_fetch"}
+                testResult={testResults.web_fetch}
+              />
             </div>
           )}
         </TabsContent>

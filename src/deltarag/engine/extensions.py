@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import yaml
 
-from deltarag.config import WebSearchConfig
+from deltarag.config import WEB_SEARCH_URLS, WebSearchConfig
 from deltarag.security import validate_provider_base_url
 
 
@@ -28,13 +28,28 @@ async def execute_web_search(
 
     if provider == "none":
         return {"ok": False, "error": "Web search provider is not configured."}
-    if not api_key:
+    if not cfg.configured():
         return {"ok": False, "error": f"{provider.capitalize()} API key is missing."}
 
     try:
+        if provider == "exa_free":
+            content = await call_anonymous_exa(
+                "web_search_exa",
+                {"query": query, "objective": f"Find relevant sources for: {query}"[:4096], "numResults": limit},
+                timeout=cfg.timeout_seconds,
+            )
+            results = _exa_search_results(content, limit)
+            return {
+                "ok": True,
+                "provider": provider,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "summary": f"{len(results)} web results via Exa (no API key)",
+                "results": results,
+            }
+
         if provider == "tavily":
             base = validate_provider_base_url(
-                cfg.base_url or "https://api.tavily.com", allow_local=allow_local
+                cfg.resolved_base_url(), allow_local=allow_local
             )
             url = base if base.endswith("/search") else f"{base}/search"
             async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
@@ -70,9 +85,53 @@ async def execute_web_search(
                 "results": results,
             }
 
+        if provider == "deepseek":
+            base = validate_provider_base_url(
+                cfg.resolved_base_url(), allow_local=allow_local
+            ).rstrip("/")
+            if base.endswith("/v1/tools/search"):
+                url = base
+            elif base.endswith("/v1"):
+                url = f"{base}/tools/search"
+            else:
+                url = f"{base}/v1/tools/search"
+            query_text = query.strip()[:128]
+            if not query_text:
+                return {"ok": False, "error": "DeepSeek search query is empty."}
+            async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
+                resp = await client.post(
+                    url,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {api_key}",
+                    },
+                    json={"query": query_text, "count": limit, "need_content": False},
+                )
+                resp.raise_for_status()
+                data = resp.json()
+            results = []
+            for item in (data.get("results") or [])[:limit]:
+                snippet = str(item.get("snippet") or item.get("summary") or "")
+                results.append(
+                    {
+                        "title": str(item.get("title") or item.get("url") or ""),
+                        "url": str(item.get("url") or ""),
+                        "snippet": snippet[:650],
+                        "score": round(float(item.get("rerank_score") or 0.0), 4),
+                    }
+                )
+            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            return {
+                "ok": True,
+                "provider": "deepseek",
+                "latency_ms": ms,
+                "summary": f"{len(results)} web results via DeepSeek ({ms:.0f}ms)",
+                "results": results,
+            }
+
         # Exa search
         base = validate_provider_base_url(
-            cfg.base_url or "https://api.exa.ai", allow_local=allow_local
+            cfg.resolved_base_url(), allow_local=allow_local
         )
         url = base if base.endswith("/search") else f"{base}/search"
         async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
@@ -115,8 +174,50 @@ async def execute_web_search(
             "ok": False,
             "provider": provider,
             "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-            "error": str(exc)[:300],
+            "error": (
+                "Exa anonymous rate limit reached. Try again later or use Exa with an API key."
+                if provider == "exa_free" and isinstance(exc, httpx.HTTPStatusError)
+                and exc.response.status_code == 429 else str(exc)[:300]
+            ),
         }
+
+
+def _exa_search_results(content: str, limit: int) -> list[dict[str, str]]:
+    blocks = re.finditer(
+        r"^Title: (?P<title>[^\n]*)\nURL: (?P<url>https?://[^\s]+)\s*\n"
+        r"(?P<body>.*?)(?=^Title: [^\n]*\nURL: https?://|\Z)",
+        content,
+        re.MULTILINE | re.DOTALL,
+    )
+    results = []
+    for block in blocks:
+        body = block["body"]
+        snippet = re.sub(r"^(Published|Author): [^\n]*\n", "", body, flags=re.MULTILINE)
+        snippet = re.sub(r"^(Highlights|Text):\s*", "", snippet.strip())
+        results.append({"title": block["title"], "url": block["url"], "snippet": snippet[:650]})
+        if len(results) >= limit:
+            break
+    if content.strip() and not results and not re.fullmatch(
+        r"no (?:search )?results(?: found)?[.!]?", content.strip(), re.IGNORECASE
+    ):
+        raise ValueError("Exa returned an unrecognized search result.")
+    return results
+
+
+async def call_anonymous_exa(
+    tool: str, arguments: dict[str, Any], *, timeout: float
+) -> str:
+    response, _ = await _mcp_http_rpc(
+        WEB_SEARCH_URLS["exa_free"], "tools/call", {"name": tool, "arguments": arguments}, timeout=timeout
+    )
+    result = response.get("result")
+    if not isinstance(result, dict) or result.get("isError"):
+        details = response.get("error") or result or "Invalid response"
+        raise ValueError(f"Exa: {str(details)[:220]}")
+    return "\n".join(
+        item["text"] for item in result.get("content", [])
+        if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str)
+    )
 
 
 def _parse_mcp_http_json(resp: httpx.Response) -> dict[str, Any]:
@@ -249,7 +350,7 @@ async def probe_external_mcp_server(
                 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {},
-                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.0"},
+                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
                 },
                 auth_token=auth_token,
                 timeout=timeout,
@@ -277,7 +378,7 @@ async def probe_external_mcp_server(
                         "params": {
                             "protocolVersion": "2024-11-05",
                             "capabilities": {},
-                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.0"},
+                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
                         },
                     },
                     {"jsonrpc": "2.0", "method": "notifications/initialized"},
@@ -329,7 +430,7 @@ async def call_external_mcp_tool(
                 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {},
-                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.0"},
+                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
                 },
                 auth_token=auth_token,
                 timeout=timeout,
@@ -354,7 +455,7 @@ async def call_external_mcp_tool(
                         "params": {
                             "protocolVersion": "2024-11-05",
                             "capabilities": {},
-                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.0"},
+                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
                         },
                     },
                     {"jsonrpc": "2.0", "method": "notifications/initialized"},

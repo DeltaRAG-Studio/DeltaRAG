@@ -4,8 +4,11 @@ import {
   ClaudeCode,
   Cline,
   Codex,
+  DeepSeek,
   Exa,
+  Firecrawl,
   Grok,
+  Jina,
   MCP,
   Microsoft,
   ModelIcon,
@@ -71,8 +74,17 @@ export function ProviderBrandIcon({
       return <OpenAI size={size} className={className} aria-hidden="true" />;
     case "tavily":
       return <Tavily.Color size={size} className={className} aria-hidden="true" />;
+    case "exa_free":
     case "exa":
       return <Exa.Color size={size} className={className} aria-hidden="true" />;
+    case "deepseek":
+      return <DeepSeek.Color size={size} className={className} aria-hidden="true" />;
+    case "firecrawl":
+      return <Firecrawl.Color size={size} className={className} aria-hidden="true" />;
+    case "jina":
+      return <Jina size={size} className={className} aria-hidden="true" />;
+    case "builtin":
+      return <MCP size={size} className={className} aria-hidden="true" />;
     case "none":
       return <Globe style={{ width: size, height: size }} className={className} aria-hidden="true" />;
     default:

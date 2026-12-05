@@ -170,6 +170,14 @@ async def test_fastapi_rest_endpoints(tmp_path: Path):
         # MCP config endpoint
         r_mcp = await client.get("/api/v1/system/mcp-config")
         assert r_mcp.status_code == 200
-        assert len(r_mcp.json()["tools"]) == 6
+        assert {tool["name"] for tool in r_mcp.json()["tools"]} == {
+            "upsert_document",
+            "delete_document",
+            "search_latest",
+            "time_travel_search",
+            "compare_versions",
+            "browse_doc_tree",
+            "web_fetch",
+        }
 
     await svc.stop()

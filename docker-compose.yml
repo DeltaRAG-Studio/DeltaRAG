@@ -18,6 +18,58 @@ x-vllm: &vllm
             capabilities: [gpu]
 
 services:
+  # FastAPI serves the built Studio on the same origin as the API and streaming endpoints.
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      paradedb:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+        required: false
+      rustfs:
+        condition: service_started
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+    environment:
+      DELTARAG_HOST: 0.0.0.0
+      DELTARAG_PORT: 8000
+      DELTARAG_SAMPLE_DATASETS_DIR: /app/benchmarks/datasets
+      DELTARAG_WEB_FETCH_DOH_URL: ${DELTARAG_WEB_FETCH_DOH_URL:-}
+      DELTARAG_STORAGE_BACKEND: postgres
+      DELTARAG_POSTGRES_DSN: "${DELTARAG_POSTGRES_DSN:-postgresql://${POSTGRES_USER:-deltarag}:${POSTGRES_PASSWORD:-deltarag}@paradedb:5432/${POSTGRES_DB:-deltarag}}"
+      DELTARAG_CACHE_BACKEND: ${DELTARAG_CACHE_BACKEND:-memory}
+      DELTARAG_REDIS_URL: redis://redis:6379/0
+      DELTARAG_VECTOR_BACKEND: ${DELTARAG_VECTOR_BACKEND:-embedded}
+      DELTARAG_QDRANT_URL: http://qdrant:6333
+      DELTARAG_OBJECT_STORE: ${DELTARAG_OBJECT_STORE:-local}
+      DELTARAG_S3_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-deltarag}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
+      DELTARAG_MASTER_KEY: ${DELTARAG_MASTER_KEY:-}
+      DELTARAG_ADMIN_TOKEN: ${DELTARAG_ADMIN_TOKEN:-}
+      DELTARAG_BOOTSTRAP_TOKEN: ${DELTARAG_BOOTSTRAP_TOKEN:-}
+      DELTARAG_COOKIE_SECURE: ${DELTARAG_COOKIE_SECURE:-false}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      EXA_API_KEY: ${EXA_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
+      JINA_API_KEY: ${JINA_API_KEY:-}
+    ports:
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-8080}:8000"
+    volumes:
+      - ${DELTARAG_DATA_DIR:-./data}:/app/data
+      - ./benchmarks/datasets:/app/benchmarks/datasets:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health')"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
   # PostgreSQL + ParadeDB (pgvector + BM25) — primary relational + lexical + vector store
   paradedb:
     image: paradedb/paradedb@sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3

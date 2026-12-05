@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="版本 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="版本 0.2.1" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支援 MCP" />
@@ -107,14 +107,30 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-開啟 `http://localhost:5173`，註冊首位管理員帳號後，即可於概覽頁點擊**範例資料集**匯入多版本樣本與 BEIR / ViDoRe 官方基準語料。
+開啟 `http://localhost:5173`，註冊首位管理員帳號後，可在概覽頁點擊**範例資料集**匯入 6 組公開樣本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 與 NIST FIPS 203。先執行 `uv run python benchmarks/prepare_studio_samples.py` 準備樣本。
 
 ### 2. 生產環境部署（Docker Compose）
 
+`app` 服務會建置 Studio，並與 FastAPI 同源提供。預設棧是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 與 RustFS。Compose 已提供 API 時，不要再另外執行 `deltarag-api`。
+
 ```bash
-docker compose up -d
-cp deltarag.example.yaml deltarag.yaml
-uv run deltarag-api
+export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
+docker compose up -d --build --wait
+```
+
+瀏覽器開啟 `http://127.0.0.1:8080`。建立第一位管理員時填入該一次性權杖。
+
+已發布版本可下載 `deltarag-compose-vX.Y.Z.tar.gz` 後啟動：
+
+```bash
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+```
+
+或使用初始化程式：
+
+```bash
+uv run deltarag-setup
+uv run deltarag-setup --yes --profile enterprise --start
 ```
 
 ### 3. 啟動 MCP Server

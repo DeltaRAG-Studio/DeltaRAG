@@ -63,6 +63,50 @@ async def test_unicode_collection_crud_and_validation(tmp_path: Path):
         await svc.stop()
 
 
+@pytest.mark.asyncio
+async def test_update_collection_renames_profile_and_conversations(tmp_path: Path):
+    cfg = DeltaRAGConfig(
+        storage=StorageConfig(
+            backend="sqlite",
+            sqlite_path=str(tmp_path / "rename.db"),
+            cas_dir=str(tmp_path / "blobs"),
+        )
+    )
+    svc = DeltaRAGService(cfg)
+    await svc.start()
+    try:
+        await svc.ensure_collection("notes", description="old notes")
+        await svc.storage.create_conversation(
+            conversation_id="conv-1",
+            collection_name="notes",
+            title="First chat",
+        )
+        updated = await svc.update_collection("notes", new_name="notes-v2", description="rewritten")
+        assert updated.name == "notes-v2"
+        assert updated.description == "rewritten"
+        assert await svc.get_collection("notes") is None
+        conversations = await svc.storage.list_conversations()
+        assert conversations[0]["collection_name"] == "notes-v2"
+
+        app = create_app(service=svc)
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            blocked = await client.patch(
+                "/api/v1/collections/default",
+                json={"name": "renamed-default"},
+            )
+            assert blocked.status_code == 400
+            kept = await client.patch(
+                "/api/v1/collections/notes-v2",
+                json={"description": "only the blurb"},
+            )
+            assert kept.status_code == 200, kept.text
+            assert kept.json()["name"] == "notes-v2"
+            assert kept.json()["description"] == "only the blurb"
+    finally:
+        await svc.stop()
+
+
 def test_qdrant_collection_name_sanitization():
     adapter = QdrantVectorAdapter(url="http://127.0.0.1:6333", collection_prefix="deltarag_")
     assert adapter._col("default") == "deltarag_default"

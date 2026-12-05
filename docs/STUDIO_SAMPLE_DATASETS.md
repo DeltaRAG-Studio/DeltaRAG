@@ -11,7 +11,7 @@
 
 ## Studio 导入范围
 
-- **SciFact 与 NFCorpus**各选三条官方查询，保留所有正例和分级标注，再从同一语料选取词法相似的候选。未标注候选可能仍有关联，适合演示排序。完整语料的正式指标使用 `benchmarks/run_benchmarks.py`。 [BEIR 数据说明](https://github.com/beir-cellar/beir/wiki/Datasets-available)
+- **SciFact、NFCorpus 与 FiQA-2018**各选三条官方查询，保留所有正例和分级标注，再从同一语料选取词法相似的候选。FiQA 来自金融问答论坛，用来补齐第六组权威样本。未标注候选可能仍有关联，适合演示排序。完整语料的正式指标使用 `benchmarks/run_benchmarks.py`。 [BEIR 数据说明](https://github.com/beir-cellar/beir/wiki/Datasets-available) · [FiQA](https://sites.google.com/view/fiqa/)
 - **HotpotQA**保留 distractor 验证集的三条问题及其原始上下文。文档里只有上下文文本，标准答案和支持事实另存于示例清单。验收时同时核对全部支持来源和参考答案。 [HotpotQA 数据说明](https://hotpotqa.github.io/)
 - **ViDoRe TAT-DQA**导入八张真实财报页图。视觉模型用于页级召回，对照命中页和数据集发布的参考答案。 [数据集](https://huggingface.co/datasets/vidore/tatdqa_test)
 - **NIST FIPS 203**把官方草案和终稿作为同一文档的两个版本。用历史日期定位草案，再对照最新版本的页码和版本差异。这是 DeltaRAG 的时态回归样本。 [草案](https://csrc.nist.gov/pubs/fips/203/ipd) · [终稿](https://csrc.nist.gov/pubs/fips/203/final)

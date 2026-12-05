@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
@@ -112,17 +112,30 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-Abre `http://localhost:5173`, crea la cuenta inicial de administrador y haz clic en **Conjuntos de datos de ejemplo** en la página de Resumen para importar documentos multiversión y los benchmarks oficiales BEIR / ViDoRe.
+Abre `http://localhost:5173`, crea la cuenta inicial de administrador e importa los seis conjuntos públicos desde **Conjuntos de datos de ejemplo**: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA y NIST FIPS 203. Prepáralos con `uv run python benchmarks/prepare_studio_samples.py`.
 
 ### 2. Stack de producción (Docker Compose)
 
-Incluye ParadeDB (PostgreSQL + pgvector + BM25), backend vectorial Qdrant opcional, caché/bus de eventos Redis y almacenamiento de objetos compatible con S3 RustFS:
+El servicio `app` construye Studio y lo sirve en el mismo origen que FastAPI. La pila predeterminada es ParadeDB. El perfil `enterprise` añade Qdrant, Redis y RustFS. No arranques otro `deltarag-api` mientras Compose ya sirve la API.
 
 ```bash
-docker compose up -d
-cp deltarag.example.yaml deltarag.yaml
-# Edita deltarag.yaml para configurar storage.backend: "postgres" y tus credenciales de proveedor
-uv run deltarag-api
+export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
+docker compose up -d --build --wait
+```
+
+Abre `http://127.0.0.1:8080`. Introduce el token al crear el primer administrador.
+
+Para una versión publicada, extrae `deltarag-compose-vX.Y.Z.tar.gz` y ejecuta:
+
+```bash
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+```
+
+Puesta en marcha interactiva:
+
+```bash
+uv run deltarag-setup
+uv run deltarag-setup --yes --profile enterprise --start
 ```
 
 ### 3. Servidor MCP
@@ -146,7 +159,7 @@ DeltaRAG carga `deltarag.yaml` (si existe) y admite anulaciones cifradas gestion
 | `DASHSCOPE_API_KEY` | Clave API de Alibaba Cloud Bailian (DashScope) para `qwen3-vl-*` y modelos de chat |
 | `DELTARAG_ADMIN_TOKEN` | Token Bearer de administrador estático opcional para acceso headless a la API de configuración |
 | `DELTARAG_MASTER_KEY` | Clave maestra Fernet opcional para cifrar secretos de proveedores almacenados |
-| `TAVILY_API_KEY` / `EXA_API_KEY` | Claves opcionales de búsqueda web en vivo para el Chat IA |
+| `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Claves opcionales de búsqueda web para el Chat IA, incluida DeepSeek Search |
 
 Consulta [deltarag.example.yaml](deltarag.example.yaml) para el esquema completo.
 

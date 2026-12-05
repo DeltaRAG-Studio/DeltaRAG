@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="版本 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="版本 0.2.1" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支持 MCP" />
@@ -89,6 +89,7 @@ flowchart LR
   - **版本变更工作台（`/diff/:lineageId`）**：跨版本分块演化轨迹、版本时间轴滑块与视觉图表双栏对比。
   - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
 - **多租户 RBAC 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
+- **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) 检查新版本。
 - **MCP 生态集成**：内置 6 个标准 MCP 工具（`search_latest`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`list_documents`、`upsert_text`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
 
 ---
@@ -114,7 +115,7 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**一键导入BEIR、HotpotQA、ViDoRe 和 NIST 的公开样本。
+打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**导入 6 组公开样本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 与 NIST FIPS 203。
 
 运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
@@ -122,15 +123,31 @@ pnpm --dir frontend dev
 
 **部署限制**：启用 RBAC 时，每个数据库仅运行一个 DeltaRAG API worker 和一个副本。用户、工作区与会话共用一条设置记录，写锁仅在进程内生效。多个 worker 或副本共享数据库时，并发写入可能丢失更新。
 
-包含 ParadeDB（PostgreSQL + pgvector + BM25）、可选 Qdrant 向量库、Redis 缓存与事件总线以及 RustFS S3 兼容对象存储：
+`app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
 ```bash
-docker compose --profile enterprise up -d
-cp deltarag.example.yaml deltarag.yaml
-# 在 deltarag.yaml 中将 storage.backend 设为 "postgres" 并填写模型服务配置
-uv run deltarag-api
+# 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。
+export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
+docker compose up -d --build --wait
 ```
-Compose 与 CI 使用同一组固定镜像。服务端口默认绑定本机回环地址。如需通过 `DELTARAG_BIND_HOST` 开启远程访问，请先替换 PostgreSQL 和 RustFS 的示例凭据。
+
+浏览器打开 `http://127.0.0.1:8080`。创建第一位管理员时填入上面的令牌。每个数据库只保留一个 API 实例。数据库端口默认绑定本机回环地址。对外暴露前请改掉示例凭据，并设置 `DELTARAG_COOKIE_SECURE=true`。
+
+发布包可从 GitHub Releases 下载对应的 `deltarag-compose-vX.Y.Z.tar.gz`，解压后启动已发布镜像：
+
+```bash
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+```
+
+也可以用交互式初始化写入 `deltarag.yaml` 并启动所选栈：
+
+```bash
+uv run deltarag-setup
+uv run deltarag-setup --yes --profile enterprise --start
+uv run deltarag-setup --yes --profile vllm --probe-vllm
+```
+
+`vllm` 在有 NVIDIA GPU 时启动嵌入 `:8001`、重排 `:8002` 和对话 `:8003`。Apple Silicon 不能运行该 CUDA 镜像；`--allow-download --start-vllm` 会安装 PyPI `vllm-metal`，只在 `:8003` 提供小型对话模型，不提供嵌入或重排。
 
 ### Ollama 兼容选项
 
@@ -166,7 +183,7 @@ DeltaRAG 自动加载 `deltarag.yaml`（如存在）并叠加界面保存的加�
 | `DASHSCOPE_API_KEY` | 阿里百炼（DashScope）API 密钥，用于 `qwen3-vl-*` 与对话模型 |
 | `DELTARAG_ADMIN_TOKEN` | 可选静态管理员 Token，用于无界面脚本访问系统设置 API |
 | `DELTARAG_MASTER_KEY` | 可选 Fernet 主密钥，用于加密持久化保存的提供商密钥 |
-| `TAVILY_API_KEY` / `EXA_API_KEY` | 可选联网搜索 API 密钥，供 AI 对话实时搜索 |
+| `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | 可选联网搜索密钥，供 AI 对话使用，包含 DeepSeek Search |
 
 完整配置示例见 [deltarag.example.yaml](deltarag.example.yaml)。
 

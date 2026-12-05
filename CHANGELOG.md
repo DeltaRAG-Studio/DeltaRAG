@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-05
+
 ### Added
+- **Knowledge bases page**. Added `/kb` to manage the current workspace's knowledge bases: rename, edit the description, delete, and open a base's documents. Cards show the creator's avatar and name. The page header switches workspaces.
+- **Chat in the sidebar**. Renamed AI Chat to Chat and moved it below Settings. The expanded sidebar lists the 20 most recent conversations by time, and a new-chat button sits on the Chat item. The in-page conversation drawer is gone; the chat page keeps New chat and adds Export for the current thread as TXT, JSON, or Markdown, with user and AI messages optional. Quick jump can search any conversation. The empty chat screen rotates a larger set of starter prompts.
+- **DeepSeek web search**. Settings can use the DeepSeek Search API (`POST /v1/tools/search`) as a web-search provider.
+- **BEIR FiQA-2018 sample**. Added a sixth public Studio sample for financial QA retrieval, prepared with the existing BEIR importer.
 - **Clear knowledge base data**. Administrators can confirm a permanent purge of the selected knowledge base's documents and versions from Parsing & Search settings while keeping the knowledge base and conversations. Fresh documents use the active embedding model.
 - **Public Studio samples**. Added HotpotQA distractor questions and the official NIST FIPS 203 revision pair. BEIR and ViDoRe cards show source links, reference questions, and expected evidence. The default sample catalog uses upstream data.
 - **Installable Studio**. Added a web app manifest, app icons, installation controls, an offline fallback, and client-update prompts. Search, uploads, and chat still use live APIs.
@@ -23,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Physical Tenant Ownership & Blob ACLs**: Added non-destructive `collections.tenant_id`, `chat_conversations.(tenant_id, owner_user_id)` (filtering before `LIMIT`), and many-to-many `blob_acl` authorization across SQLite and PostgreSQL.
 
 ### Changed
+- **Knowledge base switcher**. The header switcher now only changes the active knowledge base. It shows a truncated description and no longer deletes a base from the menu.
 - **Mobile Studio layouts**. Updated navigation, chat history and jump controls, document cards, diff timelines and inspectors, and settings layouts for small screens. Reorganized the About page around the product summary, update check, and release notes.
 - **API route modules**. Split route registration by responsibility and centralized request authorization helpers while preserving route paths and HTTP methods.
 - **Reproducible Docker services**. Shared vLLM configuration across model roles, pinned default images to multi-platform digests, and made CI start the same enterprise Compose profile.
@@ -110,6 +117,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.2.0
 [0.1.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.1.0

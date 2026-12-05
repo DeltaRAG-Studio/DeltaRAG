@@ -11,7 +11,9 @@ except ImportError:
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
 
 from deltarag.config import load_config
+from deltarag.engine.search_evidence import SearchEvidence, score_kind
 from deltarag.engine.service import DeltaRAGService
+from deltarag.engine.web_fetch import execute_web_fetch
 
 mcp = _MCPServer(
     "DeltaRAG",
@@ -33,6 +35,14 @@ async def _get_service() -> DeltaRAGService:
         _service = DeltaRAGService(load_config())
         await _service.start()
     return _service
+
+
+@mcp.tool()
+async def web_fetch(url: str) -> str:
+    """Fetch the readable text of a public HTTP(S) page with the configured provider."""
+    svc = await _get_service()
+    result = await execute_web_fetch(svc.cfg.models.web_fetch, url)
+    return json.dumps(result, ensure_ascii=False)
 
 
 @mcp.tool()
@@ -114,18 +124,24 @@ async def search_latest(
     mode: str = "accurate",
     fusion_mode: str = "rrf",
     tree_boost: bool = True,
+    min_score: float | None = None,
+    max_per_doc: int | None = None,
 ) -> str:
     """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
 
     Supports federated multi-collection search (`collections=["kb1", "kb2"]` or `["*"]`) and
     document-scoped filtering (`lineage_ids=[...]`, accepting either lineage_id or external_id).
+    Optional `max_per_doc` limits repeated documents. Use `min_score` only with an evaluated
+    score scale. Without it, the tool abstains only when it finds no candidates.
     """
     svc = await _get_service()
     img_bytes = Path(image_path).read_bytes() if image_path else None
     lat_mode = "fast" if mode == "fast" else "accurate"
     f_mode = "potas" if fusion_mode == "potas" else "rrf"
 
-    if collections and len(collections) > 0:
+    evidence = SearchEvidence(max(1, top_k), min_score=min_score, max_per_doc=max_per_doc)
+
+    if collections:
         merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
             collection_names=collections,
             query=query,
@@ -134,11 +150,13 @@ async def search_latest(
             latency_mode=lat_mode,
             fusion_mode=f_mode,
             tree_boost_enabled=tree_boost,
-            top_k=top_k,
+            top_k=evidence.candidate_limit,
             lineage_ids=lineage_ids,
         )
+        merged_hits, report = evidence.select(merged_hits)
         return json.dumps(
             {
+                **report,
                 "collections": searched_cols,
                 "temporal_mode": "latest",
                 "fusion_mode": f_mode,
@@ -149,6 +167,7 @@ async def search_latest(
                         "collection": col_name,
                         "lineage_id": h.chunk.lineage_id,
                         "score": h.final_score,
+                        "score_kind": score_kind(h, f_mode),
                         "tree_prior_score": h.tree_prior_score,
                         "doc_title": h.chunk.doc_title,
                         "external_id": h.chunk.external_id,
@@ -176,11 +195,13 @@ async def search_latest(
         latency_mode=lat_mode,
         fusion_mode=f_mode,
         tree_boost_enabled=tree_boost,
-        top_k=top_k,
+        top_k=evidence.candidate_limit,
         lineage_ids=lineage_ids,
     )
+    selected, report = evidence.select([(res.collection, hit) for hit in res.hits])
     return json.dumps(
         {
+            **report,
             "collection": res.collection,
             "temporal_mode": res.temporal_mode,
             "fusion_mode": res.fusion_mode,
@@ -191,6 +212,7 @@ async def search_latest(
                     "collection": res.collection,
                     "lineage_id": h.chunk.lineage_id,
                     "score": h.final_score,
+                    "score_kind": score_kind(h, f_mode),
                     "tree_prior_score": h.tree_prior_score,
                     "doc_title": h.chunk.doc_title,
                     "external_id": h.chunk.external_id,
@@ -203,7 +225,7 @@ async def search_latest(
                     "cross_refs": [xr.model_dump() for xr in h.cross_refs],
                     "context_envelope": h.context_envelope,
                 }
-                for h in res.hits
+                for _, h in selected
             ],
         },
         ensure_ascii=False,

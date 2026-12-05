@@ -52,6 +52,10 @@ async def test_live_postgresql_paradedb_end_to_end(tmp_path: Path) -> None:
     cfg.storage.backend = "postgres"
     cfg.storage.postgres_dsn = _pg_dsn()
     cfg.storage.cas_dir = str(tmp_path / "blobs")
+    cfg.storage.vector_backend = "qdrant"
+    cfg.storage.qdrant_url = _qdrant_url()
+    cfg.storage.object_store_backend = "rustfs_s3"
+    cfg.storage.s3_endpoint_url = _s3_endpoint()
     cfg.models.embedding.provider = "mock"
     cfg.models.embedding.dimensions = 1024
     cfg.models.reranker.provider = "mock"
@@ -118,6 +122,15 @@ async def test_live_postgresql_paradedb_end_to_end(tmp_path: Path) -> None:
         )
         assert any("AMENDED_LIMIT_90" in h.chunk.text_content for h in latest_res.hits)
         assert all("LEGACY_LIMIT_30" not in h.chunk.text_content for h in latest_res.hits)
+
+        projection = svc.storage.qdrant
+        assert projection is not None
+        index = projection.name(ca.collection_id, ca.embedding_dim)
+        assert index in projection.states
+        points = await projection.adapter.scroll_ids(index)
+        assert set(points) == set(projection.states[index].versions)
+        uri, _, _ = await asyncio.to_thread(svc.cas.put_bytes, b"fixture-rustfs-roundtrip")
+        assert await asyncio.to_thread(svc.cas.remote.read_bytes, uri) == b"fixture-rustfs-roundtrip"
 
         pit_res = await svc.search(
             collection_name=col_a,

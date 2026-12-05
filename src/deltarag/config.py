@@ -97,7 +97,7 @@ class RerankerModelConfig(BaseModel):
 
 
 class LLMModelConfig(BaseModel):
-    provider: Literal["openai_compat", "vllm", "ollama", "none"] = "openai_compat"
+    provider: Literal["openai_compat", "vllm", "ollama", "deepseek", "none"] = "openai_compat"
     model: str = "qwen3.5-plus"
     default_model: str = ""
     extra_models: list[str] = Field(default_factory=list)
@@ -106,29 +106,76 @@ class LLMModelConfig(BaseModel):
     api_key_env: str = "DASHSCOPE_API_KEY"
     timeout_seconds: float = 60.0
 
+    def key_env_name(self) -> str:
+        return "DEEPSEEK_API_KEY" if self.provider == "deepseek" else self.api_key_env
+
     def resolved_api_key(self) -> str:
-        if self.api_key:
-            return self.api_key
-        return os.getenv(self.api_key_env, "")
+        return self.api_key or os.getenv(self.key_env_name(), "")
 
     def resolved_default_model(self) -> str:
         return (self.default_model or "").strip() or self.model
 
 
+WebSearchProvider = Literal["none", "tavily", "exa", "exa_free", "deepseek"]
+WebFetchProvider = Literal["none", "builtin", "exa", "firecrawl", "deepseek", "jina"]
+
+WEB_SEARCH_URLS = {
+    "tavily": "https://api.tavily.com",
+    "exa": "https://api.exa.ai",
+    "exa_free": "https://mcp.exa.ai/mcp",
+    "deepseek": "https://api.deepseek.com",
+}
+
+
 class WebSearchConfig(BaseModel):
-    provider: Literal["none", "tavily", "exa"] = "none"
-    base_url: str = "https://api.tavily.com"
+    provider: WebSearchProvider = "exa_free"
+    base_url: str = ""
     api_key: str | None = None
     api_key_env: str = "TAVILY_API_KEY"
     max_results: int = 5
     search_depth: Literal["basic", "advanced"] = "basic"
     timeout_seconds: float = 20.0
 
+    def resolved_base_url(self) -> str:
+        if self.provider == "exa_free":
+            return WEB_SEARCH_URLS["exa_free"]
+        return self.base_url or WEB_SEARCH_URLS.get(self.provider, "")
+
     def resolved_api_key(self) -> str:
-        if self.api_key:
-            return self.api_key
-        env_name = "EXA_API_KEY" if self.provider == "exa" else self.api_key_env
-        return os.getenv(env_name, "")
+        if self.provider in {"none", "exa_free"}:
+            return ""
+        return self.api_key or os.getenv(self.key_env_name(), "")
+
+    def key_env_name(self) -> str:
+        return {
+            "exa": "EXA_API_KEY",
+            "tavily": self.api_key_env,
+            "deepseek": "DEEPSEEK_API_KEY",
+        }.get(self.provider, "")
+
+    def configured(self) -> bool:
+        return self.provider == "exa_free" or bool(self.resolved_api_key().strip())
+
+
+class WebFetchConfig(BaseModel):
+    provider: WebFetchProvider = "builtin"
+    api_key: str | None = None
+    timeout_seconds: float = Field(default=20.0, ge=3.0, le=120.0)
+
+    def key_env_name(self) -> str:
+        return {
+            "exa": "EXA_API_KEY",
+            "firecrawl": "FIRECRAWL_API_KEY",
+            "deepseek": "DEEPSEEK_API_KEY",
+            "jina": "JINA_API_KEY",
+        }.get(self.provider, "")
+
+    def resolved_api_key(self) -> str:
+        env = self.key_env_name()
+        return (self.api_key or os.getenv(env, "")) if env else ""
+
+    def configured(self) -> bool:
+        return self.provider in {"builtin", "exa", "jina"} or bool(self.resolved_api_key().strip())
 
 
 class ModelsConfig(BaseModel):
@@ -136,6 +183,7 @@ class ModelsConfig(BaseModel):
     reranker: RerankerModelConfig = Field(default_factory=RerankerModelConfig)
     llm: LLMModelConfig = Field(default_factory=LLMModelConfig)
     web_search: WebSearchConfig = Field(default_factory=WebSearchConfig)
+    web_fetch: WebFetchConfig = Field(default_factory=WebFetchConfig)
 
 
 class EngineDefaultsConfig(BaseModel):
@@ -253,6 +301,9 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.server.host = v
     if v := os.getenv("DELTARAG_PORT"):
         cfg.server.port = int(v)
+
+    if v := os.getenv("DELTARAG_COOKIE_SECURE"):
+        cfg.server.cookie_secure = v.strip().lower() in {"1", "true", "yes"}
 
     return cfg
 

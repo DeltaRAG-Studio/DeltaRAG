@@ -45,12 +45,19 @@ models:
     timeout_seconds: 60
 
   llm:
-    # 仅用于可选查询阶段辅助（写入阶段严禁调用 LLM）
+    # 对话阶段使用。DeepSeek: provider=deepseek, model=deepseek-flash, base_url=https://api.deepseek.com
     provider: "openai_compat"
     model: "qwen-plus"
     base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
     api_key_env: "DASHSCOPE_API_KEY"
     timeout_seconds: 60
+
+  web_search:
+    provider: "exa_free"                 # Exa 官方免 Key，有请求频率限制
+
+  web_fetch:
+    provider: "builtin"                  # builtin | exa | firecrawl | deepseek | jina | none
+    timeout_seconds: 20
 
 server:
   host: "127.0.0.1"

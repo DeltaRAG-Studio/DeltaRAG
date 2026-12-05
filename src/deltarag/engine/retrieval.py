@@ -421,7 +421,7 @@ class TemporalRetrievalEngine:
                 ch = item["chunk"]
                 img_data = None
                 if ch.modality == "visual_region" and ch.blob_uri and self.reranker.supports_vision:
-                    img_data = self.cas.read_bytes(ch.blob_uri)
+                    img_data = await asyncio.to_thread(self.cas.read_bytes, ch.blob_uri)
                 doc_inputs.append(ModalInput(text=ch.text_content, image_bytes=img_data))
 
             try:

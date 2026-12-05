@@ -29,6 +29,9 @@ const ChatPage = lazy(() =>
 const DocumentsPage = lazy(() =>
   import("@/pages/DocumentsPage").then((m) => ({ default: m.DocumentsPage })),
 );
+const KnowledgeBasesPage = lazy(() =>
+  import("@/pages/KnowledgeBasesPage").then((m) => ({ default: m.KnowledgeBasesPage })),
+);
 const DiffWorkbenchPage = lazy(() =>
   import("@/pages/DiffWorkbenchPage").then((m) => ({ default: m.DiffWorkbenchPage })),
 );
@@ -170,6 +173,7 @@ export function App() {
                 }
               >
                 <Route path="/overview" element={<OverviewPage />} />
+                <Route path="/kb" element={<KnowledgeBasesPage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/documents" element={<DocumentsPage />} />
                 <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />

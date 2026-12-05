@@ -172,6 +172,7 @@ class SqliteStorage(StorageBackend):
                 name            TEXT UNIQUE NOT NULL,
                 tenant_id       TEXT NOT NULL DEFAULT 'default',
                 description     TEXT NOT NULL DEFAULT '',
+                created_by      TEXT NOT NULL DEFAULT '',
                 embed_provider  TEXT NOT NULL,
                 embed_model     TEXT NOT NULL,
                 embedding_dim   INTEGER NOT NULL DEFAULT 1024,
@@ -456,6 +457,10 @@ class SqliteStorage(StorageBackend):
             await self._conn.execute(
                 "ALTER TABLE collections ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'"
             )
+        if "created_by" not in col_cols:
+            await self._conn.execute(
+                "ALTER TABLE collections ADD COLUMN created_by TEXT NOT NULL DEFAULT ''"
+            )
         conv_cols = {
             r["name"]
             for r in await (
@@ -560,6 +565,7 @@ class SqliteStorage(StorageBackend):
             name=row["name"],
             tenant_id=row["tenant_id"] if "tenant_id" in row_keys else "default",
             description=row["description"],
+            created_by=row["created_by"] if "created_by" in row_keys else "",
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=row["embedding_dim"],
@@ -580,6 +586,7 @@ class SqliteStorage(StorageBackend):
         description: str = "",
         *,
         tenant_id: str = "default",
+        created_by: str = "",
     ) -> CollectionInfo:
         async with self._write_lock:
             existing = await self.get_collection(name)
@@ -590,10 +597,10 @@ class SqliteStorage(StorageBackend):
             await self.conn.execute(
                 """
                 INSERT INTO collections (
-                    collection_id, name, tenant_id, description, embed_provider, embed_model, embedding_dim, churn_deletes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                    collection_id, name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim, churn_deletes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
-                (cid, name, tenant_id, description, embed_provider, embed_model, embedding_dim, now),
+                (cid, name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim, now),
             )
             await self.conn.commit()
         col = await self.get_collection(name)
@@ -607,6 +614,34 @@ class SqliteStorage(StorageBackend):
                 (tenant_id, name),
             )
             await self.conn.commit()
+
+    async def update_collection_profile(
+        self,
+        name: str,
+        *,
+        new_name: str | None = None,
+        description: str | None = None,
+    ) -> CollectionInfo | None:
+        async with self._write_lock:
+            current = await self.get_collection(name)
+            if current is None:
+                return None
+            target = new_name or name
+            if target != name:
+                clash = await self.get_collection(target)
+                if clash is not None:
+                    raise ValueError(f"Collection name '{target}' is already in use.")
+            await self.conn.execute(
+                "UPDATE collections SET name = ?, description = ? WHERE name = ?",
+                (target, current.description if description is None else description, name),
+            )
+            if target != name:
+                await self.conn.execute(
+                    "UPDATE chat_conversations SET collection_name = ? WHERE collection_name = ?",
+                    (target, name),
+                )
+            await self.conn.commit()
+        return await self.get_collection(target)
 
     async def get_collection(self, name: str) -> CollectionInfo | None:
         cur = await self.conn.execute("SELECT * FROM collections WHERE name = ?", (name,))

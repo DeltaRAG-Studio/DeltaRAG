@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP 対応" />
@@ -105,12 +105,26 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-本番構成（ParadeDB / Qdrant / Redis / RustFS）：
+本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
 ```bash
-docker compose up -d
-cp deltarag.example.yaml deltarag.yaml
-uv run deltarag-api
+export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
+docker compose up -d --build --wait
+```
+
+ブラウザで `http://127.0.0.1:8080` を開きます。最初の管理者作成時にこのワンタイムトークンを入力します。
+
+公開済みリリースは `deltarag-compose-vX.Y.Z.tar.gz` を展開して起動します。
+
+```bash
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+```
+
+対話セットアップ：
+
+```bash
+uv run deltarag-setup
+uv run deltarag-setup --yes --profile enterprise --start
 ```
 
 MCP サーバー起動：

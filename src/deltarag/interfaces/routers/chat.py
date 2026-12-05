@@ -31,9 +31,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             "default_utility_model": svc.cfg.models.llm.resolved_default_model(),
             "llm_configured": svc.cfg.models.llm.provider != "none"
             and (
-                svc.cfg.models.llm.provider == "vllm" or bool(svc.cfg.models.llm.resolved_api_key())
+                svc.cfg.models.llm.provider in {"vllm", "ollama"} or bool(svc.cfg.models.llm.resolved_api_key())
             ),
-            "web_search_configured": ws_cfg.provider != "none" and bool(ws_cfg.resolved_api_key()),
+            "web_search_configured": ws_cfg.configured(),
             "web_search_provider": ws_cfg.provider,
             "models": suggested_models_for_config(svc),
             "skills": [
@@ -56,11 +56,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             request, required_permission="chat:use"
         )
         if not rbac_active:
-            return await svc.storage.list_conversations(limit=60)
+            return await svc.storage.list_conversations(limit=200)
         is_admin = bool(user and (user.get("effective_role") or user["role"]) == "admin")
         uid = user["user_id"] if user else ""
         return await svc.storage.list_conversations(
-            limit=60,
+            limit=200,
             tenant_id=active_tid,
             owner_user_id=None if is_admin else uid,
         )

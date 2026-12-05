@@ -38,10 +38,10 @@ const TOUR_STEPS: TourStep[] = [
     placement: "right",
   },
   {
-    id: "chat",
-    target: "nav-chat",
-    titleKey: "tour.stepChatTitle",
-    descKey: "tour.stepChatDesc",
+    id: "kb",
+    target: "nav-kb",
+    titleKey: "tour.stepKbTitle",
+    descKey: "tour.stepKbDesc",
     placement: "right",
   },
   {
@@ -77,6 +77,13 @@ const TOUR_STEPS: TourStep[] = [
     target: "nav-settings",
     titleKey: "tour.stepSettingsTitle",
     descKey: "tour.stepSettingsDesc",
+    placement: "right",
+  },
+  {
+    id: "chat",
+    target: "nav-chat",
+    titleKey: "tour.stepChatTitle",
+    descKey: "tour.stepChatDesc",
     placement: "right",
   },
 ];

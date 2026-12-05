@@ -625,3 +625,39 @@ def test_extra_chat_models_persistence(tmp_path: Path, monkeypatch: pytest.Monke
     with TestClient(app2) as client2:
         st2 = client2.get("/api/v1/system/settings").json()
         assert st2["llm"]["extra_models"] == ["qwen3.8-max", "claude-sonnet-4-6"]
+
+
+def test_docker_settings_allow_platform_admin_and_verify_fetch_test_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    monkeypatch.setenv("DELTARAG_BOOTSTRAP_TOKEN", "isolated-bootstrap-token")
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0", "cookie_secure": False})
+    cfg.storage.sqlite_path = str(tmp_path / "docker-settings.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+    fetched = []
+
+    async def fetch(config, url):
+        fetched.append((config.provider, url))
+        return {"ok": True, "latency_ms": 1.0, "summary": "Fetched fixture URL"}
+
+    monkeypatch.setattr("deltarag.engine.service.execute_web_fetch", fetch)
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as admin:
+        assert admin.get("/api/v1/system/settings").status_code == 403
+        response = admin.post(
+            "/api/v1/auth/register",
+            headers={"X-DeltaRAG-Bootstrap-Token": "isolated-bootstrap-token"},
+            json={"email": "owner@example.test", "username": "Owner", "password": "fixture-password"},
+        )
+        assert response.status_code == 200
+        assert admin.get("/api/v1/system/settings").status_code == 200
+        response = admin.post(
+            "/api/v1/system/settings/test-connection",
+            json={"role": "web_fetch", "provider": "builtin", "test_url": "https://example.org/probe"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["role"] == "web_fetch"
+        assert fetched == [("builtin", "https://example.org/probe")]
+        admin.cookies.clear()
+        assert admin.get("/api/v1/system/settings").status_code == 401

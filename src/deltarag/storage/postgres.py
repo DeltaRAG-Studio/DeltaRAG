@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -10,6 +11,7 @@ from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from deltarag.config import StorageConfig
 from deltarag.models import (
     BBox,
     ChunkRecord,
@@ -28,7 +30,10 @@ from deltarag.models import (
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.postgres_vectors import parse_vector, vector_literal
+from deltarag.storage.qdrant_projection import QdrantProjection
 from deltarag.storage.sqlite import _bm25_score_rows
+
+logger = logging.getLogger(__name__)
 
 
 def _utc(dt: datetime) -> datetime:
@@ -42,10 +47,11 @@ class PostgresStorage(StorageBackend):
 
     backend_name = "postgres"
 
-    def __init__(self, dsn: str, default_dim: int = 1024) -> None:
+    def __init__(self, dsn: str, default_dim: int = 1024, *, qdrant_cfg: StorageConfig | None = None) -> None:
         self.dsn = dsn
         self.default_dim = default_dim
         self._pool: AsyncConnectionPool | None = None
+        self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
 
     @property
     def pool(self) -> AsyncConnectionPool:
@@ -64,6 +70,8 @@ class PostgresStorage(StorageBackend):
         await self._pool.open()
         async with self.pool.connection() as conn:
             await conn.execute("SELECT 1")
+            if self.qdrant is not None:
+                await self.qdrant.install(conn)
             await conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS system_settings (
@@ -89,6 +97,9 @@ class PostgresStorage(StorageBackend):
             )
             await conn.execute(
                 "ALTER TABLE collections ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
+            )
+            await conn.execute(
+                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''"
             )
             await conn.execute(
                 "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
@@ -328,6 +339,7 @@ class PostgresStorage(StorageBackend):
             name=row["name"],
             tenant_id=row.get("tenant_id") or "default",
             description=row["description"],
+            created_by=row.get("created_by") or "",
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=int(row["embedding_dim"]),
@@ -348,16 +360,17 @@ class PostgresStorage(StorageBackend):
         description: str = "",
         *,
         tenant_id: str = "default",
+        created_by: str = "",
     ) -> CollectionInfo:
         async with self.pool.connection() as conn:
             cur = await conn.execute(
                 """
-                INSERT INTO collections (name, tenant_id, description, embed_provider, embed_model, embedding_dim)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO collections (name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
                 RETURNING *
                 """,
-                (name, tenant_id, description, embed_provider, embed_model, embedding_dim),
+                (name, tenant_id, description, created_by, embed_provider, embed_model, embedding_dim),
             )
             row = await cur.fetchone()
             await conn.commit()
@@ -371,6 +384,38 @@ class PostgresStorage(StorageBackend):
                 (tenant_id, name),
             )
             await conn.commit()
+
+    async def update_collection_profile(
+        self,
+        name: str,
+        *,
+        new_name: str | None = None,
+        description: str | None = None,
+    ) -> CollectionInfo | None:
+        async with self.pool.connection() as conn:
+            current = await (
+                await conn.execute("SELECT description FROM collections WHERE name = %s", (name,))
+            ).fetchone()
+            if current is None:
+                return None
+            target = new_name or name
+            if target != name:
+                clash = await (
+                    await conn.execute("SELECT 1 AS ok FROM collections WHERE name = %s", (target,))
+                ).fetchone()
+                if clash is not None:
+                    raise ValueError(f"Collection name '{target}' is already in use.")
+            await conn.execute(
+                "UPDATE collections SET name = %s, description = %s WHERE name = %s",
+                (target, current["description"] if description is None else description, name),
+            )
+            if target != name:
+                await conn.execute(
+                    "UPDATE chat_conversations SET collection_name = %s WHERE collection_name = %s",
+                    (target, name),
+                )
+            await conn.commit()
+        return await self.get_collection(target)
 
     async def get_collection(self, name: str) -> CollectionInfo | None:
         async with self.pool.connection() as conn:
@@ -1725,8 +1770,15 @@ class PostgresStorage(StorageBackend):
         modality: Modality | None = None,
         as_of_valid: datetime | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
-        vlit = vector_literal(query_vec)
         ts_now = _utc(as_of_valid or datetime.now(UTC))
+        if self.qdrant is not None:
+            try:
+                result = await self.qdrant.search(self, collection_id, query_vec, top_k, modality, ts_now)
+                if result is not None:
+                    return result
+            except Exception as exc:
+                logger.warning("Qdrant recall unavailable; falling back to PostgreSQL: %s", exc)
+        vlit = vector_literal(query_vec)
         async with self.pool.connection() as conn, conn.transaction():
             await conn.execute("SET LOCAL hnsw.iterative_scan = 'relaxed_order'")
             mod_clause = "AND c.modality = %s" if modality else ""

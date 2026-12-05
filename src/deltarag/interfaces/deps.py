@@ -18,40 +18,23 @@ class RequestAccess:
 
     async def require_settings_access(self, request: Request) -> None:
         admin_token = self.service.cfg.server.resolved_admin_token()
-        if admin_token:
-            supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()
-            if not supplied:
-                auth_header = request.headers.get("Authorization", "")
-                if auth_header.lower().startswith("bearer "):
-                    supplied = auth_header[7:].strip()
-            if not supplied or not secrets.compare_digest(supplied, admin_token):
-                raise HTTPException(
-                    status_code=401,
-                    detail="Admin token required. Provide X-DeltaRAG-Admin-Token header.",
-                )
+        supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()
+        auth_header = request.headers.get("Authorization", "")
+        bearer = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+        if admin_token and (supplied or bearer) and secrets.compare_digest(supplied or bearer, admin_token):
             return
 
-        # Without an admin token, settings are only reachable when the server is bound to
-        # loopback. `request.client.host` is deliberately NOT used as a trust signal: behind
-        # a reverse proxy it reports the proxy address (usually 127.0.0.1), which would make
-        # this check pass for every internet caller.
-        if not self.service.cfg.server.is_loopback_bound():
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "Remote access to /api/v1/system/settings is blocked unless "
-                    "DELTARAG_ADMIN_TOKEN is configured."
-                ),
-            )
-
-        # When multi-tenant RBAC is initialized, enforce platform admin (global role) on global settings APIs
         status = await self.service.rbac.get_status(self.extract_session_token(request))
-        if status["initialized"]:
-            user = status.get("current_user")
-            if not user:
-                raise HTTPException(status_code=401, detail="Authentication required.")
+        if status["initialized"] and (user := status.get("current_user")):
             if not has_permission(user["role"], "settings:write"):
                 raise HTTPException(status_code=403, detail="Platform admin role required.")
+            return
+
+        # A forwarded client address does not establish administrative trust.
+        if status["initialized"] or admin_token:
+            raise HTTPException(status_code=401, detail="Platform admin authentication or a valid admin token required.")
+        if not self.service.cfg.server.is_loopback_bound():
+            raise HTTPException(status_code=403, detail="Register the first platform administrator or configure DELTARAG_ADMIN_TOKEN.")
 
     def extract_session_token(self, request: Request) -> str | None:
         auth_h = request.headers.get("Authorization", "")

@@ -449,6 +449,7 @@ async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path, 
     assert set(datasets) == {
         "beir_scifact",
         "beir_nfcorpus",
+        "beir_fiqa",
         "hotpotqa_distractor",
         "vidore_tatdqa",
         "nist_fips203",
@@ -508,6 +509,19 @@ async def test_federated_multi_kb_and_selected_files_search(tmp_path: Path) -> N
         assert set(res_multi["searched_collections"]) == {"kb_alpha", "kb_beta"}
         hit_cols = {h["collection"] for h in res_multi["hits"]}
         assert "kb_alpha" in hit_cols and "kb_beta" in hit_cols
+
+        assert all(hit["score_kind"] for hit in res_multi["hits"])
+        assert res_multi["abstained"] is False
+        filtered = await execute_mcp_tool(
+            svc,
+            collection_name="kb_alpha",
+            tool_name="search_latest",
+            arguments={"query": "enterprise pricing plan discount", "min_score": 100},
+        )
+        assert filtered["abstained"] is True
+        assert filtered["abstention_reason"] == "below_min_score"
+        assert filtered["above_threshold_count"] == 0
+        assert filtered["hits"] == []
 
         # 2. Scoped search restricted to ONLY alpha-security.md excludes alpha-pricing.md & beta-pricing.md
         res_file = await execute_mcp_tool(

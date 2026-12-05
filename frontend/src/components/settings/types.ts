@@ -3,12 +3,13 @@ import type {
   EngineDefaultsView,
   ParserSettingsView,
   SystemSettingsResponse,
+  WebFetchSettingsUpdate,
 } from "@/api/types";
 import type { MessageKey } from "@/i18n";
 
 export type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
 export type RoleKey = "embedding" | "reranker" | "llm";
-export type TestRoleKey = RoleKey | "web_search";
+export type TestRoleKey = RoleKey | "web_search" | "web_fetch";
 
 export interface RoleDraft {
   provider: string;
@@ -26,7 +27,7 @@ export interface RoleDraft {
 }
 
 export interface WebSearchDraft {
-  provider: "none" | "tavily" | "exa";
+  provider: "none" | "tavily" | "exa" | "exa_free" | "deepseek";
   base_url: string;
   api_key: string;
   clear_api_key: boolean;
@@ -35,11 +36,14 @@ export interface WebSearchDraft {
   timeout_seconds: number;
 }
 
+export type WebFetchDraft = Required<WebFetchSettingsUpdate>;
+
 export interface SettingsDraft {
   embedding: RoleDraft;
   reranker: RoleDraft;
   llm: RoleDraft;
   web_search: WebSearchDraft;
+  web_fetch: WebFetchDraft;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
 }
@@ -82,6 +86,8 @@ export const FALLBACK_MODELS: Record<RoleKey, string[]> = {
     "qwen3.5-flash",
     "qwen3.8-max",
     "qwen3-max",
+    "deepseek-flash",
+    "deepseek-v4-pro",
     "deepseek-chat",
     "deepseek-reasoner",
     "deepseek-v3.2",
@@ -258,13 +264,19 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       timeout_seconds: s.llm.timeout_seconds,
     },
     web_search: {
-      provider: s.web_search?.provider ?? "none",
-      base_url: s.web_search?.base_url ?? "https://api.tavily.com",
+      provider: s.web_search?.provider ?? "exa_free",
+      base_url: s.web_search?.base_url ?? "https://mcp.exa.ai/mcp",
       api_key: "",
       clear_api_key: false,
       max_results: s.web_search?.max_results ?? 5,
       search_depth: s.web_search?.search_depth ?? "basic",
       timeout_seconds: s.web_search?.timeout_seconds ?? 20,
+    },
+    web_fetch: {
+      provider: s.web_fetch?.provider ?? "builtin",
+      timeout_seconds: s.web_fetch?.timeout_seconds ?? 20,
+      api_key: "",
+      clear_api_key: false,
     },
     parser: { ...s.parser },
     engine: { ...s.engine },

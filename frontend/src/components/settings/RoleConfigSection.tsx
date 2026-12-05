@@ -142,6 +142,16 @@ export function RoleConfigSection({
                       ? "http://127.0.0.1:8002/v1"
                       : "http://127.0.0.1:8003/v1";
                 patch.supports_vision = role !== "llm";
+              } else if (p === "deepseek") {
+                Object.assign(patch, {
+                  base_url: "https://api.deepseek.com",
+                  model: "deepseek-flash",
+                  default_model: "deepseek-flash",
+                  extra_models: [],
+                  api_key: "",
+                  clear_api_key: false,
+                  supports_vision: false,
+                });
               } else if (p === "ollama") {
                 Object.assign(patch, ollamaRoleDefaults(role));
               } else if (p === "mock") {

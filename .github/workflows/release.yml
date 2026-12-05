@@ -12,21 +12,72 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+
+  publish-image:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - id: tag
+        name: Validate image tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          echo "name=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: image
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=${{ steps.tag.outputs.name }}
+            type=raw,value=latest,enable=${{ !contains(steps.tag.outputs.name, '-') }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          labels: ${{ steps.image.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   build-and-release:
-    name: Verify, Build & Publish GitHub Release
+    name: Build and Publish GitHub Release
+    needs: publish-image
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref_name }}
 
       - name: Resolve release tag
         id: meta
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
           VER="${TAG#v}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
@@ -45,23 +96,32 @@ jobs:
       - name: Build Python sdist & wheel
         run: uv build
 
-      - name: Setup pnpm & Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "pnpm"
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          version: 12.26.0
 
       - name: Build Frontend Studio bundle
         run: |
           pnpm --dir frontend install --frozen-lockfile
           pnpm --dir frontend typecheck
+          pnpm --dir frontend test
           pnpm --dir frontend build
           tar -czf "dist/deltarag-studio-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
+
+      - name: Package GHCR deployment configuration
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          bundle="$(mktemp -d)"
+          cp docker-compose.yml compose.ghcr.yml "$bundle"
+          cp -r sql "$bundle"
+          printf 'DELTARAG_IMAGE=ghcr.io/%s:%s\nCOMPOSE_PROFILES=enterprise\nDELTARAG_VECTOR_BACKEND=qdrant\nDELTARAG_OBJECT_STORE=rustfs_s3\nDELTARAG_CACHE_BACKEND=redis\n' "${GITHUB_REPOSITORY,,}" "$RELEASE_TAG" > "$bundle/.env"
+          tar -czf "dist/deltarag-compose-$RELEASE_TAG.tar.gz" -C "$bundle" .
 
       - name: Extract Release Notes from CHANGELOG.md
         run: |
@@ -71,9 +131,10 @@ jobs:
           text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
           m = re.search(rf"^## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
           if m:
+              print("## Changelog\n")
               print(m.group(1).strip())
           else:
-              print(f"Release v{ver} of DeltaRAG. See CHANGELOG.md for details.")
+              print(f"## Changelog\n\nRelease v{ver} of DeltaRAG. See CHANGELOG.md for details.")
           PY
 
       - name: Publish GitHub Release

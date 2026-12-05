@@ -122,7 +122,7 @@ export function ToolsSkillsModal({
             <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
               {filteredTools.map((tool) => {
                 const isWeb = tool.source === "web_search";
-                const unconfiguredWeb = isWeb && !webSearchConfigured;
+                const unconfiguredWeb = tool.configured === false || (tool.configured === undefined && isWeb && !webSearchConfigured);
                 const on = !unconfiguredWeb && enabledTools.includes(tool.name);
                 return (
                   <div

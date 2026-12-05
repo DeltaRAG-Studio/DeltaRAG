@@ -78,7 +78,7 @@ def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
     )
 
     llm = cfg.models.llm
-    llm_needs_key = llm.provider == "openai_compat"
+    llm_needs_key = llm.provider in {"openai_compat", "deepseek"}
     llm_configured = llm.provider != "none" and ((not llm_needs_key) or bool(llm.resolved_api_key()))
     results.append(
         ProviderHealth(

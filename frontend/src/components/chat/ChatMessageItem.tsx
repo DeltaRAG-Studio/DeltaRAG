@@ -7,16 +7,18 @@ import { cn, copyToClipboard } from "@/lib/utils";
 import { MarkdownRenderer, type KbDocumentCitation } from "./MarkdownRenderer";
 import { ReplyTimeline } from "./ReplyTimeline";
 
-function AssistantActions({
+function MessageActions({
   content,
   canRegenerate,
   onRegenerate,
   onDelete,
+  align = "start",
 }: {
   content: string;
   canRegenerate: boolean;
   onRegenerate: () => void;
   onDelete?: () => void;
+  align?: "start" | "end";
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -37,7 +39,12 @@ function AssistantActions({
   };
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1 text-fg-muted">
+    <div
+      className={cn(
+        "mt-2 flex flex-wrap items-center gap-1 text-fg-muted",
+        align === "end" && "justify-end",
+      )}
+    >
       <button
         type="button"
         onClick={() => void handleCopy()}
@@ -87,6 +94,7 @@ interface ChatMessageItemProps {
   followUps: string[];
   onRegisterRef: (id: string, el: HTMLDivElement | null) => void;
   onRegenerate: (prompt: string, assistantMessageId: string) => void;
+  onRegenerateUser: (prompt: string, userMessageId: string) => void;
   onDeleteRequest: (id: string, preview: string) => void;
   onSelectFollowUp: (prompt: string) => void;
   onOpenCitation?: (citation: KbDocumentCitation) => void;
@@ -102,11 +110,11 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   followUps,
   onRegisterRef,
   onRegenerate,
+  onRegenerateUser,
   onDeleteRequest,
   onSelectFollowUp,
   onOpenCitation,
 }: ChatMessageItemProps) {
-  const { t } = useI18n();
   const isUser = msg.role === "user";
 
   return (
@@ -137,18 +145,14 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
             )}
             <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{msg.content}</div>
           </div>
-          {!isStreaming && !msg.message_id.startsWith("tmp-") && (
-            <div className="mt-1 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <button
-                type="button"
-                onClick={() => onDeleteRequest(msg.message_id, msg.content.slice(0, 80))}
-                title={t("chat.deleteMessage")}
-                className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
-              >
-                <Trash2 className="h-3 w-3" />
-                <span>{t("chat.deleteMessage")}</span>
-              </button>
-            </div>
+          {!msg.message_id.startsWith("tmp-") && (
+            <MessageActions
+              content={msg.content}
+              canRegenerate={!isStreaming && Boolean(msg.content.trim())}
+              onRegenerate={() => onRegenerateUser(msg.content, msg.message_id)}
+              onDelete={() => onDeleteRequest(msg.message_id, msg.content.slice(0, 80))}
+              align="end"
+            />
           )}
         </div>
       ) : (
@@ -179,7 +183,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
           ) : null}
 
           {!isLastStreaming && msg.content && (
-            <AssistantActions
+            <MessageActions
               content={msg.content}
               canRegenerate={Boolean(prevUserPrompt) && !isStreaming}
               onRegenerate={() => {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Self
 
 import httpx
 import pytest
@@ -19,6 +20,67 @@ def _make_service(tmp_path: Path) -> DeltaRAGService:
     cfg.storage.sqlite_path = str(tmp_path / "ext.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     return DeltaRAGService(cfg)
+
+
+@pytest.mark.asyncio
+async def test_deepseek_web_search_uses_tools_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    from deltarag.config import WebSearchConfig
+    from deltarag.engine.extensions import execute_web_search
+
+    seen: dict[str, object] = {}
+
+    class _Resp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {
+                "results": [
+                    {
+                        "title": "DeepSeek docs",
+                        "url": "https://api-docs.deepseek.com",
+                        "snippet": "Search API",
+                        "rerank_score": 2.5,
+                    }
+                ]
+            }
+
+    class _Client:
+        def __init__(self, **kwargs: object) -> None:
+            seen["timeout"] = kwargs.get("timeout")
+
+        async def __aenter__(self) -> Self:
+            return self
+
+        async def __aexit__(self, *_args: object) -> bool:
+            return False
+
+        async def post(self, url: str, headers: dict[str, str] | None = None, json: dict[str, object] | None = None) -> _Resp:
+            seen["url"] = url
+            seen["headers"] = headers
+            seen["json"] = json
+            return _Resp()
+
+    monkeypatch.setattr("deltarag.engine.extensions.httpx.AsyncClient", _Client)
+    cfg = WebSearchConfig(
+        provider="deepseek",
+        api_key="sk-test",
+        base_url="https://api.deepseek.com",
+        max_results=3,
+    )
+    result = await execute_web_search(cfg, "  " + ("q" * 200))
+    assert result["ok"] is True
+    assert seen["url"] == "https://api.deepseek.com/v1/tools/search"
+    body = seen["json"]
+    assert isinstance(body, dict)
+    assert body["query"] == "q" * 128
+    assert body["count"] == 3
+    assert body["need_content"] is False
+    headers = seen["headers"]
+    assert isinstance(headers, dict)
+    assert headers["Authorization"] == "Bearer sk-test"
+    assert result["results"][0]["title"] == "DeepSeek docs"
+    assert result["results"][0]["score"] == 2.5
 
 
 def test_parse_uploaded_skill_file_formats() -> None:
@@ -261,3 +323,145 @@ async def test_fetch_provider_models_dashscope_mapping(
         # Embedding models should be ranked first
         ids = [m["id"] for m in data["models"]]
         assert ids[:2] == ["qwen3-vl-embedding", "text-embedding-v4"]
+
+
+def test_anonymous_search_and_fetch_settings_survive_restart(tmp_path, monkeypatch):
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    secret = "firecrawl-fixture-key"
+    with TestClient(create_app(_make_service(tmp_path))) as client:
+        meta = client.get("/api/v1/chat/meta").json()
+        providers = {tool["name"]: tool for tool in meta["tools"]}
+        assert providers["web_search"]["provider"] == "exa_free"
+        assert providers["web_search"]["configured"]
+        assert providers["web_fetch"]["provider"] == "builtin"
+        response = client.put("/api/v1/system/settings", json={
+            "web_fetch": {"provider": "firecrawl", "api_key": secret},
+            "llm": {
+                "provider": "deepseek",
+                "model": "deepseek-flash",
+                "base_url": "https://api.deepseek.com",
+            },
+        })
+        assert response.status_code == 200
+        assert secret not in response.text
+    service = _make_service(tmp_path)
+    with TestClient(create_app(service)) as client:
+        assert service.cfg.models.web_fetch.resolved_api_key() == secret
+        assert client.get("/api/v1/system/settings").json()["llm"]["provider"] == "deepseek"
+        response = client.put("/api/v1/system/settings", json={"web_fetch": {"provider": "jina"}})
+        assert response.status_code == 200
+        assert service.cfg.models.web_fetch.api_key is None
+
+
+@pytest.mark.parametrize("target", [
+    "http://127.0.0.1/",
+    "http://[::ffff:127.0.0.1]/",
+    "http://169.254.169.254/",
+    "http://user:pass@example.com/",
+    "https://example.com:8000/",
+])
+async def test_builtin_fetch_rejects_nonpublic_targets(target):
+    from deltarag.config import WebFetchConfig
+    from deltarag.engine.web_fetch import execute_web_fetch
+
+    result = await execute_web_fetch(WebFetchConfig(), target)
+    assert result["ok"] is False
+
+
+async def test_builtin_fetch_validates_redirect_and_extracts_title(monkeypatch):
+    from deltarag.engine import web_fetch
+
+    requested = []
+
+    async def resolve(url):
+        requested.append(str(url))
+        return ["93.184.215.14"]
+
+    async def request(client, url, addresses):
+        origin = httpx.Request("GET", url)
+        if url.path == "/next":
+            return httpx.Response(
+                200, headers={"Content-Type": "text/html"}, request=origin,
+                stream=httpx.ByteStream(b"<title>Sample</title><p>Visible</p><script>Ignore</script>"),
+            )
+        return httpx.Response(
+            302, headers={"Location": "/next" if url.path == "/" else "http://127.0.0.1/"},
+            request=origin,
+        )
+
+    monkeypatch.setattr(web_fetch, "public_addresses", resolve)
+    monkeypatch.setattr(web_fetch, "_request_public", request)
+    config = web_fetch.WebFetchConfig()
+    page = await web_fetch.execute_web_fetch(config, "https://example.com/")
+    assert page["ok"] and page["title"] == "Sample" and page["content"] == "Visible"
+    blocked = await web_fetch.execute_web_fetch(config, "https://example.com/redirect")
+    assert not blocked["ok"]
+    assert requested == ["https://example.com/", "https://example.com/next", "https://example.com/redirect"]
+
+
+@pytest.mark.parametrize(
+    ("system_ip", "resolver_ip", "allowed", "used_resolver"),
+    [
+        ("198.18.1.15", "192.0.43.8", True, True),
+        ("198.18.1.15", "127.0.0.1", False, True),
+        ("192.168.1.15", "192.0.43.8", False, False),
+    ],
+)
+async def test_public_fetch_can_resolve_synthetic_proxy_dns(
+    system_ip, resolver_ip, allowed, used_resolver, monkeypatch
+):
+    import asyncio
+
+    from deltarag.engine import web_fetch
+
+    monkeypatch.setenv("DELTARAG_WEB_FETCH_DOH_URL", "https://resolver.example.com/dns-query")
+    calls = []
+
+    async def system_dns(*args, **kwargs):
+        return [(0, 0, 0, "", (system_ip, 443))]
+
+    async def public_dns(host, resolver):
+        calls.append((host, resolver))
+        return [resolver_ip]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", system_dns)
+    monkeypatch.setattr(web_fetch, "_resolve_proxy_address", public_dns)
+    url = httpx.URL("https://www.iana.org/domains/reserved")
+    if allowed:
+        assert await web_fetch.public_addresses(url) == [resolver_ip]
+    else:
+        with pytest.raises(ValueError, match="public IP"):
+            await web_fetch.public_addresses(url)
+    assert bool(calls) is used_resolver
+
+
+@pytest.mark.parametrize(
+    ("provider", "endpoint", "response"),
+    [
+        ("deepseek", "https://api.deepseek.com/v1/tools/fetch", {"title": "Page", "content": "Body"}),
+        (
+            "firecrawl",
+            "https://api.firecrawl.dev/v2/scrape",
+            {"success": True, "data": {"metadata": {"title": "Page"}, "markdown": "Body"}},
+        ),
+    ],
+)
+async def test_keyed_web_fetch_provider_contract(provider, endpoint, response, monkeypatch):
+    from deltarag.engine import web_fetch
+
+    target = "https://www.iana.org/domains/reserved"
+
+    def transport(request):
+        assert str(request.url) == endpoint
+        assert request.headers["Authorization"] == "Bearer fixture-web-key"
+        assert json.loads(request.content)["url"] == target
+        return httpx.Response(200, json=response)
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(
+        web_fetch.httpx, "AsyncClient",
+        lambda **kwargs: client(transport=httpx.MockTransport(transport), **kwargs),
+    )
+    cfg = web_fetch.WebFetchConfig(provider=provider, api_key="fixture-web-key")
+    result = await web_fetch.execute_web_fetch(cfg, target)
+    assert result["ok"] and result["title"] == "Page" and result["content"] == "Body"

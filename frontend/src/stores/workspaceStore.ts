@@ -79,6 +79,9 @@ interface WorkspaceState {
   chatHistoryOpen: boolean;
   setChatHistoryOpen: (open: boolean) => void;
 
+  navChatListOpen: boolean;
+  setNavChatListOpen: (open: boolean) => void;
+
   chatJumpRailOpen: boolean;
   setChatJumpRailOpen: (open: boolean) => void;
 
@@ -140,6 +143,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setChatHistoryOpen: (open) => {
     writeBool("deltarag-chat-history-open", open);
     set({ chatHistoryOpen: open });
+  },
+
+  navChatListOpen: readBool("deltarag-nav-chat-list-open", true),
+  setNavChatListOpen: (open) => {
+    writeBool("deltarag-nav-chat-list-open", open);
+    set({ navChatListOpen: open });
   },
 
   chatJumpRailOpen: readBool("deltarag-chat-jump-open", false),

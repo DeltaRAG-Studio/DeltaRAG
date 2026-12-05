@@ -58,6 +58,10 @@ export interface CollectionInfo {
   history_chunks: number;
   document_count: number;
   created_at: string;
+  created_by?: string;
+  creator_username?: string;
+  creator_avatar_url?: string;
+  creator_avatar_color?: string;
 }
 
 export interface DocLineage {
@@ -360,7 +364,7 @@ export interface ChatMetaResponse {
   default_utility_model?: string;
   llm_configured: boolean;
   web_search_configured?: boolean;
-  web_search_provider?: "none" | "tavily" | "exa";
+  web_search_provider?: "none" | "tavily" | "exa" | "exa_free" | "deepseek";
   models: ChatModelOption[];
   skills: ChatSkillOption[];
   tools: ChatToolOption[];
@@ -425,7 +429,7 @@ export interface ProviderRoleSettingsView {
 }
 
 export interface WebSearchSettingsView {
-  provider: "none" | "tavily" | "exa";
+  provider: "none" | "tavily" | "exa" | "exa_free" | "deepseek";
   base_url: string;
   max_results: number;
   search_depth: "basic" | "advanced";
@@ -437,13 +441,28 @@ export interface WebSearchSettingsView {
 }
 
 export interface WebSearchSettingsUpdate {
-  provider: "none" | "tavily" | "exa";
+  provider: "none" | "tavily" | "exa" | "exa_free" | "deepseek";
   base_url?: string;
   api_key?: string | null;
   clear_api_key?: boolean;
   max_results?: number;
   search_depth?: "basic" | "advanced";
   timeout_seconds?: number;
+}
+
+export type WebFetchProvider = "none" | "builtin" | "exa" | "firecrawl" | "deepseek" | "jina";
+
+export interface WebFetchSettingsUpdate {
+  provider: WebFetchProvider;
+  timeout_seconds: number;
+  api_key?: string;
+  clear_api_key?: boolean;
+}
+
+export interface WebFetchSettingsView extends Pick<WebFetchSettingsUpdate, "provider" | "timeout_seconds"> {
+  has_api_key: boolean;
+  api_key_masked: string;
+  api_key_source: "ui" | "env" | "none";
 }
 
 export interface ParserSettingsView {
@@ -481,6 +500,7 @@ export interface SystemSettingsResponse {
   reranker: ProviderRoleSettingsView;
   llm: ProviderRoleSettingsView;
   web_search: WebSearchSettingsView;
+  web_fetch: WebFetchSettingsView;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
   security: SecurityPostureView;
@@ -508,15 +528,17 @@ export interface SystemSettingsUpdateRequest {
   reranker?: ProviderRoleUpdate;
   llm?: ProviderRoleUpdate;
   web_search?: WebSearchSettingsUpdate;
+  web_fetch?: WebFetchSettingsUpdate;
   parser?: ParserSettingsView;
   engine?: EngineDefaultsView;
 }
 
 export interface TestConnectionRequest {
-  role: "embedding" | "reranker" | "llm" | "web_search";
+  role: "embedding" | "reranker" | "llm" | "web_search" | "web_fetch";
   provider: string;
   model: string;
   base_url: string;
+  test_url?: string;
   api_key?: string | null;
   dimensions?: number;
   supports_vision?: boolean;
@@ -525,7 +547,7 @@ export interface TestConnectionRequest {
 
 export interface TestConnectionResponse {
   ok: boolean;
-  role: "embedding" | "reranker" | "llm" | "web_search";
+  role: "embedding" | "reranker" | "llm" | "web_search" | "web_fetch";
   provider: string;
   model: string;
   latency_ms: number;

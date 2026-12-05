@@ -285,6 +285,7 @@ export function SearchPlaygroundPage() {
     label: string;
     q: string;
     mode: SearchTemporalMode;
+    atTime?: string;
   }[] = [
     { label: t("search.preset1Label"), q: t("search.preset1Query"), mode: "latest" },
     { label: t("search.preset2Label"), q: t("search.preset2Query"), mode: "latest" },
@@ -292,7 +293,7 @@ export function SearchPlaygroundPage() {
     { label: t("search.preset4Label"), q: t("search.preset4Query"), mode: "latest" },
     { label: t("search.preset5Label"), q: t("search.preset5Query"), mode: "timeline_diff" },
     { label: t("search.preset6Label"), q: t("search.preset6Query"), mode: "latest" },
-    { label: t("search.preset7Label"), q: t("search.preset7Query"), mode: "point_in_time" },
+    { label: t("search.preset7Label"), q: t("search.preset7Query"), mode: "point_in_time", atTime: "2024-01-01T00:00:00Z" },
     { label: t("search.preset8Label"), q: t("search.preset8Query"), mode: "latest" },
   ];
 
@@ -543,9 +544,9 @@ export function SearchPlaygroundPage() {
                 setTemporalMode(p.mode);
                 const fallbackPit =
                   p.mode === "point_in_time"
-                    ? atTime || commits[commits.length - 1]?.committed_at || commits[0]?.committed_at || ""
+                    ? p.atTime || atTime || commits[commits.length - 1]?.committed_at || commits[0]?.committed_at || ""
                     : atTime;
-                if (p.mode === "point_in_time" && fallbackPit && !atTime) {
+                if (p.mode === "point_in_time" && fallbackPit) {
                   setAtTime(fallbackPit);
                 }
                 searchMutation.mutate({

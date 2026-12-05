@@ -155,6 +155,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     ],
                 },
                 {
+                    "name": "web_fetch",
+                    "description": "Read the text of a public HTTP(S) URL using the configured fetch provider.",
+                    "params": ["url"],
+                },
+                {
                     "name": "time_travel_search",
                     "description": "True bi-temporal query: reconstruct knowledge valid at `at_time` (business valid time), optionally `as_known_at` (system audit tx time).",
                     "params": ["collection", "query", "at_time", "as_known_at?", "top_k?"],

@@ -476,6 +476,13 @@ export const api = {
       body: JSON.stringify({ name, description }),
     }),
 
+  updateCollection: (name: string, patch: { name?: string; description?: string }) =>
+    request<CollectionInfo>(`/api/v1/collections/${encodeURIComponent(name)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }),
+
   deleteCollection: (name: string) =>
     request<{ deleted: string; blobs_purged: number }>(
       `/api/v1/collections/${encodeURIComponent(name)}`,

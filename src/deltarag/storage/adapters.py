@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -74,7 +74,7 @@ class RustFSBlobStore(BlobStore):
         parsed = urlparse(self.endpoint_url)
         host = parsed.netloc
         clean_key = key.lstrip("/")
-        canonical_uri = f"/{self.bucket}/{clean_key}" if clean_key else f"/{self.bucket}"
+        canonical_uri = quote(f"/{self.bucket}/{clean_key}" if clean_key else f"/{self.bucket}", safe="/-._~")
         url = f"{self.endpoint_url}{canonical_uri}"
 
         now = datetime.now(UTC)
@@ -132,7 +132,7 @@ class RustFSBlobStore(BlobStore):
 
     def ensure_bucket(self) -> None:
         url, headers = self._sigv4_headers("PUT", "", b"")
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
             resp = client.put(url, headers=headers, content=b"")
             if resp.status_code not in {200, 204, 409}:
                 resp.raise_for_status()
@@ -141,19 +141,22 @@ class RustFSBlobStore(BlobStore):
         sha = hashlib.sha256(data).hexdigest()
         clean_ext = ext if ext.startswith(".") else f".{ext}"
         key = f"blobs/{sha[:2]}/{sha}{clean_ext}"
+        self.put_at_uri(key, data)
+        return key, sha, len(data)
+
+    def put_at_uri(self, key: str, data: bytes) -> None:
         url, headers = self._sigv4_headers("PUT", key, data)
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
             resp = client.put(url, headers=headers, content=data)
             if resp.status_code == 404:
                 self.ensure_bucket()
                 url, headers = self._sigv4_headers("PUT", key, data)
                 resp = client.put(url, headers=headers, content=data)
             resp.raise_for_status()
-        return key, sha, len(data)
 
     def read_bytes(self, uri: str) -> bytes | None:
         url, headers = self._sigv4_headers("GET", uri, b"")
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
             resp = client.get(url, headers=headers)
             if resp.status_code == 404:
                 return None
@@ -162,7 +165,7 @@ class RustFSBlobStore(BlobStore):
 
     def delete_blob(self, uri: str) -> bool:
         url, headers = self._sigv4_headers("DELETE", uri, b"")
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
             resp = client.delete(url, headers=headers)
             return resp.status_code in {200, 204}
 
@@ -253,7 +256,7 @@ class QdrantVectorAdapter(VectorStoreAdapter):
 
     async def ensure_collection(self, name: str, dimensions: int) -> None:
         col = self._col(name)
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
             check = await client.get(f"{self.url}/collections/{col}", headers=self._headers())
             if check.status_code == 200:
                 return
@@ -268,13 +271,32 @@ class QdrantVectorAdapter(VectorStoreAdapter):
         if not points:
             return
         col = self._col(name)
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
             resp = await client.put(
                 f"{self.url}/collections/{col}/points?wait=true",
                 headers=self._headers(),
                 json={"points": points},
             )
             resp.raise_for_status()
+
+    async def scroll_ids(self, name: str) -> list[str]:
+        col = self._col(name)
+        point_ids: list[str] = []
+        offset = None
+        async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
+            while True:
+                body = {"limit": 256, "with_payload": False, "with_vector": False}
+                if offset is not None:
+                    body["offset"] = offset
+                response = await client.post(
+                    f"{self.url}/collections/{col}/points/scroll", headers=self._headers(), json=body,
+                )
+                response.raise_for_status()
+                result = response.json()["result"]
+                point_ids.extend(str(point["id"]) for point in result["points"])
+                offset = result.get("next_page_offset")
+                if offset is None:
+                    return point_ids
 
     async def search_points(
         self,
@@ -293,18 +315,18 @@ class QdrantVectorAdapter(VectorStoreAdapter):
                 must.append({"key": k, "range": v})
             else:
                 must.append({"key": k, "match": {"value": v}})
-        body: dict[str, Any] = {"vector": vector, "limit": top_k, "with_payload": True}
+        body: dict[str, Any] = {"query": vector, "limit": top_k, "with_payload": True}
         if must:
             body["filter"] = {"must": must}
 
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
             resp = await client.post(
-                f"{self.url}/collections/{col}/points/search",
+                f"{self.url}/collections/{col}/points/query",
                 headers=self._headers(),
                 json=body,
             )
             resp.raise_for_status()
-            rows = resp.json().get("result") or []
+            rows = (resp.json().get("result") or {}).get("points", [])
             return [
                 (str(r["id"]), float(r["score"]), dict(r.get("payload") or {}))
                 for r in rows
@@ -314,7 +336,7 @@ class QdrantVectorAdapter(VectorStoreAdapter):
         if not point_ids:
             return
         col = self._col(name)
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
             resp = await client.post(
                 f"{self.url}/collections/{col}/points/delete?wait=true",
                 headers=self._headers(),

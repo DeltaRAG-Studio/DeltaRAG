@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-111827?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
@@ -87,6 +87,7 @@ Measured on official industry benchmarks using `qwen3-vl-embedding` (1024d) + `q
   - **Diff Workbench (`/diff/:lineageId`)**: Interactive version chunk timeline with animated delta flows, scrubber, and visual region side-by-side comparison.
   - **Retrieval Playground (`/playground`)**: Live multi-channel recall & stacked score-attribution breakdown across Text Vector, Visual Multimodal, and BM25 channels.
 - **Multi-Tenant RBAC & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
+- **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
 - **MCP Ecosystem**: Built-in 6-tool MCP server (`search_latest`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `list_documents`, `upsert_text`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
 
 ---
@@ -112,7 +113,7 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-Open `http://localhost:5173`, create the initial workspace admin account, and click **Sample Datasets** on the Overview page to import public samples from BEIR, HotpotQA, ViDoRe and NIST.
+Open `http://localhost:5173`, create the initial workspace admin account, and click **Sample Datasets** on the Overview page to import the six public samples: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA, and NIST FIPS 203.
 
 Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_samples.py`. [Sample protocol](docs/STUDIO_SAMPLE_DATASETS.md)
 
@@ -120,16 +121,43 @@ Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_
 
 **Deployment limit:** Run one DeltaRAG API worker and one replica per database with RBAC enabled. Users, workspaces, and sessions share a settings record, and its write lock is process-local. Multiple workers or replicas sharing the database can lose concurrent updates.
 
-Includes ParadeDB (PostgreSQL + pgvector + BM25), optional Qdrant vector backend, Redis cache/event bus, and RustFS S3-compatible object store:
+The `app` service builds the React Studio and serves it alongside FastAPI on
+the same origin. ParadeDB is the default storage. The `enterprise` profile
+also starts the optional Qdrant, Redis and RustFS services.
 
 ```bash
-docker compose --profile enterprise up -d
-cp deltarag.example.yaml deltarag.yaml
-# Edit deltarag.yaml to set storage.backend: "postgres" and provider credentials
-uv run deltarag-api
+# For a fresh database only, set a private one-time token for creating the first admin.
+export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
+docker compose up -d --build --wait
 ```
 
-Compose and CI use the same pinned images. Service ports bind to loopback by default. Replace the PostgreSQL and RustFS example credentials before changing `DELTARAG_BIND_HOST` for remote access.
+Open `http://127.0.0.1:8080` for Studio or `/api/v1/system/health` for the API health check.
+Enter the bootstrap token when creating the first administrator. Keep one API instance per
+database. When moving from a host API process, stop it before using the Docker API for writes.
+The stack keeps PostgreSQL data in its named volume and reuses the host `./data` directory for
+blobs and encrypted settings' master key. A different directory can be selected with
+`DELTARAG_DATA_DIR`. Use HTTPS and set `DELTARAG_COOKIE_SECURE=true` before binding the
+application for remote access. Database and storage service ports bind to loopback by default.
+
+If a local proxy resolves public names to synthetic `198.18.0.0/15` addresses,
+set `DELTARAG_WEB_FETCH_DOH_URL` to a trusted HTTPS JSON DNS resolver such as
+`https://1.1.1.1/dns-query`. Built-in fetch uses it only for those synthetic
+answers and still connects only to verified public addresses.
+
+For releases, download the matching `deltarag-compose-vX.Y.Z.tar.gz` archive
+from GitHub Releases and extract it into a deployment directory. The included
+`.env` pins the matching GHCR image and enables Qdrant, RustFS and Redis.
+From that directory, start the published release with:
+
+```bash
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+```
+
+First-time package publication may need its GHCR visibility set to public in the repository
+owner's package settings to permit anonymous pulls. Existing installs keep their PostgreSQL
+volume and data directory. Current vector retrieval uses Qdrant with PostgreSQL verification;
+historical and lexical retrieval use PostgreSQL. RustFS keeps content-addressed objects under
+their existing keys, and local files are retained during migration and for rollback.
 
 Or use the interactive initializer (writes `deltarag.yaml`, installs extras, and can start the stack):
 
@@ -175,7 +203,7 @@ DeltaRAG loads `deltarag.yaml` (if present) and supports UI-managed encrypted ov
 | `DASHSCOPE_API_KEY` | Alibaba Cloud Bailian (DashScope) API key for `qwen3-vl-*` and chat models |
 | `DELTARAG_ADMIN_TOKEN` | Optional static admin bearer token for headless settings API access |
 | `DELTARAG_MASTER_KEY` | Optional Fernet master key for encrypting stored provider secrets |
-| `TAVILY_API_KEY` / `EXA_API_KEY` | Optional live web search provider keys for AI Chat |
+| `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Optional live web search keys for AI Chat, including DeepSeek Search |
 
 See [deltarag.example.yaml](deltarag.example.yaml) for the complete schema.
 

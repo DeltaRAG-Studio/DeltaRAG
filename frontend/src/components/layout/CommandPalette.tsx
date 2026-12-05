@@ -8,6 +8,7 @@ import {
   FileText,
   GitBranch,
   Globe,
+  Library,
   MessageSquare,
   Monitor,
   Moon,
@@ -44,6 +45,12 @@ export function CommandPalette() {
   const { data: docs = [] } = useQuery({
     queryKey: ["documents", activeCollection],
     queryFn: () => api.listDocuments(activeCollection),
+    enabled: commandOpen,
+  });
+
+  const { data: conversations = [] } = useQuery({
+    queryKey: ["chat-conversations"],
+    queryFn: api.listConversations,
     enabled: commandOpen,
   });
 
@@ -102,11 +109,11 @@ export function CommandPalette() {
                 {t("page.overview")}
               </Command.Item>
               <Command.Item
-                onSelect={() => go("/chat")}
+                onSelect={() => go("/kb")}
                 className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
               >
-                <MessageSquare className="h-3.5 w-3.5 text-fg-muted" />
-                {t("page.chat")}
+                <Library className="h-3.5 w-3.5 text-fg-muted" />
+                {t("page.kb")}
               </Command.Item>
               <Command.Item
                 onSelect={() => go("/documents")}
@@ -136,7 +143,33 @@ export function CommandPalette() {
                 <Settings2 className="h-3.5 w-3.5 text-fg-muted" />
                 {t("page.settings")}
               </Command.Item>
+              <Command.Item
+                onSelect={() => go("/chat")}
+                className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-fg-muted" />
+                {t("page.chat")}
+              </Command.Item>
             </Command.Group>
+
+            {conversations.length > 0 && (
+              <Command.Group
+                heading={t("cmd.conversations")}
+                className="mt-1 px-1.5 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted"
+              >
+                {conversations.map((conv) => (
+                  <Command.Item
+                    key={conv.conversation_id}
+                    value={`${conv.title} ${conv.conversation_id}`}
+                    onSelect={() => go(`/chat?conv=${encodeURIComponent(conv.conversation_id)}`)}
+                    className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                    <span className="truncate">{conv.title || t("chat.newChat")}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
 
             {docs.length > 0 && (
               <Command.Group

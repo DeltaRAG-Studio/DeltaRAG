@@ -7,10 +7,10 @@ import {
   Check,
   ChevronDown,
   Database,
+  Download,
   ExternalLink,
   FileText,
   ListTree,
-  PanelLeftOpen,
   Paperclip,
   Plus,
   Square,
@@ -24,7 +24,8 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { ReasoningEffort } from "@/api/types";
 import { ChatMessageItem } from "@/components/chat/ChatMessageItem";
-import { ConversationSidebar } from "@/components/chat/ConversationSidebar";
+import { CHAT_PROMPT_PAGE, CHAT_PROMPTS } from "@/components/chat/chatPrompts";
+import { ExportConversationDialog } from "@/components/chat/ExportConversationDialog";
 import type { KbDocumentCitation } from "@/components/chat/MarkdownRenderer";
 import { SearchScopeModal } from "@/components/chat/SearchScopeModal";
 import { ToolsSkillsModal } from "@/components/chat/ToolsSkillsModal";
@@ -47,22 +48,22 @@ export function ChatPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const qc = useQueryClient();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const {
     activeCollection,
-    chatHistoryOpen: historyOpen,
-    setChatHistoryOpen: setHistoryOpen,
     chatJumpRailOpen: showJumpRail,
     setChatJumpRailOpen: setShowJumpRail,
   } = useWorkspaceStore();
   const activeTenantId = useAuthStore((s) => s.activeTenant?.tenant_id ?? "default");
   const prevTenantIdRef = useRef(activeTenantId);
+  const skipAutoOpenRef = useRef(false);
 
   const [activeConvId, setActiveConvId] = useState<string | null>(
     () => searchParams.get("conv") || null,
   );
-  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const [mobileJumpOpen, setMobileJumpOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [promptBatch, setPromptBatch] = useState(0);
 
   // Fine-grained store subscriptions so token updates in other conversations don't re-render ChatPage
   const activeStream = useChatStreamStore((s) =>
@@ -256,7 +257,7 @@ export function ChatPage() {
     toolsSyncedRef.current = true;
     setEnabledTools(
       chatMeta.tools
-        .filter((tool) => tool.source !== "web_search" || tool.configured !== false)
+        .filter((tool) => tool.configured !== false)
         .map((tool) => tool.name),
     );
   }, [chatMeta?.tools]);
@@ -273,6 +274,7 @@ export function ChatPage() {
   }, [activeTenantId]);
 
   useEffect(() => {
+    if (searchParams.get("new") === "1" || skipAutoOpenRef.current) return;
     if (!activeConvId && conversations.length > 0) {
       setActiveConvId(conversations[0].conversation_id);
     } else if (
@@ -283,7 +285,7 @@ export function ChatPage() {
     ) {
       setActiveConvId(conversations[0].conversation_id);
     }
-  }, [conversations, activeConvId, isStreaming]);
+  }, [conversations, activeConvId, isStreaming, searchParams]);
 
   useEffect(() => {
     if (!activeStream?.isStreaming || !activeStream.thinkingStartedAt) return;
@@ -336,15 +338,6 @@ export function ChatPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  const renameConvMutation = useMutation({
-    mutationFn: ({ id, title }: { id: string; title: string }) =>
-      api.updateConversation(id, { title }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
   const deleteConvMutation = useMutation({
     mutationFn: (id: string) => api.deleteConversation(id),
     onSuccess: (_res, deletedId) => {
@@ -389,6 +382,22 @@ export function ChatPage() {
     }
     createConvMutation.mutate();
   }, [activeConvId, conversations, createConvMutation, localMessages.length, t]);
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    skipAutoOpenRef.current = true;
+    setSearchParams({}, { replace: true });
+    handleNewChat();
+  }, [searchParams, setSearchParams, handleNewChat]);
+
+  useEffect(() => {
+    if (activeConvId) skipAutoOpenRef.current = false;
+  }, [activeConvId]);
+
+  const promptPool = locale === "zh" ? CHAT_PROMPTS.zh : CHAT_PROMPTS.en;
+  const visiblePrompts = Array.from({ length: CHAT_PROMPT_PAGE }, (_, index) => {
+    return promptPool[(promptBatch * CHAT_PROMPT_PAGE + index) % promptPool.length];
+  });
 
   const userTurns = useMemo(
     () => localMessages.filter((m) => m.role === "user"),
@@ -519,16 +528,35 @@ export function ChatPage() {
     [activeConvId, clearCompletedStream, fetchedMessages, handleSend, isStreaming, qc],
   );
 
+  const handleRegenerateUser = useCallback(
+    async (prompt: string, userMessageId: string) => {
+      if (!activeConvId || isStreaming) return;
+      const idx = localMessages.findIndex((m) => m.message_id === userMessageId);
+      const next = idx >= 0 ? localMessages[idx + 1] : undefined;
+      if (next?.role === "assistant") {
+        await handleRegenerate(prompt, next.message_id);
+        return;
+      }
+      if (!userMessageId.startsWith("tmp-")) {
+        try {
+          await api.deleteChatMessage(activeConvId, userMessageId);
+          clearCompletedStream(activeConvId);
+          await qc.invalidateQueries({ queryKey: ["chat-messages", activeConvId] });
+        } catch {
+          // Proceed with regeneration even if cleanup fails
+        }
+      }
+      await handleSend(prompt);
+    },
+    [activeConvId, clearCompletedStream, handleRegenerate, handleSend, isStreaming, localMessages, qc],
+  );
+
   const registerMessageRef = useCallback((id: string, el: HTMLDivElement | null) => {
     messageRefs.current[id] = el;
   }, []);
 
   const handleDeleteMsgRequest = useCallback((id: string, preview: string) => {
     setDeleteConfirm({ kind: "message", id, preview });
-  }, []);
-
-  const handleDeleteConvRequest = useCallback((id: string, title: string) => {
-    setDeleteConfirm({ kind: "conversation", id, preview: title });
   }, []);
 
   const handleOpenCitation = useCallback(
@@ -554,7 +582,7 @@ export function ChatPage() {
   const deepThinkActive = reasoningEffort !== "off";
   const webSearchConfigured = Boolean(chatMeta?.web_search_configured);
   const activeToolsAndSkillsCount =
-    enabledTools.filter((name) => name !== "web_search" || webSearchConfigured).length +
+    enabledTools.filter((name) => chatMeta?.tools?.find((tool) => tool.name === name)?.configured !== false).length +
     enabledSkills.length;
 
   const scopeBadgeLabel = (() => {
@@ -601,92 +629,43 @@ export function ChatPage() {
         }
       }}
     >
-      {/* Conversation History Drawer (Desktop + Mobile) */}
-      <ConversationSidebar
-        open={historyOpen}
-        mobileOpen={mobileHistoryOpen}
-        conversations={conversations}
-        activeConvId={activeConvId}
-        creating={createConvMutation.isPending}
-        isStreaming={isStreaming}
-        onCloseDesktop={() => setHistoryOpen(false)}
-        onCloseMobile={() => setMobileHistoryOpen(false)}
-        onNewChat={handleNewChat}
-        onSelectConversation={setActiveConvId}
-        onRenameConversation={(id, title) => renameConvMutation.mutate({ id, title })}
-        onDeleteRequest={handleDeleteConvRequest}
-      />
-
       {/* Main Flat Chat Stream Surface */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
-        {/* Desktop Floating Expand Pill when History Drawer is Collapsed */}
-        <div
-          className={cn(
-            "hidden md:flex absolute left-3 top-3 z-20 items-center gap-1 rounded-full border border-hairline bg-canvas/90 p-1 shadow-xs backdrop-blur-md transition-all duration-200",
-            !historyOpen
-              ? "opacity-100 translate-x-0 pointer-events-auto"
-              : "opacity-0 -translate-x-2 pointer-events-none",
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(true)}
-            aria-label={t("chat.toggleHistory")}
-            title={t("chat.toggleHistory")}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-          >
-            <PanelLeftOpen className="h-3.5 w-3.5" />
-          </button>
+      <div className="group/chat relative flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+        <div className="pointer-events-none absolute left-2 top-2 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
           <button
             type="button"
             onClick={handleNewChat}
             disabled={createConvMutation.isPending || isStreaming}
             aria-label={t("chat.newChat")}
             title={t("chat.newChat")}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg disabled:opacity-45"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            disabled={!activeConvId || localMessages.length === 0}
+            aria-label={t("chat.export")}
+            title={t("chat.export")}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg disabled:opacity-45"
+          >
+            <Download className="h-4 w-4" />
           </button>
         </div>
-
-        {/* Mobile Dedicated Chat Sub-Bar (Never overlaps messages or banners) */}
-        <div className="flex md:hidden shrink-0 items-center justify-between gap-2 border-b border-hairline bg-canvas/90 px-2.5 py-1.5 backdrop-blur-md">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {userTurns.length > 0 && (
+          <div className="pointer-events-none absolute right-2 top-2 z-20 opacity-0 transition-opacity duration-150 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 xl:hidden">
             <button
               type="button"
-              onClick={() => setMobileHistoryOpen(true)}
-              aria-label={t("chat.toggleHistory")}
-              title={t("chat.toggleHistory")}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+              onClick={() => setMobileJumpOpen(true)}
+              aria-label={t("chat.quickJump")}
+              title={t("chat.quickJump")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg"
             >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
-            <span className="truncate text-xs font-medium text-fg">{activeConvTitle}</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {userTurns.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setMobileJumpOpen(true)}
-                aria-label={t("chat.quickJump")}
-                title={t("chat.quickJump")}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-              >
-                <ListTree className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleNewChat}
-              disabled={createConvMutation.isPending || isStreaming}
-              aria-label={t("chat.newChat")}
-              title={t("chat.newChat")}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-secondary hover:bg-muted hover:text-fg transition-colors cursor-pointer disabled:opacity-45"
-            >
-              <Plus className="h-4 w-4" />
+              <ListTree className="h-4 w-4" />
             </button>
           </div>
-        </div>
+        )}
 
         {/* Top subtle notice if chat LLM not configured */}
         {chatMeta && !chatMeta.llm_configured && (
@@ -723,14 +702,7 @@ export function ChatPage() {
                 </p>
 
                 <div className="mt-5 sm:mt-7 grid w-full max-w-2xl grid-cols-1 gap-2 sm:gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    t("chat.prompt1"),
-                    t("chat.prompt2"),
-                    t("chat.prompt3"),
-                    t("chat.prompt4"),
-                    t("chat.prompt5"),
-                    t("chat.prompt6"),
-                  ].map((prompt) => (
+                  {visiblePrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
@@ -741,6 +713,13 @@ export function ChatPage() {
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setPromptBatch((batch) => batch + 1)}
+                  className="mt-3 text-xs font-medium text-fg-muted hover:text-fg"
+                >
+                  {t("chat.shufflePrompts")}
+                </button>
               </div>
             ) : (
               localMessages.map((msg, idx) => {
@@ -764,6 +743,7 @@ export function ChatPage() {
                     followUps={isLast ? followUps : EMPTY_FOLLOW_UPS}
                     onRegisterRef={registerMessageRef}
                     onRegenerate={handleRegenerate}
+                    onRegenerateUser={handleRegenerateUser}
                     onDeleteRequest={handleDeleteMsgRequest}
                     onSelectFollowUp={handleSend}
                     onOpenCitation={handleOpenCitation}
@@ -1294,6 +1274,12 @@ export function ChatPage() {
         }}
         onToggleLineageId={toggleLineageId}
         onClearLineageIds={() => setSelectedLineageIds([])}
+      />
+      <ExportConversationDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        title={activeConvTitle}
+        messages={localMessages}
       />
     </div>
   );

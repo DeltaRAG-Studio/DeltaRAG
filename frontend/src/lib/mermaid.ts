@@ -3,6 +3,7 @@ type MermaidApi = typeof import("mermaid").default;
 let mermaidPromise: Promise<MermaidApi> | null = null;
 let renderQueue: Promise<unknown> = Promise.resolve();
 let nextId = 0;
+const RENDER_TIMEOUT_MS = 8000;
 
 function loadMermaid(): Promise<MermaidApi> {
   mermaidPromise ??= import("mermaid")
@@ -39,14 +40,16 @@ export function renderMermaidSafe(
   dark: boolean,
   isCancelled: () => boolean,
 ): Promise<string | null> {
+  let expired = false;
+  const cancelled = () => expired || isCancelled();
   const result = renderQueue.then(async (): Promise<string | null> => {
     const trimmed = code.trim();
-    if (isCancelled() || !trimmed) {
+    if (cancelled() || !trimmed) {
       return null;
     }
 
     const mermaid = await loadMermaid();
-    if (isCancelled()) {
+    if (cancelled()) {
       return null;
     }
 
@@ -60,14 +63,14 @@ export function renderMermaidSafe(
 
     const sanitized = sanitizeMermaid(trimmed);
     const valid = await mermaid.parse(sanitized, { suppressErrors: true });
-    if (!valid || isCancelled()) {
+    if (!valid || cancelled()) {
       return null;
     }
 
     const renderId = `deltarag-mmd-${nextId++}`;
     try {
       const { svg } = await mermaid.render(renderId, sanitized);
-      if (isCancelled() || !svg || svg.includes("Syntax error in text")) {
+      if (cancelled() || !svg || svg.includes("Syntax error in text")) {
         return null;
       }
       return svg;
@@ -76,12 +79,19 @@ export function renderMermaidSafe(
     } finally {
       cleanupMermaidArtifacts(renderId);
     }
-  });
+  }).catch(() => null);
 
-  // Never let a single failed diagram poison the queue
-  renderQueue = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  return result;
+  // Keep initialize/parse/render serialized. A slow diagram can time out in the
+  // UI without letting another job reconfigure Mermaid while it is still running.
+  renderQueue = result;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      expired = true;
+      resolve(null);
+    }, RENDER_TIMEOUT_MS);
+    void result.then((svg) => {
+      clearTimeout(timer);
+      resolve(svg);
+    });
+  });
 }

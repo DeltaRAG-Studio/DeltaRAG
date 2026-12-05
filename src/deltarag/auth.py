@@ -815,6 +815,27 @@ class RBACManager:
 
     # --- Tenant Resource Isolation (Collections & Conversations) ---
 
+    async def list_user_cards(self) -> list[dict[str, Any]]:
+        """Public identity cards used to label knowledge-base creators."""
+        state = await self._load()
+        cards = []
+        for user in state.get("users") or []:
+            if not user.get("is_active", True):
+                continue
+            tenant_ids = list(user.get("tenant_ids") or [user.get("tenant_id") or "default"])
+            cards.append(
+                {
+                    "user_id": user["user_id"],
+                    "username": user.get("username") or user.get("email") or "",
+                    "avatar_url": user.get("avatar_url") or "",
+                    "avatar_color": user.get("avatar_color") or "#18181b",
+                    "created_at": user.get("created_at") or "",
+                    "role": user.get("role") or "member",
+                    "tenant_ids": tenant_ids,
+                }
+            )
+        return cards
+
     async def get_collection_tenant_map(self) -> dict[str, str]:
         state = await self._load()
         col_map = dict(state.get("collection_tenants") or {})
@@ -831,6 +852,18 @@ class RBACManager:
             col_map = dict(state.get("collection_tenants") or {})
             col_map.setdefault("default", "default")
             col_map[collection_name] = tenant_id
+            state["collection_tenants"] = col_map
+            await self._save(state)
+
+    async def rename_collection(self, old_name: str, new_name: str) -> None:
+        if old_name == new_name:
+            return
+        async with self._lock:
+            state = await self._load()
+            col_map = dict(state.get("collection_tenants") or {})
+            owner = col_map.pop(old_name, None)
+            if owner is not None:
+                col_map[new_name] = owner
             state["collection_tenants"] = col_map
             await self._save(state)
 

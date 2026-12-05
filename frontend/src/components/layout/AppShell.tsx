@@ -5,12 +5,14 @@ import {
   Building2,
   Check,
   ChevronDown,
+  ChevronRight,
   Command as CommandIcon,
   Compass,
   Download,
   FileDiff,
   FolderGit2,
   GitBranch,
+  Library,
   Globe,
   LogOut,
   Menu,
@@ -18,6 +20,7 @@ import {
   Monitor,
   Moon,
   PanelLeftClose,
+  Pencil,
   Plus,
   Search,
   Settings2,
@@ -28,7 +31,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
@@ -47,6 +50,7 @@ import {
 } from "@/components/ui/primitives";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n, type MessageKey } from "@/i18n";
+import { groupConversationsByTime } from "@/lib/conversationGroups";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStreamStore } from "@/stores/chatStreamStore";
@@ -57,20 +61,23 @@ import { CommandPalette } from "./CommandPalette";
 import { OfflineBanner } from "./PwaManager";
 import { UploadDocumentModal } from "./UploadDocumentModal";
 
-const NAV_ITEMS: {
+type NavItem = {
   to: string;
   key: MessageKey;
   shortKey: MessageKey;
   tourId: string;
   icon: typeof Activity;
   exact: boolean;
-}[] = [
+};
+
+const NAV_ITEMS: NavItem[] = [
   { to: "/overview", key: "nav.overview", shortKey: "nav.overviewShort", tourId: "nav-overview", icon: Activity, exact: true },
-  { to: "/chat", key: "nav.chat", shortKey: "nav.chatShort", tourId: "nav-chat", icon: MessageSquare, exact: false },
+  { to: "/kb", key: "nav.kb", shortKey: "nav.kbShort", tourId: "nav-kb", icon: Library, exact: true },
   { to: "/documents", key: "nav.documents", shortKey: "nav.documentsShort", tourId: "nav-documents", icon: FileDiff, exact: false },
   { to: "/playground", key: "nav.playground", shortKey: "nav.playgroundShort", tourId: "nav-playground", icon: Search, exact: false },
   { to: "/tree", key: "nav.tree", shortKey: "nav.treeShort", tourId: "nav-tree", icon: GitBranch, exact: false },
   { to: "/settings", key: "nav.settings", shortKey: "nav.settingsShort", tourId: "nav-settings", icon: Settings2, exact: false },
+  { to: "/chat", key: "nav.chat", shortKey: "nav.chatShort", tourId: "nav-chat", icon: MessageSquare, exact: false },
 ];
 
 export function AppShell() {
@@ -86,6 +93,8 @@ export function AppShell() {
     setTheme,
     sidebarCollapsed,
     toggleSidebar,
+    navChatListOpen,
+    setNavChatListOpen,
     setCommandOpen,
     openUploadModal,
     openTour,
@@ -94,7 +103,6 @@ export function AppShell() {
   const [newColOpen, setNewColOpen] = useState(false);
   const [newColName, setNewColName] = useState("");
   const [newColDesc, setNewColDesc] = useState("");
-  const [deleteColTarget, setDeleteColTarget] = useState<string | null>(null);
 
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [newWsName, setNewWsName] = useState("");
@@ -113,6 +121,18 @@ export function AppShell() {
   const activeStreamsCount = useChatStreamStore((s) => s.activeCount);
   const { currentUser, activeTenant, tenants, refresh: refreshAuth, logout, switchTenant } =
     useAuthStore();
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
+  const skipChatRename = useRef(false);
+  const [deleteChatTarget, setDeleteChatTarget] = useState<{ id: string; title: string } | null>(null);
+  const signOutMutation = useMutation({
+    mutationFn: logout,
+    onSuccess: () => {
+      toast.success(t("auth.signedOut"));
+      navigate("/login", { replace: true });
+    },
+  });
   const canWrite = (currentUser?.effective_role ?? currentUser?.role) !== "viewer";
 
   // Close mobile nav drawer on route change
@@ -136,6 +156,53 @@ export function AppShell() {
     queryKey: ["collections"],
     queryFn: api.listCollections,
   });
+
+  const { data: conversations = [] } = useQuery({
+    queryKey: ["chat-conversations"],
+    queryFn: api.listConversations,
+    enabled: !isCollapsed,
+  });
+  const renameChatMutation = useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      api.updateConversation(id, { title }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+      toast.success(t("chat.titleSaved"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const deleteChatMutation = useMutation({
+    mutationFn: (id: string) => api.deleteConversation(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+      setDeleteChatTarget(null);
+      toast.success(t("chat.chatDeleted"));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const commitChatRename = (id: string) => {
+    if (skipChatRename.current) {
+      skipChatRename.current = false;
+      setRenamingId(null);
+      return;
+    }
+    const title = renameText.trim();
+    const current = conversations.find((item) => item.conversation_id === id)?.title ?? "";
+    setRenamingId(null);
+    if (!title || title === current || renameChatMutation.isPending) return;
+    renameChatMutation.mutate({ id, title });
+  };
+
+  const recentChats = conversations.slice(0, 20);
+  const groupedChats = groupConversationsByTime(recentChats, {
+    today: t("chat.today"),
+    prev7: t("chat.prev7Days"),
+    earlier: t("chat.earlier"),
+  });
+  const showWorkspaceSwitcher =
+    location.pathname.startsWith("/settings") ||
+    location.pathname === "/kb" ||
+    location.pathname.startsWith("/kb/");
 
   // Fallback to first existing collection if localStorage points to a removed one
   useEffect(() => {
@@ -165,22 +232,6 @@ export function AppShell() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  const deleteColMutation = useMutation({
-    mutationFn: (name: string) => api.deleteCollection(name),
-    onSuccess: (_res, deletedName) => {
-      qc.invalidateQueries({ queryKey: ["collections"] });
-      qc.invalidateQueries({ queryKey: ["documents"] });
-      qc.invalidateQueries({ queryKey: ["commits"] });
-      if (activeCollection === deletedName) {
-        const remaining = collections.filter((c) => c.name !== deletedName);
-        setActiveCollection(remaining[0]?.name ?? "default");
-      }
-      setDeleteColTarget(null);
-      toast.success(t("shell.colDeleted", { name: deletedName }));
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
   const createWsMutation = useMutation({
     mutationFn: () => api.createTenant({ name: newWsName.trim(), plan: newWsPlan }),
     onSuccess: async (tn) => {
@@ -205,6 +256,7 @@ export function AppShell() {
     if (location.pathname.startsWith("/documents")) return t("page.documents");
     if (location.pathname.startsWith("/playground")) return t("page.playground");
     if (location.pathname.startsWith("/tree")) return t("page.tree");
+    if (location.pathname === "/kb" || location.pathname.startsWith("/kb/")) return t("page.kb");
     if (location.pathname.startsWith("/settings")) {
       const sub = location.pathname.split("/")[2];
       const subMap: Record<string, MessageKey> = {
@@ -384,41 +436,160 @@ export function AppShell() {
             const Icon = item.icon;
             const label = t(item.key);
             const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
+            const isChat = item.to === "/chat";
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.exact}
-                data-tour={item.tourId}
-                title={isCollapsed ? label : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    "relative flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 md:py-2 text-[13.5px] md:text-[13px] font-medium transition-all",
-                    isActive
-                      ? "bg-muted/90 text-fg shadow-2xs"
-                      : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
-                    isCollapsed && "justify-center px-0",
-                  )
-                }
-              >
-                <span className="relative flex shrink-0">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {showStreamingDot && isCollapsed && (
-                    <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-delta-reused animate-pulse" />
-                  )}
-                </span>
-                {!isCollapsed && (
-                  <span className="flex flex-1 items-center justify-between min-w-0">
-                    <span className="truncate">{label}</span>
-                    {showStreamingDot && (
-                      <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-delta-reused/15 px-1.5 py-0.5 text-[10px] font-medium text-delta-reused">
-                        <span className="h-1.5 w-1.5 rounded-full bg-delta-reused animate-pulse" />
-                        {activeStreamsCount}
+              <div key={item.to}>
+                <div className={cn("flex items-center", isCollapsed && "justify-center")}>
+                  <NavLink
+                    to={item.to}
+                    end={item.exact}
+                    data-tour={item.tourId}
+                    title={isCollapsed ? label : undefined}
+                    className={({ isActive }) =>
+                      cn(
+                        "relative flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-[13.5px] font-medium transition-all md:py-2 md:text-[13px]",
+                        isActive
+                          ? "bg-muted/90 text-fg shadow-2xs"
+                          : "text-fg-secondary hover:bg-muted/50 hover:text-fg",
+                        isCollapsed && "justify-center px-0",
+                      )
+                    }
+                  >
+                    <span className="relative flex shrink-0">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {showStreamingDot && isCollapsed && (
+                        <span className="absolute -right-1 -top-1 h-2 w-2 animate-pulse rounded-full bg-delta-reused" />
+                      )}
+                    </span>
+                    {!isCollapsed && (
+                      <span className="flex min-w-0 flex-1 items-center justify-between">
+                        <span className="truncate">{label}</span>
+                        {showStreamingDot && (
+                          <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-delta-reused/15 px-1.5 py-0.5 text-[10px] font-medium text-delta-reused">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-delta-reused" />
+                            {activeStreamsCount}
+                          </span>
+                        )}
                       </span>
                     )}
-                  </span>
+                  </NavLink>
+                  {isChat && !isCollapsed && (
+                    <>
+                      <button
+                        type="button"
+                        aria-expanded={navChatListOpen}
+                        aria-label={navChatListOpen ? t("shell.collapseChatHistory") : t("shell.expandChatHistory")}
+                        title={navChatListOpen ? t("shell.collapseChatHistory") : t("shell.expandChatHistory")}
+                        onClick={() => setNavChatListOpen(!navChatListOpen)}
+                        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg"
+                      >
+                        {navChatListOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("chat.newChat")}
+                        title={t("chat.newChat")}
+                        onClick={() => navigate("/chat?new=1")}
+                        className="mr-0.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted hover:bg-muted hover:text-fg"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {isChat && !isCollapsed && navChatListOpen && (
+                  <div className="mb-1 ml-3 mt-0.5 space-y-2 border-l border-hairline pl-2">
+                    {groupedChats.length === 0 ? (
+                      <p className="px-2 py-1 text-[11px] text-fg-muted">{t("shell.noChatHistory")}</p>
+                    ) : (
+                      groupedChats.map((group) => (
+                        <div key={group.label} className="space-y-0.5">
+                          <p className="px-2 py-0.5 text-[10px] font-medium text-fg-muted">{group.label}</p>
+                          {group.items.map((conv) => {
+                            const isEditing = renamingId === conv.conversation_id;
+                            const active =
+                              new URLSearchParams(location.search).get("conv") === conv.conversation_id;
+                            return (
+                              <div
+                                key={conv.conversation_id}
+                                className={cn(
+                                  "group flex items-center gap-0.5 rounded-lg pr-0.5",
+                                  active
+                                    ? "bg-muted/90 text-fg"
+                                    : "text-fg-secondary hover:bg-muted/60 hover:text-fg",
+                                )}
+                              >
+                                {isEditing ? (
+                                  <input
+                                    autoFocus
+                                    value={renameText}
+                                    aria-label={t("chat.rename")}
+                                    onChange={(e) => setRenameText(e.target.value)}
+                                    onBlur={() => commitChatRename(conv.conversation_id)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        (e.target as HTMLInputElement).blur();
+                                      } else if (e.key === "Escape") {
+                                        skipChatRename.current = true;
+                                        (e.target as HTMLInputElement).blur();
+                                      }
+                                    }}
+                                    className="my-0.5 w-full rounded border border-hairline-strong bg-canvas px-2 py-1 text-xs text-fg focus:outline-none"
+                                  />
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      title={conv.title}
+                                      onClick={() =>
+                                        navigate(`/chat?conv=${encodeURIComponent(conv.conversation_id)}`)
+                                      }
+                                      className="min-w-0 flex-1 cursor-pointer truncate rounded-lg px-2 py-1.5 text-left text-[12px]"
+                                    >
+                                      {conv.title || t("chat.newChat")}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={t("chat.rename")}
+                                      title={t("chat.rename")}
+                                      onClick={() => {
+                                        setRenamingId(conv.conversation_id);
+                                        setRenameText(conv.title);
+                                      }}
+                                      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-fg md:opacity-0 md:group-hover:opacity-100"
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={t("chat.deleteChat")}
+                                      title={t("chat.deleteChat")}
+                                      onClick={() =>
+                                        setDeleteChatTarget({
+                                          id: conv.conversation_id,
+                                          title: conv.title,
+                                        })
+                                      }
+                                      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-delta-danger md:opacity-0 md:group-hover:opacity-100"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))
+                    )}
+                  </div>
                 )}
-              </NavLink>
+              </div>
             );
           })}
         </nav>
@@ -546,11 +717,7 @@ export function AppShell() {
                 <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
 
                 <DropdownMenu.Item
-                  onSelect={async () => {
-                    await logout();
-                    toast.success(t("auth.signedOut"));
-                    navigate("/login", { replace: true });
-                  }}
+                  onSelect={() => setSignOutOpen(true)}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-delta-danger outline-none hover:bg-delta-danger/10 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -577,7 +744,7 @@ export function AppShell() {
               <Menu className="h-4 w-4" />
             </button>
             {/* Top-left Breadcrumb Scope: Workspace Switcher on /settings/*, Knowledge Base Switcher elsewhere */}
-            {location.pathname.startsWith("/settings") ? (
+            {showWorkspaceSwitcher ? (
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
                   <button
@@ -647,46 +814,37 @@ export function AppShell() {
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="popover-anim z-50 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
+                    className="popover-anim z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-hairline-strong bg-elevated p-1.5 shadow-xl"
                   >
                     <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-fg-muted">
                       {t("shell.collections")}
                     </div>
-                    <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    <div className="max-h-72 overflow-y-auto space-y-0.5">
                       {collections.map((c) => (
-                        <div
+                        <DropdownMenu.Item
                           key={c.collection_id}
-                          className="group flex items-center justify-between gap-1 rounded-lg px-1.5 py-1 hover:bg-muted transition-colors"
+                          onSelect={() => setActiveCollection(c.name)}
+                          className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none cursor-pointer data-[highlighted]:bg-muted"
                         >
-                          <DropdownMenu.Item
-                            onSelect={() => setActiveCollection(c.name)}
-                            className="flex flex-1 min-w-0 items-center justify-between gap-2 rounded px-1 py-0.5 text-xs text-fg outline-none cursor-pointer"
-                          >
-                            <span className="truncate font-mono">{c.name}</span>
-                            <span className="shrink-0 text-[10px] text-fg-muted">
-                              {t("shell.docCount", { count: c.document_count })}
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate font-mono">{c.name}</span>
+                              <span className="shrink-0 text-[10px] text-fg-muted">
+                                {t("shell.docCount", { count: c.document_count })}
+                              </span>
                             </span>
-                          </DropdownMenu.Item>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {c.name === activeCollection && (
-                              <Check className="h-3.5 w-3.5 text-delta-reused" />
-                            )}
-                            {canWrite && collections.length > 1 && c.name !== "default" && (
-                              <button
-                                type="button"
-                                aria-label={t("shell.deleteCollection")}
-                                title={t("shell.deleteCollection")}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteColTarget(c.name);
-                                }}
-                                className="rounded p-1.5 sm:p-1 text-fg-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-delta-danger/15 hover:text-delta-danger transition-all cursor-pointer"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                            {c.description ? (
+                              <span className="mt-0.5 block truncate text-[10px] text-fg-muted">
+                                {c.description}
+                              </span>
+                            ) : null}
+                          </span>
+                          {c.name === activeCollection ? (
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-delta-reused" />
+                          ) : (
+                            <span className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          )}
+                        </DropdownMenu.Item>
                       ))}
                     </div>
                     {canWrite && (
@@ -796,7 +954,7 @@ export function AppShell() {
           aria-label="Mobile Navigation"
           className="md:hidden shrink-0 border-t border-hairline bg-card/95 backdrop-blur-md pb-safe"
         >
-          <div className="grid grid-cols-6 items-center px-1 py-1">
+          <div className="grid grid-cols-7 items-center px-1 py-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const showStreamingDot = item.to === "/chat" && activeStreamsCount > 0;
@@ -899,20 +1057,32 @@ export function AppShell() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Collection Confirmation Dialog */}
       <ConfirmDialog
-        open={Boolean(deleteColTarget)}
+        open={Boolean(deleteChatTarget)}
         onOpenChange={(open) => {
-          if (!open) setDeleteColTarget(null);
+          if (!open) setDeleteChatTarget(null);
         }}
-        title={t("shell.confirmDeleteColTitle", { name: deleteColTarget ?? "" })}
-        description={t("shell.confirmDeleteColDesc")}
+        title={t("chat.confirmDeleteChatTitle")}
+        description={t("chat.confirmDeleteChatDesc")}
+        preview={deleteChatTarget?.title}
         cancelLabel={t("shell.cancel")}
         confirmLabel={t("chat.confirmDeleteBtn")}
-        pending={deleteColMutation.isPending}
+        pending={deleteChatMutation.isPending}
         onConfirm={() => {
-          if (deleteColTarget) deleteColMutation.mutate(deleteColTarget);
+          if (deleteChatTarget) deleteChatMutation.mutate(deleteChatTarget.id);
         }}
+      />
+
+      <ConfirmDialog
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        title={t("auth.signOutConfirmTitle")}
+        description={t("auth.signOutConfirmDescription")}
+        cancelLabel={t("shell.cancel")}
+        confirmLabel={t("auth.signOut")}
+        pending={signOutMutation.isPending}
+        variant="primary"
+        onConfirm={() => signOutMutation.mutate()}
       />
 
       {/* Create Workspace (Tenant) Dialog */}

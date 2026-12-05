@@ -44,11 +44,23 @@ class StorageBackend(ABC):
         description: str = "",
         *,
         tenant_id: str = "default",
+        created_by: str = "",
     ) -> CollectionInfo:
         ...
 
     @abstractmethod
     async def update_collection_tenant(self, name: str, tenant_id: str) -> None:
+        ...
+
+    @abstractmethod
+    async def update_collection_profile(
+        self,
+        name: str,
+        *,
+        new_name: str | None = None,
+        description: str | None = None,
+    ) -> CollectionInfo | None:
+        """Rename a collection and/or replace its description. Conversations follow a rename."""
         ...
 
     @abstractmethod

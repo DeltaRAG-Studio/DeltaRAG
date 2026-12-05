@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.2.1";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,21 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.0",
+      version: "v0.2.1",
       date: "2026-12-05",
       tag: "Current",
+      items: [
+        "新增知识库页（/kb）：在当前工作区里改名、改简介、删除，并打开对应文档；卡片显示创建者头像和名称，页头切换工作区。",
+        "对话移到设置下方。侧栏按时间列出最近对话，对话页去掉记录抽屉，保留新建，并支持把当前对话导出为 TXT、JSON 或 Markdown。",
+        "快速跳转可以搜索任意对话。空白对话提供更多预设问题，并用「换一批」轮换。",
+        "网络搜索新增 DeepSeek Search API。示例数据补上 BEIR FiQA-2018，凑满 6 组公开样本。",
+        "顶部知识库切换器只负责切换，并显示会被截断的简介。",
+      ],
+    },
+    {
+      version: "v0.2.0",
+      date: "2026-12-05",
+      tag: "",
       items: [
         "新增多租户工作区逻辑隔离与分级 RBAC（支持按工作区覆盖成员角色、直接添加/移除成员、会话归属隔离与设置页子路由权限控制）。",
         "新增个人资料设置（/settings/profile），支持上传自定义头像、修改昵称/职位/简介、修改密码及下线其他设备会话。",
@@ -32,9 +44,21 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.0",
+      version: "v0.2.1",
       date: "2026-12-05",
       tag: "Current",
+      items: [
+        "Added a knowledge base page (/kb) to rename, describe, delete, and open bases in the current workspace, with the creator's avatar and name. The header switches workspaces.",
+        "Moved Chat below Settings. The sidebar lists recent conversations by time, the in-page history drawer is gone, and the current thread can be exported as TXT, JSON, or Markdown.",
+        "Quick jump searches any conversation. The empty chat screen rotates a larger set of starter prompts.",
+        "Added DeepSeek Search as a web-search provider and a sixth public sample, BEIR FiQA-2018.",
+        "The header knowledge-base switcher only switches bases and shows a truncated description.",
+      ],
+    },
+    {
+      version: "v0.2.0",
+      date: "2026-12-05",
+      tag: "",
       items: [
         "Multi-tenant workspace data isolation and fine-grained RBAC with per-workspace role overrides, direct member management, conversation ownership, and role-gated settings routes.",
         "Added Personal Profile settings (/settings/profile) with custom avatar uploads, display name/title/bio editing, password updates, and multi-device session revocation.",

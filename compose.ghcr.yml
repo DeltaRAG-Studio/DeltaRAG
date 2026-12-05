@@ -1,0 +1,4 @@
+services:
+  app:
+    image: ${DELTARAG_IMAGE:-ghcr.io/deltarag-studio/deltarag:latest}
+    build: !reset null

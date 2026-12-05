@@ -87,6 +87,18 @@ class AdminPolicyUpdateRequest(BaseModel):
 _INVALID_COLLECTION_CHARS_RE = re.compile(r"[/\\?#%\x00-\x1f\x7f]")
 
 
+class UpdateCollectionRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    description: str | None = None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _validate_name(cls, value: object) -> object:
+        if value is None:
+            return None
+        return CreateCollectionRequest._validate_name(value)
+
+
 class CreateCollectionRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64, strict=True)
     description: str = ""

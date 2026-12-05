@@ -3,16 +3,18 @@ import {
   Hash,
   Image as ImageIcon,
   LayoutGrid,
-  Pause,
-  Play,
+  RotateCcw,
+  RotateCw,
+  Undo2,
   Type,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { DocLineage, TocDiffNode, TocDiffStatus, TocNode } from "@/api/types";
 import { Badge, DeltaBadge } from "@/components/ui/primitives";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n";
 import { cn, formatPercent, shortHash } from "@/lib/utils";
+import { useSunburstRotation } from "./useSunburstRotation";
 
 interface RectBox {
   x: number;
@@ -141,17 +143,6 @@ function describeArcSector(
   ].join(" ");
 }
 
-function normalizeDeg(deg: number): number {
-  return ((deg % 360) + 360) % 360;
-}
-
-function shortestDeltaDeg(fromDeg: number, toDeg: number): number {
-  let d = normalizeDeg(toDeg) - normalizeDeg(fromDeg);
-  if (d > 180) d -= 360;
-  if (d < -180) d += 360;
-  return d;
-}
-
 interface FocusItem {
   key: string;
   title: string;
@@ -199,15 +190,7 @@ const TM_PLOT_W = 426;
 const TM_PLOT_H = TM_H - TM_PAD * 2;
 const TM_TARGET_Y = 92;
 
-/**
- * 50/50 Visual Showcase (Left 50% Pure Animated Chart | Right 50% Structured Text & Legend):
- * - Zero cluttered text labels inside chart sectors or treemap blocks.
- * - Sunburst smoothly orbits when idle and eases the hovered/selected sector right to
- *   3 o'clock (90°), routing a non-crossing SVG leader line straight into the right-side
- *   50% detail callout card.
- * - Hovering any item in the right 50% breakdown list smoothly rotates the left Sunburst
- *   or illuminates the left Treemap block bi-directionally.
- */
+/** Complementary sunburst and treemap views with a shared detail panel. */
 export function MerkleTopologyCanvas({
   scope,
   collectionName,
@@ -224,12 +207,8 @@ export function MerkleTopologyCanvas({
   const isWideSplit = useMediaQuery("(min-width: 1024px)", true);
   const [visualMode, setVisualMode] = useState<"sunburst" | "treemap">("sunburst");
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const [autoSpin, setAutoSpin] = useState(true);
-  const [isPointerInside, setIsPointerInside] = useState(false);
-
-  const [rotationDeg, setRotationDeg] = useState(0);
-  const rotationRef = useRef(0);
-  const targetRotRef = useRef<number | null>(null);
+  const { rotation: rotationDeg, rotate, reset, events: rotationEvents } =
+    useSunburstRotation(SB_CX, SB_CY);
 
   const activeDocs = useMemo(() => docs.filter((d) => !d.is_deleted), [docs]);
 
@@ -577,55 +556,6 @@ export function MerkleTopologyCanvas({
 
   const activeFocus = visualMode === "sunburst" ? activeSunburstFocus : activeTreemapFocus;
 
-  // Align hovered/selected slice smoothly to 3 o'clock (90°) facing the Right 50% panel
-  useEffect(() => {
-    if (visualMode !== "sunburst") return;
-    if (hoveredKey || !autoSpin) {
-      const focusMid = activeSunburstFocus?.midDeg;
-      if (focusMid !== undefined) {
-        targetRotRef.current = normalizeDeg(90 - focusMid);
-      }
-    } else {
-      targetRotRef.current = null;
-    }
-  }, [
-    visualMode,
-    hoveredKey,
-    autoSpin,
-    activeSunburstFocus?.midDeg,
-    selectedLineageId,
-    selectedSectionPath,
-  ]);
-
-  // Smooth 60fps orbital rotation / target easing for Sunburst
-  useEffect(() => {
-    if (visualMode !== "sunburst") return;
-    let rafId = 0;
-    let lastTs = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
-      if (targetRotRef.current !== null) {
-        const delta = shortestDeltaDeg(rotationRef.current, targetRotRef.current);
-        if (Math.abs(delta) > 0.08) {
-          rotationRef.current = normalizeDeg(rotationRef.current + delta * Math.min(1, dt * 8.5));
-          setRotationDeg(rotationRef.current);
-        }
-      } else if (autoSpin && !isPointerInside) {
-        // Gentle calm orbital rotation (~7 deg/s)
-        rotationRef.current = normalizeDeg(rotationRef.current + dt * 7);
-        setRotationDeg(rotationRef.current);
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [visualMode, autoSpin, isPointerInside]);
-
   // Non-crossing Sunburst leader line: smoothly exits slice rim -> routes cleanly to Right 50% card
   const sunburstLeader = useMemo(() => {
     if (!activeSunburstFocus || activeSunburstFocus.midDeg === undefined) return null;
@@ -702,11 +632,7 @@ export function MerkleTopologyCanvas({
   return (
     <div
       className="flex flex-col overflow-hidden rounded-xl border border-hairline bg-card"
-      onMouseEnter={() => setIsPointerInside(true)}
-      onMouseLeave={() => {
-        setIsPointerInside(false);
-        setHoveredKey(null);
-      }}
+      onMouseLeave={() => setHoveredKey(null)}
     >
       {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/55 px-4 py-2.5">
@@ -722,18 +648,36 @@ export function MerkleTopologyCanvas({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {visualMode === "sunburst" && (
-            <button
-              type="button"
-              onClick={() => setAutoSpin((s) => !s)}
-              title={autoSpin ? t("atlas.pauseOrbit") : t("atlas.resumeOrbit")}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-hairline bg-card px-2 text-[11px] text-fg-muted hover:border-hairline-strong hover:text-fg transition-colors cursor-pointer"
-            >
-              {autoSpin ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-              <span className="hidden sm:inline">
-                {autoSpin ? t("atlas.orbitOn") : t("atlas.orbitOff")}
-              </span>
-            </button>
+          {visualMode === "sunburst" && !isEmpty && (
+            <div className="inline-flex gap-0.5 rounded-md border border-hairline bg-card p-0.5">
+              <button
+                type="button"
+                onClick={() => rotate(-1)}
+                aria-label={t("atlas.rotateLeft")}
+                title={t("atlas.rotateLeft")}
+                className="inline-flex size-7 items-center justify-center rounded text-fg-secondary hover:bg-muted"
+              >
+                <RotateCcw className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => rotate(1)}
+                aria-label={t("atlas.rotateRight")}
+                title={t("atlas.rotateRight")}
+                className="inline-flex size-7 items-center justify-center rounded text-fg-secondary hover:bg-muted"
+              >
+                <RotateCw className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={reset}
+                aria-label={t("atlas.resetRotation")}
+                title={t("atlas.resetRotation")}
+                className="inline-flex size-7 items-center justify-center rounded text-fg-secondary hover:bg-muted"
+              >
+                <Undo2 className="size-3.5" />
+              </button>
+            </div>
           )}
           <div className="inline-flex rounded-md border border-hairline bg-canvas p-0.5 text-[11px]">
             <button
@@ -820,13 +764,14 @@ export function MerkleTopologyCanvas({
         <div className="py-20 text-center text-xs text-fg-muted">{t("tree.empty")}</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch">
-          {/* LEFT 50%: Pure Animated Chart (Centered on stacked mobile/tablet; 50/50 leader-lined on lg+) */}
+          {/* LEFT 50%: Chart (Centered on stacked mobile/tablet; 50/50 leader-lined on lg+) */}
           <div className="relative flex items-center justify-center bg-canvas/35 px-3 py-3 sm:py-4 lg:pr-0 select-none min-h-[260px] sm:min-h-[330px] lg:min-h-[380px]">
             {visualMode === "sunburst" ? (
               <svg
                 viewBox={isWideSplit ? `0 0 ${SB_W} ${SB_H}` : "16 8 392 384"}
                 className="h-[250px] sm:h-[310px] lg:h-[360px] w-full max-w-[360px] lg:max-w-[540px]"
                 aria-label={t("atlas.viewSunburst")}
+                {...rotationEvents}
               >
                 {/* Subtle orbital guide rings */}
                 <circle
@@ -847,7 +792,7 @@ export function MerkleTopologyCanvas({
                   strokeOpacity="0.08"
                 />
 
-                {/* Smoothly Rotating Concentric Dual Rings */}
+                {/* Both rings rotate around the same center. */}
                 <g transform={`rotate(${rotationDeg.toFixed(3)} ${SB_CX} ${SB_CY})`}>
                   {sunburst.outer.map((s) => {
                     const isFocused = activeSunburstFocus?.key === s.key;

@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from deltarag.config import WebFetchProvider, WebSearchProvider
+
 Modality = Literal["text", "visual_region"]
 ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
 EmbedStatus = Literal["PENDING", "READY", "FAILED"]
@@ -122,6 +124,10 @@ class CollectionInfo(BaseModel):
     history_chunks: int = 0
     document_count: int = 0
     created_at: datetime
+    created_by: str = ""
+    creator_username: str = ""
+    creator_avatar_url: str = ""
+    creator_avatar_color: str = ""
 
 
 class DocLineage(BaseModel):
@@ -345,7 +351,7 @@ class ProviderHealth(BaseModel):
 
 class SystemHealth(BaseModel):
     status: Literal["ok", "degraded"] = "ok"
-    version: str = "0.2.0"
+    version: str = "0.2.1"
     storage_backend: str
     parser_backend: str
     docling_available: bool
@@ -374,7 +380,7 @@ class ProviderRoleSettingsView(BaseModel):
 
 
 class WebSearchSettingsView(BaseModel):
-    provider: Literal["none", "tavily", "exa"] = "none"
+    provider: WebSearchProvider = "exa_free"
     base_url: str = "https://api.tavily.com"
     max_results: int = 5
     search_depth: Literal["basic", "advanced"] = "basic"
@@ -386,13 +392,28 @@ class WebSearchSettingsView(BaseModel):
 
 
 class WebSearchSettingsUpdate(BaseModel):
-    provider: Literal["none", "tavily", "exa"]
+    provider: WebSearchProvider
     base_url: str = ""
     api_key: str | None = None
     clear_api_key: bool = False
     max_results: int | None = Field(default=None, ge=1, le=20)
     search_depth: Literal["basic", "advanced"] | None = None
     timeout_seconds: float | None = Field(default=None, ge=3.0, le=120.0)
+
+
+class WebFetchSettingsView(BaseModel):
+    provider: WebFetchProvider = "builtin"
+    timeout_seconds: float = 20.0
+    has_api_key: bool = False
+    api_key_masked: str = ""
+    api_key_source: Literal["ui", "env", "none"] = "none"
+
+
+class WebFetchSettingsUpdate(BaseModel):
+    provider: WebFetchProvider
+    api_key: str | None = None
+    clear_api_key: bool = False
+    timeout_seconds: float = Field(default=20.0, ge=3.0, le=120.0)
 
 
 class ParserSettingsView(BaseModel):
@@ -430,6 +451,7 @@ class SystemSettingsResponse(BaseModel):
     reranker: ProviderRoleSettingsView
     llm: ProviderRoleSettingsView
     web_search: WebSearchSettingsView
+    web_fetch: WebFetchSettingsView
     parser: ParserSettingsView
     engine: EngineDefaultsView
     security: SecurityPostureView
@@ -457,15 +479,17 @@ class SystemSettingsUpdateRequest(BaseModel):
     reranker: ProviderRoleUpdate | None = None
     llm: ProviderRoleUpdate | None = None
     web_search: WebSearchSettingsUpdate | None = None
+    web_fetch: WebFetchSettingsUpdate | None = None
     parser: ParserSettingsView | None = None
     engine: EngineDefaultsView | None = None
 
 
 class TestConnectionRequest(BaseModel):
-    role: Literal["embedding", "reranker", "llm", "web_search"]
+    role: Literal["embedding", "reranker", "llm", "web_search", "web_fetch"]
     provider: str
     model: str = ""
     base_url: str = ""
+    test_url: str | None = Field(default=None, max_length=8192)
     api_key: str | None = None
     dimensions: int = Field(default=1024, ge=64, le=4096)
     supports_vision: bool = True
@@ -474,7 +498,7 @@ class TestConnectionRequest(BaseModel):
 
 class TestConnectionResponse(BaseModel):
     ok: bool
-    role: Literal["embedding", "reranker", "llm", "web_search"]
+    role: Literal["embedding", "reranker", "llm", "web_search", "web_fetch"]
     provider: str
     model: str
     latency_ms: float

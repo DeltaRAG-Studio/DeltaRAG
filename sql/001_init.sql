@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS collections (
     name            TEXT UNIQUE NOT NULL,
     tenant_id       TEXT NOT NULL DEFAULT 'default',
     description     TEXT NOT NULL DEFAULT '',
+    created_by      TEXT NOT NULL DEFAULT '',
     embed_provider  TEXT NOT NULL,
     embed_model     TEXT NOT NULL,
     embedding_dim   INT NOT NULL DEFAULT 1024,

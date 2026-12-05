@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -64,7 +65,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 raise HTTPException(status_code=404, detail="Blob not found")
 
         try:
-            data = svc.cas.read_bytes(blob_uri)
+            data = await asyncio.to_thread(svc.cas.read_bytes, blob_uri)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if data is None:

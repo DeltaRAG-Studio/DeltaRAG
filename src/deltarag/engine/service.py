@@ -14,9 +14,11 @@ import httpx
 from deltarag import __version__
 from deltarag.auth import RBACManager
 from deltarag.config import (
+    WEB_SEARCH_URLS,
     DeltaRAGConfig,
     EmbeddingModelConfig,
     RerankerModelConfig,
+    WebFetchConfig,
     WebSearchConfig,
     load_config,
 )
@@ -30,6 +32,7 @@ from deltarag.engine.extensions import (
 )
 from deltarag.engine.retrieval import TemporalRetrievalEngine
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
+from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.models import (
     ChunkRecord,
     CollectionCompatibilityWarning,
@@ -59,6 +62,7 @@ from deltarag.models import (
     TestConnectionResponse,
     TocNode,
     VersionCompareResult,
+    WebFetchSettingsView,
     WebSearchSettingsView,
 )
 from deltarag.parsers.base import ParseResult
@@ -77,7 +81,7 @@ from deltarag.storage.adapters import (
     RedisEventBus,
     inspect_infrastructure_readiness,
 )
-from deltarag.storage.cas import LocalCAS
+from deltarag.storage.cas import create_cas
 from deltarag.storage.factory import create_storage
 from deltarag.storage.postgres_vectors import POSTGRES_VECTOR_DIMENSIONS
 
@@ -86,8 +90,8 @@ EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
 CUSTOM_SKILLS_SETTINGS_KEY = "custom_skills"
 _VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "ollama", "openai_compat", "mock"}
 _VALID_RERANK_PROVIDERS = {"dashscope", "vllm", "openai_compat", "none", "mock"}
-_VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "ollama", "none"}
-_VALID_WEB_SEARCH_PROVIDERS = {"none", "tavily", "exa"}
+_VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "ollama", "deepseek", "none"}
+_VALID_WEB_SEARCH_PROVIDERS = {"none", *WEB_SEARCH_URLS}
 
 
 class DeltaRAGService:
@@ -96,7 +100,7 @@ class DeltaRAGService:
     def __init__(self, cfg: DeltaRAGConfig | None = None) -> None:
         self.cfg = cfg or load_config()
         self.storage = create_storage(self.cfg.storage)
-        self.cas = LocalCAS(self.cfg.storage.cas_dir)
+        self.cas = create_cas(self.cfg.storage)
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
         self.rbac = RBACManager(
             self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
@@ -309,6 +313,14 @@ class DeltaRAGService:
             enc_key = ws_data.get("api_key_enc")
             self.cfg.models.web_search.api_key = self.secret_box.decrypt(enc_key) or None
 
+        fetch_data = data.get("web_fetch")
+        if isinstance(fetch_data, dict):
+            self.cfg.models.web_fetch = WebFetchConfig(
+                provider=fetch_data["provider"],
+                timeout_seconds=fetch_data["timeout_seconds"],
+                api_key=self.secret_box.decrypt(fetch_data.get("api_key_enc")) or None,
+            )
+
         parser_data = data.get("parser")
         if isinstance(parser_data, dict):
             if parser_data.get("backend") in {"docling", "mineru"}:
@@ -372,7 +384,7 @@ class DeltaRAGService:
                 api_key_source=source,
             )
         m = self.cfg.models.llm
-        env_val = os.getenv(m.api_key_env, "").strip() if m.provider != "ollama" else ""
+        env_val = os.getenv(m.key_env_name(), "").strip() if m.provider != "ollama" else ""
         ui_val = (m.api_key or "").strip()
         source = "ui" if ui_val else ("env" if env_val else "none")
         resolved = ui_val or env_val
@@ -384,7 +396,7 @@ class DeltaRAGService:
             base_url=m.base_url,
             supports_vision=False,
             timeout_seconds=m.timeout_seconds,
-            api_key_env=m.api_key_env,
+            api_key_env=m.key_env_name(),
             has_api_key=bool(resolved),
             api_key_masked=mask_secret(resolved),
             api_key_source=source,
@@ -392,14 +404,14 @@ class DeltaRAGService:
 
     def _mask_web_search_view(self) -> WebSearchSettingsView:
         ws = self.cfg.models.web_search
-        env_name = "EXA_API_KEY" if ws.provider == "exa" else ws.api_key_env
+        env_name = ws.key_env_name()
         env_val = os.getenv(env_name, "").strip()
-        ui_val = (ws.api_key or "").strip()
+        ui_val = (ws.api_key or "").strip() if env_name else ""
         source: Any = "ui" if ui_val else ("env" if env_val else "none")
         resolved = ui_val or env_val
         return WebSearchSettingsView(
             provider=ws.provider,
-            base_url=ws.base_url,
+            base_url=ws.resolved_base_url(),
             max_results=ws.max_results,
             search_depth=ws.search_depth,
             timeout_seconds=ws.timeout_seconds,
@@ -407,6 +419,17 @@ class DeltaRAGService:
             has_api_key=bool(resolved),
             api_key_masked=mask_secret(resolved),
             api_key_source=source,
+        )
+
+    def _mask_web_fetch_view(self) -> WebFetchSettingsView:
+        cfg = self.cfg.models.web_fetch
+        key = cfg.resolved_api_key()
+        return WebFetchSettingsView(
+            provider=cfg.provider,
+            timeout_seconds=cfg.timeout_seconds,
+            has_api_key=bool(key),
+            api_key_masked=mask_secret(key),
+            api_key_source="ui" if cfg.api_key and key else ("env" if key else "none"),
         )
 
     async def _compute_collection_warnings(self, tenant_id: str | None = None) -> list[CollectionCompatibilityWarning]:
@@ -444,6 +467,7 @@ class DeltaRAGService:
             reranker=self._mask_role_view("reranker"),
             llm=self._mask_role_view("llm"),
             web_search=self._mask_web_search_view(),
+            web_fetch=self._mask_web_fetch_view(),
             parser=ParserSettingsView(
                 backend=self.cfg.parser.backend,
                 enable_page_skip=self.cfg.parser.enable_page_skip,
@@ -580,6 +604,8 @@ class DeltaRAGService:
             elif upd.api_key is not None and upd.api_key.strip():
                 live_key = upd.api_key.strip()
                 new_enc = self.secret_box.encrypt(live_key)
+            elif (upd.provider, base_url) != (self.cfg.models.llm.provider, self.cfg.models.llm.base_url):
+                new_enc, live_key = "", None
             else:
                 new_enc = prev_enc
                 live_key = self.secret_box.decrypt(prev_enc) or self.cfg.models.llm.api_key
@@ -614,18 +640,20 @@ class DeltaRAGService:
             wsu = req.web_search
             if wsu.provider not in _VALID_WEB_SEARCH_PROVIDERS:
                 raise ValueError(f"Unsupported web search provider: {wsu.provider}")
-            default_ws_url = "https://api.exa.ai" if wsu.provider == "exa" else "https://api.tavily.com"
+            default_ws_url = WEB_SEARCH_URLS.get(wsu.provider, "")
             ws_base = (wsu.base_url or "").strip() or default_ws_url
-            if wsu.provider != "none":
+            if wsu.provider in {"exa", "tavily", "deepseek"}:
                 ws_base = validate_provider_base_url(ws_base, allow_local=allow_local)
 
             prev_enc = (stored.get("web_search") or {}).get("api_key_enc", "")
-            if wsu.clear_api_key:
+            if wsu.clear_api_key or wsu.provider in {"none", "exa_free"}:
                 new_enc = ""
                 live_key = None
             elif wsu.api_key is not None and wsu.api_key.strip():
                 live_key = wsu.api_key.strip()
                 new_enc = self.secret_box.encrypt(live_key)
+            elif (wsu.provider, ws_base) != (self.cfg.models.web_search.provider, self.cfg.models.web_search.resolved_base_url()):
+                new_enc, live_key = "", None
             else:
                 new_enc = prev_enc
                 live_key = self.secret_box.decrypt(prev_enc) or self.cfg.models.web_search.api_key
@@ -647,6 +675,21 @@ class DeltaRAGService:
                 "search_depth": self.cfg.models.web_search.search_depth,
                 "timeout_seconds": self.cfg.models.web_search.timeout_seconds,
                 "api_key_enc": new_enc,
+            }
+
+        if req.web_fetch is not None:
+            update = req.web_fetch
+            current = self.cfg.models.web_fetch
+            config = WebFetchConfig(provider=update.provider, timeout_seconds=update.timeout_seconds)
+            if config.key_env_name() and not update.clear_api_key:
+                config.api_key = (update.api_key or "").strip() or (
+                    current.api_key if config.provider == current.provider else None
+                )
+            self.cfg.models.web_fetch = config
+            stored["web_fetch"] = {
+                "provider": config.provider,
+                "timeout_seconds": config.timeout_seconds,
+                "api_key_enc": self.secret_box.encrypt(config.api_key or ""),
             }
 
         if req.parser is not None:
@@ -686,7 +729,9 @@ class DeltaRAGService:
     ) -> TestConnectionResponse:
         allow_local = self.cfg.server.allow_local_provider_urls
         base_url = req.base_url.strip()
-        if req.provider not in {"mock", "none"}:
+        if req.role != "web_fetch" and req.provider not in {"mock", "none", "exa_free"}:
+            if req.role == "web_search" and not base_url:
+                base_url = WEB_SEARCH_URLS.get(req.provider, "")
             base_url = validate_provider_base_url(base_url, allow_local=allow_local)
 
         t0 = time.perf_counter()
@@ -808,6 +853,21 @@ class DeltaRAGService:
             finally:
                 await reranker.close()
 
+        if req.role == "web_fetch":
+            saved = self.cfg.models.web_fetch
+            cfg = WebFetchConfig.model_validate({
+                "provider": req.provider,
+                "timeout_seconds": req.timeout_seconds,
+                "api_key": (req.api_key or "").strip() or (
+                    saved.api_key if req.provider == saved.provider else None
+                ),
+            })
+            result = await execute_web_fetch(cfg, req.test_url or "https://www.iana.org/domains/reserved")
+            return TestConnectionResponse(
+                ok=result["ok"], role="web_fetch", provider=cfg.provider, model=cfg.provider,
+                latency_ms=result["latency_ms"], detail=result.get("summary") or result["error"],
+            )
+
         if req.role == "web_search":
             if req.provider not in _VALID_WEB_SEARCH_PROVIDERS:
                 raise ValueError(f"Unsupported web search provider: {req.provider}")
@@ -822,10 +882,10 @@ class DeltaRAGService:
                 )
             effective_key = _resolve_test_key(
                 self.cfg.models.web_search.provider,
-                self.cfg.models.web_search.base_url,
+                self.cfg.models.web_search.resolved_base_url(),
                 self.cfg.models.web_search.resolved_api_key(),
             )
-            default_ws_url = "https://api.exa.ai" if req.provider == "exa" else "https://api.tavily.com"
+            default_ws_url = WEB_SEARCH_URLS.get(req.provider, "")
             tmp_ws = WebSearchConfig(
                 provider=req.provider,  # type: ignore[arg-type]
                 base_url=base_url or default_ws_url,
@@ -1278,7 +1338,7 @@ class DeltaRAGService:
     # --- Collections ---
 
     async def ensure_collection(
-        self, name: str, description: str = "", *, tenant_id: str = "default"
+        self, name: str, description: str = "", *, tenant_id: str = "default", created_by: str = ""
     ) -> CollectionInfo:
         existing = await self.storage.get_collection(name)
         if existing:
@@ -1290,6 +1350,7 @@ class DeltaRAGService:
             embedding_dim=self.embedder.dimensions,
             description=description,
             tenant_id=tenant_id,
+            created_by=created_by,
         )
 
     async def list_collections(self) -> list[CollectionInfo]:
@@ -1297,6 +1358,28 @@ class DeltaRAGService:
 
     async def get_collection(self, name: str) -> CollectionInfo | None:
         return await self.storage.get_collection(name)
+
+    async def update_collection(
+        self,
+        name: str,
+        *,
+        new_name: str | None = None,
+        description: str | None = None,
+    ) -> CollectionInfo:
+        current = await self.get_collection(name)
+        if current is None:
+            raise KeyError(name)
+        target = new_name.strip() if new_name is not None else name
+        updated = await self.storage.update_collection_profile(
+            name,
+            new_name=target if target != name else None,
+            description=None if description is None else description.strip(),
+        )
+        if updated is None:
+            raise KeyError(name)
+        if target != name:
+            await self.rbac.rename_collection(name, target)
+        return updated
 
     async def delete_collection(self, name: str) -> int:
         zero_blobs = await self.storage.delete_collection(name)
@@ -1661,7 +1744,7 @@ class DeltaRAGService:
                     p.latency_ms = ms
                     p.status = "ready" if ok else "error"
                     p.detail = detail
-        blob_count, blob_bytes = self.cas.stats()
+        blob_count, blob_bytes = await asyncio.to_thread(self.cas.stats)
         return SystemHealth(
             status="ok",
             version=__version__,
@@ -1672,4 +1755,9 @@ class DeltaRAGService:
             cas_blob_count=blob_count,
             cas_total_bytes=blob_bytes,
             providers=providers,
+            extra={
+                "object_store_backend": self.cas.backend_name,
+                "vector_backend": self.cfg.storage.vector_backend,
+                "cache_backend": self.event_bus.backend_name,
+            },
         )

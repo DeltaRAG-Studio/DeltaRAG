@@ -39,4 +39,4 @@ uv run --no-sync python benchmarks/run_stage0.py --repeat 3
 uv run --no-sync python benchmarks/run_stage0.py --public --repeat 3 --output benchmarks/runs/stage0-public.json
 ```
 
-报告是 JSON，包含环境参数、语料摘要、每次写入测量、断言结果及失败样例。加 `--strict` 可让失败断言在报告写完后返回状态码 1。当前回填恢复和限定文档查询的评分问题仍在基线中，因此严格模式用于跟踪修复结果。
+报告是 JSON，包含环境参数、语料摘要、每次写入测量、断言结果及失败样例。加 `--strict` 可让失败断言在报告写完后返回状态码 1。首轮暴露的回填恢复和限定文档空向量评分问题已在后续提交中修复，当前严格模式已全量通过（离线受控 `150/150`，含公开 NIST 语料 `166/166`）。

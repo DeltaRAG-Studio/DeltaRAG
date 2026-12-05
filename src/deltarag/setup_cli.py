@@ -257,7 +257,10 @@ def write_config(profile: str, host: HostFacts, *, force: bool, assume_yes: bool
 
 
 def start_enterprise_stack() -> int:
-    return _run(["docker", "compose", "--profile", "enterprise", "up", "-d"])
+    return _run([
+        "docker", "compose", "--profile", "enterprise", "up", "-d",
+        "paradedb", "rustfs", "qdrant", "redis",
+    ])
 
 
 def probe_vllm(host: HostFacts, *, allow_download: bool) -> int:

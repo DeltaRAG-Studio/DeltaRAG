@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Validation
+
+- **Retrieval freeze.** Ordinary search defaults to one hop. In the 360-question FullWiki check, opt-in adaptive retrieval recovered the same 149 complete evidence chains as fixed two-hop retrieval with 654 searches versus 720. Single-hop retrieval recovered 125. The three previously missed chains passed their separate regression check. [Benchmark and fixtures](docs/FULLWIKI_BRIDGE_RELEASE_CHECK.md)
+- **Docker acceptance.** Studio and the API were built from source. HTTP checks covered administrator registration, ingestion of two document revisions, latest-version search and session persistence after a container restart. PostgreSQL/ParadeDB, Qdrant, RustFS and Redis passed live integration checks. The HTTP test used mock embeddings. [Acceptance report](docs/WEAK_RETRIEVAL_RELEASE_ACCEPTANCE.md)
+
+### Known limitations
+
+- **Mixed-layout PDFs.** Direct body search combined with in-section retrieval matched the stable baseline at 4/27 for body Recall@5, below the required improvement. Although 24/27 evidence passages were present in the index, only four reached the top five. The candidate was excluded from the frozen implementation. Form Recall@5 held at 28/40 and SS-4 line 12 ranked first.
+- **Character aliases.** On 38 controlled questions grounded in published cast credits, adaptive retrieval recovered 18 complete chains using aliases and 31 using character entry titles.
+
 ## [0.2.2] - 2026-12-06
 
 ### Added

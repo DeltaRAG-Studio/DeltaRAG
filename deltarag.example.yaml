@@ -58,3 +58,22 @@ server:
     - "http://localhost:5173"
     - "http://127.0.0.1:5173"
   serve_frontend_dist: true
+
+  # 会话 Cookie 是否带 Secure 标志。留空/不填 = 自动：绑定非 loopback 地址时为 true，
+  # 本地 127.0.0.1 明文 HTTP 开发保持 false。
+  # cookie_secure: true
+
+  # 外部 MCP 的 stdio 传输会在宿主机执行命令，默认关闭；需要时显式开启。
+  # 开启后仅允许 mcp_stdio_allowed_commands 中列出的命令（必须与可执行文件完整路径完全一致，
+  # 不做 basename 匹配）。该列表为空表示不允许任何命令，而非放开全部。
+  # 确实需要放行全部命令时，请显式设置 mcp_stdio_allow_any_command: true。
+  mcp_stdio_enabled: false
+  mcp_stdio_allowed_commands: []
+  mcp_stdio_allow_any_command: false
+
+  # 首次管理员初始化令牌的环境变量名（仅从环境变量读取，不落盘）。
+  # 当服务绑定非 loopback 地址且尚无任何用户时，POST /api/v1/auth/register
+  # 必须携带 X-DeltaRAG-Bootstrap-Token 请求头且与本变量值一致，否则返回 401。
+  # 首个管理员创建完成后该令牌立即失效，后续注册回到 allow_open_signup 规则。
+  # 仅绑定 127.0.0.1 本地开发时无需设置。
+  bootstrap_token_env: "DELTARAG_BOOTSTRAP_TOKEN"

@@ -232,13 +232,11 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 )
             return
 
-        client_host = request.client.host if request.client else ""
-        if svc.cfg.server.host not in {"127.0.0.1", "localhost", "::1"} and client_host not in {
-            "127.0.0.1",
-            "::1",
-            "localhost",
-            "testclient",
-        }:
+        # Without an admin token, settings are only reachable when the server is bound to
+        # loopback. `request.client.host` is deliberately NOT used as a trust signal: behind
+        # a reverse proxy it reports the proxy address (usually 127.0.0.1), which would make
+        # this check pass for every internet caller.
+        if not svc.cfg.server.is_loopback_bound():
             raise HTTPException(
                 status_code=403,
                 detail=(
@@ -347,6 +345,18 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     async def _require_admin_user(request: Request) -> dict[str, Any] | None:
         status = await svc.rbac.get_status(_extract_session_token(request))
         if not status["initialized"]:
+            # Tenant and user administration must not be reachable anonymously. On a
+            # loopback-only deployment this keeps the zero-config experience, but an
+            # instance bound to a network interface must not be administered before the
+            # first account exists.
+            if not svc.cfg.server.is_loopback_bound():
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "Authentication required. Register the first administrator account "
+                        "before using administration endpoints."
+                    ),
+                )
             return None
         user = status["current_user"]
         if not user:
@@ -361,6 +371,22 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         """Resolve (rbac_enabled, active_tenant_id, active_tenant, user) & enforce per-workspace role."""
         status = await svc.rbac.get_status(_extract_session_token(request))
         if not status["initialized"]:
+            # Before the first account exists there is no RBAC state to enforce. Loopback-only
+            # deployments keep the zero-config single-user experience intact. When the server is
+            # bound to a network interface, writes are refused until an administrator registers,
+            # so a reachable-but-uninitialized instance cannot be written to anonymously.
+            if (
+                required_permission
+                and not required_permission.endswith(":read")
+                and not svc.cfg.server.is_loopback_bound()
+            ):
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "Authentication required. Register the first administrator account "
+                        "before performing write operations."
+                    ),
+                )
             return False, "default", status.get("active_tenant"), None
         user = status.get("current_user")
         if not user:
@@ -458,7 +484,30 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         return await svc.rbac.get_status(_extract_session_token(request))
 
     @app.post("/api/v1/auth/register")
-    async def auth_register(req: RegisterRequest, response: Response) -> dict[str, Any]:
+    async def auth_register(
+        req: RegisterRequest, response: Response, request: Request
+    ) -> dict[str, Any]:
+        status = await svc.rbac.get_status(_extract_session_token(request))
+        if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+            # Creating the first administrator on a network-bound instance requires the
+            # one-time bootstrap token. Without it, whoever reaches the port first would
+            # otherwise be granted admin. The token is accepted only while no user exists.
+            expected = svc.cfg.server.resolved_bootstrap_token()
+            supplied = request.headers.get("X-DeltaRAG-Bootstrap-Token", "").strip()
+            if not expected:
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "First-run registration is disabled while the server is bound to a "
+                        "network interface. Set DELTARAG_BOOTSTRAP_TOKEN and supply it via the "
+                        "X-DeltaRAG-Bootstrap-Token header, or initialize on loopback."
+                    ),
+                )
+            if not supplied or not secrets.compare_digest(supplied, expected):
+                raise HTTPException(
+                    status_code=401,
+                    detail="A valid X-DeltaRAG-Bootstrap-Token header is required.",
+                )
         try:
             user, token = await svc.rbac.register(
                 email=req.email,
@@ -475,6 +524,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             value=token,
             httponly=True,
             samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
             max_age=svc.cfg.auth.session_ttl_hours * 3600,
         )
         return {"user": user, "token": token}
@@ -497,6 +547,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             value=token,
             httponly=True,
             samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
             max_age=max_age,
         )
         return {"user": user, "token": token}
@@ -504,7 +555,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.post("/api/v1/auth/logout")
     async def auth_logout(request: Request, response: Response) -> dict[str, Any]:
         await svc.rbac.logout(_extract_session_token(request))
-        response.delete_cookie(SESSION_COOKIE_NAME)
+        # A browser only overwrites a cookie when name, domain and path match. The session
+        # cookie is issued with `secure` on non-loopback deployments, so the deletion must
+        # carry the same attributes or the cookie survives a logout over HTTPS.
+        response.delete_cookie(
+            SESSION_COOKIE_NAME,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+        )
         return {"ok": True}
 
     @app.post("/api/v1/auth/switch-tenant")

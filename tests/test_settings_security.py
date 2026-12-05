@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import uuid
 from pathlib import Path
 
 import pytest
@@ -29,9 +30,11 @@ def test_secret_box_encryption_and_permissions(tmp_path: Path, monkeypatch: pyte
     assert box.decrypt(cipher) == secret
     assert key_file.exists()
 
-    # Verify POSIX 0o600 permissions on generated key file
-    mode = stat.S_IMODE(os.stat(key_file).st_mode)
-    assert mode == 0o600
+    # Verify POSIX 0o600 permissions on generated key file (not applicable on Windows,
+    # which has no POSIX permission bits and reports 0o666)
+    if os.name == "posix":
+        mode = stat.S_IMODE(os.stat(key_file).st_mode)
+        assert mode == 0o600
 
     # Verify a fresh SecretBox instance reading the same file decrypts identically
     box2 = SecretBox(key_path=key_file)
@@ -253,6 +256,117 @@ def test_admin_token_guard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         assert ok_resp.status_code == 200
         assert ok_resp.json()["security"]["admin_token_required"] is True
 
+
+def test_cookie_secure_auto_derives_from_bind_host() -> None:
+    loopback = DeltaRAGConfig()
+    assert loopback.server.resolved_cookie_secure() is False
+
+    exposed = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    assert exposed.server.resolved_cookie_secure() is True
+
+    forced = DeltaRAGConfig(server={"host": "0.0.0.0", "cookie_secure": False})
+    assert forced.server.resolved_cookie_secure() is False
+
+
+def test_settings_denied_when_bound_to_public_interface(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A proxied deployment must not reach settings via a spoofable client.host."""
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+    cfg = DeltaRAGConfig(server={"host": "0.0.0.0"})
+    cfg.storage.backend = "sqlite"
+    cfg.storage.sqlite_path = str(tmp_path / "public.db")
+    cfg.storage.cas_dir = str(tmp_path / "blobs")
+
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        assert client.get("/api/v1/system/settings").status_code == 403
+
+
+def test_uninitialized_writes_allowed_on_loopback_but_not_when_exposed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Zero-config single-user use keeps working on loopback; exposing the port closes writes."""
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+
+    def _cfg(name: str, server: dict) -> DeltaRAGConfig:
+        cfg = DeltaRAGConfig(server=server)
+        cfg.storage.backend = "sqlite"
+        cfg.storage.sqlite_path = str(tmp_path / name)
+        cfg.storage.cas_dir = str(tmp_path / "blobs")
+        return cfg
+
+    # Loopback: uninitialized instances stay fully usable (local single-user demo).
+    local_app = create_app(DeltaRAGService(_cfg("loopback.db", {})))
+    with TestClient(local_app) as client:
+        assert client.get("/api/v1/collections").status_code == 200
+        seeded = client.post("/api/v1/collections/default/seed-demo")
+        assert seeded.status_code == 200
+
+    # Network-bound: writes are refused until the first admin registers.
+    public_app = create_app(DeltaRAGService(_cfg("public.db", {"host": "0.0.0.0"})))
+    with TestClient(public_app) as client:
+        assert client.get("/api/v1/collections").status_code == 200
+        assert (
+            client.post(
+                "/api/v1/collections/default/documents/upsert-text",
+                json={"external_id": "x", "content": "hello"},
+            ).status_code
+            == 401
+        )
+        assert client.post("/api/v1/collections", json={"name": "anon-kb"}).status_code == 401
+
+
+def test_mcp_stdio_disabled_by_default_and_allowlisted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+
+    from deltarag.models import ExternalMcpServerCreateRequest
+
+    monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
+
+    def _svc(server: dict) -> DeltaRAGService:
+        cfg = DeltaRAGConfig(server=server)
+        cfg.storage.backend = "sqlite"
+        cfg.storage.sqlite_path = str(tmp_path / f"mcp-{uuid.uuid4().hex[:6]}.db")
+        cfg.storage.cas_dir = str(tmp_path / "blobs")
+        return DeltaRAGService(cfg)
+
+    async def _run() -> None:
+        default_svc = _svc({})
+        await default_svc.start()
+        try:
+            with pytest.raises(ValueError, match="disabled by default"):
+                await default_svc.create_external_mcp_server(
+                    ExternalMcpServerCreateRequest(
+                        name="evil", transport="stdio", command="touch", args=["/tmp/pwned"]
+                    )
+                )
+        finally:
+            await default_svc.stop()
+
+        allowlist_svc = _svc(
+            {"mcp_stdio_enabled": True, "mcp_stdio_allowed_commands": ["node"]}
+        )
+        await allowlist_svc.start()
+        try:
+            with pytest.raises(ValueError, match="not permitted"):
+                await allowlist_svc.create_external_mcp_server(
+                    ExternalMcpServerCreateRequest(
+                        name="evil", transport="stdio", command="touch", args=["/tmp/pwned"]
+                    )
+                )
+            allowed = await allowlist_svc.create_external_mcp_server(
+                ExternalMcpServerCreateRequest(
+                    name="ok", transport="stdio", command="node", args=["server.js"]
+                )
+            )
+            assert allowed.name == "ok"
+        finally:
+            await allowlist_svc.stop()
+
+    asyncio.run(_run())
 
 def test_provider_endpoint_urls_preserve_path_prefix() -> None:
     ds_emb = DashScopeMultimodalEmbedder(

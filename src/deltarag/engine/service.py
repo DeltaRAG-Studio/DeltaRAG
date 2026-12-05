@@ -1079,6 +1079,18 @@ class DeltaRAGService:
         else:
             if not req.command.strip():
                 raise ValueError("Stdio MCP server requires a command.")
+            command = req.command.strip()
+            if not self.cfg.server.mcp_stdio_enabled:
+                raise ValueError(
+                    "Stdio MCP servers execute host commands and are disabled by default. "
+                    "Set server.mcp_stdio_enabled: true to opt in."
+                )
+            allowed = self.cfg.server.mcp_stdio_allowed_commands
+            if allowed and command not in allowed and Path(command).name not in allowed:
+                raise ValueError(
+                    f"Command '{command}' is not permitted by "
+                    "server.mcp_stdio_allowed_commands."
+                )
 
         server_id = f"mcp_{uuid.uuid4().hex[:10]}"
         token_plain = (req.auth_token or "").strip()

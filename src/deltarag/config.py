@@ -160,6 +160,25 @@ class ServerConfig(BaseModel):
     )
     serve_frontend_dist: bool = True
 
+    # Session cookie hardening. `None` means "auto": mark cookies Secure whenever the
+    # server is bound to a non-loopback interface, so plain-HTTP local development keeps
+    # working while proxied/production deployments get `Secure` by default.
+    cookie_secure: bool | None = None
+
+    # External MCP servers over stdio execute host commands. They stay disabled unless an
+    # operator explicitly opts in; `mcp_stdio_allowed_commands` optionally restricts which
+    # executables may be launched (matched against the full string or the path basename).
+    mcp_stdio_enabled: bool = False
+    mcp_stdio_allowed_commands: list[str] = Field(default_factory=list)
+
+    def is_loopback_bound(self) -> bool:
+        return self.host.strip() in {"127.0.0.1", "localhost", "::1"}
+
+    def resolved_cookie_secure(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return not self.is_loopback_bound()
+
     def resolved_admin_token(self) -> str:
         return os.getenv(self.admin_token_env, "").strip()
 

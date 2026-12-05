@@ -58,3 +58,12 @@ server:
     - "http://localhost:5173"
     - "http://127.0.0.1:5173"
   serve_frontend_dist: true
+
+  # 会话 Cookie 是否带 Secure 标志。留空/不填 = 自动：绑定非 loopback 地址时为 true，
+  # 本地 127.0.0.1 明文 HTTP 开发保持 false。
+  # cookie_secure: true
+
+  # 外部 MCP 的 stdio 传输会在宿主机执行命令，默认关闭；需要时显式开启。
+  # mcp_stdio_allowed_commands 留空表示不限制具体可执行文件。
+  mcp_stdio_enabled: false
+  mcp_stdio_allowed_commands: []

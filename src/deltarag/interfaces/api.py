@@ -232,13 +232,11 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 )
             return
 
-        client_host = request.client.host if request.client else ""
-        if svc.cfg.server.host not in {"127.0.0.1", "localhost", "::1"} and client_host not in {
-            "127.0.0.1",
-            "::1",
-            "localhost",
-            "testclient",
-        }:
+        # Without an admin token, settings are only reachable when the server is bound to
+        # loopback. `request.client.host` is deliberately NOT used as a trust signal: behind
+        # a reverse proxy it reports the proxy address (usually 127.0.0.1), which would make
+        # this check pass for every internet caller.
+        if not svc.cfg.server.is_loopback_bound():
             raise HTTPException(
                 status_code=403,
                 detail=(
@@ -361,6 +359,22 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         """Resolve (rbac_enabled, active_tenant_id, active_tenant, user) & enforce per-workspace role."""
         status = await svc.rbac.get_status(_extract_session_token(request))
         if not status["initialized"]:
+            # Before the first account exists there is no RBAC state to enforce. Loopback-only
+            # deployments keep the zero-config single-user experience intact. When the server is
+            # bound to a network interface, writes are refused until an administrator registers,
+            # so a reachable-but-uninitialized instance cannot be written to anonymously.
+            if (
+                required_permission
+                and not required_permission.endswith(":read")
+                and not svc.cfg.server.is_loopback_bound()
+            ):
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "Authentication required. Register the first administrator account "
+                        "before performing write operations."
+                    ),
+                )
             return False, "default", status.get("active_tenant"), None
         user = status.get("current_user")
         if not user:
@@ -475,6 +489,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             value=token,
             httponly=True,
             samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
             max_age=svc.cfg.auth.session_ttl_hours * 3600,
         )
         return {"user": user, "token": token}
@@ -497,6 +512,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
             value=token,
             httponly=True,
             samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
             max_age=max_age,
         )
         return {"user": user, "token": token}

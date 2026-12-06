@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import signal
+import sys
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -11,6 +14,7 @@ import pytest_asyncio
 
 from deltarag.config import DeltaRAGConfig
 from deltarag.engine.service import DeltaRAGService
+from deltarag.models import DiffReceipt
 
 
 @pytest_asyncio.fixture(params=["sqlite", "postgres"])
@@ -294,3 +298,203 @@ async def test_usage_events_preserve_counts_date_and_workspace(service):
     assert result["totals"] == {"prompt_tokens": 20, "output_tokens": 0, "total_tokens": 20, "events": 2}
     assert result["estimated_share"] == 0.5
     assert result["by_day"] == [{"day": now.date().isoformat(), "total_tokens": 20, "events": 2}]
+
+
+async def _write_manual(service, revision):
+    return await service.upsert_text(
+        collection_name="default",
+        external_id="manual",
+        text_content=f"# Manual\n\ncalibration {revision} limit",
+    )
+
+
+async def _manual_hits(service, at=None):
+    hits = await service.search(
+        collection_name="default",
+        query="calibration",
+        temporal_mode="latest" if at is None else "point_in_time",
+        at_time=at,
+        at_tx_time=at,
+        latency_mode="fast",
+        tree_boost_enabled=False,
+    )
+    return [hit.chunk for hit in hits.hits]
+
+
+async def test_duplicate_submission_reuses_embeddings_and_has_one_live_copy(service, monkeypatch):
+    embed = service.embedder.embed_items
+    items_embedded = 0
+
+    async def count_items(inputs):
+        nonlocal items_embedded
+        items_embedded += len(inputs)
+        return await embed(inputs)
+
+    monkeypatch.setattr(service.embedder, "embed_items", count_items)
+    first = await _write_manual(service, "original")
+    baseline = items_embedded
+    assert baseline > 0
+
+    repeat = await _write_manual(service, "original")
+    assert repeat.lineage_id == first.lineage_id
+    assert items_embedded == baseline
+
+    active = await service.storage.get_active_chunks_for_lineage(first.lineage_id)
+    assert len(active) == 1
+    assert [chunk.chunk_id for chunk in await _manual_hits(service)] == [active[0].chunk_id]
+    assert "original limit" in active[0].text_content
+
+
+@asynccontextmanager
+async def _peer_service(service):
+    peer = DeltaRAGService(service.cfg.model_copy(deep=True))
+    try:
+        yield peer
+    finally:
+        await peer.stop()
+
+
+@pytest.mark.parametrize("first_commit", ["update", "delete"])
+async def test_concurrent_update_and_delete_preserve_commit_order(
+    service, monkeypatch, first_commit
+):
+    original = await _write_manual(service, "original")
+    assert len(await _manual_hits(service)) == 1
+    async with _peer_service(service) as peer:
+        await peer.storage.init()
+        reached = {action: asyncio.Event() for action in ("update", "delete")}
+        release = {action: asyncio.Event() for action in reached}
+
+        def at_commit(action, commit):
+            async def gate(*args, **kwargs):
+                reached[action].set()
+                await release[action].wait()
+                return await commit(*args, **kwargs)
+
+            return gate
+
+        monkeypatch.setattr(
+            service.storage, "commit_delta", at_commit("update", service.storage.commit_delta)
+        )
+        monkeypatch.setattr(
+            peer.storage,
+            "soft_delete_lineage",
+            at_commit("delete", peer.storage.soft_delete_lineage),
+        )
+        async with asyncio.timeout(15), asyncio.TaskGroup() as tasks:
+            pending = {
+                "update": tasks.create_task(_write_manual(service, "updated")),
+                "delete": tasks.create_task(
+                    peer.delete_document(collection_name="default", external_id="manual")
+                ),
+            }
+            for event in reached.values():
+                await event.wait()
+            release[first_commit].set()
+            assert (await pending[first_commit]).lineage_id == original.lineage_id
+            between = datetime.now(UTC)
+            release["delete" if first_commit == "update" else "update"].set()
+            assert (await pending["update"]).lineage_id == original.lineage_id
+            assert (await pending["delete"]).archived_or_deleted_chunks == 1
+
+        live = await _manual_hits(service)
+        historical = await _manual_hits(service, at=between)
+        newer = pending["update"].result()
+        expected = historical if first_commit == "update" else live
+        absent = live if first_commit == "update" else historical
+        assert absent == []
+        assert len(expected) == 1
+        assert expected[0].version == newer.version
+        assert "updated limit" in expected[0].text_content
+        (old,) = await _manual_hits(service, at=original.committed_at)
+        assert old.version == original.version
+        assert "original limit" in old.text_content
+
+
+async def _kill_writer_at_checkpoint(service, tmp_path, checkpoint):
+    script = Path(__file__).with_name("helpers") / "storage_crash_worker.py"
+    stderr = tmp_path / "crash-worker.stderr"
+    with stderr.open("wb") as log:
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable,
+            str(script),
+            checkpoint,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=log,
+        )
+        try:
+            # Pass the unique test database config over the pipe, not via command-line arguments.
+            proc.stdin.write(service.cfg.model_dump_json().encode() + b"\n")
+            await proc.stdin.drain()
+            proc.stdin.close()
+            try:
+                receipt = await asyncio.wait_for(proc.stdout.readline(), timeout=20)
+            except TimeoutError:
+                pytest.fail(f"Writer did not report its checkpoint:\n{stderr.read_text()}")
+            assert receipt, stderr.read_text()
+        finally:
+            if proc.returncode is None:
+                with suppress(ProcessLookupError):
+                    proc.kill()
+            await asyncio.wait_for(proc.wait(), timeout=10)
+    assert proc.returncode == -signal.SIGKILL, stderr.read_text()
+    return DiffReceipt.model_validate_json(receipt)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Requires a verifiable POSIX SIGKILL")
+@pytest.mark.parametrize(
+    "checkpoint,revise_before_restart",
+    [
+        pytest.param("unclaimed", False, id="unclaimed"),
+        pytest.param("claimed", False, id="claimed"),
+        pytest.param("claimed", True, id="claimed-then-superseded"),
+    ],
+)
+async def test_embedding_queue_recovers_after_sigkill(
+    service, tmp_path, monkeypatch, checkpoint, revise_before_restart
+):
+    original = await _kill_writer_at_checkpoint(service, tmp_path, checkpoint)
+    lineage = await service.get_document_by_external_id("default", "manual")
+    assert lineage.lineage_id == original.lineage_id
+    (pending,) = await service.storage.get_active_chunks_for_lineage(lineage.lineage_id)
+    assert pending.version == original.version
+    assert pending.embed_status == "PENDING"
+    assert pending.embedding is None
+    assert await service.storage.count_open_chunk_jobs(lineage.lineage_id, original.version) == 1
+
+    latest = await _write_manual(service, "updated") if revise_before_restart else original
+    before = await service.storage.get_active_chunks_for_lineage(lineage.lineage_id)
+    async with _peer_service(service) as restarted:
+        replayed = asyncio.Event()
+        write_embedding = restarted.storage.cas_write_embedding
+
+        async def observe_replay(**kwargs):
+            result = await write_embedding(**kwargs)
+            if kwargs["chunk_id"] == pending.chunk_id:
+                replayed.set()
+            return result
+
+        monkeypatch.setattr(restarted.storage, "cas_write_embedding", observe_replay)
+        await restarted.start()
+        async with asyncio.timeout(15):
+            await replayed.wait()
+            while await restarted.storage.count_open_chunk_jobs(
+                lineage.lineage_id, original.version
+            ):
+                await asyncio.sleep(0.05)
+
+        (ready,) = await restarted.storage.get_active_chunks_for_lineage(lineage.lineage_id)
+        assert ready.embed_status == "READY"
+        assert len(ready.embedding) == service.cfg.models.embedding.dimensions
+        assert ready.version == latest.version
+        assert [chunk.chunk_id for chunk in await _manual_hits(restarted)] == [ready.chunk_id]
+        if revise_before_restart:
+            assert ready.embedding == before[0].embedding
+            assert "updated limit" in ready.text_content
+            (old,) = await _manual_hits(restarted, at=original.committed_at)
+            assert old.version == original.version
+            assert "original limit" in old.text_content
+        else:
+            assert ready.chunk_id == pending.chunk_id
+            assert "original limit" in ready.text_content

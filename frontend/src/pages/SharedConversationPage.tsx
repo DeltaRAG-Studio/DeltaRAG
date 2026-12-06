@@ -1,3 +1,4 @@
+import { conversationPath } from "@/lib/chatRoutes";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Copy, Globe2, Loader2, Lock, Share2, Users } from "lucide-react";
 import { useEffect } from "react";
@@ -37,7 +38,7 @@ export function SharedConversationPage() {
     mutationFn: () => api.clonePublicShare(token),
     onSuccess: ({ conversation }) => {
       toast.success(t("share.cloneSuccess"));
-      navigate(`/chat?conv=${encodeURIComponent(conversation.conversation_id)}`);
+      navigate(conversationPath(conversation.conversation_id));
     },
     onError: (err: Error) => toast.error(err.message),
   });

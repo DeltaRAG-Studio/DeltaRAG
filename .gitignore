@@ -19,6 +19,7 @@ data/.master.key
 # Local runtime data
 data/blobs/*
 !data/blobs/.gitkeep
+data/lite/
 data/*.db
 data/*.db-wal
 data/*.db-shm

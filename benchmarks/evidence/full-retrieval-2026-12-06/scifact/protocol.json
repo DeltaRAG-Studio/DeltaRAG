@@ -1,0 +1,24 @@
+{
+  "dataset": "scifact",
+  "documents": 5183,
+  "queries": 300,
+  "sha256": {
+    "corpus.jsonl": "dec31c8182f3d744c7d2c09423756fd1d17cbef75808db13ba01cc0aab4d1ac6",
+    "queries.jsonl": "8ff84a7c903f722981cd8d595c022660140c51867b27608a6d4910db86080313",
+    "qrels/test.tsv": "0864bb985e0ca2367ba217977e72004d549054b2b06666ed9d4825ac7c21284c"
+  },
+  "embedding": [
+    "dashscope",
+    "qwen3-vl-embedding",
+    1024
+  ],
+  "reranker": [
+    "dashscope",
+    "qwen3-vl-rerank"
+  ],
+  "top_k": 10,
+  "rerank_candidates": 12,
+  "ocr": null,
+  "tree_boost": false,
+  "visual_index_source": null
+}

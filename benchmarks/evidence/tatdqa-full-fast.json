@@ -1,0 +1,21 @@
+{
+  "protocol": "vidore/tatdqa_test page retrieval, ColPali metrics, zero OCR, no reranker",
+  "dataset": "vidore/tatdqa_test",
+  "embedder": "dashscope/qwen3-vl-embedding",
+  "pages": 277,
+  "queries": 1663,
+  "index_sec": 174.8,
+  "llm_tokens": 0,
+  "metrics": {
+    "queries": 1663.0,
+    "ndcg_5": 55.51,
+    "ndcg_10": 59.05,
+    "mrr_5": 51.33,
+    "mrr_10": 52.79,
+    "recall_1": 41.37,
+    "recall_5": 68.13,
+    "recall_10": 79.07,
+    "p50_ms": 294.6,
+    "p95_ms": 760.6
+  }
+}

@@ -1,105 +1,110 @@
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { EditorFormatting, ToolButton } from "@/components/editor/EditorFormatting";
+import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
+import { EditorOutline } from "@/components/editor/EditorOutline";
+import { EditorWritingSidebar } from "@/components/editor/EditorWritingSidebar";
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, Node, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import {
-  Bold,
-  Code2,
-  Heading1,
-  Heading2,
-  Heading3,
-  Italic,
-  Link2,
-  List,
-  ListOrdered,
-  Loader2,
-  Quote,
-  Redo2,
-  Sparkles,
-  Strikethrough,
-  Undo2,
-  Wand2,
-} from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { History, ImagePlus, ListTree, Loader2, Wand2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Textarea } from "@/components/ui/primitives";
-import { useI18n, type MessageKey } from "@/i18n";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from "@/components/ui/primitives";
+import { useI18n } from "@/i18n";
+import type { EditorDraft } from "@/lib/editorDraft";
 import { markdownToHtml, tiptapToMarkdown } from "@/lib/editorMarkdown";
 import { cn } from "@/lib/utils";
 
 interface DocumentEditorProps {
+  collection: string;
   initialContent: string;
   editable: boolean;
+  draft?: EditorDraft | null;
+  version?: number;
+  onRestoreDraft?: () => void;
+  onDiscardDraft?: () => void;
   onChange?: (markdown: string, characters: number) => void;
   onReady?: (editor: Editor) => void;
 }
 
-const AI_ACTIONS: Array<{ id: "improve" | "expand" | "shorten" | "continue" | "outline" | "summarize" | "translate" | "tone"; key: MessageKey }> = [
-  { id: "improve", key: "editor.aiImprove" },
-  { id: "expand", key: "editor.aiExpand" },
-  { id: "shorten", key: "editor.aiShorten" },
-  { id: "continue", key: "editor.aiContinue" },
-  { id: "outline", key: "editor.aiOutline" },
-  { id: "summarize", key: "editor.aiSummarize" },
-  { id: "translate", key: "editor.aiTranslate" },
-  { id: "tone", key: "editor.aiTone" },
-];
+const EditorImage = Node.create({
+  name: "image",
+  group: "block",
+  atom: true,
+  draggable: true,
+  addAttributes: () => ({ src: { default: "" }, alt: { default: "" } }),
+  parseHTML: () => [{ tag: 'img[src^="/blobs/"]' }],
+  renderHTML: ({ HTMLAttributes }) => ["img", {
+    ...HTMLAttributes, class: "my-4 max-w-full rounded-lg", loading: "lazy",
+  }],
+});
 
-function ToolButton({
-  active,
-  disabled,
-  label,
-  onClick,
-  children,
-}: {
-  active?: boolean;
-  disabled?: boolean;
-  label: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      disabled={disabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-muted hover:text-fg disabled:opacity-40",
-        active && "bg-muted text-fg",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
+export function DocumentEditor({
+  collection,
+  initialContent,
+  editable,
+  draft,
+  version,
+  onRestoreDraft,
+  onDiscardDraft,
+  onChange,
+  onReady,
+}: DocumentEditorProps) {
+  const { t, locale } = useI18n();
+  const zh = locale === "zh";
+  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [writingOpen, setWritingOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [pendingImage, setPendingImage] = useState<{ file: File; previewUrl: string } | null>(null);
+  const [imageCaption, setImageCaption] = useState("");
+  const imageInput = useRef<HTMLInputElement>(null);
+  const writingPanel = useRef<HTMLDivElement>(null);
+  const { activeTenant, currentUser } = useAuthStore();
+  const { data: features } = useQuery({
+    queryKey: ["chat-meta", activeTenant?.tenant_id ?? "default", currentUser?.user_id],
+    queryFn: api.getChatMeta,
+    enabled: editable,
+  });
+  const writingEnabled = features?.model_purposes?.writing !== false;
 
-export function DocumentEditor({ initialContent, editable, onChange, onReady }: DocumentEditorProps) {
-  const { locale, t } = useI18n();
-  const [aiBusy, setAiBusy] = useState<string | null>(null);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customPrompt, setCustomPrompt] = useState("");
-  const [customBusy, setCustomBusy] = useState(false);
+  const showWriting = writingOpen && writingEnabled;
+  useEffect(() => {
+    if (showWriting && window.matchMedia("(width < 1280px)").matches) {
+      writingPanel.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [showWriting]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingImage) URL.revokeObjectURL(pendingImage.previewUrl);
+    };
+  }, [pendingImage]);
 
   const editor = useEditor({
     immediatelyRender: false,
     editable,
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
+        heading: { levels: [1, 2, 3, 4, 5, 6] },
         link: { openOnClick: false, autolink: true },
       }),
+      EditorImage,
       Placeholder.configure({ placeholder: t("editor.placeholder") }),
     ],
     content: markdownToHtml(initialContent),
     editorProps: {
       attributes: {
         class:
-          "prose-deltarag min-h-[420px] max-w-none px-1 py-3 text-[14px] leading-relaxed text-fg focus:outline-none",
+          "prose-deltarag min-h-full max-w-none px-1 py-3 text-[14px] leading-relaxed text-fg focus:outline-none",
       },
     },
     onUpdate: ({ editor: instance }) => {
@@ -117,217 +122,196 @@ export function DocumentEditor({ initialContent, editable, onChange, onReady }: 
     onReady?.(editor);
   }, [editor, onReady]);
 
-  const setLink = () => {
-    if (!editor) return;
-    const previous = editor.getAttributes("link").href as string | undefined;
-    const href = window.prompt("https://", previous ?? "https://");
-    if (href === null) return;
-    if (!href.trim()) {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: href.trim() }).run();
+  const closeImageDialog = () => {
+    if (uploading) return;
+    setPendingImage(null);
+    setImageCaption("");
   };
 
-  const runAi = async (
-    action: (typeof AI_ACTIONS)[number]["id"] | "custom",
-    instruction = "",
-  ) => {
-    if (!editor) return;
-    const { from, to, empty } = editor.state.selection;
-    const selected = empty ? editor.getText() : editor.state.doc.textBetween(from, to, "\n\n");
-    if (!selected.trim()) {
-      toast.error(t("editor.aiNeedText"));
-      return;
-    }
-    const busyKey = action === "custom" ? "custom" : action;
-    setAiBusy(busyKey);
+  const confirmUploadImage = async () => {
+    if (!editor || !pendingImage) return;
+    setUploading(true);
     try {
-      const result = await api.assistEditor({
-        action,
-        text: selected,
-        instruction,
-        locale,
-      });
-      const html = markdownToHtml(result.text);
-      if (empty) {
-        editor.commands.setContent(html);
-      } else {
-        editor.chain().focus().deleteRange({ from, to }).insertContent(html).run();
+      const image = await api.uploadEditorImage(collection, pendingImage.file);
+      if (!editor.isDestroyed) {
+        editor.chain().focus().insertContent({ type: "image", attrs: { src: image.url, alt: imageCaption.trim() } }).run();
+        if (!image.visual_index) toast.info(t("editor.textImageNotice"));
       }
-      toast.success(t("editor.aiDone"));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      setPendingImage(null);
+      setImageCaption("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      setAiBusy(null);
-      setCustomBusy(false);
+      setUploading(false);
     }
   };
+
+  const draftTimeLabel = draft
+    ? new Date(draft.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
+  const draftFullTitle = draft
+    ? `${t("editor.draftAvailable")} · ${new Date(draft.savedAt).toLocaleString()}${
+        version !== undefined && draft.version !== version ? ` · ${t("editor.draftStale")} v${draft.version}` : ""
+      }`
+    : "";
+
+  const gridClass =
+    outlineOpen && showWriting
+      ? "lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)] xl:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)_minmax(20rem,24rem)]"
+      : outlineOpen
+        ? "lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]"
+        : showWriting
+          ? "xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]"
+          : "grid-cols-1";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-hairline bg-card">
-      <div className="flex flex-wrap items-center gap-1 border-b border-hairline px-2 py-1.5">
-        <ToolButton
-          label={t("editor.aiImprove")}
-          disabled={!editable}
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-          active={editor?.isActive("bold")}
-        >
-          <Bold className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton
-          label="Italic"
-          disabled={!editable}
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-          active={editor?.isActive("italic")}
-        >
-          <Italic className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton
-          label="Strikethrough"
-          disabled={!editable}
-          onClick={() => editor?.chain().focus().toggleStrike().run()}
-          active={editor?.isActive("strike")}
-        >
-          <Strikethrough className="h-3.5 w-3.5" />
-        </ToolButton>
-        <span className="mx-1 h-5 w-px bg-hairline" />
-        {[1, 2, 3].map((level) => {
-          const Icon = level === 1 ? Heading1 : level === 2 ? Heading2 : Heading3;
-          return (
-            <ToolButton
-              key={level}
-              label={`H${level}`}
-              disabled={!editable}
-              active={editor?.isActive("heading", { level })}
-              onClick={() => editor?.chain().focus().toggleHeading({ level: level as 1 | 2 | 3 }).run()}
-            >
-              <Icon className="h-3.5 w-3.5" />
-            </ToolButton>
-          );
-        })}
-        <span className="mx-1 h-5 w-px bg-hairline" />
-        <ToolButton
-          label={t("editor.aiOutline")}
-          disabled={!editable}
-          active={editor?.isActive("bulletList")}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        >
-          <List className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton
-          label={t("editor.aiSummarize")}
-          disabled={!editable}
-          active={editor?.isActive("orderedList")}
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-        >
-          <ListOrdered className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton
-          label="Blockquote"
-          disabled={!editable}
-          active={editor?.isActive("blockquote")}
-          onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-        >
-          <Quote className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton
-          label="Code block"
-          disabled={!editable}
-          active={editor?.isActive("codeBlock")}
-          onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-        >
-          <Code2 className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton label="Link" disabled={!editable} active={editor?.isActive("link")} onClick={setLink}>
-          <Link2 className="h-3.5 w-3.5" />
-        </ToolButton>
-        <span className="mx-1 h-5 w-px bg-hairline" />
-        <ToolButton label="Undo" disabled={!editor?.can().undo()} onClick={() => editor?.chain().focus().undo().run()}>
-          <Undo2 className="h-3.5 w-3.5" />
-        </ToolButton>
-        <ToolButton label="Redo" disabled={!editor?.can().redo()} onClick={() => editor?.chain().focus().redo().run()}>
-          <Redo2 className="h-3.5 w-3.5" />
-        </ToolButton>
+    <div
+      className={cn(
+        "grid min-h-0 flex-1 min-w-0 items-stretch gap-3.5 xl:grid-rows-[minmax(0,1fr)]",
+        !showWriting && "lg:grid-rows-[minmax(0,1fr)]",
+        !outlineOpen && !showWriting && "grid-rows-[minmax(0,1fr)]",
+        gridClass,
+      )}
+    >
+      {editor && outlineOpen && (
+        <EditorOutline editor={editor} onCollapse={() => setOutlineOpen(false)} />
+      )}
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="secondary" size="sm" disabled={!editable || aiBusy !== null}>
-                {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                {aiBusy ? t("editor.aiRunning") : t("editor.aiAssist")}
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                sideOffset={6}
-                align="end"
-                className="z-50 w-44 rounded-xl border border-hairline bg-card p-1 shadow-xl"
-              >
-                {AI_ACTIONS.map((action) => (
-                  <DropdownMenu.Item
-                    key={action.id}
-                    disabled={aiBusy !== null}
-                    onSelect={() => void runAi(action.id)}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-fg outline-none data-[highlighted]:bg-muted"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-fg-muted" />
-                    {t(action.key)}
-                  </DropdownMenu.Item>
-                ))}
-                <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
-                <DropdownMenu.Item
-                  onSelect={() => setCustomOpen(true)}
-                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[12px] text-fg outline-none data-[highlighted]:bg-muted"
-                >
-                  {t("editor.aiCustom")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </div>
-      </div>
+      <div className="flex h-full min-h-[22rem] min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-card">
+        {/* Compact Unified Editor Toolbar */}
+        <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-hairline bg-sidebar/40 px-2.5 py-1.5">
+          <ToolButton
+            label={outlineOpen ? (zh ? "收起目录" : "Hide outline") : (zh ? "展开目录" : "Show outline")}
+            active={outlineOpen}
+            onClick={() => setOutlineOpen((open) => !open)}
+          >
+            <ListTree className="h-3.5 w-3.5" />
+          </ToolButton>
 
-      <div className="max-h-[62vh] overflow-y-auto px-4 py-1 sm:px-6">
-        <EditorContent editor={editor} />
-      </div>
+          <span className="mx-1 h-4 w-px bg-hairline" />
 
-      <div className="border-t border-hairline px-3 py-2 text-[10.5px] text-fg-muted">
-        {t("editor.hint")}
-      </div>
-
-      <Dialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("editor.aiCustom")}</DialogTitle>
-          </DialogHeader>
-          <Textarea
-            value={customPrompt}
-            onChange={(event) => setCustomPrompt(event.target.value)}
-            placeholder={t("editor.aiPlaceholder")}
-            rows={4}
+          <EditorFormatting editor={editor} editable={editable} />
+          <input
+            type="file"
+            hidden
+            ref={imageInput}
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              const previewUrl = URL.createObjectURL(file);
+              setImageCaption(file.name.replace(/\.[^.]+$/, ""));
+              setPendingImage({ file, previewUrl });
+            }}
           />
-          <div className="mt-3 flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setCustomOpen(false)}>
-              {t("shell.cancel")}
-            </Button>
+          <ToolButton label={t("editor.insertImage")} disabled={!editable || uploading} onClick={() => imageInput.current?.click()}>
+            {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />}
+          </ToolButton>
+
+          {/* Right Toolbar Actions: Inline Compact Draft Pill + AI Writing Toggle */}
+          <div className="ms-auto flex flex-wrap items-center gap-1.5">
+            {draft && onRestoreDraft && onDiscardDraft && (
+              <div
+                title={draftFullTitle}
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-delta-shifted/30 bg-delta-shifted/10 pl-2.5 pr-1 text-[11px] text-fg-secondary"
+              >
+                <History className="h-3 w-3 shrink-0 text-delta-shifted" />
+                <span className="hidden sm:inline">{zh ? "草稿" : "Draft"}</span>
+                <span className="font-mono text-[10.5px] text-fg-muted tabular-nums">{draftTimeLabel}</span>
+                <button
+                  type="button"
+                  onClick={onRestoreDraft}
+                  className="cursor-pointer rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium text-fg shadow-2xs transition-colors hover:bg-muted"
+                >
+                  {t("editor.restoreDraft")}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("editor.discardDraft")}
+                  title={t("editor.discardDraft")}
+                  onClick={onDiscardDraft}
+                  className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-muted hover:text-fg"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+
             <Button
               type="button"
-              variant="primary"
+              variant={showWriting ? "primary" : "secondary"}
               size="sm"
-              disabled={!customPrompt.trim() || customBusy}
-              onClick={() => {
-                setCustomBusy(true);
-                void runAi("custom", customPrompt.trim()).then(() => {
-                  setCustomOpen(false);
-                  setCustomPrompt("");
-                });
-              }}
+              className="h-7"
+              aria-expanded={writingOpen}
+              disabled={!editor || !editable || !writingEnabled}
+              onClick={() => setWritingOpen(!writingOpen)}
             >
-              {customBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <Wand2 className="size-3.5" />
               {t("editor.aiAssist")}
             </Button>
           </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7">
+          <EditorContent editor={editor} />
+        </div>
+      </div>
+
+      {editor && showWriting && (
+        <div ref={writingPanel} className={cn("min-w-0 xl:h-full xl:min-h-0", outlineOpen && "lg:col-span-2 xl:col-span-1")}>
+          <EditorWritingSidebar editor={editor} onClose={() => setWritingOpen(false)} />
+        </div>
+      )}
+
+      <Dialog open={pendingImage !== null} onOpenChange={(open) => { if (!open) closeImageDialog(); }}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImagePlus className="h-4 w-4 text-fg-muted" />
+              {t("editor.insertImage")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("editor.imageCaption")}
+            </DialogDescription>
+          </DialogHeader>
+          {pendingImage && (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void confirmUploadImage();
+              }}
+            >
+              <div className="flex max-h-48 items-center justify-center overflow-hidden rounded-xl border border-hairline bg-sidebar/40 p-2">
+                <img
+                  src={pendingImage.previewUrl}
+                  alt={imageCaption || pendingImage.file.name}
+                  className="max-h-44 rounded-lg object-contain"
+                />
+              </div>
+              <label className="block space-y-1.5">
+                <span className="text-[11px] font-medium text-fg-secondary">
+                  {t("editor.imageCaption")}
+                </span>
+                <Input
+                  autoFocus
+                  value={imageCaption}
+                  onChange={(event) => setImageCaption(event.target.value)}
+                  placeholder={pendingImage.file.name}
+                />
+              </label>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" size="sm" disabled={uploading} onClick={closeImageDialog}>
+                  {t("shell.cancel")}
+                </Button>
+                <Button type="submit" variant="primary" size="sm" disabled={uploading}>
+                  {uploading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {uploading ? (zh ? "正在上传…" : "Uploading…") : (zh ? "上传并插入" : "Upload & insert")}
+                </Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

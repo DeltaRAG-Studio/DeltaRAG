@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { SystemSettingsResponse, TestConnectionResponse } from "@/api/types";
 import { AiModelIcon, ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { Switch } from "@/components/ui/Switch";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -324,12 +325,10 @@ export function RoleConfigSection({
       {role !== "llm" && !isDisabled && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
           <label className="flex items-center gap-2 text-fg-secondary cursor-pointer select-none">
-            <input
-              type="checkbox"
+            <Switch
               checked={draft.supports_vision}
               disabled={["openai_compat", "ollama"].includes(draft.provider)}
               onChange={(e) => onChange({ supports_vision: e.target.checked })}
-              className="h-3.5 w-3.5 rounded accent-fg"
             />
             {t("settings.enableVision")}
           </label>

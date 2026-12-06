@@ -22,6 +22,7 @@ import type { TestConnectionResponse } from "@/api/types";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
 import { ModelCatalogPanel } from "@/components/settings/ModelCatalogPanel";
 import type { ModelProfileDraft, RoleKey } from "@/components/settings/types";
+import { Switch } from "@/components/ui/Switch";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import {
@@ -521,9 +522,7 @@ export function ModelPoolSection({
 
               <div className="flex flex-wrap items-center gap-4 text-xs text-fg-secondary">
                 <label className="flex cursor-pointer select-none items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="h-3.5 w-3.5 rounded accent-fg"
+                  <Switch
                     checked={editing.supports_vision}
                     onChange={(e) => setEditing({ ...editing, supports_vision: e.target.checked })}
                   />
@@ -532,9 +531,7 @@ export function ModelPoolSection({
                 </label>
                 {editing.role === "llm" && (
                   <label className="flex cursor-pointer select-none items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="h-3.5 w-3.5 rounded accent-fg"
+                    <Switch
                       checked={editing.supports_thinking}
                       onChange={(e) => setEditing({ ...editing, supports_thinking: e.target.checked })}
                     />

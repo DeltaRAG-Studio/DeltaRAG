@@ -247,7 +247,7 @@ class EditorAssistRequest(BaseModel):
     action: Literal[
         "improve", "expand", "shorten", "continue", "outline", "summarize", "translate", "tone", "custom"
     ] = "improve"
-    text: str = Field(min_length=1, max_length=20000)
+    text: str = Field(max_length=20000)
     instruction: str = Field(default="", max_length=2000)
     locale: str = Field(default="en", max_length=8)
 

@@ -1,0 +1,24 @@
+{
+  "dataset": "nfcorpus",
+  "documents": 3633,
+  "queries": 323,
+  "sha256": {
+    "corpus.jsonl": "10cc83ef1826b1425e6a87090b5140b39b27755d5a27e48215a88611c899991f",
+    "queries.jsonl": "d024e6621b84925d485ae473d316a0c3af31c62c8068a59fb29d22f7613aef2a",
+    "qrels/test.tsv": "f8fba6ef3d4dd9c3a242a8ba4ae38276fc3622fce7dcbae764766d564542fd2a"
+  },
+  "embedding": [
+    "dashscope",
+    "qwen3-vl-embedding",
+    1024
+  ],
+  "reranker": [
+    "dashscope",
+    "qwen3-vl-rerank"
+  ],
+  "top_k": 10,
+  "rerank_candidates": 12,
+  "ocr": null,
+  "tree_boost": false,
+  "visual_index_source": null
+}

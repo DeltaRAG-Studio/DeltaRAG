@@ -1,3 +1,4 @@
+import { conversationPath } from "@/lib/chatRoutes";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Command } from "cmdk";
@@ -43,6 +44,8 @@ export function CommandPalette() {
   const isIosSafari = usePwaStore((s) => s.isIosSafari);
   const promptInstall = usePwaStore((s) => s.promptInstall);
   const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
+  const activeTenantId = useAuthStore((s) => s.activeTenant?.tenant_id ?? "default");
+  const currentUserId = useAuthStore((s) => s.currentUser?.user_id);
   const peopleEnabled = useAuthStore((s) => s.currentUser?.people_enabled !== false);
 
   const { data: docs = [] } = useQuery({
@@ -52,7 +55,7 @@ export function CommandPalette() {
   });
 
   const { data: conversations = [] } = useQuery({
-    queryKey: ["chat-conversations"],
+    queryKey: ["chat-conversations", activeTenantId, currentUserId],
     queryFn: api.listConversations,
     enabled: commandOpen,
   });
@@ -173,7 +176,7 @@ export function CommandPalette() {
                   <Command.Item
                     key={conv.conversation_id}
                     value={`${conv.title} ${conv.conversation_id}`}
-                    onSelect={() => go(`/chat?conv=${encodeURIComponent(conv.conversation_id)}`)}
+                    onSelect={() => go(conversationPath(conv.conversation_id))}
                     className="flex items-center gap-2 rounded-md px-2 py-2 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
                   >
                     <MessageSquare className="h-3.5 w-3.5 shrink-0 text-fg-muted" />

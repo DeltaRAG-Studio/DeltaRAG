@@ -16,6 +16,11 @@ from deltarag.models import TocNode
 from deltarag.parsers.base import ParsedUnit, ParseResult
 from deltarag.providers.base import ModalInput
 
+if __package__:
+    from .benchmark_report import render_report
+else:
+    from benchmark_report import render_report
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATASETS_DIR = ROOT_DIR / "benchmarks" / "datasets"
 RUNS_DIR = ROOT_DIR / "benchmarks" / "runs"
@@ -240,7 +245,7 @@ async def run_beir_benchmark(
             f"Recall@10={full_bm25_metrics['recall_10']}% P50={full_bm25_metrics['p50_ms']}ms"
         )
 
-        # Build deterministic hard-negative stratified subset from the first N official queries
+        # Build a deterministic hard-negative pool from the first N test queries
         sub_qids = eval_qids[:ablation_queries]
         pool_doc_ids: set[str] = set()
         for qid in sub_qids:
@@ -260,12 +265,12 @@ async def run_beir_benchmark(
         await bm25_svc.stop()
 
     print(
-        f"[{name}] Stratified Official Hard-Negative Pool: {len(pool_doc_ids)} real docs, "
+        f"[{name}] BM25 Hard-Negative Pool: {len(pool_doc_ids)} real docs, "
         f"{len(sub_qids)} official test queries (Provider: {live_cfg.models.embedding.provider} / "
         f"{live_cfg.models.embedding.model} + {live_cfg.models.reranker.model})"
     )
 
-    # --- Part B: Full DeltaRAG Engine Ablation with Real Configured Provider ---
+    # --- Part B: Subset Ablation with the Configured Provider ---
     real_svc = make_isolated_service(live_cfg, run_dir, f"beir_{name}_real_ablation")
     await real_svc.start()
     try:
@@ -514,7 +519,7 @@ async def run_incremental_bitemporal_benchmark(
 
     v1_md = build_markdown(docs)
 
-    # Realistic v2 update:
+    # Synthetic v2 revision:
     # - 34 sections (85%) completely untouched
     # - 4 sections (10%) amended with updated clinical trial numbers
     # - 2 sections (5%) swapped/shifted in order without changing content
@@ -613,9 +618,6 @@ async def run_incremental_bitemporal_benchmark(
             1 for h in pit_future_check.hits if "DELTA-2026" in h.chunk.text_content
         )
 
-        embed_saved_pct = round(
-            (1.0 - (r2.summary.inserted / max(1, r2.summary.total_new_units))) * 100.0, 2
-        )
         speedup = round(r1.summary.timings.total_ms / max(1.0, r2.summary.timings.total_ms), 2)
 
         res = {
@@ -628,7 +630,6 @@ async def run_incremental_bitemporal_benchmark(
             "v2_inserted": r2.summary.inserted,
             "v2_expired": r2.summary.expired,
             "v2_reuse_ratio_pct": round(r2.summary.reuse_ratio * 100.0, 2),
-            "v2_embed_calls_saved_pct": embed_saved_pct,
             "v2_total_ms": round(r2.summary.timings.total_ms, 1),
             "speedup_x": speedup,
             "llm_tokens_used": r1.summary.llm_tokens_used + r2.summary.llm_tokens_used,
@@ -637,102 +638,15 @@ async def run_incremental_bitemporal_benchmark(
             "pit_future_leak_count": future_leaks,
         }
         print(
-            f"  [Incremental] v1={res['v1_total_ms']}ms ({res['v1_inserted']} embedded) -> "
+            f"  [Incremental] v1={res['v1_total_ms']}ms ({res['v1_inserted']} inserted) -> "
             f"v2={res['v2_total_ms']}ms (reused={res['v2_reused']}, shifted={res['v2_shifted']}, "
-            f"inserted={res['v2_inserted']}, saved={res['v2_embed_calls_saved_pct']}%, "
+            f"inserted={res['v2_inserted']}, re-embedding skipped={res['v2_reuse_ratio_pct']}%, "
             f"speedup={res['speedup_x']}x, ghosts={res['ghost_recall_count']}, "
             f"pit_ok={res['pit_historical_recovered']}, future_leaks={res['pit_future_leak_count']})"
         )
         return res
     finally:
         await svc.stop()
-
-
-def render_report(results: dict[str, Any]) -> str:
-    env = results["environment"]
-    sf = results["beir_scifact"]
-    nf = results["beir_nfcorpus"]
-    vd = results["vidore_tatdqa"]
-    inc = results["incremental_bitemporal"]
-
-    def _ablation_table(b: dict[str, Any]) -> str:
-        rows = [
-            ("BM25 Only (SQLite FTS5)", b["ablation"]["bm25_only"]),
-            (f"Dense Only (`{env['embed_model']}`)", b["ablation"]["dense_only"]),
-            ("DeltaRAG Fast · RRF (Hybrid)", b["ablation"]["hybrid_rrf_fast"]),
-            ("DeltaRAG Fast · PoTAS (Hybrid)", b["ablation"]["hybrid_potas_fast"]),
-            (f"DeltaRAG Accurate · PoTAS + `{env['rerank_model']}`", b["ablation"]["hybrid_potas_rerank"]),
-        ]
-        lines = [
-            "| Configuration | NDCG@10 | MRR@10 | Recall@5 | Recall@10 | P50 Latency | P95 Latency |",
-            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
-        ]
-        for label, m in rows:
-            lines.append(
-                f"| {label} | **{m['ndcg_10']:.2f}%** | {m['mrr_10']:.2f}% | "
-                f"{m['recall_5']:.2f}% | {m['recall_10']:.2f}% | {m['p50_ms']:.1f} ms | {m['p95_ms']:.1f} ms |"
-            )
-        return "\n".join(lines)
-
-    return f"""# DeltaRAG Official Industry Benchmark Evaluation Report
-
-- **Timestamp**: `{results['timestamp']}`
-- **Embedding Provider**: `{env['embed_provider']}` / `{env['embed_model']}` ({env['embed_dim']}d, Vision={env['embed_vision']})
-- **Reranker Provider**: `{env['rerank_provider']}` / `{env['rerank_model']}` (Vision={env['rerank_vision']})
-- **Storage Engine**: `{env['storage_backend']}` (SQLite FTS5 + Exact Cosine + 3-Partition Bi-Temporal Isolation)
-- **LLM Tokens Used During Indexing**: `0` (100% LLM-Free)
-
----
-
-## 1. BEIR SciFact (Official Scientific Fact Verification Retrieval)
-
-- **Source**: [BEIR Official (Thakur et al., NeurIPS 2021)](https://github.com/beir-cellar/beir) — PubMed scientific abstracts & expert-verified claims.
-- **Full-Corpus Lexical Baseline (`{sf['full_corpus_docs']}` docs, `{sf['full_corpus_queries']}` official test queries)**:
-  - **NDCG@10**: `{sf['full_corpus_bm25']['ndcg_10']:.2f}%` · **MRR@10**: `{sf['full_corpus_bm25']['mrr_10']:.2f}%` · **Recall@10**: `{sf['full_corpus_bm25']['recall_10']:.2f}%` · **P50**: `{sf['full_corpus_bm25']['p50_ms']:.1f} ms`
-- **Full DeltaRAG Engine Ablation** (Stratified Official Hard-Negative Pool: `{sf['ablation_docs']}` real PubMed docs, `{sf['ablation_queries']}` official test queries, indexed in `{sf['ablation_index_sec']}s`):
-
-{_ablation_table(sf)}
-
----
-
-## 2. BEIR NFCorpus (Official Graded-Relevance Medical Retrieval, 0/1/2 Qrels)
-
-- **Source**: [BEIR Official (Thakur et al., NeurIPS 2021)](https://github.com/beir-cellar/beir) — NutritionFacts medical corpus with multi-level graded relevance.
-- **Full-Corpus Lexical Baseline (`{nf['full_corpus_docs']}` docs, `{nf['full_corpus_queries']}` official test queries)**:
-  - **NDCG@10**: `{nf['full_corpus_bm25']['ndcg_10']:.2f}%` · **MRR@10**: `{nf['full_corpus_bm25']['mrr_10']:.2f}%` · **Recall@10**: `{nf['full_corpus_bm25']['recall_10']:.2f}%` · **P50**: `{nf['full_corpus_bm25']['p50_ms']:.1f} ms`
-- **Full DeltaRAG Engine Ablation** (Stratified Official Hard-Negative Pool: `{nf['ablation_docs']}` real medical docs, `{nf['ablation_queries']}` official test queries, indexed in `{nf['ablation_index_sec']}s`):
-
-{_ablation_table(nf)}
-
----
-
-## 3. ViDoRe TAT-DQA (Official Multimodal Visual Document PDF RAG Benchmark)
-
-- **Source**: [HuggingFace `vidore/tatdqa_test` (Faysse et al., ColPali / ICLR 2025)](https://huggingface.co/datasets/vidore/tatdqa_test) — Real financial report PDF pages (balance sheets, tables, footnotes) with natural-language QA queries.
-- **Protocol**: `{vd['pages']}` unique real financial report PDF page images indexed **100% visually** as `visual_region` embeddings (`text_content=""`, **0 OCR, 0 text extraction, 0 VLM captioning tokens**), evaluated over `{vd['queries']}` official queries (indexed in `{vd['index_sec']}s`).
-
-| Configuration | NDCG@5 | MRR@5 | Recall@1 | Recall@5 | P50 Latency | P95 Latency |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| DeltaRAG Visual Fast (`{env['embed_model']}`, zero OCR) | **{vd['visual_fast']['ndcg_5']:.2f}%** | {vd['visual_fast']['mrr_5']:.2f}% | {vd['visual_fast']['recall_1']:.2f}% | {vd['visual_fast']['recall_5']:.2f}% | {vd['visual_fast']['p50_ms']:.1f} ms | {vd['visual_fast']['p95_ms']:.1f} ms |
-| DeltaRAG Visual Accurate (`+ {env['rerank_model']}`) | **{vd['visual_accurate']['ndcg_5']:.2f}%** | {vd['visual_accurate']['mrr_5']:.2f}% | {vd['visual_accurate']['recall_1']:.2f}% | {vd['visual_accurate']['recall_5']:.2f}% | {vd['visual_accurate']['p50_ms']:.1f} ms | {vd['visual_accurate']['p95_ms']:.1f} ms |
-
----
-
-## 4. Incremental Delta Diff & Bi-Temporal Zero-Ghost Audit (Real BEIR SciFact Compendium)
-
-- **Protocol**: 40 real BEIR SciFact papers assembled into a multi-section Markdown compendium (`v1`, `{inc['v1_units']}` chunks) → realistic revision (`v2`: 10% amended sections, 5% shifted sections, 85% unchanged) + soft-deleted legacy document.
-
-| Metric | Measured Result |
-| :--- | ---: |
-| `v1` Full Ingestion (`{inc['v1_inserted']}` embeddings) | `{inc['v1_total_ms']} ms` |
-| `v2` Incremental Update (`reused={inc['v2_reused']}`, `shifted={inc['v2_shifted']}`, `inserted={inc['v2_inserted']}`) | `{inc['v2_total_ms']} ms` (**{inc['speedup_x']}x faster**) |
-| Exact Chunk Reuse Ratio (BLAKE3) | **{inc['v2_reuse_ratio_pct']:.2f}%** |
-| Embedding API Calls Saved | **{inc['v2_embed_calls_saved_pct']:.2f}%** |
-| LLM Tokens Consumed | `{inc['llm_tokens_used']}` |
-| Post-Delete Stale Ghost Recall (`latest` mode) | **{inc['ghost_recall_count']}** (0.0%) |
-| Point-in-Time Historical Recovery (`at_time < t2`) | **{'PASS' if inc['pit_historical_recovered'] else 'FAIL'}** |
-| Point-in-Time Future Contamination Leaks | **{inc['pit_future_leak_count']}** (0.0%) |
-"""
 
 
 async def main() -> None:

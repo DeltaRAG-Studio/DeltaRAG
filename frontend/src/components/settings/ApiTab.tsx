@@ -17,12 +17,13 @@ import { ApiKeyCreateDialog } from "./ApiKeyCreateDialog";
 import { ApiToolExamples } from "./ApiToolExamples";
 
 export function ApiTab() {
-  const tenantId = useAuthStore((state) => state.activeTenant?.tenant_id);
+  const workspace = useAuthStore((state) => state.activeTenant);
   const userId = useAuthStore((state) => state.currentUser?.user_id);
-  return <WorkspaceApiTab key={JSON.stringify([tenantId, userId])} tenantId={tenantId} userId={userId} />;
+  if (!workspace || !userId) return null;
+  return <WorkspaceApiTab key={JSON.stringify([workspace.tenant_id, userId])} tenantId={workspace.tenant_id} workspaceName={workspace.name} userId={userId} />;
 }
 
-function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: string }) {
+function WorkspaceApiTab({ tenantId, workspaceName, userId }: { tenantId: string; workspaceName: string; userId: string }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -33,17 +34,18 @@ function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: str
   const [copied, setCopied] = useState("");
 
   const scopeCatalog = useQuery({
-    queryKey: ["api-key-scopes"],
-    queryFn: () => api.listApiKeyScopes(),
+    queryKey: ["api-key-scopes", tenantId, userId],
+    queryFn: () => api.listApiKeyScopes(tenantId),
     staleTime: 300_000,
   });
   const keys = useQuery({
     queryKey: ["api-keys", tenantId, userId],
-    queryFn: () => api.listApiKeys(),
+    queryFn: () => api.listApiKeys(tenantId),
   });
 
+  const allowedScopes = scopes.filter((scope) => scopeCatalog.data?.some((item) => item.scope === scope));
   const create = useMutation({
-    mutationFn: () => api.createApiKey(name.trim(), scopes),
+    mutationFn: () => api.createApiKey(tenantId, name.trim(), allowedScopes),
     onSuccess: (payload) => {
       setCreated({ plaintext: payload.plaintext, name: payload.key.name });
       setName("");
@@ -54,7 +56,7 @@ function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: str
   });
 
   const revoke = useMutation({
-    mutationFn: (keyId: string) => api.revokeApiKey(keyId),
+    mutationFn: (keyId: string) => api.revokeApiKey(tenantId, keyId),
     onSuccess: () => {
       toast.success(t("api.revoked"));
       setRevokeTarget(null);
@@ -66,8 +68,7 @@ function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: str
   const toggleScope = (scope: string) => {
     setScopes((prev) => {
       if (prev.includes(scope)) return prev.filter((value) => value !== scope);
-      if (scope === "*") return [scope];
-      return [...prev.filter((value) => value !== "*"), scope];
+      return [...prev, scope];
     });
   };
 
@@ -84,13 +85,18 @@ function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: str
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-fg">{t("api.title")}</h2>
+          <p className="mt-1 text-xs font-medium text-fg-secondary">{t("api.workspace", { name: workspaceName })}</p>
           <p className="mt-1 max-w-2xl text-sm text-fg-muted">{t("api.subtitle")}</p>
         </div>
-        <Button onClick={() => setOpen(true)}>
+        <Button disabled={!scopeCatalog.isSuccess} onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4" />
           {t("api.create")}
         </Button>
       </div>
+
+      {(scopeCatalog.error || keys.error) && (
+        <p role="alert" className="text-sm text-delta-danger">{(scopeCatalog.error ?? keys.error)?.message}</p>
+      )}
 
       {created && (
         <Card className="border-delta-success/40 bg-delta-success/5 p-4">
@@ -185,10 +191,11 @@ function WorkspaceApiTab({ tenantId, userId }: { tenantId?: string; userId?: str
 
       <ApiKeyCreateDialog
         open={open}
+        workspaceName={workspaceName}
         setOpen={setOpen}
         name={name}
         setName={setName}
-        scopes={scopes}
+        scopes={allowedScopes}
         scopeCatalog={scopeCatalog.data || []}
         toggleScope={toggleScope}
         pending={create.isPending}

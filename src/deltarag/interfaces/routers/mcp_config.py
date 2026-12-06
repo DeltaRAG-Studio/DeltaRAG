@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES
 
 
 def _resolve_harness_config_paths() -> dict[str, Path]:
@@ -48,8 +49,13 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             "command": "uv",
             "args": ["--directory", project_root, "run", "deltarag-mcp"],
         }
+        stdio_env = {}
+        if (await svc.rbac.get_status())["initialized"] or not svc.cfg.server.is_loopback_bound():
+            stdio_env["DELTARAG_API_KEY"] = "${DELTARAG_API_KEY}"
         if not uses_ui_secrets:
-            stdio_server["env"] = {"DASHSCOPE_API_KEY": "${DASHSCOPE_API_KEY}"}
+            stdio_env["DASHSCOPE_API_KEY"] = "${DASHSCOPE_API_KEY}"
+        if stdio_env:
+            stdio_server["env"] = stdio_env
 
         cursor_b64 = base64.b64encode(
             json.dumps(stdio_server, separators=(",", ":")).encode("utf-8")
@@ -119,12 +125,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "mcpServers": {
                     "deltarag": {
                         "url": "http://127.0.0.1:8001/mcp",
+                        "headers": {"Authorization": "Bearer ${DELTARAG_API_KEY}"},
                     }
                 }
             },
             "tools": [
                 {
                     "name": "upsert_document",
+                    "scopes": list(MCP_TOOL_SCOPES["upsert_document"]),
                     "description": "Incrementally ingest or update a document (BLAKE3 exact diff, SPLIT/MERGE DAG, optional future valid_from staging & LSM async embed).",
                     "params": [
                         "collection",
@@ -138,11 +146,13 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 },
                 {
                     "name": "delete_document",
+                    "scopes": list(MCP_TOOL_SCOPES["delete_document"]),
                     "description": "Soft-archive (zero-ghost immediately, time-travel preserved) or hard-purge a document and dereference CAS blobs.",
                     "params": ["collection", "external_id", "hard_delete?"],
                 },
                 {
                     "name": "search_latest",
+                    "scopes": list(MCP_TOOL_SCOPES["search_latest"]),
                     "description": "3-way modality-stratified search against CURRENT active chunks (0% stale/future contamination) with RRF/PoTAS fusion & Anti-Black-Hole TOC soft scoping.",
                     "params": [
                         "collection",
@@ -156,21 +166,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 },
                 {
                     "name": "web_fetch",
+                    "scopes": list(MCP_TOOL_SCOPES["web_fetch"]),
                     "description": "Read the text of a public HTTP(S) URL using the configured fetch provider.",
                     "params": ["url"],
                 },
                 {
                     "name": "time_travel_search",
+                    "scopes": list(MCP_TOOL_SCOPES["time_travel_search"]),
                     "description": "True bi-temporal query: reconstruct knowledge valid at `at_time` (business valid time), optionally `as_known_at` (system audit tx time).",
                     "params": ["collection", "query", "at_time", "as_known_at?", "top_k?", "historical_tree_boost?"],
                 },
                 {
                     "name": "compare_versions",
+                    "scopes": list(MCP_TOOL_SCOPES["compare_versions"]),
                     "description": "Zero-vector Merkle TOC Tree Diff (with RENAME detection) + Evolution DAG (MODIFIED/SPLIT/MERGE) comparison.",
                     "params": ["collection", "external_id", "version_a?", "version_b?"],
                 },
                 {
                     "name": "browse_doc_tree",
+                    "scopes": list(MCP_TOOL_SCOPES["browse_doc_tree"]),
                     "description": "PageIndex-style hierarchical TOC navigation by version or by the same at_time / as_known_at snapshot used in time_travel_search.",
                     "params": ["collection", "external_id", "version?", "section_path?", "at_time?", "as_known_at?"],
                 },
@@ -191,6 +205,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         entry = {
             "command": "uv",
             "args": ["--directory", project_root, "run", "deltarag-mcp"],
+            "env": {"DELTARAG_API_KEY": "${DELTARAG_API_KEY}"},
         }
 
         target_path.parent.mkdir(parents=True, exist_ok=True)

@@ -135,6 +135,13 @@ class StorageBackend(ABC):
     async def put_setting(self, key: str, value: dict[str, Any]) -> datetime:
         ...
 
+    @abstractmethod
+    async def compare_and_put_setting(
+        self, key: str, value: dict[str, Any], expected: datetime | None
+    ) -> bool:
+        """Write only if the setting still has the expected timestamp, or is absent."""
+        ...
+
     # --- Chat Conversations & Messages ---
 
     @abstractmethod
@@ -278,6 +285,10 @@ class StorageBackend(ABC):
     ) -> dict[str, Any]:
         ...
 
+    @abstractmethod
+    async def save_chat_follow_ups(self, conversation_id: str, message_id: str, questions: list[str]) -> None:
+        ...
+
     # --- Lineages, Versions & Evolution DAG ---
 
     @abstractmethod
@@ -388,7 +399,12 @@ class StorageBackend(ABC):
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
+        source_markdown: str | None = None,
     ) -> tuple[DocLineage, int]:
+        ...
+
+    @abstractmethod
+    async def get_version_markdown(self, lineage_id: str, version: int) -> str | None:
         ...
 
     # --- Blob ACL & Persistent Async Embedding Backfill Queue ---

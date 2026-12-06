@@ -14,8 +14,12 @@ from urllib.parse import quote
 
 import httpx
 
+from deltarag.engine.chat_purposes import generate_chat_purposes
 from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
+from deltarag.engine.mcp_discovery import chat_mcp_servers
+from deltarag.engine.public_transport import public_http_options
+from deltarag.engine.resource_scopes import EffectiveSettings, load_effective_settings
 from deltarag.engine.search_evidence import (
     SearchEvidence,
     retrieval_health_payload,
@@ -240,13 +244,17 @@ WEB_FETCH_TOOL_SCHEMA: dict[str, Any] = {
 }
 
 
-async def list_all_chat_skills(service: DeltaRAGService) -> list[dict[str, Any]]:
+async def list_all_chat_skills(
+    service: DeltaRAGService, workspace_id: str = "", user_id: str = "",
+    runtime: EffectiveSettings | None = None,
+) -> list[dict[str, Any]]:
     """Return built-in skills merged with user-uploaded/created enabled skills."""
+    runtime = runtime or await load_effective_settings(service, workspace_id, user_id)
     items: list[dict[str, Any]] = [
-        {**s, "builtin": True, "enabled": True} for s in AVAILABLE_SKILLS
+        {**s, "builtin": True, "enabled": True} for s in AVAILABLE_SKILLS if runtime.allowed("skills", s["id"])
     ]
-    for custom in await service.list_custom_skills():
-        if not custom.enabled:
+    for custom in await service.skills.effective(workspace_id, user_id if runtime.personal_allowed else ""):
+        if not custom.enabled or not runtime.allowed("skills", custom.id, custom.scope_type):
             continue
         items.append(
             {
@@ -257,14 +265,22 @@ async def list_all_chat_skills(service: DeltaRAGService) -> list[dict[str, Any]]
                 "desc_en": custom.description or custom.source_filename or "Custom Skill",
                 "prompt": custom.prompt,
                 "builtin": False,
+                "scope_type": custom.scope_type,
                 "enabled": custom.enabled,
             }
         )
     return items
 
 
+_CHAT_TOOL_SCOPES = {
+    "search_latest": "search:read", "list_documents": "docs:read",
+    "time_travel_search": "time_travel:read", "compare_versions": "docs:read",
+    "browse_doc_tree": "tree:read", "web_fetch": "web:fetch",
+}
+
+
 async def list_all_chat_tools(
-    service: DeltaRAGService,
+    service: DeltaRAGService, runtime: EffectiveSettings | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Return (meta_tools_list, external_dispatch_map) covering built-in MCP, web_search, and external MCP."""
     meta_tools: list[dict[str, Any]] = [
@@ -298,13 +314,19 @@ async def list_all_chat_tools(
         "description": WEB_FETCH_TOOL_SCHEMA["function"]["description"],
         "source": "builtin_mcp",
         "provider": fetch_cfg.provider,
-        "configured": fetch_cfg.configured(),
+        "configured": fetch_cfg.available(),
     })
 
     dispatch_map: dict[str, dict[str, Any]] = {}
-    ext_servers = await service.get_enabled_external_mcp_servers_decrypted()
+    runtime = runtime or await load_effective_settings(service)
+    ext_servers = [
+        {**item, "auth_token": service.secret_box.decrypt(item.get("auth_token_enc")) or ""}
+        for item in await chat_mcp_servers(runtime)
+    ]
     for srv in ext_servers:
         slug = re.sub(r"[^a-zA-Z0-9_]+", "_", srv["name"].strip().lower()).strip("_") or srv["id"]
+        if srv["scope_type"] != "platform":
+            slug = srv["id"]
         for t in srv.get("tools") or []:
             raw_name = str(t.get("name") or "").strip()
             if not raw_name:
@@ -332,8 +354,13 @@ async def list_all_chat_tools(
                     "description": f"[{srv['name']}] {t.get('description') or raw_name}",
                     "source": "external_mcp",
                     "server_name": srv["name"],
+                    "scope_type": srv["scope_type"],
                 }
             )
+    meta_tools = [
+        item for item in meta_tools
+        if item["name"] not in _CHAT_TOOL_SCOPES or runtime.tool_allowed(_CHAT_TOOL_SCOPES[item["name"]])
+    ]
     return meta_tools, dispatch_map
 
 
@@ -341,7 +368,7 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
     """Return ONLY models actually configured by the user in Settings (no unconfigured models)."""
     llm_cfg = service.cfg.models.llm
     is_configured = llm_cfg.provider != "none" and (
-        llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key())
+        llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key()) or any(service.provider_keys.managed(llm_cfg, name) for name in [llm_cfg.model, *llm_cfg.extra_models])
     )
     if not is_configured and not service.cfg.models.profiles_for("llm"):
         return []
@@ -565,12 +592,12 @@ async def execute_mcp_tool(
             return await call_external_mcp_tool(
                 transport=srv["transport"],
                 url=srv["url"],
-                command=srv["command"],
-                args=srv["args"],
+                command=srv.get("command", ""),
+                args=srv.get("args", []),
                 auth_token=srv["auth_token"],
                 tool_name=ext["remote_tool_name"],
                 arguments=arguments,
-                allow_local=service.cfg.server.allow_local_provider_urls,
+                allow_local=srv.get("scope_type", "platform") == "platform" and service.cfg.server.allow_local_provider_urls,
             )
 
         if tool_name == "search_latest":
@@ -849,9 +876,11 @@ async def stream_chat_turn(
     collection_name: str,
     user_content: str,
     model_override: str | None = None,
-    reasoning_effort: str = "medium",
+    reasoning_effort: str = "default",
     enabled_tools: list[str] | None = None,
     enabled_skills: list[str] | None = None,
+    skill_workspace_id: str = "",
+    skill_user_id: str = "",
     search_collections: list[str] | None = None,
     search_lineage_ids: list[str] | None = None,
     allowed_collections: list[str] | None = None,
@@ -861,16 +890,20 @@ async def stream_chat_turn(
     attachment_context_text: str = "",
 ) -> AsyncIterator[dict[str, Any]]:
     """Run an agentic streaming chat turn with MCP tool calling, thinking stream, and persistence."""
-    preferred_model = (model_override or "").strip() or service.cfg.models.llm.model
-    # A model pool entry may belong to a different vendor than the default chat config;
-    # resolve provider/base_url/key from the matching profile when one exists.
-    llm_cfg = service.resolve_chat_llm_config(preferred_model)
-    active_model = preferred_model or llm_cfg.model or "qwen-plus"
+    runtime = await load_effective_settings(service, skill_workspace_id, skill_user_id)
+    requested_model = (model_override or "").strip()
+    llm_cfg = runtime.model(requested_model)
+    if requested_model and llm_cfg is None:
+        yield {"type": "error", "detail": "This model is unavailable in the current scope."}
+        return
+    if llm_cfg is None:
+        llm_cfg = service.cfg.models.llm.model_copy(update={"provider": "none"})
+    active_model = llm_cfg.model or "qwen-plus"
     api_key = llm_cfg.resolved_api_key()
     # Pool entries declare whether the model can think; never send reasoning fields to
     # models that would reject them.
     model_profile = service.cfg.models.chat_profile_for_model(active_model)
-    if model_profile is not None and not model_profile.supports_thinking:
+    if reasoning_effort != "default" and model_profile is not None and not model_profile.supports_thinking:
         reasoning_effort = "off"
 
     # Persist user message first
@@ -890,9 +923,10 @@ async def stream_chat_turn(
     turn_tenant = (conv or {}).get("tenant_id") or "default"
     turn_actor = usage_actor(turn_tenant) or (conv or {}).get("owner_user_id") or ""
     bind_usage_actor(turn_tenant, turn_actor)
-    needs_smart_title = bool(conv and conv["title"] in {"New Chat", "新对话", ""})
+    needs_smart_title = bool(conv and conv["title"].strip().casefold() in {"new chat", "新对话", ""})
+    short_title = ""
     if needs_smart_title:
-        short_title = user_content.strip().splitlines()[0][:36] or "New Chat"
+        short_title = next(iter(user_content.strip().splitlines()), "")[:36] or "New Chat"
         await service.storage.update_conversation(
             conversation_id, title=short_title, model=active_model
         )
@@ -900,27 +934,38 @@ async def stream_chat_turn(
     history = await service.storage.list_chat_messages(conversation_id)
 
     # Active MCP + Web Search + External MCP tool definitions
-    all_meta_tools, external_dispatch = await list_all_chat_tools(service)
+    all_meta_tools, external_dispatch = await list_all_chat_tools(service, runtime)
     all_available_tool_names = {t["name"] for t in all_meta_tools}
     tool_filter = (
         set(enabled_tools)
         if enabled_tools is not None
         else all_available_tool_names
     )
+    tool_filter &= all_available_tool_names
+    if enabled_tools is None:
+        defaults = runtime.default_ids("mcp", {item["id"] for item in runtime.mcp if runtime.mcp_allowed(item)})
+        if defaults:
+            tool_filter -= set(external_dispatch)
+            tool_filter.update(name for name, entry in external_dispatch.items() if entry["server"]["id"] in defaults)
     active_tool_defs = [
         td for td in MCP_TOOL_SCHEMAS if td["function"]["name"] in tool_filter
     ]
     if "web_search" in tool_filter and service.cfg.models.web_search.configured():
         active_tool_defs.append(WEB_SEARCH_TOOL_SCHEMA)
-    if "web_fetch" in tool_filter and service.cfg.models.web_fetch.configured():
+    if "web_fetch" in tool_filter and service.cfg.models.web_fetch.available():
         active_tool_defs.append(WEB_FETCH_TOOL_SCHEMA)
     for ext_name, ext_entry in external_dispatch.items():
         if ext_name in tool_filter:
             active_tool_defs.append(ext_entry["schema"])
 
     # Active Skills prompt assembly (built-in + custom uploaded/created)
-    all_skills = await list_all_chat_skills(service)
-    skill_ids = set(enabled_skills or ["kb_researcher"])
+    all_skills = await list_all_chat_skills(service, skill_workspace_id, skill_user_id, runtime)
+    allowed_skill_ids = {skill["id"] for skill in all_skills}
+    default_skills = runtime.default_ids("skills", allowed_skill_ids)
+    skill_ids = (
+        set(enabled_skills) if enabled_skills is not None
+        else {skill["id"] for skill in all_skills if skill["builtin"]} | set(default_skills or allowed_skill_ids)
+    )
     skill_prompts = [s["prompt"] for s in all_skills if s["id"] in skill_ids]
     scoped_cols = [c.strip() for c in (search_collections or []) if c.strip()] or [collection_name]
     scoped_lids = [x.strip() for x in (search_lineage_ids or []) if x.strip()] or None
@@ -946,7 +991,7 @@ async def stream_chat_turn(
     )
 
     # If Chat LLM is not configured or disabled, run direct KB MCP search gracefully
-    if llm_cfg.provider == "none" or (llm_cfg.provider in {"openai_compat", "deepseek"} and not api_key):
+    if llm_cfg.provider == "none" or (llm_cfg.provider in {"openai_compat", "deepseek"} and not (api_key or service.provider_keys.managed(llm_cfg, active_model))):
         executed_tools: list[dict[str, Any]] = []
         if "search_latest" in tool_filter:
             tc_id = f"call_{uuid.uuid4().hex[:8]}"
@@ -1042,7 +1087,7 @@ async def stream_chat_turn(
     full_content = ""
     recorded_tools: list[dict[str, Any]] = []
 
-    async with httpx.AsyncClient(timeout=max(60.0, llm_cfg.timeout_seconds)) as client:
+    async with httpx.AsyncClient(timeout=max(60.0, llm_cfg.timeout_seconds), **public_http_options(llm_cfg.public_endpoint_only)) as client:
         for _round in range(5):
             payload: dict[str, Any] = {
                 "model": active_model,
@@ -1055,9 +1100,9 @@ async def stream_chat_turn(
                 payload["tool_choice"] = "auto"
 
             # Thinking effort mapping (DashScope Qwen3/Plus vs OpenAI/vLLM)
-            if llm_cfg.provider == "deepseek":
+            if reasoning_effort != "default" and llm_cfg.provider == "deepseek":
                 payload["thinking"] = {"type": "disabled" if reasoning_effort == "off" else "enabled"}
-            elif is_dashscope:
+            elif reasoning_effort != "default" and is_dashscope:
                 if reasoning_effort == "off":
                     payload["enable_thinking"] = False
                 else:
@@ -1078,7 +1123,12 @@ async def stream_chat_turn(
 
             accepted = False
             try:
-                async with _chat_response(client, endpoint_url, headers, payload) as resp:
+                async with service.provider_keys.open(
+                    llm_cfg, active_model, headers,
+                    lambda request_headers, request_payload=dict(payload): _chat_response(
+                        client, endpoint_url, request_headers, request_payload
+                    ),
+                ) as resp:
                     if resp.status_code >= 400:
                         err_body = (await resp.aread()).decode("utf-8", errors="ignore")[:300]
                         yield {"type": "error", "message": f"HTTP {resp.status_code}: {err_body}"}
@@ -1225,36 +1275,22 @@ async def stream_chat_turn(
         reasoning_effort=reasoning_effort,
     )
 
-    # Utility model pass: smart title (on first turn) + 3 clickable follow-up questions
-    utility_model = llm_cfg.resolved_default_model()
-    if utility_model and full_content.strip():
-        utility_cfg = service.resolve_chat_llm_config(utility_model)
-        utility_is_ollama = utility_cfg.provider == "ollama"
-        utility_base = ollama_base_url(utility_cfg.base_url) if utility_is_ollama else utility_cfg.base_url
-        utility_headers = {"Content-Type": "application/json"}
-        if (utility_key := utility_cfg.resolved_api_key()) and not utility_is_ollama:
-            utility_headers["Authorization"] = f"Bearer {utility_key}"
-
-        smart_title, follow_ups = await _generate_title_and_followups(
-            service=service,
-            endpoint_url=_build_chat_endpoint_url(utility_base),
-            headers=utility_headers,
-            model=utility_model,
-            provider=utility_cfg.provider,
-            tenant_id=turn_tenant,
-            user_id=turn_actor,
-            conversation_id=conversation_id,
-            user_content=user_content,
-            assistant_content=full_content,
-            need_title=needs_smart_title,
-        )
-        if smart_title and needs_smart_title:
-            await service.storage.update_conversation(
-                conversation_id, title=smart_title, model=active_model
-            )
-            yield {"type": "title", "title": smart_title}
-        if follow_ups:
-            yield {"type": "follow_ups", "questions": follow_ups}
+    if full_content.strip():
+        context = {
+            "user_text": user_content, "assistant_text": full_content,
+            "conversation_id": conversation_id, "tenant_id": turn_tenant, "user_id": turn_actor, "runtime": runtime,
+        }
+        utilities = (("title", "follow_ups") if needs_smart_title else ("follow_ups",))
+        for purpose, value in (await generate_chat_purposes(service, utilities, **context)).items():
+            if purpose == "title" and isinstance(value, str):
+                latest = await service.storage.get_conversation(conversation_id)
+                if latest and latest["title"] == short_title:
+                    await service.storage.update_conversation(conversation_id, title=value)
+                    yield {"type": "title", "title": value}
+            if purpose == "follow_ups" and isinstance(value, list) and value:
+                await service.storage.save_chat_follow_ups(conversation_id, asst_id, value)
+                saved["follow_ups"] = value
+                yield {"type": "follow_ups", "questions": value}
 
     yield {"type": "done", "message": saved}
 
@@ -1263,7 +1299,7 @@ async def stream_chat_turn(
 async def _chat_response(
     client: httpx.AsyncClient, url: str, headers: dict[str, str], payload: dict[str, Any]
 ) -> AsyncIterator[httpx.Response]:
-    reasoning_fields = ("enable_thinking", "thinking_budget", "reasoning_effort")
+    reasoning_fields = ("thinking", "enable_thinking", "thinking_budget", "reasoning_effort")
     for attempt in range(3):
         async with client.stream("POST", url, headers=headers, json=payload) as response:
             if response.status_code != 400 or attempt == 2:
@@ -1280,81 +1316,6 @@ async def _chat_response(
             else:
                 yield response
                 return
-
-
-async def _generate_title_and_followups(
-    *,
-    service: DeltaRAGService,
-    provider: str,
-    tenant_id: str,
-    user_id: str,
-    conversation_id: str,
-    endpoint_url: str,
-    headers: dict[str, str],
-    model: str,
-    user_content: str,
-    assistant_content: str,
-    need_title: bool,
-) -> tuple[str | None, list[str]]:
-    """Use the configured default utility model to generate a concise title and 3 follow-up questions."""
-    instruction = (
-        "Return ONLY valid JSON with no markdown fences:\n"
-        + (
-            '{"title": "<concise 4-16 char title in the user language>", "follow_ups": ["<q1>", "<q2>", "<q3>"]}'
-            if need_title
-            else '{"follow_ups": ["<q1>", "<q2>", "<q3>"]}'
-        )
-        + "\nRules: follow_ups must be 3 concise, high-value next questions in the exact same language as the user."
-    )
-    prompt = (
-        f"User question:\n{user_content[:600]}\n\n"
-        f"Assistant reply:\n{assistant_content[:1200]}"
-    )
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": instruction},
-            {"role": "user", "content": prompt},
-        ],
-        "max_tokens": 220,
-        "temperature": 0.4,
-    }
-    try:
-        async with httpx.AsyncClient(timeout=18.0) as client:
-            resp = await client.post(endpoint_url, headers=headers, json=payload)
-            if resp.status_code >= 400:
-                return None, []
-            data = resp.json()
-            raw = str(
-                (((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
-            ).strip()
-            await record_chat_usage(
-                service.usage, payload=payload, reported=data, provider=provider,
-                source="chat.followups", tenant_id=tenant_id, user_id=user_id,
-                ref_id=conversation_id, output=raw,
-            )
-            # Strip optional markdown code fences or <think> tags
-            raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
-            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
-            start = raw.find("{")
-            end = raw.rfind("}")
-            if start != -1 and end > start:
-                raw = raw[start : end + 1]
-            parsed = json.loads(raw)
-            title_val = None
-            if need_title and isinstance(parsed.get("title"), str):
-                t = parsed["title"].strip().strip('"\'《》')[:42]
-                if t:
-                    title_val = t
-            fups: list[str] = []
-            if isinstance(parsed.get("follow_ups"), list):
-                for q in parsed["follow_ups"]:
-                    qs = str(q).strip()
-                    if qs and qs not in fups:
-                        fups.append(qs[:120])
-            return title_val, fups[:3]
-    except Exception:
-        return None, []
 
 
 async def _parse_sse_line(

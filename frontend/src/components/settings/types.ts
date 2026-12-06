@@ -3,6 +3,7 @@ import type {
   EngineDefaultsView,
   ParserSettingsView,
   SystemSettingsResponse,
+  PurposeModels,
   WebFetchSettingsUpdate,
 } from "@/api/types";
 import type { MessageKey } from "@/i18n";
@@ -61,6 +62,7 @@ export interface SettingsDraft {
   embedding: RoleDraft;
   reranker: RoleDraft;
   llm: RoleDraft;
+  purposes: PurposeModels;
   web_search: WebSearchDraft;
   web_fetch: WebFetchDraft;
   parser: ParserSettingsView;
@@ -293,8 +295,10 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       search_depth: s.web_search?.search_depth ?? "basic",
       timeout_seconds: s.web_search?.timeout_seconds ?? 20,
     },
+    purposes: s.llm.purposes ?? {},
     web_fetch: {
       provider: s.web_fetch?.provider ?? "builtin",
+      fallback_to_builtin: s.web_fetch?.fallback_to_builtin ?? true,
       timeout_seconds: s.web_fetch?.timeout_seconds ?? 20,
       api_key: "",
       clear_api_key: false,

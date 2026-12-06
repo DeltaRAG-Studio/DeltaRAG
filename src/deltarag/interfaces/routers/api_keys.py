@@ -7,7 +7,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from deltarag.engine.api_keys import API_SCOPES
+from deltarag.engine.api_keys import API_SCOPES, WILDCARD_SCOPE
+from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 
@@ -20,30 +21,34 @@ class CreateApiKeyRequest(BaseModel):
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
 
-    async def workspace_admin(request: Request) -> tuple[str, dict[str, Any]]:
-        _, tenant_id, _, user = await access.resolve_tenant_context(
-            request, required_permission="settings:write"
-        )
-        if user is None:
-            raise HTTPException(status_code=401, detail="Workspace administrator sign-in required.")
-        return tenant_id, user
+    async def workspace_admin(request: Request, workspace_id: str | None) -> tuple[str, dict[str, Any]]:
+        return await access.require_workspace_permission(request, workspace_id, "api_keys:manage")
 
     @router.get("/api/v1/api-keys/scopes")
-    async def list_scopes(request: Request) -> list[dict[str, Any]]:
-        await workspace_admin(request)
+    @router.get("/api/v1/workspaces/{workspace_id}/api-keys/scopes")
+    async def list_scopes(request: Request, workspace_id: str | None = None) -> list[dict[str, Any]]:
+        tenant_id, _ = await workspace_admin(request, workspace_id)
         return [
             {"scope": scope, "description": description}
             for scope, description in API_SCOPES.items()
+            if not await tool_scope_denied(svc, tenant_id, scope)
         ]
 
     @router.get("/api/v1/api-keys")
-    async def list_keys(request: Request) -> list[dict[str, Any]]:
-        tenant_id, _ = await workspace_admin(request)
+    @router.get("/api/v1/workspaces/{workspace_id}/api-keys")
+    async def list_keys(request: Request, workspace_id: str | None = None) -> list[dict[str, Any]]:
+        tenant_id, _ = await workspace_admin(request, workspace_id)
         return await svc.list_api_keys(tenant_id)
 
     @router.post("/api/v1/api-keys")
-    async def create_key(body: CreateApiKeyRequest, request: Request) -> dict[str, Any]:
-        tenant_id, user = await workspace_admin(request)
+    @router.post("/api/v1/workspaces/{workspace_id}/api-keys")
+    async def create_key(body: CreateApiKeyRequest, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+        tenant_id, user = await workspace_admin(request, workspace_id)
+        if workspace_id is not None and WILDCARD_SCOPE in (scope.strip() for scope in body.scopes):
+            raise HTTPException(status_code=400, detail="Select explicit scopes for a workspace API key.")
+        for scope in body.scopes:
+            if await tool_scope_denied(svc, tenant_id, scope.strip()):
+                raise HTTPException(status_code=403, detail="This scope is disabled by workspace policy.")
         try:
             key, plaintext = await svc.create_api_key(
                 name=body.name,
@@ -57,8 +62,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         return {"key": key, "plaintext": plaintext}
 
     @router.delete("/api/v1/api-keys/{key_id}")
-    async def revoke_key(key_id: str, request: Request) -> dict[str, Any]:
-        tenant_id, _ = await workspace_admin(request)
+    @router.delete("/api/v1/workspaces/{workspace_id}/api-keys/{key_id}")
+    async def revoke_key(key_id: str, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+        tenant_id, _ = await workspace_admin(request, workspace_id)
         revoked = await svc.revoke_api_key(key_id, tenant_id)
         if not revoked:
             raise HTTPException(status_code=404, detail="API key not found or already revoked.")

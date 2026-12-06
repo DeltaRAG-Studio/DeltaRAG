@@ -28,6 +28,29 @@ Studio 的 `/benchmark` 使用同一条产品检索链路，可运行内置文�
 - **视觉与多模态检索**：复杂图表/表格修订（含单数字变更与页码顺延压力测试）下的 `nDCG@5` 与 `Recall@10`。
 - **索引长周期稳定性**：高频删改下热表 HNSW 召回保持率与 Churn-Aware Compaction 收益。
 
+## BEIR 和 ViDoRe 检索基准
+
+同条件全量脚本在 SciFact 的 5,183 篇文档和 300 条查询、NFCorpus 的 3,633 篇文档和 323 条查询上运行 BM25、Dense、RRF、PoTAS 和 PoTAS + 精排。TAT-DQA 使用 277 页和 1,663 条查询，直接索引页图像，比较 PoTAS 有无视觉精排。每道题的两组 PoTAS 结果共享候选池。逐题排名和相关性标注用于配对 bootstrap。 [基准报告](BENCHMARK_REPORT.md)
+
+先配置真实嵌入和重排模型。托管模型可能计费。已有 ViDoRe 全量索引时，可以向全量脚本额外传入 `--visual-index benchmarks/runs/vidore_official/tatdqa_full`，脚本会校验页图像字节、文档 ID 和嵌入模型后再复用索引。每个输出目录由一个进程写入。用同一条命令重启可继续处理未完成的文档和查询。
+
+```bash
+uv run python benchmarks/download_benchmarks.py
+DELTARAG_FULL_RUN=benchmarks/runs/full-retrieval
+for dataset in scifact nfcorpus tatdqa; do
+  uv run python benchmarks/run_full_retrieval.py "$dataset" --output "$DELTARAG_FULL_RUN/$dataset"
+done
+uv run python benchmarks/summarize_full_retrieval.py "$DELTARAG_FULL_RUN"
+```
+
+2026-12-06 的三组全量实验已归档。共 2,286 道测试题，包含各配置的排名、相关性标注、共享候选和配对置信区间。统计可直接从压缩归档重算，无需模型调用。 [完整汇总](evidence/full-retrieval-2026-12-06/summary.json)
+
+```bash
+uv run python benchmarks/summarize_full_retrieval.py benchmarks/evidence/full-retrieval-2026-12-06
+```
+
+历史 BEIR 消融、ViDoRe 子集及 Markdown 增量实验由 `run_benchmarks.py` 复跑。历史 JSON 的 `v2_embed_calls_saved_pct` 来自插入片段计数，实际 API 请求量需要独立计量。 [历史实验汇总](evidence/2026-12-04-main.json) · [历史 ViDoRe 全量无精排汇总](evidence/tatdqa-full-fast.json)
+
 ## DeltaRAG Alpha 阶段 0
 
 `run_stage0.py` 在隔离的 SQLite 环境对比文档全量重建、全量解析加向量缓存、现有增量写入。默认语料可离线生成，`--public` 可追加固定哈希的公开 PDF 修订版。详见 [阶段 0 验收口径与复跑命令](../docs/STAGE0_ACCEPTANCE.md)。
@@ -37,3 +60,12 @@ Studio 的 `/benchmark` 使用同一条产品检索链路，可运行内置文�
 ## DeltaRAG Alpha 阶段 1
 
 `run_update_scale.py` 测量固定 PDF 修订在不同同库文档数下的更新工作量、端到端耗时和版本快照一致性。见 [实验结果与复跑命令](../docs/STAGE1_UPDATE_SCALE_2026-12-05.md)。
+
+## Deployment versions
+
+To reproduce a benchmark against a specific published image, use
+`sh scripts/deploy.sh --upgrade --version v0.2.4` with the original port and data
+directory. Add `--full` for an existing Full deployment. To compare a Lite site
+after a component transition, use
+`sh scripts/deploy.sh --lite-to-full --components postgres,qdrant,redis`.
+Record the chosen components, version, and retrieval backend with the results.

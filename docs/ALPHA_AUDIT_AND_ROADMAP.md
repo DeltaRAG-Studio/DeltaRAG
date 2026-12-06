@@ -33,7 +33,7 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 | --- | --- | --- |
 | 增删改无需重构整个知识库 | 按文档谱系计算增量，模型感知的嵌入缓存、页级预过滤、片段移动复用、归档与清除路径齐备；跨版本演化对齐已重构为分块 `int32` SciPy CSR + 单次 BLAS 批量余弦 + 连通分量匈牙利匹配（NIST FIPS 203 草案→终稿对齐 `12,696 ms → 272 ms`，提速 **46.6×**，总墙钟 `14.95 s → 2.63 s`）。SQLite 与真实 Docker PostgreSQL/ParadeDB 均已跑通增量复用与双时态回归。 | SQLite 单文档固定修订已覆盖 0、1,000、10,000 份背景文档。PyMuPDF 已验证预约版本跳页，Docling/MinerU 完整版面管线和 PostgreSQL 并发改删与故障重启仍待压测。 |
 | 快速响应并降低模型成本 | 同步写入跳过未变化片段嵌入；异步模式已落地事务性持久化队列 `embedding_jobs`（SQLite + PostgreSQL `FOR UPDATE SKIP LOCKED`）、指数退避重试、`PENDING/READY/FAILED` 状态跟踪、启动恢复 worker、世代 CAS 校验与版本级 TOC 回填；Stage-0 故障恢复探针与 `--strict` 已 **100% 通过**。多库联邦检索 `search_multi` 已升级为两阶段（单次查询嵌入 + 单次全局预算受控精排）。已补齐 `deltarag-setup` 与 NVIDIA vLLM / Apple `vllm-metal` 部署链路。 | 异步模式仍在提交前执行同步文件解析，长 PDF 首次解析耗时仍计入提交延迟。真实在线模型（DashScope / vLLM）的端到端延迟预算、HTTP 请求数与账单用量尚待实测采集。 |
-| 原生多模态嵌入、召回与重排 | 核心链路支持文本／视觉候选、BM25、RRF/PoTAS 融合及跨模态重排；已修复 `lineage_ids` 限定检索中对无向量/`PENDING` 片段误赋 `vector_score = 0.0` 的评分失真。仓库 ViDoRe TAT-DQA 实测 `89.52% NDCG@5`。 | ViDoRe 实验仍绕过真实 PDF 解析器，缺少真实 PDF 入库后的图搜图、图文组合查询、整页 vs 区域裁剪、跨页表与数字微变消融基准。纯图片在向量 `PENDING/FAILED` 期缺乏可依赖的关键词兜底。超时、无视觉能力与未就绪的统一降级口径已落地（`result_status` / `vector_readiness` / `degradations`）。 |
+| 原生多模态嵌入、召回与重排 | 核心链路支持文本／视觉候选、BM25、RRF/PoTAS 融合及跨模态重排；已修复 `lineage_ids` 限定检索中对无向量/`PENDING` 片段误赋 `vector_score = 0.0` 的评分失真。ViDoRe TAT-DQA 自测 nDCG@5：全量 277 页、1,663 条查询、无精排为 `55.51%`；50 页、50 条查询、开启精排的子集为 `89.52%`。 | ViDoRe 实验仍绕过真实 PDF 解析器，缺少真实 PDF 入库后的图搜图、图文组合查询、整页 vs 区域裁剪、跨页表与数字微变消融基准。纯图片在向量 `PENDING/FAILED` 期缺乏可依赖的关键词兜底。超时、无视觉能力与未就绪的统一降级口径已落地（`result_status` / `vector_readiness` / `degradations`）。 |
 | 目录树、向量检索与时序版本控制 | 现行查询已有目录补召回与软加权，支持目录对比、双时态（Valid × Tx）查询与历史原文页码保留；前端已上线 `/tree` 50/50 视觉图谱、`/diff` 快速文档切换与 AI 对话多库/单文件限定检索。 | 历史目录与检索已按同一 `(valid_time, tx_time)` 对齐，目录加权支持显式启用。受控长 PDF 与 FIPS 203 两版已有章节级对照，其他语料上的稳定增益仍待验证。 |
 
 代码入口见 [增量引擎](../src/deltarag/engine/diff_engine.py)、[PDF 解析](../src/deltarag/parsers/docling_parser.py)、[检索引擎](../src/deltarag/engine/retrieval.py)、[联邦检索](../src/deltarag/engine/service.py)、[vLLM 适配](../src/deltarag/providers/vllm.py)、[安装工具](../src/deltarag/setup_cli.py)、[核心不变量回归](../tests/test_algorithm_invariants.py)、[阶段 1 加固回归](../tests/test_stage1_hardening_and_algorithms.py)、[企业栈集成测试](../tests/test_docker_enterprise_stack.py) 与 [Stage-0 基准脚本](../benchmarks/run_stage0.py)。
@@ -73,6 +73,9 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 明确视觉模型超时、无视觉能力或纯图切片处于 `PENDING/FAILED` 状态时的降级行为与接口返回标识。`SearchResponse` 新增 `result_status`、`vector_readiness`、`channels`、`degradations` 与 `chunk_counts`，MCP 工具输出 `retrieval_health`；`degraded_empty` 与 `not_ready` 作为重试信号，与真正的无命中区分。见[检索降级与就绪状态](RETRIEVAL_DEGRADATION_2026-12-06.md)。
 
 - [x] 提供可复跑的检索基准页面：按 BEIR 协议计算 nDCG@10 / MRR@10 / Recall@5,10 与 P50/P95，逐题保留召回通道、降级事件与排序来源；内置离线样例，公开数据集仅在下载到本地且为全量运行时才给出与公开基线的对比。见[用量、基准、工具 API 与一键部署](USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)。
+
+- [ ] 固定完整语料、查询、标注和模型版本，在同一 ViDoRe 测试集对比无精排与精排。BEIR 全语料补齐 dense、RRF、PoTAS 与精排，沿用 BM25 对照。
+- [ ] 保存逐题排名、指标、延迟和模型用量。用配对 bootstrap 报告指标差值及 95% 置信区间。ViDoRe 同页多题时以页为重采样单位。固定查询集后再改变候选池大小。
 
 通过条件为真实 PDF 链路能稳定检索视觉证据，能够量化各模块的质量收益与模型成本，并清晰暴露降级状态。
 

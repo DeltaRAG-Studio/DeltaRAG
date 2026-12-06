@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-06
+
+### Added
+
+- **Scoped settings for Models, MCP, and Skills.** Resources now carry `platform`, `workspace`, and `personal` ownership with policy enforcement, `If-Match` version-checked writes, effective-settings resolution, and per-scope defaults across `/api/v1/me/settings/*`, `/api/v1/workspaces/{id}/settings/*`, and `/api/v1/platform/settings/*`. See [settings RBAC design](docs/SETTINGS_RBAC_DESIGN.md).
+- **Encrypted provider API key pool & rotation.** Platform administrators can manage multiple encrypted credentials per upstream endpoint/model (`/api/v1/platform/settings/provider-keys`) with automatic rotation and failover across DashScope, OpenAI-compatible, vLLM, and streaming chat requests.
+- **Independent model purpose routing.** Configure dedicated models for conversation titles, follow-up suggestions, and editor writing assistance, backed by strict structured system prompts and fallback parsing.
+- **GitHub Skills import.** Import skill definitions directly from public GitHub repository archives into the active settings scope.
+- **Streamable HTTP MCP client & discovery refresh.** Added paginated Streamable HTTP `tools/list` discovery, automatic refresh of older empty tool catalogs, pinned public HTTPS transport for SSRF protection, and workspace-scoped MCP access checks.
+- **Editor upgrades.** Added a collapsible document outline, a DeepSeek-style conversational AI writing sidebar with live selection counts and replace/insert/copy actions, inline collection-owned CAS image uploads with a caption dialog, and compact toolbar draft controls.
+- **Full-corpus retrieval benchmarks & evidence.** Published paired full-split retrieval evaluations with 95% bootstrap confidence intervals across BEIR SciFact (`78.41%` nDCG@10, 5,183 docs / 300 queries), BEIR NFCorpus (`39.94%` nDCG@10, 3,633 docs / 323 queries), and ViDoRe TAT-DQA (`72.55%` nDCG@5, 277 pages / 1,663 queries), together with reproduction scripts and machine-readable artifacts in `benchmarks/evidence/full-retrieval-2026-12-06/`.
+- **Platform Lab settings (`/settings/lab`).** Added a platform-scoped Lab tab (off by default) to opt into experimental UI previews such as the full-viewport straight-beam ASCII rainbow sign-in stage, alongside live repository star badges on Landing and About.
+- **Lite-to-PostgreSQL migration & deploy upgrades.** Added `scripts/migrate_lite.py` and `docker-compose.transition.yml` to migrate a stopped Lite SQLite database into PostgreSQL, and expanded `scripts/deploy.sh` and the release workflow.
+
+### Changed
+
+- **Usage & Benchmark Studio pages.** Redesigned `/usage` with interactive SVG bar/area timelines, token/call switching, donut breakdowns, and workspace header scoping; aligned `/benchmark` with Studio components, `OptionSelect` pickers, dual baseline bars, and collapsible per-query traces.
+- **Chat & Documents ergonomics.** Deep-thinking and tool-call blocks automatically collapse once completed; sidebar title regeneration appears cleanly on hover; `/documents` prevents row wrapping and rebalances column widths for version, active chunks, timestamps, and actions; `/editor` stretches symmetrically to fill the workspace viewport.
+- **Login page & benchmark details.** Restored separate Login / Register tabs with a smooth sliding switcher and v0.2.4 classic benchmark cards carrying full-corpus figures and a click-to-inspect detail dialog.
+- **Component & design-system consistency.** Standardized dropdowns on searchable `OptionSelect` (`icon + label + description + search`), replaced native browser prompts with official `<Dialog>` / `<ConfirmDialog>` and `<Switch>` components, auto-checked Multimodal for vision-capable KB embeddings, and added smooth sliding tab transitions in the KB Manage dialog.
+
+### Fixed
+
+- **ASCII prism geometry & memory efficiency.** Switched rainbow dispersion rays to strictly straight-line optics, replaced per-cell `rgba()` allocations with precomputed palette tables, added triangle bounding-box culling, capped DPR and frame cadence, and explicitly released canvas GPU backing buffers on unmount.
+- **Model-purpose structured output.** Constrained title, follow-up, and writing prompts so model outputs parse reliably without spurious `"no usable title"` errors.
+- **UI & caching bugs.** Fixed upward `OptionSelect` positioning inside dialogs, corrected the VS Code icon on `/settings/mcp`, and added `Cache-Control: no-cache` on SPA `index.html` responses to prevent stale-asset blank screens after rebuilds.
+
 ## [0.2.4] - 2026-12-06
 
 ### Added
@@ -191,7 +218,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.1...v0.2.2

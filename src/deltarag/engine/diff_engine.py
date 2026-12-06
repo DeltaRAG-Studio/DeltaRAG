@@ -883,6 +883,9 @@ class DeltaDiffEngine:
         t_parse = time.perf_counter()
         if parsed_override is not None:
             parsed = parsed_override
+        elif file_path is not None and file_path.suffix.lower() in {".md", ".markdown", ".txt"}:
+            text_content = file_path.read_text(encoding="utf-8", errors="ignore")
+            parsed = self.parser.parse_text(text_content, title=title, source_format=file_path.suffix[1:].lower())
         elif file_path is not None:
             parsed = self.parser.parse_file(
                 file_path,
@@ -1520,6 +1523,7 @@ class DeltaDiffEngine:
             use_commit_time_as_valid_from=(valid_from is None),
             embedding_jobs=pending_job_specs or None,
             toc_backfill_spec=toc_backfill_spec,
+            source_markdown=text_content,
         )
         timings.commit_ms = round((time.perf_counter() - t_commit) * 1000.0, 2)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)

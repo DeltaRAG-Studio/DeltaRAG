@@ -3,6 +3,7 @@ import { Database, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { SystemHealth } from "@/api/types";
+import { Switch } from "@/components/ui/Switch";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatBytes, formatMs } from "@/lib/utils";
@@ -119,8 +120,7 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
         </div>
 
         <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
-          <input
-            type="checkbox"
+          <Switch
             checked={draft.parser.enable_page_skip}
             onChange={(e) =>
               onUpdateDraft((prev) => ({
@@ -128,7 +128,6 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
                 parser: { ...prev.parser, enable_page_skip: e.target.checked },
               }))
             }
-            className="h-3.5 w-3.5 rounded accent-fg"
           />
           {t("settings.pageSkip")}
         </label>
@@ -165,8 +164,7 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
 
           <div className="flex items-end pb-1.5">
             <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
-              <input
-                type="checkbox"
+              <Switch
                 checked={draft.engine.default_tree_boost}
                 onChange={(e) =>
                   onUpdateDraft((prev) => ({
@@ -174,7 +172,6 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
                     engine: { ...prev.engine, default_tree_boost: e.target.checked },
                   }))
                 }
-                className="h-3.5 w-3.5 rounded accent-fg"
               />
               {t("settings.treeBoost")}
             </label>
@@ -182,8 +179,7 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
 
           <div className="flex items-end pb-1.5">
             <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
-              <input
-                type="checkbox"
+              <Switch
                 checked={draft.engine.default_async_embed}
                 onChange={(e) =>
                   onUpdateDraft((prev) => ({
@@ -191,7 +187,6 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
                     engine: { ...prev.engine, default_async_embed: e.target.checked },
                   }))
                 }
-                className="h-3.5 w-3.5 rounded accent-fg"
               />
               {t("settings.asyncEmbed")}
             </label>

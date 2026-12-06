@@ -160,7 +160,11 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
           <ReplyTimeline
             thinking={msg.thinking}
             toolCalls={msg.tool_calls}
-            isThinkingLive={isLastStreaming && !msg.content}
+            isThinkingLive={
+              isLastStreaming &&
+              !msg.content &&
+              !msg.tool_calls.some((tool) => tool.status === "running")
+            }
             isStreaming={isLastStreaming}
             elapsedSec={elapsedSec}
             onOpenCitation={onOpenCitation}

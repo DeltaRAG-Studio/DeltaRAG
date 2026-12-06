@@ -111,11 +111,17 @@ async def public_addresses(url: httpx.URL) -> list[str]:
     addresses = list(dict.fromkeys(record[4][0] for record in records))
     resolver = os.getenv("DELTARAG_WEB_FETCH_DOH_URL", "").strip()
     synthetic = ipaddress.ip_network("198.18.0.0/15")
-    if (
-        resolver
-        and addresses
-        and all(ipaddress.ip_address(addr) in synthetic for addr in addresses)
-    ):
+    parsed = [ipaddress.ip_address(address) for address in addresses]
+    synthetic_only = bool(parsed) and all(
+        (address.ipv4_mapped if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped else address)
+        in synthetic for address in parsed
+    )
+    if synthetic_only:
+        if not resolver:
+            raise ValueError(
+                "DNS returned proxy Fake-IP addresses (198.18.0.0/15). Use real DNS for the fetch host "
+                "or configure DELTARAG_WEB_FETCH_DOH_URL with a trusted HTTPS resolver."
+            )
         addresses = await _resolve_proxy_address(host, resolver)
     if not addresses or not all(_is_public(address) for address in addresses):
         raise ValueError("URL must resolve only to public IP addresses.")
@@ -179,6 +185,16 @@ async def fetch_builtin(url: httpx.URL, timeout: float) -> tuple[str, str, str]:
     raise ValueError("Too many redirects.")
 
 
+class InvalidProviderResponse(TypeError):
+    """The external provider returned JSON in an unexpected shape."""
+
+
+def _provider_object(value: object) -> dict:
+    if not isinstance(value, dict):
+        raise InvalidProviderResponse("The provider returned an invalid response.")
+    return value
+
+
 async def _fetch_provider(cfg: WebFetchConfig, url: httpx.URL) -> tuple[str, str, str]:
     provider = cfg.provider
     if provider == "builtin":
@@ -201,7 +217,7 @@ async def _fetch_provider(cfg: WebFetchConfig, url: httpx.URL) -> tuple[str, str
                 headers={"Accept": "application/json"},
             )
             response.raise_for_status()
-            payload = response.json().get("data") or {}
+            payload = _provider_object(_provider_object(response.json()).get("data") or {})
             return payload.get("title", ""), payload.get("content", ""), target
         if provider == "firecrawl":
             response = await client.post(
@@ -209,9 +225,9 @@ async def _fetch_provider(cfg: WebFetchConfig, url: httpx.URL) -> tuple[str, str
                 json={"url": target, "formats": ["markdown"], "onlyMainContent": True},
             )
             response.raise_for_status()
-            payload = response.json().get("data") or {}
+            payload = _provider_object(_provider_object(response.json()).get("data") or {})
             return (
-                (payload.get("metadata") or {}).get("title", ""),
+                _provider_object(payload.get("metadata") or {}).get("title", ""),
                 payload.get("markdown", ""),
                 target,
             )
@@ -220,26 +236,27 @@ async def _fetch_provider(cfg: WebFetchConfig, url: httpx.URL) -> tuple[str, str
                 "https://api.deepseek.com/v1/tools/fetch", json={"url": target}
             )
             response.raise_for_status()
-            payload = response.json()
+            payload = _provider_object(response.json())
             return payload.get("title", ""), payload.get("content", ""), target
         response = await client.post(
             "https://api.exa.ai/contents",
             json={"ids": [target], "text": {"maxCharacters": MAX_TEXT}},
         )
         response.raise_for_status()
-        results = response.json().get("results") or []
-        payload = results[0] if results else {}
+        results = _provider_object(response.json()).get("results") or []
+        if not isinstance(results, list):
+            raise InvalidProviderResponse("The provider returned invalid results.")
+        payload = _provider_object(results[0]) if results else {}
         return payload.get("title", ""), payload.get("text", ""), target
 
 
-async def execute_web_fetch(cfg: WebFetchConfig, raw_url: str) -> dict:
-    start = time.perf_counter()
+async def _fetch_attempt(cfg: WebFetchConfig, target: httpx.URL) -> dict:
     result = {"provider": cfg.provider}
     try:
         if not cfg.configured():
             raise ValueError("URL fetch is disabled or the selected provider needs an API key.")
         async with asyncio.timeout(cfg.timeout_seconds):
-            title, content, url = await _fetch_provider(cfg, public_url(raw_url))
+            title, content, url = await _fetch_provider(cfg, target)
         if not isinstance(content, str) or not content.strip():
             raise ValueError("The provider returned no readable text.")
         result.update(
@@ -254,7 +271,27 @@ async def execute_web_fetch(cfg: WebFetchConfig, raw_url: str) -> dict:
         result.update(ok=False, error=f"{cfg.provider}: HTTP {exc.response.status_code}")
     except TimeoutError:
         result.update(ok=False, error="URL fetch timed out.")
-    except (ValueError, OSError, httpx.HTTPError) as exc:
+    except (ValueError, OSError, httpx.HTTPError, InvalidProviderResponse) as exc:
         result.update(ok=False, error=str(exc)[:260])
+    return result
+
+
+async def execute_web_fetch(cfg: WebFetchConfig, raw_url: str) -> dict:
+    start = time.perf_counter()
+    try:
+        target = public_url(raw_url)
+    except (ValueError, httpx.InvalidURL) as exc:
+        result = {"provider": cfg.provider, "ok": False, "error": str(exc)[:260]}
+    else:
+        result = await _fetch_attempt(cfg, target)
+        if not result["ok"] and cfg.fallback_enabled():
+            primary_error = result["error"]
+            builtin = WebFetchConfig(provider="builtin", timeout_seconds=cfg.timeout_seconds)
+            result = await _fetch_attempt(builtin, target)
+            result.update(fallback_from=cfg.provider, primary_error=primary_error)
+            if result["ok"]:
+                result["summary"] = f"Fetched URL via builtin after {cfg.provider} failed."
+            else:
+                result["error"] = f"External fetch failed ({primary_error}). Built-in fetch failed ({result['error']})."
     result["latency_ms"] = round((time.perf_counter() - start) * 1000.0, 1)
     return result

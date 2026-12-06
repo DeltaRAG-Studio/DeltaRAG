@@ -172,7 +172,7 @@ export function DocumentsPage() {
         cell: (info) => {
           const row = info.row.original;
           return (
-            <div className="flex items-center gap-2 whitespace-nowrap font-mono text-[11.5px] tabular-nums">
+            <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap font-mono text-[11.5px] tabular-nums">
               <span
                 className="inline-flex items-center gap-1 rounded-md border border-hairline bg-sidebar/60 px-2 py-0.5 text-fg-secondary"
                 title={t("docs.textChunks")}
@@ -200,11 +200,15 @@ export function DocumentsPage() {
       }),
       colHelper.accessor("updated_at", {
         header: t("docs.colUpdated"),
-        cell: (info) => (
-          <span className="whitespace-nowrap font-mono text-[11.5px] text-fg-muted tabular-nums">
-            {formatDateTime(info.getValue())}
-          </span>
-        ),
+        cell: (info) => {
+          const timestamp = info.getValue();
+          const display = formatDateTime(timestamp);
+          return (
+            <time dateTime={timestamp} title={display} className="block truncate font-mono text-[11px] text-fg-muted tabular-nums">
+              {display}
+            </time>
+          );
+        },
       }),
       colHelper.display({
         id: "actions",
@@ -212,7 +216,7 @@ export function DocumentsPage() {
         cell: (info) => {
           const row = info.row.original;
           return (
-            <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+            <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap [&>button]:shrink-0">
               <Button
                 variant="secondary"
                 size="sm"
@@ -580,7 +584,7 @@ export function DocumentsPage() {
       {/* Desktop Full-Width Document Table (>= md) */}
       <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] table-fixed border-collapse text-left">
+          <table className="w-full min-w-[980px] table-fixed border-collapse text-left">
             <thead>
               {table.getHeaderGroups().map((hg) => (
                 <tr
@@ -591,12 +595,12 @@ export function DocumentsPage() {
                     <th
                       key={header.id}
                       className={cn(
-                        "px-3.5 py-2.5 whitespace-nowrap",
+                        "px-3 py-2.5 whitespace-nowrap",
                         header.id === "title" && "w-auto",
-                        header.id === "current_version" && "w-[74px]",
-                        header.id === "chunks" && "w-[170px]",
-                        header.id === "updated_at" && "w-[144px]",
-                        header.id === "actions" && "w-[228px] xl:w-[264px] text-right",
+                        header.id === "current_version" && "w-[88px]",
+                        header.id === "chunks" && "w-[200px]",
+                        header.id === "updated_at" && "w-[172px]",
+                        header.id === "actions" && "w-[360px] xl:w-[410px] text-right",
                       )}
                     >
                       {header.isPlaceholder ? null : (
@@ -639,7 +643,7 @@ export function DocumentsPage() {
                       <td
                         key={cell.id}
                         className={cn(
-                          "px-3.5 py-3 align-middle",
+                          "px-3 py-3 align-middle",
                           cell.column.id === "title"
                             ? "overflow-hidden"
                             : "whitespace-nowrap",

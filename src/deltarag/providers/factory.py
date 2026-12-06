@@ -6,33 +6,34 @@ from deltarag.config import DeltaRAGConfig, EmbeddingModelConfig, RerankerModelC
 from deltarag.models import ProviderHealth
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput, NoOpReranker
 from deltarag.providers.dashscope import DashScopeMultimodalEmbedder, DashScopeMultimodalReranker
+from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.providers.mock import MockMultimodalEmbedder, MockMultimodalReranker
 from deltarag.providers.ollama import OllamaEmbedder
 from deltarag.providers.openai_compat import OpenAICompatEmbedder, OpenAICompatReranker
 from deltarag.providers.vllm import VLLMMultimodalEmbedder, VLLMMultimodalReranker
 
 
-def create_embedder(cfg: EmbeddingModelConfig) -> BaseEmbedder:
+def create_embedder(cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> BaseEmbedder:
     if cfg.provider == "dashscope":
-        return DashScopeMultimodalEmbedder(cfg)
+        return DashScopeMultimodalEmbedder(cfg, key_pool)
     if cfg.provider == "vllm":
-        return VLLMMultimodalEmbedder(cfg)
+        return VLLMMultimodalEmbedder(cfg, key_pool)
     if cfg.provider == "ollama":
         return OllamaEmbedder(cfg)
     if cfg.provider == "openai_compat":
-        return OpenAICompatEmbedder(cfg)
+        return OpenAICompatEmbedder(cfg, key_pool)
     if cfg.provider == "mock":
         return MockMultimodalEmbedder(dimensions=cfg.dimensions, model_name=cfg.model)
     raise ValueError(f"Unsupported embedding provider: {cfg.provider}")
 
 
-def create_reranker(cfg: RerankerModelConfig) -> BaseReranker:
+def create_reranker(cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> BaseReranker:
     if cfg.provider == "dashscope":
-        return DashScopeMultimodalReranker(cfg)
+        return DashScopeMultimodalReranker(cfg, key_pool)
     if cfg.provider == "vllm":
-        return VLLMMultimodalReranker(cfg)
+        return VLLMMultimodalReranker(cfg, key_pool)
     if cfg.provider == "openai_compat":
-        return OpenAICompatReranker(cfg)
+        return OpenAICompatReranker(cfg, key_pool)
     if cfg.provider == "mock":
         return MockMultimodalReranker(model_name=cfg.model)
     if cfg.provider == "none":
@@ -40,13 +41,13 @@ def create_reranker(cfg: RerankerModelConfig) -> BaseReranker:
     raise ValueError(f"Unsupported reranker provider: {cfg.provider}")
 
 
-def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
+def inspect_providers_config(cfg: DeltaRAGConfig, key_pool: ProviderKeyPool | None = None) -> list[ProviderHealth]:
     """Static configuration health report (does not make network calls)."""
     results: list[ProviderHealth] = []
 
     emb = cfg.models.embedding
     emb_needs_key = emb.provider in {"dashscope", "openai_compat"}
-    emb_configured = (not emb_needs_key) or bool(emb.resolved_api_key())
+    emb_configured = (not emb_needs_key) or (bool(emb.resolved_api_key()) or bool(key_pool and key_pool.managed(emb)))
     results.append(
         ProviderHealth(
             role="embedding",
@@ -63,7 +64,7 @@ def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
 
     rr = cfg.models.reranker
     rr_needs_key = rr.provider in {"dashscope", "openai_compat"}
-    rr_configured = (not rr_needs_key) or bool(rr.resolved_api_key())
+    rr_configured = (not rr_needs_key) or (bool(rr.resolved_api_key()) or bool(key_pool and key_pool.managed(rr)))
     results.append(
         ProviderHealth(
             role="reranker",
@@ -79,7 +80,7 @@ def inspect_providers_config(cfg: DeltaRAGConfig) -> list[ProviderHealth]:
 
     llm = cfg.models.llm
     llm_needs_key = llm.provider in {"openai_compat", "deepseek"}
-    llm_configured = llm.provider != "none" and ((not llm_needs_key) or bool(llm.resolved_api_key()))
+    llm_configured = llm.provider != "none" and ((not llm_needs_key) or (bool(llm.resolved_api_key()) or bool(key_pool and key_pool.managed(llm))))
     results.append(
         ProviderHealth(
             role="llm",

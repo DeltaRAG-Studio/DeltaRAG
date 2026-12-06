@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { IdentityConfig } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
+import { SettingsSaveBar } from "@/components/settings/SettingsSaveBar";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -169,8 +171,17 @@ export function OthersTab() {
       };
     });
 
+  const othersDirty = JSON.stringify({ ...draft, test_to: "" }) !== JSON.stringify(fromServer(data));
+
   return (
-    <div className="flex flex-col gap-6 divide-y divide-hairline">
+    <div className="space-y-4">
+      <SettingsSaveBar
+        label={t("others.title")}
+        pending={save.isPending}
+        disabled={!othersDirty}
+        onSave={() => save.mutate()}
+      />
+      <div className="flex flex-col gap-6 divide-y divide-hairline">
       <section className="space-y-3">
         <div>
           <h2 className="text-sm font-semibold text-fg">{t("others.title")}</h2>
@@ -225,11 +236,9 @@ export function OthersTab() {
         </div>
         <p className="text-xs text-fg-muted">{t("others.smtpSub")}</p>
         <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-          <input
-            type="checkbox"
+          <Switch
             checked={draft.smtp_enabled}
             onChange={(e) => set({ smtp_enabled: e.target.checked })}
-            className="h-3.5 w-3.5 rounded accent-fg"
           />
           {t("others.smtpEnabled")}
         </label>
@@ -277,28 +286,26 @@ export function OthersTab() {
             <Input value={draft.from_name} onChange={(e) => set({ from_name: e.target.value })} />
           </Field>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-          <input
-            type="checkbox"
-            checked={draft.require_verification}
-            onChange={(e) => set({ require_verification: e.target.checked })}
-            className="h-3.5 w-3.5 rounded accent-fg"
-          />
-          {t("others.requireVerify")}
-        </label>
-        <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-          <input
-            type="checkbox"
-            checked={draft.smtp_enabled && draft.allow_password_reset}
-            disabled={!draft.smtp_enabled}
-            onChange={(e) => set({ allow_password_reset: e.target.checked })}
-            className="h-3.5 w-3.5 rounded accent-fg disabled:opacity-40"
-          />
-          <span>
-            {t("others.allowReset")}
-            <span className="mt-0.5 block text-[11px] text-fg-muted">{t("others.allowResetHint")}</span>
-          </span>
-        </label>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
+            <Switch
+              checked={draft.require_verification}
+              onChange={(e) => set({ require_verification: e.target.checked })}
+            />
+            {t("others.requireVerify")}
+          </label>
+          <label className="inline-flex items-start gap-2 text-xs text-fg-secondary">
+            <Switch
+              checked={draft.smtp_enabled && draft.allow_password_reset}
+              disabled={!draft.smtp_enabled}
+              onChange={(e) => set({ allow_password_reset: e.target.checked })}
+            />
+            <span>
+              {t("others.allowReset")}
+              <span className="mt-0.5 block text-[11px] text-fg-muted">{t("others.allowResetHint")}</span>
+            </span>
+          </label>
+        </div>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("others.testTo")}>
             <Input
@@ -325,11 +332,9 @@ export function OthersTab() {
           <div key={item.id || index} className="space-y-2 rounded-lg border border-hairline p-3">
             <div className="flex items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={item.enabled}
                   onChange={(e) => updateCustom(index, { enabled: e.target.checked })}
-                  className="h-3.5 w-3.5 rounded accent-fg"
                 />
                 {t("others.enabled")}
               </label>
@@ -432,11 +437,12 @@ export function OthersTab() {
         </Button>
       </section>
 
-      <div className="pt-2">
-        <Button type="button" variant="primary" size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
+      <div className="pt-4">
+        <Button type="button" variant="primary" size="sm" disabled={!othersDirty || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {t("settings.save")}
         </Button>
+      </div>
       </div>
     </div>
   );
@@ -483,11 +489,9 @@ function ProviderFields({
           {title}
         </div>
         <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-          <input
-            type="checkbox"
+          <Switch
             checked={enabled}
             onChange={(e) => onEnabled(e.target.checked)}
-            className="h-3.5 w-3.5 rounded accent-fg"
           />
           {t("others.enabled")}
         </label>

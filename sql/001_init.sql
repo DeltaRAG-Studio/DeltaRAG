@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS doc_versions (
     toc_tree          JSONB NOT NULL DEFAULT '[]'::jsonb,
     diff_summary    JSONB NOT NULL DEFAULT '{}'::jsonb,
     diff_events     JSONB NOT NULL DEFAULT '[]'::jsonb,
+    source_markdown TEXT,
     UNIQUE (lineage_id, version)
 );
 
@@ -222,6 +223,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     attachments_json JSONB NOT NULL DEFAULT '[]'::jsonb,
     model            TEXT NOT NULL DEFAULT '',
     reasoning_effort TEXT NOT NULL DEFAULT 'medium',
+    follow_ups_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

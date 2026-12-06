@@ -168,7 +168,6 @@ class BenchmarkRunner:
         started = time.perf_counter()
         collection = f"__bench_{run['run_id']}"
         try:
-            engine = self.service.retrieval_for_collection(existing) if existing else self.service.retrieval
             if existing is not None:
                 docs = await self.service.storage.list_lineages(existing.collection_id, include_deleted=False)
                 ids = {doc.external_id for doc in docs}
@@ -186,7 +185,7 @@ class BenchmarkRunner:
                 docs, queries = await asyncio.to_thread(load_dataset, run["dataset"], run["mode"])
             if existing is None:
                 run["progress"] = {"phase": "indexing", "done": 0, "total": len(docs)}
-                await self.service.ensure_collection(
+                indexed = await self.service.ensure_collection(
                     collection, description=f"Benchmark run {run['run_id']}", tenant_id=BENCHMARK_TENANT
                 )
                 for idx, doc in enumerate(docs, start=1):
@@ -199,6 +198,9 @@ class BenchmarkRunner:
                     )
                     run["progress"] = {"phase": "indexing", "done": idx, "total": len(docs)}
 
+            engine = self.service.retrieval_for_collection(existing if existing is not None else indexed)
+            rerank_enabled = run["latency_mode"] == "accurate" and engine.reranker.provider_name != "none"
+            degraded_queries = 0
             run["progress"] = {"phase": "querying", "done": 0, "total": len(queries)}
             per_query: list[dict[str, Any]] = []
             ndcgs: list[float] = []
@@ -216,6 +218,10 @@ class BenchmarkRunner:
                     res = await engine.search(collection=existing, **options)
                 else:
                     res = await self.service.search(collection_name=collection, **options)
+                if res.result_status in {"degraded_empty", "not_ready"} or any(
+                    item.severity == "warning" for item in res.degradations
+                ):
+                    degraded_queries += 1
                 elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
                 unique_hits = {}
                 for hit in res.hits:
@@ -271,10 +277,20 @@ class BenchmarkRunner:
             if run["dataset"] == "deltarag_core" and dataset_fingerprint(docs, queries) == CORE_FINGERPRINT:
                 baselines = CORE_BASELINES
             comparison_note = ""
+            comparison_blocker = None
             if not baselines:
                 comparison_note = "This dataset has no baseline for comparison."
             elif run["mode"] != "full":
                 comparison_note = "Comparison is available for full runs."
+            elif run["dataset"] in PUBLISHED_BASELINES:
+                if degraded_queries:
+                    comparison_blocker = "degraded"
+                    comparison_note = "Published comparisons require a run without retrieval degradation."
+                elif engine.embedder.provider_name == "mock" or (
+                    rerank_enabled and engine.reranker.provider_name == "mock"
+                ):
+                    comparison_blocker = "mock"
+                    comparison_note = "Published comparisons require real retrieval models."
             if comparison_note:
                 baselines = []
             comparisons = []
@@ -297,6 +313,8 @@ class BenchmarkRunner:
                 "comparisons": comparisons,
                 "comparable": bool(comparisons),
                 "comparison_note": comparison_note,
+                "comparison_blocker": comparison_blocker,
+                "degraded_queries": degraded_queries,
                 "duration_ms": round((time.perf_counter() - started) * 1000.0, 2),
                 "retrieval_config": {
                     "top_k": run["top_k"],
@@ -305,6 +323,7 @@ class BenchmarkRunner:
                     "fusion_mode": run["fusion_mode"],
                     "embedding_model": engine.embedder.model_name,
                     "embedding_provider": engine.embedder.provider_name,
+                    "rerank_enabled": rerank_enabled,
                     "reranker_provider": engine.reranker.provider_name,
                     "reranker": engine.reranker.model_name,
                 },

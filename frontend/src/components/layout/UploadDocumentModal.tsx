@@ -1,3 +1,4 @@
+import { Switch } from "@/components/ui/Switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -393,8 +394,7 @@ export function UploadDocumentModal() {
               />
             </div>
             <label className="flex h-9 sm:h-8 items-center gap-2 rounded-md border border-hairline bg-sidebar/50 px-2.5 text-xs text-fg-secondary cursor-pointer">
-              <input
-                type="checkbox"
+              <Switch
                 checked={asyncEmbed}
                 disabled={isPending}
                 onChange={(e) => setAsyncEmbed(e.target.checked)}

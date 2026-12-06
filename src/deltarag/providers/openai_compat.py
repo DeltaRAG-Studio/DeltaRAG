@@ -10,20 +10,27 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.token_counts import capture_provider_usage
 
 
 class OpenAICompatEmbedder(BaseEmbedder):
     """Standard OpenAI-compatible /v1/embeddings adapter (SiliconFlow, OpenAI, OneAPI, etc.)."""
 
-    def __init__(self, cfg: EmbeddingModelConfig) -> None:
+    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "openai_compat"
         self.model_name = cfg.model
         self.dimensions = cfg.dimensions
         self.supports_vision = False
         self._base_url = cfg.base_url.rstrip("/")
         self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+
+    async def _post(self, url: str, **kwargs) -> httpx.Response:
+        if self._key_pool:
+            return await self._key_pool.post(self.cfg, self._client, url, **kwargs)
+        return await self._client.post(url, **kwargs)
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -54,7 +61,7 @@ class OpenAICompatEmbedder(BaseEmbedder):
             }
             if self.dimensions:
                 payload["dimensions"] = self.dimensions
-            resp = await self._client.post(
+            resp = await self._post(
                 self._endpoint_url("/embeddings"),
                 headers=self._headers(),
                 json=payload,
@@ -72,13 +79,19 @@ class OpenAICompatEmbedder(BaseEmbedder):
 class OpenAICompatReranker(BaseReranker):
     """Standard Cohere / Jina / SiliconFlow /v1/rerank adapter."""
 
-    def __init__(self, cfg: RerankerModelConfig) -> None:
+    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "openai_compat"
         self.model_name = cfg.model
         self.supports_vision = False
         self._base_url = cfg.base_url.rstrip("/")
         self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+
+    async def _post(self, url: str, **kwargs) -> httpx.Response:
+        if self._key_pool:
+            return await self._key_pool.post(self.cfg, self._client, url, **kwargs)
+        return await self._client.post(url, **kwargs)
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -105,7 +118,7 @@ class OpenAICompatReranker(BaseReranker):
             "documents": [d.text or "[visual region]" for d in documents],
             "top_n": min(top_n, len(documents)),
         }
-        resp = await self._client.post(
+        resp = await self._post(
             self._endpoint_url("/rerank"),
             headers=self._headers(),
             json=payload,

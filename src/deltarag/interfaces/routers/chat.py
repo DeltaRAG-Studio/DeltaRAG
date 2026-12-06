@@ -10,8 +10,10 @@ from deltarag.engine.chat_engine import (
     list_all_chat_tools,
     suggested_models_for_config,
 )
+from deltarag.engine.chat_purposes import generate_chat_purposes
+from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
-from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
 from deltarag.interfaces.requests import (
     CreateConversationRequest,
     UpdateConversationRequest,
@@ -22,28 +24,46 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/v1/chat/meta")
-    async def chat_meta() -> dict[str, Any]:
-        all_skills = await list_all_chat_skills(svc)
-        all_tools, _ = await list_all_chat_tools(svc)
+    async def chat_meta(request: Request) -> dict[str, Any]:
+        _, tenant_id, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
+        owner = personal_skill_owner(user)
+        runtime = await load_effective_settings(svc, tenant_id, owner)
+        all_skills = await list_all_chat_skills(svc, tenant_id, owner, runtime)
+        all_tools, dispatch = await list_all_chat_tools(svc, runtime)
+        scoped_models = [
+            {"id": item["id"], "label": item["name"], "provider": item["provider"], "scope_type": item["scope_type"]}
+            for item in runtime.models if item["enabled"] and runtime.allowed("models", item["id"], item["scope_type"])
+        ]
+        models = scoped_models + [
+            item for item in suggested_models_for_config(svc) if runtime.allowed("models", item["id"])
+        ]
         ws_cfg = svc.cfg.models.web_search
         llm_cfg = svc.cfg.models.llm
         pooled_chat = svc.cfg.models.profiles_for("llm")
         llm_configured = (
             llm_cfg.provider != "none"
-            and (llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key()))
+            and (llm_cfg.provider in {"vllm", "ollama"} or bool(llm_cfg.resolved_api_key()) or any(svc.provider_keys.managed(llm_cfg, name) for name in [llm_cfg.model, *llm_cfg.extra_models]))
         ) or bool(pooled_chat)
         default_model = (
             llm_cfg.model
             if llm_cfg.provider != "none"
             else (pooled_chat[0].model if pooled_chat else llm_cfg.model)
         )
+        model_ids = {item["id"] for item in models}
+        default_model = next((config.chat for config in runtime.defaults if config.chat in model_ids), default_model)
+        if default_model not in model_ids and models:
+            default_model = models[0]["id"]
+        mcp_defaults = runtime.default_ids("mcp", {item["id"] for item in runtime.mcp if runtime.mcp_allowed(item)})
         return {
             "default_model": default_model,
+            "default_skills": runtime.default_ids("skills", {item["id"] for item in all_skills}),
+            "default_mcp_tools": [name for name, item in dispatch.items() if item["server"]["id"] in mcp_defaults] if mcp_defaults else None,
             "default_utility_model": llm_cfg.resolved_default_model() or default_model,
-            "llm_configured": llm_configured,
+            "llm_configured": bool(models) and (llm_configured or bool(scoped_models)),
+            "model_purposes": {name: runtime.model("", name) is not None for name in ("title", "follow_ups", "writing")},
             "web_search_configured": ws_cfg.configured(),
             "web_search_provider": ws_cfg.provider,
-            "models": suggested_models_for_config(svc),
+            "models": models,
             "skills": [
                 {
                     "id": s["id"],
@@ -52,6 +72,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     "desc_zh": s["desc_zh"],
                     "desc_en": s["desc_en"],
                     "builtin": bool(s.get("builtin", True)),
+                    "scope_type": s.get("scope_type", "platform"),
                 }
                 for s in all_skills
             ],
@@ -104,6 +125,30 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         return conv
 
+    @router.post("/api/v1/chat/conversations/{conversation_id}/regenerate-title")
+    async def regenerate_title(conversation_id: str, request: Request) -> dict[str, Any]:
+        tenant_id = await access.assert_conversation_access(request, conversation_id, required_permission="chat:use")
+        _, _, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
+        runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user))
+        if runtime.model("", "title") is None:
+            raise HTTPException(status_code=409, detail="Title generation is disabled or the model is unavailable.")
+        messages = await svc.storage.list_chat_messages(conversation_id)
+        first = next((item["content"] for item in messages if item["role"] == "user" and item["content"].strip()), "")
+        last = next((item["content"] for item in reversed(messages) if item["role"] == "assistant"), "")
+        if not first:
+            raise HTTPException(status_code=409, detail="Send a message before generating a title.")
+        result = await generate_chat_purposes(
+            svc, ("title",), tenant_id=tenant_id, user_id=(user or {}).get("user_id", ""),
+            conversation_id=conversation_id, user_text=first, assistant_text=last, runtime=runtime,
+        )
+        title = result.get("title")
+        if not isinstance(title, str):
+            raise HTTPException(status_code=502, detail="The title model returned no usable title.")
+        updated = await svc.storage.update_conversation(conversation_id, title=title)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        return updated
+
     @router.patch("/api/v1/chat/conversations/{conversation_id}")
     async def update_chat_conversation(
         conversation_id: str, req: UpdateConversationRequest, request: Request
@@ -151,6 +196,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )
+        if await svc.storage.get_conversation(conversation_id) is None:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
         return await svc.storage.list_chat_messages(conversation_id)
 
     @router.delete("/api/v1/chat/conversations/{conversation_id}/messages/{message_id}")

@@ -1,3 +1,4 @@
+import { RepositoryStarLink } from "@/components/ui/RepositoryStarLink";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -5,16 +6,16 @@ import {
   Download,
   Loader2,
   RefreshCw,
-  Star,
 } from "lucide-react";
 import { useState } from "react";
+import { Switch } from "@/components/ui/Switch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { APP_VERSION, GITHUB_REPO_URL } from "./aboutContent";
+import { APP_VERSION } from "./aboutContent";
 
 const technologies = ["FastAPI", "React 19", "PostgreSQL / SQLite", "Docling", "MCP", "PWA"];
 
@@ -76,16 +77,7 @@ export function AboutOverview() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-hairline px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
-          >
-            <Star className="size-3.5 text-amber-500" />
-            {t("about.starOnGithub")}
-            <ArrowUpRight className="size-3 shrink-0" />
-          </a>
+          <RepositoryStarLink detailed />
           <Button type="button" variant="secondary" size="sm" onClick={openTour}>
             <Compass className="size-3.5" />
             {t("tour.replay")}
@@ -142,11 +134,10 @@ export function AboutOverview() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-hairline/70 pt-2.5">
           <label className="inline-flex items-start gap-2 text-xs text-fg-secondary">
-            <input
-              type="checkbox"
+            <Switch
               checked={autoCheck}
               onChange={(event) => setAutoCheck(event.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+              className="mt-0.5"
             />
             <span>
               {t("about.autoCheck")}

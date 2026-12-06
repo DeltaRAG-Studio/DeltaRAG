@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>LLM-Free Incremental Multimodal RAG Engine with Three-Partition Bi-Temporal Isolation, Multi-Tenant RBAC &amp; MCP Integration</strong>
+  <strong>Incremental Multimodal RAG Engine with Three-Partition Bi-Temporal Isolation, Multi-Tenant RBAC &amp; MCP Integration</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 ---
-**DeltaRAG** is a production-oriented incremental multimodal retrieval engine and workbench built for rapidly evolving, visually rich document corpora (PDFs, financial reports, technical specs, policies, and runbooks). Unlike static RAG pipelines or token-heavy graph-ingestion frameworks (GraphRAG / LightRAG), DeltaRAG requires **zero LLM tokens during indexing** while delivering exact chunk-level reuse, strict version isolation, and zero-OCR visual document retrieval.
+**DeltaRAG** is a production-oriented incremental multimodal retrieval engine and workbench built for rapidly evolving, visually rich document corpora (PDFs, financial reports, technical specs, policies, and runbooks). Indexing uses deterministic parsing and incremental chunk reuse, with support for bitemporal version isolation and zero-OCR visual retrieval. It runs without a generative model. Hosted embeddings may incur charges.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -44,9 +44,9 @@ English interface in light mode, using public sample documents.
 
 | Capability | Static RAG | GraphRAG / LightRAG | **DeltaRAG** |
 | :--- | :--- | :--- | :--- |
-| **Indexing LLM Cost** | Low / None | High (entity/relation extraction per update) | **0 LLM tokens** (deterministic layout + hash diff) |
-| **Incremental Document Updates** | Full re-embed & re-index | Full / partial graph rebuild | **93.33% exact chunk reuse** (Stage-0 page skip + BLAKE3) |
-| **Stale / Deleted Clause Recall** | Frequent ghost chunks | Orphan graph entities | **0% ghost recall** (atomic 3-partition bi-temporal swap) |
+| **Indexing LLM Cost** | Low / None | High (entity/relation extraction per update) | **No generative model required** |
+| **Incremental Document Updates** | Full re-embed & re-index | Full / partial graph rebuild | **Page skipping and chunk reuse** |
+| **Stale / Deleted Clause Recall** | Frequent ghost chunks | Orphan graph entities | **Bitemporal filtering of outdated content** |
 | **Charts, Tables & PDF Visuals** | Lossy OCR / VLM captioning | Text-centric | **Zero-OCR visual embeddings** (`visual_region` + CAS) |
 | **Historical Audits & Time-Travel** | Not supported | Limited | **Point-in-Time (`at_time`)** & **Cross-Version Diff** |
 | **Multi-Tenant Access Control** | External wrapper needed | Single workspace | **Built-in Workspace Isolation & Per-Workspace RBAC** |
@@ -74,17 +74,28 @@ flowchart LR
 
 ---
 
-## Verified Benchmark Highlights
+## Benchmark results
 
-Measured on official industry benchmarks using `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` with **0 LLM indexing tokens** (full ablation tables in [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)):
+DeltaRAG runs on public test sets. Only the final column of scores enables reranking. Gains compare PoTAS with and without reranking on the same queries and candidate pools. The intervals use paired bootstrap, grouped by labeled page for ViDoRe. [Benchmark report](benchmarks/BENCHMARK_REPORT.md#full-corpus-retrieval-paired-comparison)
+
+### Full dataset runs
+
+| Dataset and test size | nDCG / Recall | BM25 | Dense | RRF | PoTAS | PoTAS + rerank (on) | Paired nDCG gain (95% CI, pp) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BEIR SciFact · 5,183 docs / 300 queries | nDCG@10 / Recall@10 | 67.28% / 78.97% | 75.08% / 87.47% | 73.58% / 88.19% | 76.27% / 89.30% | 78.41% / 89.97% | +2.14 [+0.39, +3.97] |
+| BEIR NFCorpus · 3,633 docs / 323 queries | nDCG@10 / Recall@10 | 31.05% / 15.08% | 37.36% / 18.61% | 37.88% / 18.64% | 38.38% / 18.96% | 39.94% / 18.79% | +1.56 [+0.66, +2.49] |
+| ViDoRe TAT-DQA · 277 pages / 1,663 queries (zero OCR) | nDCG@5 / Recall@5 | — | — | — | 55.51% / 68.13% | 72.55% / 79.49% | +17.04 [+14.99, +19.15] |
+
+### Subset ablations
 
 | Benchmark | Protocol | Key Metric | Measured Result |
 | :--- | :--- | :--- | ---: |
-| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + Rerank | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
-| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · Graded Medical Qrels | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
-| **ViDoRe TAT-DQA** (ICLR 2025) | **Zero-OCR** Pure Visual PDF Pages | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
-| **Incremental Delta Update** | 40-paper SciFact Compendium (`v1 → v2`) | Reuse Ratio / Speedup | **93.33%** / **7.53x faster** |
-| **Bi-Temporal Isolation Audit** | Soft-delete + Point-in-Time Recovery | Stale Ghost / Future Leaks | **0.0%** / **0** |
+| BEIR SciFact | BM25 hard-negative pool, 142 docs / 30 queries, PoTAS + reranker | NDCG@10 / Recall@10 | 89.71% / 99.33% |
+| BEIR NFCorpus | BM25 hard-negative pool, 233 docs / 30 queries, PoTAS + reranker | NDCG@10 / Recall@10 | 47.19% / 11.16% |
+| ViDoRe TAT-DQA | 50 pages / 50 queries, zero OCR, Fast, no reranker | NDCG@5 / Recall@5 | 78.43% / 88.00% |
+| ViDoRe TAT-DQA | 50 pages / 50 queries, zero OCR, Visual Accurate + reranker | NDCG@5 / Recall@5 | 89.52% / 92.00% |
+
+In a controlled Markdown revision of a compendium of 40 SciFact abstracts, 56 of 60 chunks skipped re-embedding (93.33%, including 3 moved chunks). The revision took 695.2 ms versus 5,234.1 ms for initial ingestion (7.53×). Generative models were unused during indexing. Hosted embeddings may incur charges.
 
 ---
 
@@ -138,6 +149,18 @@ sh scripts/deploy.sh
 ```
 
 Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
+### Upgrade or extend a Lite deployment
+
+Use the same port and data directory as the running deployment. For an existing Full deployment, include `--full` when upgrading.
+
+```bash
+sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --lite-to-full --components postgres,redis
+```
+
+Omit `--version` to pull the latest stable image. Omit `--components` to enable PostgreSQL, Qdrant, RustFS and Redis. Add `vllm` or `ollama` as needed. Selecting Qdrant also starts PostgreSQL. The transition stops Lite briefly, keeps a SQLite snapshot and preserves local attachments. Use `--plan` to preview the selection.
+
 
 
 ### 1. Local Development (Zero-Docker)

@@ -1,3 +1,4 @@
+import { conversationPath } from "@/lib/chatRoutes";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -10,6 +11,7 @@ import {
   Download,
   FolderGit2,
   Globe,
+  Loader2,
   LogOut,
   Menu,
   Monitor,
@@ -20,13 +22,14 @@ import {
   Search,
   Shield,
   Sun,
+  Sparkles,
   Trash2,
   Upload,
   User,
   X,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -63,6 +66,7 @@ import { STUDIO_NAV_ITEMS } from "./studioNavigation";
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
+  const activeConversationId = useMatch("/chat/:conversationId")?.params.conversationId;
   const qc = useQueryClient();
   const { locale, setLocale, t } = useI18n();
   useUpdateWatcher();
@@ -140,9 +144,24 @@ export function AppShell() {
   });
 
   const { data: conversations = [] } = useQuery({
-    queryKey: ["chat-conversations"],
+    queryKey: ["chat-conversations", activeTenant?.tenant_id ?? "default", currentUser?.user_id],
     queryFn: api.listConversations,
     enabled: !isCollapsed,
+  });
+  const { activeTenant: chatTenant, currentUser: chatUser } = useAuthStore();
+  const { data: chatFeatures } = useQuery({
+    queryKey: ["chat-meta", chatTenant?.tenant_id ?? "default", chatUser?.user_id],
+    queryFn: api.getChatMeta,
+    enabled: !isCollapsed,
+    staleTime: 30_000,
+  });
+  const regenerateTitle = useMutation({
+    mutationFn: api.regenerateConversationTitle,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+      toast.success(t("chat.titleSaved"));
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
   const renameChatMutation = useMutation({
     mutationFn: ({ id, title }: { id: string; title: string }) =>
@@ -155,8 +174,11 @@ export function AppShell() {
   });
   const deleteChatMutation = useMutation({
     mutationFn: (id: string) => api.deleteConversation(id),
-    onSuccess: () => {
+    onSuccess: (_result, deletedId) => {
+      qc.setQueryData<typeof conversations>(["chat-conversations", activeTenant?.tenant_id ?? "default", currentUser?.user_id],
+        (items) => items?.filter((item) => item.conversation_id !== deletedId));
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+      if (activeConversationId === deletedId) navigate("/chat", { replace: true });
       setDeleteChatTarget(null);
       toast.success(t("chat.chatDeleted"));
     },
@@ -239,6 +261,7 @@ export function AppShell() {
         im: "settings.tabIm",
         others: "settings.tabOthers",
         api: "settings.tabApi",
+        lab: "settings.tabLab",
         about: "settings.tabAbout",
       };
       return sub && subMap[sub] ? `${t("page.settings")} / ${t(subMap[sub])}` : t("page.settings");
@@ -485,7 +508,7 @@ export function AppShell() {
                           {group.items.map((conv) => {
                             const isEditing = renamingId === conv.conversation_id;
                             const active =
-                              new URLSearchParams(location.search).get("conv") === conv.conversation_id;
+                              activeConversationId === conv.conversation_id;
                             return (
                               <div
                                 key={conv.conversation_id}
@@ -516,16 +539,35 @@ export function AppShell() {
                                   />
                                 ) : (
                                   <>
-                                    <button
-                                      type="button"
+                                    <Link
+                                      to={conversationPath(conv.conversation_id)}
+                                      aria-current={active ? "page" : undefined}
                                       title={conv.title}
-                                      onClick={() =>
-                                        navigate(`/chat?conv=${encodeURIComponent(conv.conversation_id)}`)
-                                      }
                                       className="min-w-0 flex-1 cursor-pointer truncate rounded-lg px-2 py-1.5 text-left text-[12px]"
                                     >
                                       {conv.title || t("chat.newChat")}
-                                    </button>
+                                    </Link>
+                                    {chatFeatures?.model_purposes?.title && (
+                                      <button
+                                        type="button"
+                                        aria-label={t("chat.regenerateTitle")}
+                                        title={t("chat.regenerateTitle")}
+                                        disabled={regenerateTitle.isPending}
+                                        onClick={() => regenerateTitle.mutate(conv.conversation_id)}
+                                        className={cn(
+                                          "inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-fg disabled:opacity-40",
+                                          regenerateTitle.isPending && regenerateTitle.variables === conv.conversation_id
+                                            ? "opacity-100"
+                                            : "md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+                                        )}
+                                      >
+                                        {regenerateTitle.isPending && regenerateTitle.variables === conv.conversation_id ? (
+                                          <Loader2 className="h-3 w-3 animate-spin" />
+                                        ) : (
+                                          <Sparkles className="h-3 w-3" />
+                                        )}
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       aria-label={t("chat.rename")}

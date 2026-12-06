@@ -10,6 +10,7 @@ import httpx
 import yaml
 
 from deltarag.config import WEB_SEARCH_URLS, WebSearchConfig
+from deltarag.engine.mcp_http import initialize_http, list_http_tools, mcp_http_rpc, mcp_result
 from deltarag.security import validate_provider_base_url
 
 
@@ -207,7 +208,7 @@ def _exa_search_results(content: str, limit: int) -> list[dict[str, str]]:
 async def call_anonymous_exa(
     tool: str, arguments: dict[str, Any], *, timeout: float
 ) -> str:
-    response, _ = await _mcp_http_rpc(
+    response, _ = await mcp_http_rpc(
         WEB_SEARCH_URLS["exa_free"], "tools/call", {"name": tool, "arguments": arguments}, timeout=timeout
     )
     result = response.get("result")
@@ -218,64 +219,6 @@ async def call_anonymous_exa(
         item["text"] for item in result.get("content", [])
         if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str)
     )
-
-
-def _parse_mcp_http_json(resp: httpx.Response) -> dict[str, Any]:
-    """Parse either plain JSON or Streamable-HTTP `data: {...}` SSE response."""
-    ctype = (resp.headers.get("content-type") or "").lower()
-    if "text/event-stream" in ctype:
-        for line in resp.text.splitlines():
-            s = line.strip()
-            if s.startswith("data:"):
-                payload = s[5:].strip()
-                if payload:
-                    try:
-                        parsed = json.loads(payload)
-                        if isinstance(parsed, dict):
-                            return parsed
-                    except json.JSONDecodeError:
-                        continue
-        return {}
-    try:
-        data = resp.json()
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-async def _mcp_http_rpc(
-    url: str,
-    method: str,
-    params: dict[str, Any] | None = None,
-    *,
-    auth_token: str = "",
-    session_id: str | None = None,
-    timeout: float = 15.0,
-) -> tuple[dict[str, Any], str | None]:
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json, text/event-stream",
-    }
-    if auth_token:
-        headers["Authorization"] = (
-            auth_token if auth_token.lower().startswith("bearer ") else f"Bearer {auth_token}"
-        )
-    if session_id:
-        headers["Mcp-Session-Id"] = session_id
-
-    body: dict[str, Any] = {
-        "jsonrpc": "2.0",
-        "id": int(time.time() * 1000) % 1_000_000,
-        "method": method,
-    }
-    if params is not None:
-        body["params"] = params
-
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(url, headers=headers, json=body)
-        resp.raise_for_status()
-        new_sid = resp.headers.get("mcp-session-id") or session_id
-        return _parse_mcp_http_json(resp), new_sid
 
 
 async def _mcp_stdio_session(
@@ -344,26 +287,10 @@ async def probe_external_mcp_server(
     try:
         if transport == "http":
             safe_url = validate_provider_base_url(url, allow_local=allow_local)
-            _, sid = await _mcp_http_rpc(
-                safe_url,
-                "initialize",
-                {
-                    "protocolVersion": "2024-11-05",
-                    "capabilities": {},
-                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
-                },
-                auth_token=auth_token,
-                timeout=timeout,
+            session = await initialize_http(
+                safe_url, auth_token=auth_token, timeout=timeout, public_only=not allow_local,
             )
-            list_res, _ = await _mcp_http_rpc(
-                safe_url,
-                "tools/list",
-                {},
-                auth_token=auth_token,
-                session_id=sid,
-                timeout=timeout,
-            )
-            raw_tools = (list_res.get("result") or {}).get("tools") or []
+            raw_tools = await list_http_tools(safe_url, **session)
         else:
             if not command.strip():
                 return False, [], "Stdio command is required."
@@ -387,7 +314,9 @@ async def probe_external_mcp_server(
                 timeout=timeout,
             )
             list_res = resps[-1] if resps else {}
-            raw_tools = (list_res.get("result") or {}).get("tools") or []
+            raw_tools = mcp_result(list_res, "tools/list").get("tools")
+            if not isinstance(raw_tools, list):
+                raise ValueError("MCP tools/list did not include a tools array.")
 
         tools: list[dict[str, Any]] = []
         for item in raw_tools:
@@ -424,24 +353,11 @@ async def call_external_mcp_tool(
     try:
         if transport == "http":
             safe_url = validate_provider_base_url(url, allow_local=allow_local)
-            _, sid = await _mcp_http_rpc(
-                safe_url,
-                "initialize",
-                {
-                    "protocolVersion": "2024-11-05",
-                    "capabilities": {},
-                    "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
-                },
-                auth_token=auth_token,
-                timeout=timeout,
+            session = await initialize_http(
+                safe_url, auth_token=auth_token, timeout=timeout, public_only=not allow_local,
             )
-            res, _ = await _mcp_http_rpc(
-                safe_url,
-                "tools/call",
-                {"name": tool_name, "arguments": arguments},
-                auth_token=auth_token,
-                session_id=sid,
-                timeout=timeout,
+            res, _ = await mcp_http_rpc(
+                safe_url, "tools/call", {"name": tool_name, "arguments": arguments}, **session,
             )
         else:
             resps = await _mcp_stdio_session(

@@ -76,11 +76,13 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post("/api/v1/collections/{name}/documents/upsert-text", response_model=DiffReceipt)
     async def upsert_text(name: str, req: UpsertTextRequest, request: Request) -> DiffReceipt:
         await access.assert_collection_access(request, name, required_permission="docs:write")
+        _, _, _, user = await access.resolve_tenant_context(request)
         try:
             return await svc.upsert_text(
                 collection_name=name,
                 external_id=req.external_id,
                 text_content=req.content,
+                editor_actor=(user or {}).get("user_id", ""),
                 title=req.title,
                 source_format=req.source_format,
                 valid_from=req.valid_from,

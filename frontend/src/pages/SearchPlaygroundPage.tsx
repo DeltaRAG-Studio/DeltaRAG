@@ -31,6 +31,7 @@ import {
   type DocumentReaderTarget,
 } from "@/components/documents/DocumentReaderPanel";
 import { PrismRetrievalFlow } from "@/components/search/PrismRetrievalFlow";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -436,8 +437,8 @@ export function SearchPlaygroundPage() {
             </div>
 
             <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary cursor-pointer">
-              <input
-                type="checkbox"
+              <Switch
+                size="sm"
                 checked={treeBoost}
                 onChange={(e) => setTreeBoost(e.target.checked)}
               />

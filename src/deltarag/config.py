@@ -106,10 +106,21 @@ class RerankerModelConfig(BaseModel):
         return os.getenv(self.api_key_env, "")
 
 
+ModelPurpose = Literal["title", "follow_ups", "writing"]
+
+
+class PurposeModelConfig(BaseModel):
+    enabled: bool = True
+    model: str = Field(default="", max_length=250)
+
+
 class LLMModelConfig(BaseModel):
     provider: Literal["openai_compat", "vllm", "ollama", "deepseek", "none"] = "openai_compat"
     model: str = "qwen3.5-plus"
     default_model: str = ""
+    purposes: dict[ModelPurpose, PurposeModelConfig] = Field(default_factory=dict)
+    inherit_env: bool = True
+    public_endpoint_only: bool = False
     extra_models: list[str] = Field(default_factory=list)
     base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     api_key: str | None = None
@@ -120,7 +131,7 @@ class LLMModelConfig(BaseModel):
         return "DEEPSEEK_API_KEY" if self.provider == "deepseek" else self.api_key_env
 
     def resolved_api_key(self) -> str:
-        return self.api_key or os.getenv(self.key_env_name(), "")
+        return self.api_key or (os.getenv(self.key_env_name(), "") if self.inherit_env else "")
 
     def resolved_default_model(self) -> str:
         return (self.default_model or "").strip() or self.model
@@ -206,6 +217,7 @@ class WebSearchConfig(BaseModel):
 
 class WebFetchConfig(BaseModel):
     provider: WebFetchProvider = "builtin"
+    fallback_to_builtin: bool = True
     api_key: str | None = None
     timeout_seconds: float = Field(default=20.0, ge=3.0, le=120.0)
 
@@ -223,6 +235,13 @@ class WebFetchConfig(BaseModel):
 
     def configured(self) -> bool:
         return self.provider in {"builtin", "exa", "jina"} or bool(self.resolved_api_key().strip())
+
+
+    def fallback_enabled(self) -> bool:
+        return self.fallback_to_builtin and self.provider not in {"none", "builtin"}
+
+    def available(self) -> bool:
+        return self.configured() or self.fallback_enabled()
 
 
 class ModelsConfig(BaseModel):

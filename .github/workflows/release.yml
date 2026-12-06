@@ -137,6 +137,27 @@ jobs:
               print(f"## Changelog\n\nRelease v{ver} of DeltaRAG. See CHANGELOG.md for details.")
           PY
 
+      - name: Credit commit authors in Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$RELEASE_TAG^" 2>/dev/null || true)"
+          if [[ -n "$previous" ]]; then
+            endpoint="repos/$GITHUB_REPOSITORY/compare/$previous...$RELEASE_TAG?per_page=100"
+            authors="$(gh api --paginate "$endpoint" --jq '.commits[].author.login // empty')"
+          else
+            endpoint="repos/$GITHUB_REPOSITORY/commits?sha=$RELEASE_TAG&per_page=100"
+            authors="$(gh api --paginate "$endpoint" --jq '.[].author.login // empty')"
+          fi
+          if [[ -n "$authors" ]]; then
+            printf '\n## Commit contributors\n\n' >> release_notes.md
+            printf '%s\n' "$authors" | sort -fu | while IFS= read -r login; do
+              if [[ "$login" =~ ^[a-zA-Z0-9-]+$ ]]; then printf -- '- @%s\n' "$login"; fi
+            done >> release_notes.md
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:

@@ -20,6 +20,8 @@ from deltarag.config import (
     EmbeddingModelConfig,
     LLMModelConfig,
     ModelProfileConfig,
+    ModelPurpose,
+    PurposeModelConfig,
     RerankerModelConfig,
     WebFetchConfig,
     WebSearchConfig,
@@ -38,12 +40,13 @@ from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
+from deltarag.engine.editor_assets import parse_inline_images
 from deltarag.engine.extensions import (
     execute_web_search,
-    parse_uploaded_skill_file,
     probe_external_mcp_server,
 )
 from deltarag.engine.historical_refs import historical_cross_refs
+from deltarag.engine.mcp_discovery import DISCOVERY_REVISION
 from deltarag.engine.model_usage import measure_model_call, model_usage_scope
 from deltarag.engine.multihop import (
     BridgeRewriter,
@@ -51,7 +54,9 @@ from deltarag.engine.multihop import (
     HopBudget,
     TwoHopResult,
 )
+from deltarag.engine.resource_scopes import ResourceStore
 from deltarag.engine.retrieval import TemporalRetrievalEngine, classify_result_status
+from deltarag.engine.scoped_skills import PLATFORM_SKILLS, ScopedSkills
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
@@ -60,8 +65,6 @@ from deltarag.models import (
     ChunkRecord,
     CollectionCompatibilityWarning,
     CollectionInfo,
-    CustomSkillCreateRequest,
-    CustomSkillView,
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
@@ -104,6 +107,7 @@ from deltarag.providers.factory import (
     inspect_providers_config,
     ping_embedder,
 )
+from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
 from deltarag.storage.adapters import (
@@ -120,8 +124,6 @@ logger = logging.getLogger(__name__)
 EDITABLE_TEXT_FORMATS = frozenset({"md", "markdown", "txt", "text", "plain"})
 
 RUNTIME_SETTINGS_KEY = "runtime_config"
-EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
-CUSTOM_SKILLS_SETTINGS_KEY = "custom_skills"
 _VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "ollama", "openai_compat", "mock"}
 _VALID_RERANK_PROVIDERS = {"dashscope", "vllm", "openai_compat", "none", "mock"}
 _VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "ollama", "deepseek", "none"}
@@ -136,6 +138,7 @@ class DeltaRAGService:
         self.storage = create_storage(self.cfg.storage)
         self.cas = create_cas(self.cfg.storage)
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
+        self.provider_keys = ProviderKeyPool(self.storage, self.secret_box)
         self.rbac = RBACManager(
             self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
         )
@@ -148,8 +151,8 @@ class DeltaRAGService:
         )
         self.stream_broker = ChatStreamBroker(self.event_bus)
         self.parser = create_parser(self.cfg.parser)
-        self.embedder = create_embedder(self.cfg.models.embedding)
-        self.reranker = create_reranker(self.cfg.models.reranker)
+        self.embedder = create_embedder(self.cfg.models.embedding, self.provider_keys)
+        self.reranker = create_reranker(self.cfg.models.reranker, self.provider_keys)
         self.diff_engine = DeltaDiffEngine(
             storage=self.storage,
             cas=self.cas,
@@ -243,6 +246,7 @@ class DeltaRAGService:
         if not self._initialized:
             await self.storage.init()
             await self._load_persisted_settings()
+            await self.provider_keys.refresh()
             await self.ensure_collection("default", description="Default DeltaRAG workspace")
             await self._sync_legacy_rbac_ownership_columns()
             for collection in await self.storage.list_collections():
@@ -278,8 +282,8 @@ class DeltaRAGService:
 
         self.cfg.storage.default_embedding_dim = self.cfg.models.embedding.dimensions
         self.parser = create_parser(self.cfg.parser)
-        self.embedder = create_embedder(self.cfg.models.embedding)
-        self.reranker = create_reranker(self.cfg.models.reranker)
+        self.embedder = create_embedder(self.cfg.models.embedding, self.provider_keys)
+        self.reranker = create_reranker(self.cfg.models.reranker, self.provider_keys)
         self.diff_engine = DeltaDiffEngine(
             storage=self.storage,
             cas=self.cas,
@@ -362,7 +366,7 @@ class DeltaRAGService:
         key = self._embedder_signature(cfg)
         cached = self._embedder_cache.get(key)
         if cached is None:
-            cached = create_embedder(cfg)
+            cached = create_embedder(cfg, self.provider_keys)
             self._embedder_cache[key] = cached
         return cached
 
@@ -373,7 +377,7 @@ class DeltaRAGService:
         key = self._reranker_signature(cfg)
         cached = self._reranker_cache.get(key)
         if cached is None:
-            cached = create_reranker(cfg)
+            cached = create_reranker(cfg, self.provider_keys)
             self._reranker_cache[key] = cached
         return cached
 
@@ -452,6 +456,19 @@ class DeltaRAGService:
             timeout_seconds=profile.timeout_seconds,
         )
 
+    def resolve_purpose_model(self, purpose: ModelPurpose) -> LLMModelConfig | None:
+        base = self.cfg.models.llm
+        choice = base.purposes.get(purpose, PurposeModelConfig())
+        if not choice.enabled:
+            return None
+        model = choice.model.strip() or base.resolved_default_model()
+        cfg = self.resolve_chat_llm_config(model)
+        if cfg.provider == "none" or not model:
+            return None
+        if cfg.provider not in {"ollama", "vllm"} and not (cfg.resolved_api_key().strip() or self.provider_keys.managed(cfg, model)):
+            return None
+        return cfg.model_copy(update={"model": model})
+
     async def _load_persisted_settings(self) -> None:
         row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
         if not row:
@@ -503,6 +520,8 @@ class DeltaRAGService:
                 self.cfg.models.llm.model = str(llm_data["model"])
             if llm_data.get("default_model") is not None:
                 self.cfg.models.llm.default_model = str(llm_data["default_model"])
+            if isinstance(llm_data.get("purposes"), dict):
+                self.cfg.models.llm.purposes = LLMModelConfig(purposes=llm_data["purposes"]).purposes
             if isinstance(llm_data.get("extra_models"), list):
                 self.cfg.models.llm.extra_models = [
                     str(x).strip() for x in llm_data["extra_models"] if str(x).strip()
@@ -564,13 +583,7 @@ class DeltaRAGService:
             enc_key = ws_data.get("api_key_enc")
             self.cfg.models.web_search.api_key = self.secret_box.decrypt(enc_key) or None
 
-        fetch_data = data.get("web_fetch")
-        if isinstance(fetch_data, dict):
-            self.cfg.models.web_fetch = WebFetchConfig(
-                provider=fetch_data["provider"],
-                timeout_seconds=fetch_data["timeout_seconds"],
-                api_key=self.secret_box.decrypt(fetch_data.get("api_key_enc")) or None,
-            )
+        self.cfg.models.web_fetch = self._read_web_fetch_config(data)
 
         parser_data = data.get("parser")
         if isinstance(parser_data, dict):
@@ -643,6 +656,7 @@ class DeltaRAGService:
             provider=m.provider,
             model=m.model,
             default_model=m.default_model,
+            purposes=m.purposes,
             extra_models=list(m.extra_models),
             base_url=m.base_url,
             supports_vision=False,
@@ -672,11 +686,28 @@ class DeltaRAGService:
             api_key_source=source,
         )
 
+    def _read_web_fetch_config(self, data: dict[str, Any]) -> WebFetchConfig:
+        current = self.cfg.models.web_fetch
+        saved = data.get("web_fetch")
+        if not isinstance(saved, dict):
+            return current
+        return WebFetchConfig(
+            provider=saved["provider"],
+            fallback_to_builtin=saved.get("fallback_to_builtin", current.fallback_to_builtin),
+            timeout_seconds=saved["timeout_seconds"],
+            api_key=self.secret_box.decrypt(saved.get("api_key_enc")) or None,
+        )
+
+    async def read_shared_web_fetch_config(self) -> WebFetchConfig:
+        row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
+        return self._read_web_fetch_config(row[0]) if row else self.cfg.models.web_fetch
+
     def _mask_web_fetch_view(self) -> WebFetchSettingsView:
         cfg = self.cfg.models.web_fetch
         key = cfg.resolved_api_key()
         return WebFetchSettingsView(
             provider=cfg.provider,
+            fallback_to_builtin=cfg.fallback_to_builtin,
             timeout_seconds=cfg.timeout_seconds,
             has_api_key=bool(key),
             api_key_masked=mask_secret(key),
@@ -896,6 +927,8 @@ class DeltaRAGService:
             self.cfg.models.llm.model = upd.model.strip()
             if upd.default_model is not None:
                 self.cfg.models.llm.default_model = upd.default_model.strip()
+            if upd.purposes is not None:
+                self.cfg.models.llm.purposes = upd.purposes
             if upd.extra_models is not None:
                 cleaned_extra: list[str] = []
                 for item in upd.extra_models:
@@ -912,6 +945,7 @@ class DeltaRAGService:
                 "provider": self.cfg.models.llm.provider,
                 "model": self.cfg.models.llm.model,
                 "default_model": self.cfg.models.llm.default_model,
+                "purposes": {key: value.model_dump() for key, value in self.cfg.models.llm.purposes.items()},
                 "extra_models": self.cfg.models.llm.extra_models,
                 "base_url": self.cfg.models.llm.base_url,
                 "timeout_seconds": self.cfg.models.llm.timeout_seconds,
@@ -962,7 +996,13 @@ class DeltaRAGService:
         if req.web_fetch is not None:
             update = req.web_fetch
             current = self.cfg.models.web_fetch
-            config = WebFetchConfig(provider=update.provider, timeout_seconds=update.timeout_seconds)
+            config = WebFetchConfig(
+                provider=update.provider,
+                timeout_seconds=update.timeout_seconds,
+                fallback_to_builtin=(
+                    current.fallback_to_builtin if update.fallback_to_builtin is None else update.fallback_to_builtin
+                ),
+            )
             if config.key_env_name() and not update.clear_api_key:
                 config.api_key = (update.api_key or "").strip() or (
                     current.api_key if config.provider == current.provider else None
@@ -970,6 +1010,7 @@ class DeltaRAGService:
             self.cfg.models.web_fetch = config
             stored["web_fetch"] = {
                 "provider": config.provider,
+                "fallback_to_builtin": config.fallback_to_builtin,
                 "timeout_seconds": config.timeout_seconds,
                 "api_key_enc": self.secret_box.encrypt(config.api_key or ""),
             }
@@ -1226,7 +1267,7 @@ class DeltaRAGService:
                 supports_vision=req.supports_vision,
                 timeout_seconds=req.timeout_seconds,
             )
-            embedder = create_embedder(tmp_cfg)
+            embedder = create_embedder(tmp_cfg, None if req.api_key else self.provider_keys)
             try:
                 probe = ModalInput(text="DeltaRAG connection verification")
                 with model_usage_scope(self.usage, usage_tenant_id):
@@ -1282,7 +1323,7 @@ class DeltaRAGService:
                 supports_vision=req.supports_vision,
                 timeout_seconds=req.timeout_seconds,
             )
-            reranker = create_reranker(tmp_cfg)
+            reranker = create_reranker(tmp_cfg, None if req.api_key else self.provider_keys)
             try:
                 probe = ModalInput(text="DeltaRAG incremental RAG")
                 documents = [
@@ -1322,8 +1363,9 @@ class DeltaRAGService:
             cfg = WebFetchConfig.model_validate({
                 "provider": req.provider,
                 "timeout_seconds": req.timeout_seconds,
+                "fallback_to_builtin": req.fallback_to_builtin,
                 "api_key": (req.api_key or "").strip() or (
-                    saved.api_key if req.provider == saved.provider else None
+                    saved.api_key if req.provider == saved.provider and not req.clear_api_key else None
                 ),
             })
             result = await execute_web_fetch(cfg, req.test_url or "https://www.iana.org/domains/reserved")
@@ -1394,6 +1436,9 @@ class DeltaRAGService:
         headers = {"Content-Type": "application/json"}
         if effective_key and req.provider != "ollama":
             headers["Authorization"] = f"Bearer {effective_key}"
+        probe_cfg = LLMModelConfig(
+            provider=req.provider, model=req.model.strip(), base_url=base_url,
+        )
         if req.provider == "ollama":
             base_url = ollama_base_url(base_url)
         endpoint_url = (
@@ -1412,7 +1457,10 @@ class DeltaRAGService:
                     "messages": [{"role": "user", "content": "Reply with OK"}],
                     "max_tokens": 4,
                 }
-                resp = await client.post(endpoint_url, headers=headers, json=payload)
+                if req.api_key:
+                    resp = await client.post(endpoint_url, headers=headers, json=payload)
+                else:
+                    resp = await self.provider_keys.post(probe_cfg, client, endpoint_url, headers=headers, json=payload)
                 resp.raise_for_status()
                 with contextlib.suppress(ValueError, AttributeError):
                     data = resp.json()
@@ -1617,17 +1665,7 @@ class DeltaRAGService:
     # --- External MCP Servers ---
 
     async def _load_external_mcp_raw(self) -> list[dict[str, Any]]:
-        row = await self.storage.get_setting(EXTERNAL_MCP_SETTINGS_KEY)
-        if not row:
-            return []
-        data, _ = row
-        raw_items = data.get("items") if isinstance(data, dict) else data
-        if not isinstance(raw_items, list):
-            return []
-        return [item for item in raw_items if isinstance(item, dict)]
-
-    async def _save_external_mcp_raw(self, items: list[dict[str, Any]]) -> None:
-        await self.storage.put_setting(EXTERNAL_MCP_SETTINGS_KEY, {"items": items})
+        return await ResourceStore(self, PLATFORM_SKILLS, "mcp").list()
 
     def _mask_external_mcp(self, item: dict[str, Any]) -> ExternalMcpServerView:
         token_enc = str(item.get("auth_token_enc") or "")
@@ -1707,13 +1745,11 @@ class DeltaRAGService:
                         "exactly; basename matching is not allowed."
                     )
 
-        server_id = f"mcp_{uuid.uuid4().hex[:10]}"
         token_plain = (req.auth_token or "").strip()
         token_enc = self.secret_box.encrypt(token_plain) if token_plain else ""
         now_iso = datetime.now(UTC).isoformat()
 
         entry: dict[str, Any] = {
-            "id": server_id,
             "name": req.name.strip(),
             "transport": req.transport,
             "url": clean_url,
@@ -1726,29 +1762,22 @@ class DeltaRAGService:
             "tools": [],
             "updated_at": now_iso,
         }
-        items = await self._load_external_mcp_raw()
-        items.append(entry)
-        await self._save_external_mcp_raw(items)
-        return self._mask_external_mcp(entry)
+        created = await ResourceStore(self, PLATFORM_SKILLS, "mcp").write(entry)
+        return self._mask_external_mcp(created)
 
     async def toggle_external_mcp_server(
         self, server_id: str, enabled: bool
     ) -> ExternalMcpServerView:
-        items = await self._load_external_mcp_raw()
-        for item in items:
-            if item.get("id") == server_id:
-                item["enabled"] = enabled
-                item["updated_at"] = datetime.now(UTC).isoformat()
-                await self._save_external_mcp_raw(items)
-                return self._mask_external_mcp(item)
-        raise KeyError(f"External MCP server '{server_id}' not found.")
+        item = await ResourceStore(self, PLATFORM_SKILLS, "mcp").write(
+            {"enabled": enabled, "updated_at": datetime.now(UTC).isoformat()}, resource_id=server_id,
+        )
+        return self._mask_external_mcp(item)
 
     async def delete_external_mcp_server(self, server_id: str) -> bool:
-        items = await self._load_external_mcp_raw()
-        remaining = [item for item in items if item.get("id") != server_id]
-        if len(remaining) == len(items):
+        try:
+            await ResourceStore(self, PLATFORM_SKILLS, "mcp").write(None, resource_id=server_id)
+        except KeyError:
             return False
-        await self._save_external_mcp_raw(remaining)
         return True
 
     async def test_external_mcp_server(self, server_id: str) -> ExternalMcpServerView:
@@ -1765,99 +1794,20 @@ class DeltaRAGService:
                     auth_token=token_plain,
                     allow_local=self.cfg.server.allow_local_provider_urls,
                 )
-                item["status"] = "connected" if ok else "error"
-                item["last_error"] = "" if ok else detail
-                if ok:
-                    item["tools"] = tools
-                item["updated_at"] = datetime.now(UTC).isoformat()
-                await self._save_external_mcp_raw(items)
-                return self._mask_external_mcp(item)
+                changes = {
+                    "status": "connected" if ok else "error", "last_error": "" if ok else detail,
+                    "tools": tools if ok else [], "updated_at": datetime.now(UTC).isoformat(),
+                    "discovery_revision": DISCOVERY_REVISION,
+                }
+                updated = await ResourceStore(self, PLATFORM_SKILLS, "mcp").write(
+                    changes, resource_id=server_id, version=item["version"],
+                )
+                return self._mask_external_mcp(updated)
         raise KeyError(f"External MCP server '{server_id}' not found.")
 
-    # --- Custom Skills ---
-
-    async def _load_custom_skills_raw(self) -> list[dict[str, Any]]:
-        row = await self.storage.get_setting(CUSTOM_SKILLS_SETTINGS_KEY)
-        if not row:
-            return []
-        data, _ = row
-        raw_items = data.get("items") if isinstance(data, dict) else data
-        if not isinstance(raw_items, list):
-            return []
-        return [item for item in raw_items if isinstance(item, dict)]
-
-    async def _save_custom_skills_raw(self, items: list[dict[str, Any]]) -> None:
-        await self.storage.put_setting(CUSTOM_SKILLS_SETTINGS_KEY, {"items": items})
-
-    def _to_skill_view(self, item: dict[str, Any]) -> CustomSkillView:
-        return CustomSkillView(
-            id=str(item.get("id") or ""),
-            name=str(item.get("name") or ""),
-            description=str(item.get("description") or ""),
-            prompt=str(item.get("prompt") or ""),
-            source_filename=str(item.get("source_filename") or ""),
-            enabled=bool(item.get("enabled", True)),
-            builtin=False,
-            updated_at=str(item.get("updated_at") or ""),
-        )
-
-    async def list_custom_skills(self) -> list[CustomSkillView]:
-        raw = await self._load_custom_skills_raw()
-        return [self._to_skill_view(item) for item in raw]
-
-    async def create_custom_skill(
-        self, req: CustomSkillCreateRequest, *, source_filename: str = ""
-    ) -> CustomSkillView:
-        skill_id = f"skill_{uuid.uuid4().hex[:10]}"
-        entry = {
-            "id": skill_id,
-            "name": req.name.strip(),
-            "description": req.description.strip(),
-            "prompt": req.prompt.strip(),
-            "source_filename": source_filename,
-            "enabled": req.enabled,
-            "updated_at": datetime.now(UTC).isoformat(),
-        }
-        items = await self._load_custom_skills_raw()
-        items.append(entry)
-        await self._save_custom_skills_raw(items)
-        return self._to_skill_view(entry)
-
-    async def upload_custom_skill(
-        self, filename: str, raw_text: str
-    ) -> CustomSkillView:
-        name, description, prompt = parse_uploaded_skill_file(filename, raw_text)
-        if not prompt.strip():
-            raise ValueError("Uploaded skill file is empty.")
-        return await self.create_custom_skill(
-            CustomSkillCreateRequest(
-                name=name[:120],
-                description=description[:240],
-                prompt=prompt[:12000],
-                enabled=True,
-            ),
-            source_filename=filename,
-        )
-
-    async def toggle_custom_skill(
-        self, skill_id: str, enabled: bool
-    ) -> CustomSkillView:
-        items = await self._load_custom_skills_raw()
-        for item in items:
-            if item.get("id") == skill_id:
-                item["enabled"] = enabled
-                item["updated_at"] = datetime.now(UTC).isoformat()
-                await self._save_custom_skills_raw(items)
-                return self._to_skill_view(item)
-        raise KeyError(f"Custom skill '{skill_id}' not found.")
-
-    async def delete_custom_skill(self, skill_id: str) -> bool:
-        items = await self._load_custom_skills_raw()
-        remaining = [item for item in items if item.get("id") != skill_id]
-        if len(remaining) == len(items):
-            return False
-        await self._save_custom_skills_raw(remaining)
-        return True
+    @property
+    def skills(self) -> ScopedSkills:
+        return ScopedSkills(self.storage)
 
     # --- Collections ---
 
@@ -1947,7 +1897,7 @@ class DeltaRAGService:
 
     async def authenticate_api_key(self, token: str) -> dict[str, Any] | None:
         key = await self.storage.get_api_key_by_hash(hash_key(token))
-        if not key or key.get("revoked_at"):
+        if not key or key.get("revoked_at") or not await self.rbac.workspace_exists(key["tenant_id"]):
             return None
         with contextlib.suppress(Exception):
             await self.storage.touch_api_key(key["key_id"])
@@ -2200,15 +2150,18 @@ class DeltaRAGService:
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
+        editor_actor: str = "",
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
         self._assert_vision_capable(col)
+        parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
                 collection=col,
                 external_id=external_id,
                 title=title or external_id,
                 text_content=text_content,
+                parsed_override=parsed,
                 source_format=source_format,
                 valid_from=valid_from,
                 valid_to=valid_to,
@@ -2303,14 +2256,15 @@ class DeltaRAGService:
                 level = min(6, max(1, len(parts)))
                 blocks.append(f"{'#' * level} {parts[-1] if parts else section}")
             blocks.append(chunk.text_content.strip())
+        original = await self.storage.get_version_markdown(lineage.lineage_id, version)
         fmt = (lineage.source_format or "md").lower()
         return {
             "external_id": lineage.external_id,
             "title": lineage.title,
             "source_format": fmt,
             "version": version,
-            "editable": fmt in EDITABLE_TEXT_FORMATS and bool(text_chunks),
-            "content": "\n\n".join(blocks),
+            "editable": fmt in EDITABLE_TEXT_FORMATS and bool(text_chunks or original),
+            "content": original if original is not None else "\n\n".join(blocks),
             "chunk_count": len(text_chunks),
             "reason": ""
             if fmt in EDITABLE_TEXT_FORMATS
@@ -2738,7 +2692,7 @@ class DeltaRAGService:
         return inspect_infrastructure_readiness(self.cfg.storage)
 
     async def health(self, probe_embedder: bool = False) -> SystemHealth:
-        providers = inspect_providers_config(self.cfg)
+        providers = inspect_providers_config(self.cfg, self.provider_keys)
         if probe_embedder:
             ok, ms, detail = await ping_embedder(self.embedder)
             for p in providers:

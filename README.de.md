@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>LLM-freie inkrementelle multimodale RAG-Engine mit bi-temporaler Drei-Partitionen-Isolation, mandantenfähigem RBAC &amp; MCP-Integration</strong>
+  <strong>Inkrementelle multimodale RAG-Engine mit bi-temporaler Drei-Partitionen-Isolation, mandantenfähigem RBAC &amp; MCP-Integration</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 ---
-**DeltaRAG** ist eine produktionsorientierte inkrementelle multimodale Retrieval-Engine samt Workbench für sich schnell ändernde, visuell komplexe Dokumentbestände (PDFs, Finanzberichte, technische Spezifikationen, Richtlinien und Runbooks). Im Gegensatz zu statischen RAG-Pipelines oder token-intensiven Graph-Frameworks (GraphRAG / LightRAG) benötigt DeltaRAG **null LLM-Tokens bei der Indexierung** und bietet dennoch exakte Chunk-Wiederverwendung, strikte Versionsisolation sowie Zero-OCR-Bildretrieval.
+**DeltaRAG** ist eine produktionsorientierte inkrementelle multimodale Retrieval-Engine samt Workbench für sich schnell ändernde, visuell komplexe Dokumentbestände (PDFs, Finanzberichte, technische Spezifikationen, Richtlinien und Runbooks). Die Indexierung nutzt deterministisches Parsing und inkrementelle Chunk-Wiederverwendung. DeltaRAG unterstützt bitemporale Versionsisolation und visuelle Suche ohne OCR. Die Indexierung kommt ohne generatives Modell aus. Gehostete Embedding-Dienste können Kosten verursachen.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -74,17 +74,28 @@ flowchart LR
 
 ---
 
-## Verifizierte Benchmark-Highlights
+## Benchmark-Ergebnisse
 
-Gemessen auf offiziellen Industrie-Benchmarks mit `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` bei **0 LLM-Indexierungstokens** (vollständige Ablationstabellen in [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)):
+DeltaRAG-Messungen auf öffentlichen Testdatensätzen. Nur die letzte Ergebnisspalte nutzt Reranking. Die Differenzen vergleichen PoTAS mit und ohne Reranking bei identischen Anfragen und Kandidaten. Die Intervalle basieren auf gepaartem Bootstrap, bei ViDoRe gruppiert nach annotierter Seite. [Benchmark-Bericht](benchmarks/BENCHMARK_REPORT.md#full-corpus-retrieval-paired-comparison)
+
+### Vollständige Datensätze
+
+| Datensatz und Testumfang | nDCG / Recall | BM25 | Dense | RRF | PoTAS | PoTAS mit Reranking | Gepaarter nDCG-Gewinn (95%-KI, Prozentpunkte) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BEIR SciFact · 5,183 Dokumente / 300 Anfragen | nDCG@10 / Recall@10 | 67.28% / 78.97% | 75.08% / 87.47% | 73.58% / 88.19% | 76.27% / 89.30% | 78.41% / 89.97% | +2.14 [+0.39, +3.97] |
+| BEIR NFCorpus · 3,633 Dokumente / 323 Anfragen | nDCG@10 / Recall@10 | 31.05% / 15.08% | 37.36% / 18.61% | 37.88% / 18.64% | 38.38% / 18.96% | 39.94% / 18.79% | +1.56 [+0.66, +2.49] |
+| ViDoRe TAT-DQA · 277 Seiten / 1,663 Anfragen (ohne OCR) | nDCG@5 / Recall@5 | — | — | — | 55.51% / 68.13% | 72.55% / 79.49% | +17.04 [+14.99, +19.15] |
+
+### Ablationen auf Teilmengen
 
 | Benchmark | Protokoll | Kernmetrik | Gemessenes Ergebnis |
 | :--- | :--- | :--- | ---: |
-| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + Rerank | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
-| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · Abgestufte medizinische Qrels | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
-| **ViDoRe TAT-DQA** (ICLR 2025) | **Zero-OCR** rein visuelle PDF-Seiten | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
-| **Inkrementelles Delta-Update** | 40-Paper SciFact Kompendium (`v1 → v2`) | Wiederverwendungsrate / Speedup | **93.33%** / **7.53x schneller** |
-| **Bi-temporales Isolations-Audit** | Soft-Delete + Point-in-Time-Wiederherstellung | Veraltete Geister / Zukunftslecks | **0.0%** / **0** |
+| BEIR SciFact | BM25-Pool mit schwierigen Negativbeispielen, 142 Dokumente / 30 Anfragen, PoTAS + Reranking | NDCG@10 / Recall@10 | 89.71% / 99.33% |
+| BEIR NFCorpus | BM25-Pool mit schwierigen Negativbeispielen, 233 Dokumente / 30 Anfragen, PoTAS + Reranking | NDCG@10 / Recall@10 | 47.19% / 11.16% |
+| ViDoRe TAT-DQA | 50 Seiten / 50 Anfragen, ohne OCR, Fast, ohne Reranking | NDCG@5 / Recall@5 | 78.43% / 88.00% |
+| ViDoRe TAT-DQA | 50 Seiten / 50 Anfragen, ohne OCR, Visual Accurate + Reranking | NDCG@5 / Recall@5 | 89.52% / 92.00% |
+
+Bei einer künstlichen Revision eines Markdown-Dokuments aus 40 SciFact-Abstracts entfiel das erneute Embedding für 56 von 60 Chunks (93.33%, darunter 3 verschobene). Die Revision dauerte 695.2 ms, der Erstimport 5,234.1 ms (Verhältnis 7.53×). Die Indexierung nutzte kein generatives Modell. Gehostete Embedding-Dienste können Kosten verursachen.
 
 ---
 
@@ -130,6 +141,18 @@ sh scripts/deploy.sh
 ```
 
 Öffne `http://127.0.0.1:8080`. Für das erste Administratorkonto verwende `.bootstrap-token` aus dem Datenverzeichnis. Die vollständige Installation nutzt `--full` oder `-Full`.
+
+### Upgrade und Wechsel von Lite auf Full
+
+Verwende den bisherigen Port und das bisherige Datenverzeichnis. Bei einem Upgrade einer bestehenden Full-Installation ergänze `--full`.
+
+```bash
+sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --lite-to-full --components postgres,redis
+```
+
+Ohne `--version` wird das neueste stabile Image geladen. Ohne `--components` werden PostgreSQL, Qdrant, RustFS und Redis aktiviert. Optional sind `vllm` und `ollama`. Qdrant startet auch PostgreSQL. Lite wird kurz angehalten. SQLite-Snapshot und lokale Anhänge bleiben erhalten. `--plan` zeigt die Auswahl an.
+
 
 v0.2.4 ergänzt die Nutzungsübersicht für Personen und Arbeitsbereiche, Retrieval-Benchmarks pro Anfrage, API-Schlüssel mit Berechtigungsumfang, Wissensimport und -export, Markdown-Bearbeitung und geteilte Unterhaltungen. Die Infoseite zeigt Hinweise zur verfügbaren Version. Wissensdatenbanken bündeln Eigenschaften und Zugriffsrechte in einem Einstellungsdialog. [Bereitstellung und API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 

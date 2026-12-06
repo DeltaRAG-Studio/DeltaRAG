@@ -1,3 +1,6 @@
+import { ProviderKeysPanel } from "@/components/settings/ProviderKeysPanel";
+import { ScopedResourcesPanel } from "@/components/settings/ScopedResourcesPanel";
+import { PurposeModelSettings } from "@/components/settings/PurposeModelSettings";
 import { WebFetchSection } from "@/components/settings/WebFetchSection";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,6 +10,7 @@ import {
   Cpu,
   Eye,
   EyeOff,
+  FlaskConical,
   Info,
   KeyRound,
   Loader2,
@@ -32,18 +36,21 @@ import type {
   TestConnectionResponse,
 } from "@/api/types";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { SettingsSaveBar } from "@/components/settings/SettingsSaveBar";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { AboutTab } from "@/components/settings/AboutTab";
 import { ApiTab } from "@/components/settings/ApiTab";
 import { EngineTab } from "@/components/settings/EngineTab";
 import { ImTab } from "@/components/settings/ImTab";
+import { LabTab } from "@/components/settings/LabTab";
 import { McpTab } from "@/components/settings/McpTab";
 import { ModelPoolSection } from "@/components/settings/ModelPoolSection";
 import { OthersTab } from "@/components/settings/OthersTab";
 import { ProfileTab } from "@/components/settings/ProfileTab";
 import { RbacTab } from "@/components/settings/RbacTab";
 import { RoleConfigSection } from "@/components/settings/RoleConfigSection";
-import { SkillsTab } from "@/components/settings/SkillsTab";
+import { ScopedSkillsTab } from "@/components/settings/ScopedSkillsTab";
 import {
   buildDraftFromServer,
   PRESETS,
@@ -80,6 +87,7 @@ const VALID_SETTINGS_TABS = [
   "im",
   "api",
   "others",
+  "lab",
   "about",
 ] as const;
 type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
@@ -111,12 +119,13 @@ export function SettingsMcpPage() {
         "im",
         "api",
         "others",
+        "lab",
         "about",
       ];
     }
-    if (isWorkspaceAdmin) return ["profile", "mcp", "skills", "teams", "im", "api", "about"];
-    if (effectiveRole === "member") return ["profile", "mcp", "skills", "im", "about"];
-    return ["profile", "mcp", "im", "about"];
+    if (isWorkspaceAdmin) return ["profile", "models", "mcp", "skills", "teams", "im", "api", "lab", "about"];
+    if (effectiveRole === "member") return ["profile", "models", "mcp", "skills", "im", "lab", "about"];
+    return ["profile", "mcp", "im", "lab", "about"];
   }, [isAdmin, isWorkspaceAdmin, effectiveRole]);
 
   const fallbackTab: SettingsTabSlug = isAdmin ? "models" : "profile";
@@ -330,6 +339,10 @@ export function SettingsMcpPage() {
           model: ws.provider,
           base_url: role === "web_search" ? draft.web_search.base_url : "",
           test_url: testUrl?.trim() || undefined,
+          ...(role === "web_fetch" && {
+            fallback_to_builtin: draft.web_fetch.fallback_to_builtin,
+            clear_api_key: draft.web_fetch.clear_api_key,
+          }),
           api_key: ws.api_key.trim() || undefined,
           timeout_seconds: Math.min(25, ws.timeout_seconds),
         },
@@ -389,6 +402,7 @@ export function SettingsMcpPage() {
         provider: draft.llm.provider,
         model: draft.llm.model,
         default_model: draft.llm.default_model,
+        purposes: draft.purposes,
         extra_models: draft.llm.extra_models,
         base_url: draft.llm.base_url,
         api_key: resolveKeyForRole("llm"),
@@ -471,8 +485,23 @@ export function SettingsMcpPage() {
     );
   }
 
-  const showDraftActions =
-    isAdmin && Boolean(draft) && (activeTab === "models" || activeTab === "engine" || isDirty);
+  const showDraftActions = Boolean(
+    isAdmin && draft && (activeTab === "models" || activeTab === "engine"),
+  );
+  const draftActions = showDraftActions && (
+    <SettingsSaveBar
+      label={t("settings.modelEngineDraft")}
+      pending={saveMutation.isPending}
+      disabled={!isDirty || !settings || Boolean(settingsError)}
+      onSave={handleSaveAll}
+      action={isDirty && (
+        <Button variant="ghost" size="sm" disabled={saveMutation.isPending} onClick={handleDiscard}>
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t("settings.discard")}
+        </Button>
+      )}
+    />
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6 px-3.5 py-4 sm:px-6 sm:py-6">
@@ -486,7 +515,7 @@ export function SettingsMcpPage() {
         {showDraftActions && (
           <div className="flex items-center gap-2">
             {isDirty && (
-              <Button variant="ghost" size="sm" onClick={handleDiscard}>
+              <Button variant="ghost" size="sm" disabled={saveMutation.isPending} onClick={handleDiscard}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t("settings.discard")}
               </Button>
@@ -494,7 +523,7 @@ export function SettingsMcpPage() {
             <Button
               variant="primary"
               size="sm"
-              disabled={!isDirty || saveMutation.isPending}
+              disabled={!isDirty || !settings || Boolean(settingsError) || saveMutation.isPending}
               onClick={handleSaveAll}
             >
               {saveMutation.isPending ? (
@@ -573,10 +602,14 @@ export function SettingsMcpPage() {
               <Mail className="h-3.5 w-3.5" /> {t("settings.tabOthers")}
             </TabsTrigger>
           )}
+          <TabsTrigger value="lab">
+            <FlaskConical className="h-3.5 w-3.5" /> {t("settings.tabLab")}
+          </TabsTrigger>
           <TabsTrigger value="about">
             <Info className="h-3.5 w-3.5" /> {t("settings.tabAbout")}
           </TabsTrigger>
         </TabsList>
+        {draftActions}
 
         {/* TAB 0: PERSONAL PROFILE */}
         <TabsContent value="profile">
@@ -585,7 +618,7 @@ export function SettingsMcpPage() {
 
         {/* TAB 1: MODELS & WEB SEARCH */}
         <TabsContent value="models" className="space-y-6">
-          {settingsError ? (
+          {isAdmin && (settingsError ? (
             <Card className="p-6 text-center space-y-3">
               <div className="text-sm font-medium text-delta-danger">
                 {t("settings.loadErrorTitle")}
@@ -658,14 +691,12 @@ export function SettingsMcpPage() {
                 {draft.embedding.provider !== "mock" && (
                   <div className="pt-2 space-y-2.5">
                     <label className="flex items-center gap-2 text-xs font-medium text-fg cursor-pointer select-none">
-                      <input
-                        type="checkbox"
+                      <Switch
                         checked={shareApiKey}
                         onChange={(e) => {
                           setShareApiKey(e.target.checked);
                           if (!e.target.checked) setSharedKeyInput("");
                         }}
-                        className="h-3.5 w-3.5 rounded accent-fg"
                       />
                       <KeyRound className="h-3.5 w-3.5 text-fg-muted" />
                       {t("settings.shareKeyLabel")}
@@ -1057,6 +1088,15 @@ export function SettingsMcpPage() {
                   </div>
                 </Collapsible>
               </section>
+              <PurposeModelSettings
+                value={draft.purposes}
+                models={[
+                  draft.llm.model,
+                  ...draft.llm.extra_models,
+                  ...draft.model_profiles.filter((profile) => profile.role === "llm").map((profile) => profile.model),
+                ]}
+                onChange={(purposes) => updateDraft((prev) => ({ ...prev, purposes }))}
+              />
               <WebFetchSection
                 draft={draft.web_fetch}
                 saved={settings.web_fetch}
@@ -1069,7 +1109,9 @@ export function SettingsMcpPage() {
                 testResult={testResults.web_fetch}
               />
             </div>
-          )}
+          ))}
+          {isAdmin && <ProviderKeysPanel adminToken={adminToken || undefined} />}
+          <ScopedResourcesPanel kind="models" borderedTop={isAdmin} />
         </TabsContent>
 
         {/* TAB 2: ENGINE & PARSER */}
@@ -1080,13 +1122,14 @@ export function SettingsMcpPage() {
         </TabsContent>
 
         {/* TAB 3: MCP */}
-        <TabsContent value="mcp">
+        <TabsContent value="mcp" className="space-y-6">
           <McpTab adminToken={adminToken || undefined} canManage={isAdmin} />
+          <ScopedResourcesPanel kind="mcp" borderedTop />
         </TabsContent>
 
         {/* TAB 4: SKILLS */}
         <TabsContent value="skills">
-          <SkillsTab adminToken={adminToken || undefined} canManage={isAdmin} />
+          <ScopedSkillsTab adminToken={adminToken || undefined} />
         </TabsContent>
 
         {/* TAB 5: MULTI-TENANT & RBAC */}
@@ -1111,6 +1154,11 @@ export function SettingsMcpPage() {
             <OthersTab />
           </TabsContent>
         )}
+
+        {/* TAB: LAB */}
+        <TabsContent value="lab">
+          <LabTab />
+        </TabsContent>
 
         {/* TAB 6: ABOUT */}
         <TabsContent value="about">

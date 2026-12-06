@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface ApiKeyCreateDialogProps {
   open: boolean;
+  workspaceName: string;
   setOpen: (value: boolean) => void;
   name: string;
   setName: (value: string) => void;
@@ -17,7 +18,7 @@ interface ApiKeyCreateDialogProps {
 }
 
 export function ApiKeyCreateDialog({
-  open, setOpen, name, setName, scopes, scopeCatalog, toggleScope, pending, onCreate,
+  open, workspaceName, setOpen, name, setName, scopes, scopeCatalog, toggleScope, pending, onCreate,
 }: ApiKeyCreateDialogProps) {
   const { t } = useI18n();
   return (
@@ -25,7 +26,7 @@ export function ApiKeyCreateDialog({
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("api.createTitle")}</DialogTitle>
-            <DialogDescription>{t("api.createDesc")}</DialogDescription>
+            <DialogDescription>{t("api.workspace", { name: workspaceName })} · {t("api.createDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <label className="block space-y-1">
@@ -40,10 +41,7 @@ export function ApiKeyCreateDialog({
             <div className="space-y-2">
               <span className="text-[11px] font-medium text-fg-secondary">{t("api.scopes")}</span>
               <div className="max-h-[45vh] space-y-1.5 overflow-y-auto pr-1">
-                {[
-                  ...scopeCatalog,
-                  { scope: "*", description: t("api.wildcard") } as ApiKeyScope,
-                ].map((row) => {
+                {scopeCatalog.map((row) => {
                     const active = scopes.includes(row.scope);
                     return (
                       <button

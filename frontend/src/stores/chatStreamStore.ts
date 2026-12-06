@@ -1,3 +1,4 @@
+import { conversationPath } from "@/lib/chatRoutes";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -424,7 +425,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set, get) => ({
           action: {
             label: toastLabels.viewNow,
             onClick: () => {
-              const dest = `/chat?conv=${encodeURIComponent(conversationId)}`;
+              const dest = conversationPath(conversationId);
               if (globalNavigateFn) {
                 globalNavigateFn(dest);
               } else {

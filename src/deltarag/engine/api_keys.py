@@ -30,6 +30,10 @@ API_SCOPES: dict[str, str] = {
 
 ALL_SCOPES = frozenset(API_SCOPES)
 WILDCARD_SCOPE = "*"
+LEGACY_WILDCARD_SCOPES = frozenset({
+    "search:read", "docs:read", "tree:read", "time_travel:read", "ingest:write",
+    "docs:delete", "docs:purge", "web:fetch", "benchmark:run", "usage:read",
+})
 
 
 def generate_key() -> tuple[str, str, str]:
@@ -65,7 +69,7 @@ def normalise_scopes(scopes: list[str]) -> list[str]:
 
 def key_can(key: dict[str, Any], scope: str) -> bool:
     scopes = set(key.get("scopes") or [])
-    return WILDCARD_SCOPE in scopes or scope in scopes
+    return scope in scopes or (WILDCARD_SCOPE in scopes and scope in LEGACY_WILDCARD_SCOPES)
 
 
 def public_key_view(key: dict[str, Any]) -> dict[str, Any]:

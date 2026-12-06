@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.4";
+export const APP_VERSION = "0.2.5";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,21 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.4",
+      version: "v0.2.5",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "设置新增个人 / 工作区 / 平台三级作用域管理（模型、外部 MCP 与 Skills），支持策略准入、版本乐观锁校验、凭据池加密轮询以及从 GitHub 仓库一键导入 Skills。",
+        "新增独立模型用途路由（会话标题、写作辅助、追问建议）与严格系统提示词约束，提升结构化输出稳定性；外部 MCP 升级至 Streamable HTTP 发现与 SSRF 安全传输。",
+        "全面升级编辑模式（/editor）：目录支持收起展开、AI 辅助写作复用对话式交互体验、支持内联图片上传与工具栏草稿胶囊，并铺满窗口四边等距显示。",
+        "全面升级用量（/usage）、基准测试（/benchmark）、文档列表与对话折叠体验（深度思考与工具调用完成后自动收起），统一全站下拉菜单与弹窗规范。",
+        "新增平台实验室（/settings/lab），支持启用直线全屏 ASCII 彩虹登录页；登录页回归经典测评卡片并支持点击弹窗查看全量基准详情（BEIR SciFact / NFCorpus / ViDoRe TAT-DQA）；提供 Lite 到 PostgreSQL 迁移脚本。",
+      ],
+    },
+    {
+      version: "v0.2.4",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "关于页直接展示待更新版本的发布说明，并新增开源项目致谢。",
         "知识库设置统一基本设置和访问权限的入口。侧栏与向导同步排序，设置页按个人、工作区或平台展示范围。",
@@ -80,9 +92,21 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.4",
+      version: "v0.2.5",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "Added three-tier scoped settings (personal, workspace, platform) for Models, external MCP, and Skills with policy enforcement, version-checked writes, encrypted provider API key pools with rotation, and GitHub Skills import.",
+        "Added independent model purpose routing (titles, writing assist, follow-up suggestions) with structured prompt constraints, plus Streamable HTTP MCP discovery refresh and pinned public HTTPS transport.",
+        "Upgraded the browser Markdown editor (/editor) with a collapsible outline, conversational AI writing sidebar, inline CAS image uploads, compact toolbar draft controls, and symmetrical full-height viewport layout.",
+        "Polished Usage (/usage), Benchmarks (/benchmark), Documents table layout, and Chat auto-collapse for finished deep-thinking and tool-call blocks, while standardizing searchable OptionSelect menus and official dialogs across Studio.",
+        "Added platform Lab settings (/settings/lab) for opt-in straight-beam ASCII rainbow sign-in, click-to-inspect full-corpus benchmark dialogs on /login (BEIR SciFact, NFCorpus, ViDoRe TAT-DQA), and Lite-to-PostgreSQL migration tooling.",
+      ],
+    },
+    {
+      version: "v0.2.4",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "About shows release notes for the available update and adds open-source acknowledgements.",
         "Knowledge-base settings combine general and access controls. The sidebar and tour share an order, and settings show personal, workspace or platform context.",

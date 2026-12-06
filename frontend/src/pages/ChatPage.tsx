@@ -20,9 +20,9 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import type { ReasoningEffort } from "@/api/types";
 import { ChatMessageItem } from "@/components/chat/ChatMessageItem";
 import { CHAT_PROMPT_PAGE, CHAT_PROMPTS } from "@/components/chat/chatPrompts";
@@ -36,9 +36,11 @@ import {
   type DocumentReaderTarget,
 } from "@/components/documents/DocumentReaderPanel";
 import { AiModelIcon } from "@/components/mcp/HarnessLogos";
+import { Switch } from "@/components/ui/Switch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, ConfirmDialog } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { conversationPath } from "@/lib/chatRoutes";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStreamStore } from "@/stores/chatStreamStore";
@@ -48,7 +50,11 @@ const EMPTY_FOLLOW_UPS: string[] = [];
 
 export function ChatPage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { conversationId } = useParams();
+  const { key: locationKey } = useLocation();
+  const oldConversationId = conversationId ? null : searchParams.get("conv");
+  const newChatRequested = !conversationId && !oldConversationId && searchParams.get("new") === "1";
   const qc = useQueryClient();
   const { locale, t } = useI18n();
   const {
@@ -57,12 +63,11 @@ export function ChatPage() {
     setChatJumpRailOpen: setShowJumpRail,
   } = useWorkspaceStore();
   const activeTenantId = useAuthStore((s) => s.activeTenant?.tenant_id ?? "default");
+  const currentUserId = useAuthStore((s) => s.currentUser?.user_id);
   const prevTenantIdRef = useRef(activeTenantId);
-  const skipAutoOpenRef = useRef(false);
-
-  const [activeConvId, setActiveConvId] = useState<string | null>(
-    () => searchParams.get("conv") || null,
-  );
+  const tenantChanged = prevTenantIdRef.current !== activeTenantId;
+  const handledNewChat = useRef<string | null>(null);
+  const activeConvId = tenantChanged ? null : conversationId ?? null;
   const [mobileJumpOpen, setMobileJumpOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -79,18 +84,9 @@ export function ChatPage() {
 
   const [input, setInput] = useState("");
   const [selectedModel, setSelectedModel] = useState("");
-  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("medium");
-  const [enabledTools, setEnabledTools] = useState<string[]>([
-    "search_latest",
-    "list_documents",
-    "time_travel_search",
-    "compare_versions",
-    "browse_doc_tree",
-  ]);
-  const [enabledSkills, setEnabledSkills] = useState<string[]>([
-    "kb_researcher",
-    "diagram_architect",
-  ]);
+  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("default");
+  const [toolChoices, setToolChoices] = useState<Record<string, boolean>>({});
+  const [skillChoices, setSkillChoices] = useState<Record<string, boolean>>({});
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [saveToKb, setSaveToKb] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -109,7 +105,6 @@ export function ChatPage() {
   } | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocumentReaderTarget | null>(null);
   const [tickSec, setTickSec] = useState(0);
-  const toolsSyncedRef = useRef(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -120,14 +115,11 @@ export function ChatPage() {
 
   const isStreaming = Boolean(activeStream?.isStreaming);
 
-  // Sync ?conv= deep-link parameter from background completion toast click
   useEffect(() => {
-    const convParam = searchParams.get("conv");
-    if (convParam) {
-      setActiveConvId(convParam);
-      setSearchParams({}, { replace: true });
+    if (oldConversationId && !tenantChanged) {
+      navigate(conversationPath(oldConversationId), { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [oldConversationId, navigate, tenantChanged]);
 
   // Attempt to recover in-flight server generation after page reload
   useEffect(() => {
@@ -156,7 +148,7 @@ export function ChatPage() {
   }, [attachmentPreviews]);
 
   const { data: chatMeta } = useQuery({
-    queryKey: ["chat-meta"],
+    queryKey: ["chat-meta", activeTenantId, currentUserId],
     queryFn: api.getChatMeta,
   });
 
@@ -195,27 +187,28 @@ export function ChatPage() {
     enabled: scopeModalOpen || selectedLineageIds.length > 0,
   });
 
-  const { data: conversations = [] } = useQuery({
-    queryKey: ["chat-conversations"],
+  const { data: conversations = [], isPending: conversationsPending } = useQuery({
+    queryKey: ["chat-conversations", activeTenantId, currentUserId],
     queryFn: api.listConversations,
   });
 
-  const { data: fetchedMessages = [] } = useQuery({
-    queryKey: ["chat-messages", activeConvId],
+  const { data: fetchedMessages = [], error: messagesError, isPending: messagesPending, refetch: refetchMessages } = useQuery({
+    queryKey: ["chat-messages", activeConvId, activeTenantId, currentUserId],
     queryFn: () => api.listChatMessages(activeConvId!),
     enabled: Boolean(activeConvId),
+    retry: (count, error) => !(error instanceof ApiError && [403, 404].includes(error.status)) && count < 2,
   });
 
   // Merge persisted messages + active background stream buffer seamlessly
   const localMessages = useMemo(() => {
-    if (!activeStream) return fetchedMessages;
+    if (!activeStream || messagesPending || messagesError) return fetchedMessages;
     const base = fetchedMessages;
     const alreadyPersisted =
       !activeStream.isStreaming &&
       base.some((m) => m.message_id === activeStream.assistantMsg.message_id);
     if (alreadyPersisted) return base;
     return [...base, activeStream.userMsg, activeStream.assistantMsg];
-  }, [activeStream, fetchedMessages]);
+  }, [activeStream, fetchedMessages, messagesError, messagesPending]);
 
   // Precompute previous user prompt per message index in O(N) once instead of O(N^2) during render
   const prevUserPromptByIdx = useMemo(() => {
@@ -243,6 +236,20 @@ export function ChatPage() {
     }
   }, [activeConvId, activeStream, fetchedMessages, clearCompletedStream]);
 
+  // Reset conversation & document scope cleanly when user switches tenant workspace
+  useEffect(() => {
+    if (prevTenantIdRef.current !== activeTenantId) {
+      prevTenantIdRef.current = activeTenantId;
+      if (conversationId || oldConversationId) navigate("/chat", { replace: true });
+      setScopeCustomized(false);
+      setSelectedLineageIds([]);
+      setPreviewDoc(null);
+      setSelectedModel("");
+      setToolChoices({});
+      setSkillChoices({});
+    }
+  }, [activeTenantId, conversationId, navigate, oldConversationId]);
+
   useEffect(() => {
     if (!chatMeta) return;
     const configured = chatMeta.models ?? [];
@@ -255,40 +262,21 @@ export function ChatPage() {
     }
   }, [chatMeta, selectedModel]);
 
-  useEffect(() => {
-    if (!chatMeta?.tools || toolsSyncedRef.current) return;
-    toolsSyncedRef.current = true;
-    setEnabledTools(
-      chatMeta.tools
-        .filter((tool) => tool.configured !== false)
-        .map((tool) => tool.name),
-    );
-  }, [chatMeta?.tools]);
-
-  // Reset conversation & document scope cleanly when user switches tenant workspace
-  useEffect(() => {
-    if (prevTenantIdRef.current !== activeTenantId) {
-      prevTenantIdRef.current = activeTenantId;
-      setActiveConvId(null);
-      setScopeCustomized(false);
-      setSelectedLineageIds([]);
-      setPreviewDoc(null);
-    }
-  }, [activeTenantId]);
+  const enabledTools = useMemo(() => (chatMeta?.tools ?? [])
+    .filter((tool) => tool.configured !== false && (toolChoices[tool.name] ??
+      (tool.source !== "external_mcp" || !chatMeta?.default_mcp_tools || chatMeta.default_mcp_tools.includes(tool.name))))
+    .map((tool) => tool.name), [chatMeta, toolChoices]);
+  const enabledSkills = useMemo(() => (chatMeta?.skills ?? [])
+    .filter((skill) => skillChoices[skill.id] ??
+      (skill.builtin || !chatMeta?.default_skills || chatMeta.default_skills.includes(skill.id)))
+    .map((skill) => skill.id), [chatMeta, skillChoices]);
 
   useEffect(() => {
-    if (searchParams.get("new") === "1" || skipAutoOpenRef.current) return;
-    if (!activeConvId && conversations.length > 0) {
-      setActiveConvId(conversations[0].conversation_id);
-    } else if (
-      activeConvId &&
-      !isStreaming &&
-      conversations.length > 0 &&
-      !conversations.some((c) => c.conversation_id === activeConvId)
-    ) {
-      setActiveConvId(conversations[0].conversation_id);
+    if (activeConvId || oldConversationId || newChatRequested || tenantChanged) return;
+    if (conversations[0]) {
+      navigate(conversationPath(conversations[0].conversation_id), { replace: true });
     }
-  }, [conversations, activeConvId, isStreaming, searchParams]);
+  }, [conversations, activeConvId, oldConversationId, newChatRequested, tenantChanged, navigate]);
 
   useEffect(() => {
     if (!activeStream?.isStreaming || !activeStream.thinkingStartedAt) return;
@@ -327,15 +315,15 @@ export function ChatPage() {
   }, []);
 
   const createConvMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (_replace: boolean) =>
       api.createConversation({
         collection_name: activeCollection,
         title: t("chat.newChat"),
         model: selectedModel || chatMeta?.default_model || "",
       }),
-    onSuccess: (conv) => {
+    onSuccess: (conv, replace) => {
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-      setActiveConvId(conv.conversation_id);
+      navigate(conversationPath(conv.conversation_id), { replace });
       textareaRef.current?.focus();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -344,10 +332,10 @@ export function ChatPage() {
   const deleteConvMutation = useMutation({
     mutationFn: (id: string) => api.deleteConversation(id),
     onSuccess: (_res, deletedId) => {
+      qc.setQueryData<typeof conversations>(["chat-conversations", activeTenantId, currentUserId],
+        (items) => items?.filter((item) => item.conversation_id !== deletedId));
       qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-      if (activeConvId === deletedId) {
-        setActiveConvId(null);
-      }
+      if (activeConvId === deletedId) navigate("/chat", { replace: true });
       setDeleteConfirm(null);
       toast.success(t("chat.chatDeleted"));
     },
@@ -367,9 +355,9 @@ export function ChatPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  const handleNewChat = useCallback(() => {
+  const handleNewChat = useCallback((replace = false) => {
     if (createConvMutation.isPending) return;
-    if (localMessages.length === 0 && activeConvId) {
+    if (localMessages.length === 0 && activeConvId && !messagesPending && !messagesError) {
       toast(t("chat.alreadyNewChat"));
       textareaRef.current?.focus();
       return;
@@ -379,23 +367,18 @@ export function ChatPage() {
       (c) => (c.message_count ?? 0) === 0 && !streamsSnap[c.conversation_id]?.isStreaming,
     );
     if (existingEmpty) {
-      setActiveConvId(existingEmpty.conversation_id);
+      navigate(conversationPath(existingEmpty.conversation_id), { replace });
       textareaRef.current?.focus();
       return;
     }
-    createConvMutation.mutate();
-  }, [activeConvId, conversations, createConvMutation, localMessages.length, t]);
+    createConvMutation.mutate(replace);
+  }, [activeConvId, conversations, createConvMutation, localMessages.length, messagesError, messagesPending, navigate, t]);
 
   useEffect(() => {
-    if (searchParams.get("new") !== "1") return;
-    skipAutoOpenRef.current = true;
-    setSearchParams({}, { replace: true });
-    handleNewChat();
-  }, [searchParams, setSearchParams, handleNewChat]);
-
-  useEffect(() => {
-    if (activeConvId) skipAutoOpenRef.current = false;
-  }, [activeConvId]);
+    if (!newChatRequested || conversationsPending || tenantChanged || handledNewChat.current === locationKey) return;
+    handledNewChat.current = locationKey;
+    handleNewChat(true);
+  }, [newChatRequested, conversationsPending, tenantChanged, locationKey, handleNewChat]);
 
   const promptPool = locale === "zh" ? CHAT_PROMPTS.zh : CHAT_PROMPTS.en;
   const visiblePrompts = Array.from({ length: CHAT_PROMPT_PAGE }, (_, index) => {
@@ -408,16 +391,12 @@ export function ChatPage() {
   );
 
   const toggleTool = useCallback((name: string) => {
-    setEnabledTools((prev) =>
-      prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name],
-    );
-  }, []);
+    setToolChoices((prev) => ({ ...prev, [name]: !enabledTools.includes(name) }));
+  }, [enabledTools]);
 
   const toggleSkill = useCallback((id: string) => {
-    setEnabledSkills((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  }, []);
+    setSkillChoices((prev) => ({ ...prev, [id]: !enabledSkills.includes(id) }));
+  }, [enabledSkills]);
 
   const toggleLineageId = useCallback((id: string) => {
     setSelectedLineageIds((prev) =>
@@ -434,7 +413,8 @@ export function ChatPage() {
   const handleSend = useCallback(
     async (presetPrompt?: string) => {
       const text = (presetPrompt ?? input).trim();
-      if ((!text && attachedFiles.length === 0) || isStreaming) return;
+      if ((!text && attachedFiles.length === 0) || isStreaming || createConvMutation.isPending
+          || (activeConvId && messagesPending)) return;
 
       let convId = activeConvId;
       let convTitle =
@@ -443,12 +423,12 @@ export function ChatPage() {
         try {
           const created = await api.createConversation({
             collection_name: activeCollection,
-            title: text.slice(0, 36) || t("chat.newChat"),
+            title: t("chat.newChat"),
             model: selectedModel || chatMeta?.default_model || "",
           });
           convId = created.conversation_id;
           convTitle = created.title;
-          setActiveConvId(convId);
+          navigate(conversationPath(convId), { replace: newChatRequested });
           qc.invalidateQueries({ queryKey: ["chat-conversations"] });
         } catch (err) {
           toast.error(err instanceof Error ? err.message : String(err));
@@ -488,6 +468,10 @@ export function ChatPage() {
     [
       activeCollection,
       activeConvId,
+      navigate,
+      newChatRequested,
+      messagesPending,
+      createConvMutation.isPending,
       attachedFiles,
       chatMeta?.default_model,
       conversations,
@@ -576,13 +560,14 @@ export function ChatPage() {
   );
 
   const effortOptions: { id: ReasoningEffort; label: string }[] = [
+    { id: "default", label: t("chat.effortDefault") },
     { id: "off", label: t("chat.thinkOff") },
     { id: "low", label: t("chat.thinkLow") },
     { id: "medium", label: t("chat.thinkMedium") },
     { id: "high", label: t("chat.thinkHigh") },
   ];
 
-  const deepThinkActive = reasoningEffort !== "off";
+  const deepThinkActive = reasoningEffort !== "off" && reasoningEffort !== "default";
   const webSearchConfigured = Boolean(chatMeta?.web_search_configured);
   const activeToolsAndSkillsCount =
     enabledTools.filter((name) => chatMeta?.tools?.find((tool) => tool.name === name)?.configured !== false).length +
@@ -602,6 +587,18 @@ export function ChatPage() {
     const found = conversations.find((c) => c.conversation_id === activeConvId);
     return found?.title || t("chat.newChat");
   }, [conversations, activeConvId, t]);
+
+  if (activeConvId && messagesError) {
+    const unavailable = messagesError instanceof ApiError && [403, 404].includes(messagesError.status);
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <p role="alert" className="text-sm text-fg-secondary">{t(unavailable ? "chat.conversationUnavailable" : "chat.conversationLoadFailed")}</p>
+        <Button variant="secondary" onClick={() => unavailable ? navigate("/chat", { replace: true }) : void refetchMessages()}>
+          {t(unavailable ? "chat.conversations" : "common.retry")}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -637,7 +634,7 @@ export function ChatPage() {
         <div className="pointer-events-none absolute left-2 top-2 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
           <button
             type="button"
-            onClick={handleNewChat}
+            onClick={() => handleNewChat()}
             disabled={createConvMutation.isPending || isStreaming}
             aria-label={t("chat.newChat")}
             title={t("chat.newChat")}
@@ -702,7 +699,9 @@ export function ChatPage() {
               localMessages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-5 sm:space-y-6",
             )}
           >
-            {localMessages.length === 0 ? (
+            {activeConvId && messagesPending ? (
+              <p role="status" className="text-center text-sm text-fg-muted">{t("common.loading")}</p>
+            ) : localMessages.length === 0 ? (
               <div className="flex flex-col items-center justify-center pt-4 sm:pt-16 pb-4 sm:pb-6 text-center">
                 <div className="mb-3 sm:mb-4 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-hairline bg-card shadow-sm">
                   <BrandLogo className="h-8 w-8 sm:h-9 sm:w-9" />
@@ -746,14 +745,15 @@ export function ChatPage() {
 
                 return (
                   <ChatMessageItem
-                    key={msg.message_id}
+                    key={`${activeConvId}:${msg.message_id}`}
                     msg={msg}
                     isLast={isLast}
                     isStreaming={isStreaming}
                     isLastStreaming={isLastStreaming}
                     elapsedSec={elapsedSec}
                     prevUserPrompt={prevUserPromptByIdx[idx]}
-                    followUps={isLast ? followUps : EMPTY_FOLLOW_UPS}
+                    followUps={isLast && chatMeta?.model_purposes?.follow_ups !== false
+                      ? (followUps.length ? followUps : msg.follow_ups ?? EMPTY_FOLLOW_UPS) : EMPTY_FOLLOW_UPS}
                     onRegisterRef={registerMessageRef}
                     onRegenerate={handleRegenerate}
                     onRegenerateUser={handleRegenerateUser}
@@ -839,11 +839,10 @@ export function ChatPage() {
                   )}
                   {attachedFiles.some((f) => !f.type.startsWith("image/")) && (
                     <label className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-sidebar/60 px-2.5 py-1 text-[11px] text-fg-secondary cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Switch
+                        size="sm"
                         checked={saveToKb}
                         onChange={(e) => setSaveToKb(e.target.checked)}
-                        className="h-3 w-3 rounded accent-fg"
                       />
                       {t("chat.saveToKb")}
                     </label>
@@ -901,7 +900,7 @@ export function ChatPage() {
                       >
                         <Brain className="h-3.5 w-3.5 shrink-0" />
                         <span className="hidden @min-[650px]/composer:inline">{t("chat.deepThinking")}</span>
-                        {deepThinkActive && (
+                        {(
                           <span className="hidden @min-[650px]/composer:inline text-[10.5px] opacity-80">
                             · {effortOptions.find((o) => o.id === reasoningEffort)?.label}
                           </span>

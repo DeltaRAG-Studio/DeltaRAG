@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from deltarag.engine.resource_scopes import ScopeConflict, VersionMismatch
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
@@ -70,6 +71,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def test_external_mcp(server_id: str) -> ExternalMcpServerView:
         try:
             return await svc.test_external_mcp_server(server_id)
+        except (ScopeConflict, VersionMismatch) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

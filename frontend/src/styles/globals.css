@@ -388,6 +388,23 @@
   animation: tab-slide-from-left 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes prism-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%) skewX(-18deg);
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(180%) skewX(-18deg);
+  }
+}
+.anim-prism-sheen {
+  animation: prism-sheen-sweep 1150ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
+}
+
 /* ---------------- Bespoke Landing Page Prism & Motion Keyframes ---------------- */
 
 @keyframes beam-dash {
@@ -477,7 +494,8 @@
   .anim-timeline-pulse,
   .thinking-shimmer,
   .tab-slide-left,
-  .tab-slide-right {
+  .tab-slide-right,
+  .anim-prism-sheen {
     animation: none !important;
   }
 }

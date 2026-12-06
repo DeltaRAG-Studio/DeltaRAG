@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from deltarag.config import WebFetchProvider, WebSearchProvider
+from deltarag.config import ModelPurpose, PurposeModelConfig, WebFetchProvider, WebSearchProvider
 
 Modality = Literal["text", "visual_region"]
 ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
@@ -490,6 +490,7 @@ class ProviderRoleSettingsView(BaseModel):
     provider: str
     model: str
     default_model: str = ""
+    purposes: dict[ModelPurpose, PurposeModelConfig] = Field(default_factory=dict)
     extra_models: list[str] = Field(default_factory=list)
     base_url: str
     dimensions: int | None = None
@@ -526,6 +527,7 @@ class WebSearchSettingsUpdate(BaseModel):
 
 
 class WebFetchSettingsView(BaseModel):
+    fallback_to_builtin: bool = True
     provider: WebFetchProvider = "builtin"
     timeout_seconds: float = 20.0
     has_api_key: bool = False
@@ -534,6 +536,7 @@ class WebFetchSettingsView(BaseModel):
 
 
 class WebFetchSettingsUpdate(BaseModel):
+    fallback_to_builtin: bool | None = None
     provider: WebFetchProvider
     api_key: str | None = None
     clear_api_key: bool = False
@@ -656,6 +659,7 @@ class ProviderRoleUpdate(BaseModel):
     provider: str
     model: str
     default_model: str | None = None
+    purposes: dict[ModelPurpose, PurposeModelConfig] | None = None
     extra_models: list[str] | None = None
     base_url: str
     api_key: str | None = None
@@ -686,6 +690,8 @@ class TestConnectionRequest(BaseModel):
     base_url: str = ""
     profile_id: str | None = None
     test_url: str | None = Field(default=None, max_length=8192)
+    fallback_to_builtin: bool = True
+    clear_api_key: bool = False
     api_key: str | None = None
     dimensions: int = Field(default=1024, ge=64, le=4096)
     supports_vision: bool = True
@@ -755,6 +761,9 @@ class CustomSkillCreateRequest(BaseModel):
 
 
 class CustomSkillView(BaseModel):
+    scope_type: Literal["platform", "workspace", "personal"] = "platform"
+    scope_id: str = "platform"
+    version: int = 1
     id: str
     name: str
     description: str = ""

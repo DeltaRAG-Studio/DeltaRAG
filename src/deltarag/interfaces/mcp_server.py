@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+import inspect
 import json
 from datetime import datetime
 from pathlib import Path
 
+import uvicorn
+
 try:
     from mcp.server.mcpserver import MCPServer as _MCPServer
+    from mcp.server.mcpserver.context import Context
 except ImportError:
+    from mcp.server.fastmcp import Context
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
 
 from deltarag.config import load_config
@@ -18,6 +24,7 @@ from deltarag.engine.search_evidence import (
 )
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES, authorize_mcp_tool
 from deltarag.models import SearchHealth
 
 mcp = _MCPServer(
@@ -32,21 +39,30 @@ mcp = _MCPServer(
 )
 
 _service: DeltaRAGService | None = None
+_service_lock = asyncio.Lock()
 
 
 async def _get_service() -> DeltaRAGService:
     global _service
-    if _service is None:
-        _service = DeltaRAGService(load_config())
-        await _service.start()
-    return _service
+    if _service is not None:
+        return _service
+    async with _service_lock:
+        if _service is None:
+            service = DeltaRAGService(load_config())
+            await service.start()
+            _service = service
+        return _service
 
 
 @mcp.tool()
-async def web_fetch(url: str) -> str:
+async def web_fetch(url: str, ctx: Context | None = None) -> str:
     """Fetch the readable text of a public HTTP(S) page with the configured provider."""
     svc = await _get_service()
-    result = await execute_web_fetch(svc.cfg.models.web_fetch, url)
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["web_fetch"][0],
+    )
+    result = await execute_web_fetch(await svc.read_shared_web_fetch_config(), url)
     return json.dumps(result, ensure_ascii=False)
 
 
@@ -60,6 +76,7 @@ async def upsert_document(
     valid_from: str | None = None,
     valid_to: str | None = None,
     async_embed: bool = False,
+    ctx: Context | None = None,
 ) -> str:
     """Incrementally ingest or update a document (inline text/Markdown or local file path).
 
@@ -67,6 +84,10 @@ async def upsert_document(
     to stage future-effective policies cleanly into `chunks_staged` without polluting current search.
     """
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["upsert_document"][0], [collection], host_file=bool(file_path),
+    )
     vf = datetime.fromisoformat(valid_from) if valid_from else None
     vt = datetime.fromisoformat(valid_to) if valid_to else None
 
@@ -103,6 +124,7 @@ async def delete_document(
     collection: str = "default",
     external_id: str = "",
     hard_delete: bool = False,
+    ctx: Context | None = None,
 ) -> str:
     """Delete a document from the active knowledge base with zero ghost residue.
 
@@ -110,6 +132,10 @@ async def delete_document(
     Set `hard_delete=True` for permanent compliance purge (including unreferenced CAS images).
     """
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["delete_document"][int(hard_delete)], [collection],
+    )
     receipt = await svc.delete_document(
         collection_name=collection,
         external_id=external_id,
@@ -131,6 +157,7 @@ async def search_latest(
     tree_boost: bool = True,
     min_score: float | None = None,
     max_per_doc: int | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
 
@@ -140,6 +167,10 @@ async def search_latest(
     score scale. Without it, the tool abstains only when it finds no candidates.
     """
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["search_latest"][0], collections or [collection], host_file=bool(image_path),
+    )
     img_bytes = Path(image_path).read_bytes() if image_path else None
     lat_mode = "fast" if mode == "fast" else "accurate"
     f_mode = "potas" if fusion_mode == "potas" else "rrf"
@@ -258,6 +289,7 @@ async def time_travel_search(
     as_known_at: str | None = None,
     top_k: int = 5,
     historical_tree_boost: bool = False,
+    ctx: Context | None = None,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
 
@@ -265,6 +297,10 @@ async def time_travel_search(
     plus optional `as_known_at` transaction audit time and `historical_tree_boost` ranking.
     """
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["time_travel_search"][0], collections or [collection],
+    )
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
     if collections and len(collections) > 0:
@@ -354,9 +390,14 @@ async def compare_versions(
     collection: str = "default",
     version_a: int | None = None,
     version_b: int | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """Compare two versions via zero-vector Merkle TOC Tree Diff + Evolution DAG (MODIFIED/SPLIT/MERGE)."""
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["compare_versions"][0], [collection],
+    )
     diff = await svc.compare_versions(
         collection_name=collection,
         external_id=external_id,
@@ -374,9 +415,14 @@ async def browse_doc_tree(
     section_path: str = "",
     at_time: datetime | None = None,
     as_known_at: datetime | None = None,
+    ctx: Context | None = None,
 ) -> str:
     """Browse a document tree by version or by the same timestamps used in time_travel_search."""
     svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["browse_doc_tree"][0], [collection],
+    )
     tree_data = await svc.browse_doc_tree(
         collection_name=collection,
         external_id=external_id,
@@ -402,9 +448,16 @@ def main() -> None:
     if args.transport == "stdio":
         mcp.run(transport="stdio")
     else:
-        mcp.settings.host = args.host
-        mcp.settings.port = args.port
-        mcp.run(transport=args.transport)
+        if args.transport == "sse":
+            app = mcp.sse_app()
+        elif "host" in inspect.signature(mcp.streamable_http_app).parameters:
+            app = mcp.streamable_http_app(host=args.host, stateless_http=True)
+        else:
+            mcp.settings.host = args.host
+            mcp.settings.stateless_http = True
+            app = mcp.streamable_http_app()
+        uvicorn.run(app, host=args.host, port=args.port)
+
 
 
 if __name__ == "__main__":

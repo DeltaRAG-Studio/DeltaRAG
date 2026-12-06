@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>Moteur RAG multimodal incrémental sans LLM avec isolation bi-temporelle à trois partitions, RBAC multi-tenant &amp; intégration MCP</strong>
+  <strong>Moteur RAG multimodal incrémental avec isolation bi-temporelle à trois partitions, RBAC multi-tenant &amp; intégration MCP</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 ---
-**DeltaRAG** est un moteur de recherche multimodal incrémental et un atelier conçu pour la production, dédié aux corpus documentaires visuellement riches et en évolution rapide (PDF, rapports financiers, spécifications techniques, politiques internes et manuels opérationnels). Contrairement aux pipelines RAG statiques ou aux frameworks d'ingestion de graphes gourmands en jetons (GraphRAG / LightRAG), DeltaRAG n'exige **zéro jeton LLM lors de l'indexation**, tout en offrant une réutilisation exacte au niveau des fragments, une isolation stricte des versions et une recherche visuelle sans OCR.
+**DeltaRAG** est un moteur de recherche multimodal incrémental et un atelier conçu pour la production, dédié aux corpus documentaires visuellement riches et en évolution rapide (PDF, rapports financiers, spécifications techniques, politiques internes et manuels opérationnels). L'indexation utilise une analyse déterministe et la réutilisation incrémentale de fragments. DeltaRAG prend en charge l'isolation bitemporelle des versions et la recherche visuelle sans OCR. L'indexation fonctionne sans modèle génératif. Les services d'embedding hébergés peuvent être facturés.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -74,17 +74,28 @@ flowchart LR
 
 ---
 
-## Résultats de benchmarks vérifiés
+## Résultats des évaluations
 
-Mesurés sur des benchmarks officiels avec `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` et **0 jeton LLM à l'indexation** (tableaux d'ablation complets dans [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)) :
+Mesures de DeltaRAG sur des jeux de test publics. Seule la dernière colonne de scores utilise le reclassement. Les gains comparent PoTAS avec et sans reclassement sur les mêmes requêtes et candidats. Les intervalles utilisent un bootstrap apparié, groupé par page annotée pour ViDoRe. [rapport d’évaluation](benchmarks/BENCHMARK_REPORT.md#full-corpus-retrieval-paired-comparison)
+
+### Jeux de données complets
+
+| Jeu de données et taille du test | nDCG / Recall | BM25 | Dense | RRF | PoTAS | PoTAS avec reclassement | Gain apparié de nDCG (IC à 95 %, points de pourcentage) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BEIR SciFact · 5,183 documents / 300 requêtes | nDCG@10 / Recall@10 | 67.28% / 78.97% | 75.08% / 87.47% | 73.58% / 88.19% | 76.27% / 89.30% | 78.41% / 89.97% | +2.14 [+0.39, +3.97] |
+| BEIR NFCorpus · 3,633 documents / 323 requêtes | nDCG@10 / Recall@10 | 31.05% / 15.08% | 37.36% / 18.61% | 37.88% / 18.64% | 38.38% / 18.96% | 39.94% / 18.79% | +1.56 [+0.66, +2.49] |
+| ViDoRe TAT-DQA · 277 pages / 1,663 requêtes (sans OCR) | nDCG@5 / Recall@5 | — | — | — | 55.51% / 68.13% | 72.55% / 79.49% | +17.04 [+14.99, +19.15] |
+
+### Ablations sur des sous-ensembles
 
 | Benchmark | Protocole | Métrique clé | Résultat mesuré |
 | :--- | :--- | :--- | ---: |
-| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + Rerank | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
-| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · Qrels médicaux gradués | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
-| **ViDoRe TAT-DQA** (ICLR 2025) | **Zero-OCR** Pages PDF purement visuelles | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
-| **Mise à jour Delta incrémentale** | Compendium SciFact 40 articles (`v1 → v2`) | Taux de réutilisation / Accélération | **93.33%** / **7.53x plus rapide** |
-| **Audit d'isolation bi-temporelle** | Suppression logique + reprise Point-in-Time | Fantômes obsolètes / Fuites futures | **0.0%** / **0** |
+| BEIR SciFact | Ensemble de négatifs difficiles issus de BM25, 142 documents / 30 requêtes, PoTAS + reclassement | NDCG@10 / Recall@10 | 89.71% / 99.33% |
+| BEIR NFCorpus | Ensemble de négatifs difficiles issus de BM25, 233 documents / 30 requêtes, PoTAS + reclassement | NDCG@10 / Recall@10 | 47.19% / 11.16% |
+| ViDoRe TAT-DQA | 50 pages / 50 requêtes, sans OCR, Fast, sans reclassement | NDCG@5 / Recall@5 | 78.43% / 88.00% |
+| ViDoRe TAT-DQA | 50 pages / 50 requêtes, sans OCR, Visual Accurate + reclassement | NDCG@5 / Recall@5 | 89.52% / 92.00% |
+
+Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d’articles de SciFact, 56 fragments sur 60 ont évité un nouveau calcul d'embedding (93.33 %, dont 3 fragments déplacés). La révision a pris 695.2 ms et l'ingestion initiale 5,234.1 ms (rapport de 7.53×). L'indexation a fonctionné sans modèle génératif. Les services d'embedding hébergés peuvent être facturés.
 
 ---
 
@@ -130,6 +141,18 @@ sh scripts/deploy.sh
 ```
 
 Ouvrez `http://127.0.0.1:8080` et utilisez le fichier `.bootstrap-token` du dossier de données pour créer le premier compte administrateur. Utilisez `--full` ou `-Full` pour le déploiement complet.
+
+### Mettre à jour ou étendre une installation Lite
+
+Gardez le port et le dossier de données de l’installation. Pour mettre à jour une installation Full, ajoutez `--full`.
+
+```bash
+sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --lite-to-full --components postgres,redis
+```
+
+Sans `--version`, le script récupère la dernière image stable. Sans `--components`, il active PostgreSQL, Qdrant, RustFS et Redis. Vous pouvez ajouter `vllm` ou `ollama`. Qdrant lance également PostgreSQL. La transition arrête Lite le temps de la copie et conserve un instantané SQLite et les pièces jointes locales. Utilisez `--plan` pour afficher la sélection.
+
 
 La version v0.2.4 ajoute le suivi d’usage individuel et par espace de travail, les tests de recherche par requête, les clés API à permissions limitées, les échanges de connaissances, l’édition Markdown et le partage de conversations. La page À propos affiche les notes de la version disponible. Les paramètres et les droits d’accès d’une base de connaissances sont réunis dans une boîte de dialogue. [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 

@@ -1,6 +1,7 @@
 import { Loader2, Zap } from "lucide-react";
 import { useState } from "react";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button } from "@/components/ui/primitives";
 import type { TestConnectionResponse, WebFetchProvider, WebFetchSettingsView } from "@/api/types";
@@ -56,6 +57,17 @@ export function WebFetchSection({ draft, saved, onChange, onTest, testing, testR
           {testResult.detail}
         </p>
       )}
+      <label className="flex items-start gap-2 text-xs text-fg-secondary">
+        <Switch
+          checked={draft.fallback_to_builtin}
+          disabled={!showKey}
+          onChange={(event) => onChange({ fallback_to_builtin: event.target.checked })}
+        />
+        <span>
+          <span className="block font-medium text-fg">{t("settings.webFetchFallback")}</span>
+          <span className="mt-0.5 block text-fg-muted">{t("settings.webFetchFallbackHint")}</span>
+        </span>
+      </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="space-y-1.5 text-[11px] font-medium text-fg-secondary">
           <span>{t("settings.provider")}</span>

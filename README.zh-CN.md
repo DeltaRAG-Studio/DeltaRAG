@@ -24,7 +24,7 @@
 
 ---
 
-**DeltaRAG** 是面向高频演进、图文混排知识库（PDF、财报、技术规范、合规政策与运维手册）的增量多模态检索引擎与工作台。区别于静态全量重建 RAG 或高 Token 消耗的知识图谱框架（GraphRAG / LightRAG），DeltaRAG 在索引构建阶段**零 LLM Token 消耗**，同时实现精确分块复用、严格双时态版本隔离与零 OCR 视觉文档检索。
+**DeltaRAG** 是面向高频演进、图文混排知识库（PDF、财报、技术规范、合规政策与运维手册）的增量多模态检索引擎与工作台。 索引采用确定性解析和增量分块复用，支持双时态版本隔离与零 OCR 视觉检索。索引无需调用生成式模型，托管嵌入服务仍可能计费。
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
@@ -46,9 +46,9 @@
 
 | 能力维度 | 传统静态 RAG | GraphRAG / LightRAG | **DeltaRAG** |
 | :--- | :--- | :--- | :--- |
-| **入库 LLM 成本** | 低 / 无 | 极高（每次变更需抽取实体与关系） | **0 LLM Token**（确定性版面解析 + 哈希差分） |
-| **文档增量更新** | 全量重新切分与嵌入 | 局部或全量图谱重构 | **93.33% 精确分块复用**（Stage-0 页跳过 + BLAKE3） |
-| **过期 / 删除条款召回** | 频繁出现旧版幽灵片段 | 易残留孤立图谱实体 | **0% 幽灵召回**（三分区双时态原子切换） |
+| **入库 LLM 成本** | 低 / 无 | 极高（每次变更需抽取实体与关系） | **无需调用生成式模型** |
+| **文档增量更新** | 全量重新切分与嵌入 | 局部或全量图谱重构 | **跳过未变页面并复用片段** |
+| **过期 / 删除条款召回** | 频繁出现旧版幽灵片段 | 易残留孤立图谱实体 | **按双时态过滤过期内容** |
 | **图表、表格与 PDF 页面** | 依赖易损 OCR / VLM 描述 | 以纯文本实体为主 | **零 OCR 原生视觉嵌入**（`visual_region` + CAS） |
 | **历史审计与时间旅行** | 不支持 | 能力受限 | **任意时间点回溯（`at_time`）**与**跨版本 Diff** |
 | **多租户权限隔离** | 需外部自行封装 | 单工作区为主 | **内置工作区隔离与按区 RBAC 角色覆盖** |
@@ -76,17 +76,28 @@ flowchart LR
 
 ---
 
-## 实测基准表现
+## 基准结果
 
-基于官方行业基准使用 `qwen3-vl-embedding` (1024d) + `qwen3-vl-rerank` 实测，索引阶段 **0 LLM Token 消耗**（完整消融数据见 [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md)）：
+以下为 DeltaRAG 在公开测试集上的实测。仅最后一列分数开启精排。增益来自相同查询和候选池上的 PoTAS 精排开关对照。置信区间使用配对 bootstrap，ViDoRe 按标注页分组重采样。 [基准报告](benchmarks/BENCHMARK_REPORT.md#full-corpus-retrieval-paired-comparison)
+
+### 全量评测
+
+| 数据集与测试规模 | nDCG / Recall | BM25 | 纯向量 | RRF | PoTAS | PoTAS（开精排） | nDCG 配对增益（95% CI，百分点） |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BEIR SciFact · 5,183 篇文档 / 300 条查询 | nDCG@10 / Recall@10 | 67.28% / 78.97% | 75.08% / 87.47% | 73.58% / 88.19% | 76.27% / 89.30% | 78.41% / 89.97% | +2.14 [+0.39, +3.97] |
+| BEIR NFCorpus · 3,633 篇文档 / 323 条查询 | nDCG@10 / Recall@10 | 31.05% / 15.08% | 37.36% / 18.61% | 37.88% / 18.64% | 38.38% / 18.96% | 39.94% / 18.79% | +1.56 [+0.66, +2.49] |
+| ViDoRe TAT-DQA · 277 页 / 1,663 条查询 (零 OCR) | nDCG@5 / Recall@5 | — | — | — | 55.51% / 68.13% | 72.55% / 79.49% | +17.04 [+14.99, +19.15] |
+
+### 子集消融
 
 | 基准评测集 | 评测模式 | 核心指标 | 实测结果 |
 | :--- | :--- | :--- | ---: |
-| **BEIR SciFact** (NeurIPS 2021) | Accurate · PoTAS + 精排 | NDCG@10 / Recall@10 | **89.71%** / **99.33%** |
-| **BEIR NFCorpus** (NeurIPS 2021) | Accurate · 医学分级相关性 | MRR@10 / NDCG@10 | **92.22%** / **47.19%** |
-| **ViDoRe TAT-DQA** (ICLR 2025) | **零 OCR** 纯视觉财报 PDF 页 | NDCG@5 / Recall@5 | **89.52%** / **92.00%** |
-| **增量差分更新** | 40 篇 SciFact 论文合集 (`v1 → v2`) | 分块复用率 / 提速倍率 | **93.33%** / **7.53x 提速** |
-| **双时态隔离审计** | 软删除 + 历史时间点回溯 | 过期幽灵召回 / 未来泄漏 | **0.0%** / **0** |
+| BEIR SciFact | BM25 难负例池, 142 篇文档 / 30 条查询, PoTAS + 精排 | NDCG@10 / Recall@10 | 89.71% / 99.33% |
+| BEIR NFCorpus | BM25 难负例池, 233 篇文档 / 30 条查询, PoTAS + 精排 | NDCG@10 / Recall@10 | 47.19% / 11.16% |
+| ViDoRe TAT-DQA | 50 页 / 50 条查询, 零 OCR, Fast，无精排 | NDCG@5 / Recall@5 | 78.43% / 88.00% |
+| ViDoRe TAT-DQA | 50 页 / 50 条查询, 零 OCR, Visual Accurate + 精排 | NDCG@5 / Recall@5 | 89.52% / 92.00% |
+
+在一份由 40 篇 SciFact 论文摘要组成的 Markdown 文档上，人工构造修订后有 56/60 个片段跳过重新嵌入（93.33%，含 3 个移位片段）。单次修订耗时 695.2 ms，首次入库耗时 5,234.1 ms（比值 7.53×）。索引未调用生成式模型，托管嵌入服务仍可能计费。
 
 ---
 
@@ -163,6 +174,18 @@ sh scripts/deploy.sh
 ```
 
 默认地址 `http://127.0.0.1:8080`。首次注册使用数据目录下的 `.bootstrap-token`。需要完整企业栈时用 `--full`（PowerShell 为 `-Full`）。[部署和 API 说明](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
+### 快速升级与 Lite 转 Full
+
+沿用当前部署的端口与数据目录。升级已有 Full 部署时加上 `--full`。
+
+```bash
+sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --lite-to-full --components postgres,redis
+```
+
+省略 `--version` 会拉取最新稳定镜像。省略 `--components` 会启用 PostgreSQL、Qdrant、RustFS 和 Redis。可按需加入 `vllm` 或 `ollama`。选择 Qdrant 会同时启动 PostgreSQL。迁移期间 Lite 会短暂停机，脚本会保留 SQLite 快照和本地附件。加 `--plan` 可先查看配置。
+
 
 ### 3. 生产环境栈（Docker Compose）
 

@@ -28,7 +28,9 @@ from deltarag.interfaces.routers import (
     im,
     interop,
     mcp_config,
+    provider_keys,
     retrieval,
+    scoped_settings,
     settings,
     shares,
     skills,
@@ -75,8 +77,10 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     app.include_router(im.create_router(svc, access))
     app.include_router(team.create_router(svc, access))
     app.include_router(settings.create_router(svc, access))
+    app.include_router(provider_keys.create_router(svc, access))
     app.include_router(external_mcp.create_router(svc, access))
     app.include_router(skills.create_router(svc, access))
+    app.include_router(scoped_settings.create_router(svc, access))
     app.include_router(system_actions.create_router(svc, access))
     app.include_router(mcp_config.create_router(svc, access))
     app.include_router(chat.create_router(svc, access))

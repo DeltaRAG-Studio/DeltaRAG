@@ -297,6 +297,7 @@ class PostgresStorage(StorageBackend):
                     attachments_json JSONB NOT NULL DEFAULT '[]'::jsonb,
                     model            TEXT NOT NULL DEFAULT '',
                     reasoning_effort TEXT NOT NULL DEFAULT 'medium',
+                    follow_ups_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
                     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
                 )
                 """
@@ -348,8 +349,12 @@ class PostgresStorage(StorageBackend):
                 """
             )
             await conn.execute(
+                "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS follow_ups_json JSONB NOT NULL DEFAULT '[]'::jsonb"
+            )
+            await conn.execute(
                 "ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS page_fingerprints JSONB NOT NULL DEFAULT '{}'::jsonb"
             )
+            await conn.execute("ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS source_markdown TEXT")
             await conn.execute(
                 "ALTER TABLE chunk_lineage_edges DROP CONSTRAINT IF EXISTS chunk_lineage_edges_relation_type_check"
             )
@@ -867,17 +872,28 @@ class PostgresStorage(StorageBackend):
         async with self.pool.connection() as conn:
             row = await (
                 await conn.execute(
-                    "SELECT * FROM doc_versions WHERE lineage_id = %s AND version = %s",
+                    "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
+                "page_fingerprints, toc_tree, diff_summary, diff_events FROM doc_versions WHERE lineage_id = %s AND version = %s",
                     (lineage_id, version),
                 )
             ).fetchone()
             return await self._row_to_version(row) if row else None
 
+    async def get_version_markdown(self, lineage_id: str, version: int) -> str | None:
+        async with self.pool.connection() as conn:
+            cursor = await conn.execute(
+                "SELECT source_markdown FROM doc_versions WHERE lineage_id = %s::uuid AND version = %s",
+                (lineage_id, version),
+            )
+            row = await cursor.fetchone()
+            return row["source_markdown"] if row else None
+
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
         async with self.pool.connection() as conn:
             rows = await (
                 await conn.execute(
-                    "SELECT * FROM doc_versions WHERE lineage_id = %s ORDER BY version DESC",
+                    "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
+                "page_fingerprints, toc_tree, diff_summary, diff_events FROM doc_versions WHERE lineage_id = %s ORDER BY version DESC",
                     (lineage_id,),
                 )
             ).fetchall()
@@ -1252,6 +1268,7 @@ class PostgresStorage(StorageBackend):
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
+        source_markdown: str | None = None,
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1512,8 +1529,8 @@ class PostgresStorage(StorageBackend):
                     """
                     INSERT INTO doc_versions (
                         version_id, lineage_id, version, committed_at, valid_from, valid_to,
-                        page_fingerprints, toc_tree, diff_summary, diff_events
-                    ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb)
+                        page_fingerprints, toc_tree, diff_summary, diff_events, source_markdown
+                    ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s)
                     """,
                     (
                         str(uuid.uuid4()),
@@ -1526,6 +1543,7 @@ class PostgresStorage(StorageBackend):
                         toc_json,
                         diff_summary.model_dump_json(),
                         json.dumps([e.model_dump() for e in diff_events], ensure_ascii=False),
+                        source_markdown,
                     ),
                 )
 
@@ -1538,6 +1556,11 @@ class PostgresStorage(StorageBackend):
                     ).fetchone()
                     col_tid = col_row["tenant_id"] if col_row else "default"
                     for b_uri, _, _ in new_blobs:
+                        await conn.execute(
+                            "DELETE FROM blob_acl WHERE blob_uri = %s AND resource_kind = 'editor_image' "
+                            "AND tenant_id = %s AND resource_id = %s || ':' || owner_user_id",
+                            (b_uri, col_tid, collection_id),
+                        )
                         await conn.execute(
                             """
                             INSERT INTO blob_acl (
@@ -2478,6 +2501,26 @@ class PostgresStorage(StorageBackend):
             )
         return now
 
+    async def compare_and_put_setting(
+        self, key: str, value: dict[str, Any], expected: datetime | None
+    ) -> bool:
+        payload = json.dumps(value, ensure_ascii=False)
+        now = datetime.now(UTC)
+        async with self.pool.connection() as conn:
+            if expected is None:
+                cursor = await conn.execute(
+                    "INSERT INTO system_settings (key, value_json, updated_at) "
+                    "VALUES (%s, %s::jsonb, %s) ON CONFLICT(key) DO NOTHING",
+                    (key, payload, now),
+                )
+            else:
+                cursor = await conn.execute(
+                    "UPDATE system_settings SET value_json = %s::jsonb, updated_at = %s "
+                    "WHERE key = %s AND updated_at = %s",
+                    (payload, now, key, expected),
+                )
+            return cursor.rowcount == 1
+
     async def create_conversation(
         self,
         *,
@@ -2888,6 +2931,13 @@ class PostgresStorage(StorageBackend):
             )
             return cur.rowcount > 0
 
+    async def save_chat_follow_ups(self, conversation_id: str, message_id: str, questions: list[str]) -> None:
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                "UPDATE chat_messages SET follow_ups_json = %s::jsonb WHERE conversation_id = %s AND message_id = %s",
+                (json.dumps(questions, ensure_ascii=False), conversation_id, message_id),
+            )
+
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         async with self.pool.connection() as conn:
             rows = await (
@@ -2907,6 +2957,7 @@ class PostgresStorage(StorageBackend):
                     "role": r["role"],
                     "content": r["content"],
                     "thinking": r["thinking"],
+                    "follow_ups": r["follow_ups_json"] or [],
                     "tool_calls": r["tool_calls_json"] or [],
                     "attachments": r["attachments_json"] or [],
                     "model": r["model"],

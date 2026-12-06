@@ -229,6 +229,7 @@ class SqliteStorage(StorageBackend):
                 toc_tree          TEXT NOT NULL DEFAULT '[]',
                 diff_summary      TEXT NOT NULL DEFAULT '{}',
                 diff_events       TEXT NOT NULL DEFAULT '[]',
+                source_markdown   TEXT,
                 UNIQUE (lineage_id, version)
             );
 
@@ -392,6 +393,7 @@ class SqliteStorage(StorageBackend):
                 attachments_json TEXT NOT NULL DEFAULT '[]',
                 model            TEXT NOT NULL DEFAULT '',
                 reasoning_effort TEXT NOT NULL DEFAULT 'medium',
+                follow_ups_json  TEXT NOT NULL DEFAULT '[]',
                 created_at       TEXT NOT NULL
             );
 
@@ -527,6 +529,9 @@ class SqliteStorage(StorageBackend):
             CREATE INDEX IF NOT EXISTS idx_toc_vec_col ON toc_node_vectors(collection_id, lineage_id, version);
             """
         )
+        message_columns = await (await self._conn.execute("PRAGMA table_info(chat_messages)")).fetchall()
+        if not any(column[1] == "follow_ups_json" for column in message_columns):
+            await self._conn.execute("ALTER TABLE chat_messages ADD COLUMN follow_ups_json TEXT NOT NULL DEFAULT '[]'")
         # Non-destructive schema migration for existing SQLite databases
         job_columns = await (await self._conn.execute("PRAGMA table_info(embedding_jobs)")).fetchall()
         if not any(column[1] == "usage_user_id" for column in job_columns):
@@ -539,6 +544,8 @@ class SqliteStorage(StorageBackend):
             await self._conn.execute(
                 "ALTER TABLE doc_versions ADD COLUMN page_fingerprints TEXT NOT NULL DEFAULT '{}'"
             )
+        if "source_markdown" not in dv_cols:
+            await self._conn.execute("ALTER TABLE doc_versions ADD COLUMN source_markdown TEXT")
         col_cols = {
             r["name"]
             for r in await (await self._conn.execute("PRAGMA table_info(collections)")).fetchall()
@@ -1113,15 +1120,25 @@ class SqliteStorage(StorageBackend):
 
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
         cur = await self.conn.execute(
-            "SELECT * FROM doc_versions WHERE lineage_id = ? AND version = ?",
+            "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
+                "page_fingerprints, toc_tree, diff_summary, diff_events FROM doc_versions WHERE lineage_id = ? AND version = ?",
             (lineage_id, version),
         )
         row = await cur.fetchone()
         return await self._row_to_version(row) if row else None
 
+    async def get_version_markdown(self, lineage_id: str, version: int) -> str | None:
+        cursor = await self.conn.execute(
+            "SELECT source_markdown FROM doc_versions WHERE lineage_id = ? AND version = ?",
+            (lineage_id, version),
+        )
+        row = await cursor.fetchone()
+        return row["source_markdown"] if row else None
+
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
         cur = await self.conn.execute(
-            "SELECT * FROM doc_versions WHERE lineage_id = ? ORDER BY version DESC",
+            "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
+                "page_fingerprints, toc_tree, diff_summary, diff_events FROM doc_versions WHERE lineage_id = ? ORDER BY version DESC",
             (lineage_id,),
         )
         return [await self._row_to_version(r) for r in await cur.fetchall()]
@@ -1464,6 +1481,7 @@ class SqliteStorage(StorageBackend):
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
+        source_markdown: str | None = None,
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1719,8 +1737,8 @@ class SqliteStorage(StorageBackend):
                     """
                     INSERT INTO doc_versions (
                         version_id, lineage_id, version, committed_at, valid_from, valid_to,
-                        page_fingerprints, toc_tree, diff_summary, diff_events
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        page_fingerprints, toc_tree, diff_summary, diff_events, source_markdown
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid.uuid4()),
@@ -1733,6 +1751,7 @@ class SqliteStorage(StorageBackend):
                         toc_json,
                         diff_summary.model_dump_json(),
                         json.dumps([e.model_dump() for e in diff_events], ensure_ascii=False),
+                        source_markdown,
                     ),
                 )
 
@@ -1746,6 +1765,11 @@ class SqliteStorage(StorageBackend):
                     ).fetchone()
                     col_tid = col_row["tenant_id"] if col_row else "default"
                     for b_uri, _, _ in new_blobs:
+                        await self.conn.execute(
+                            "DELETE FROM blob_acl WHERE blob_uri = ? AND resource_kind = 'editor_image' "
+                            "AND tenant_id = ? AND resource_id = ? || ':' || owner_user_id",
+                            (b_uri, col_tid, collection_id),
+                        )
                         await self.conn.execute(
                             """
                             INSERT OR IGNORE INTO blob_acl (
@@ -2597,6 +2621,27 @@ class SqliteStorage(StorageBackend):
             await self.conn.commit()
         return now
 
+    async def compare_and_put_setting(
+        self, key: str, value: dict[str, Any], expected: datetime | None
+    ) -> bool:
+        payload = json.dumps(value, ensure_ascii=False)
+        now = _to_iso(datetime.now(UTC))
+        async with self._write_lock:
+            if expected is None:
+                cursor = await self.conn.execute(
+                    "INSERT INTO system_settings (key, value_json, updated_at) "
+                    "VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING",
+                    (key, payload, now),
+                )
+            else:
+                cursor = await self.conn.execute(
+                    "UPDATE system_settings SET value_json = ?, updated_at = ? "
+                    "WHERE key = ? AND updated_at = ?",
+                    (payload, now, key, _to_iso(expected)),
+                )
+            await self.conn.commit()
+            return cursor.rowcount == 1
+
     async def create_conversation(
         self,
         *,
@@ -3000,6 +3045,14 @@ class SqliteStorage(StorageBackend):
             await self.conn.commit()
             return cur.rowcount > 0
 
+    async def save_chat_follow_ups(self, conversation_id: str, message_id: str, questions: list[str]) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE chat_messages SET follow_ups_json = ? WHERE conversation_id = ? AND message_id = ?",
+                (json.dumps(questions, ensure_ascii=False), conversation_id, message_id),
+            )
+            await self.conn.commit()
+
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         cur = await self.conn.execute(
             """
@@ -3016,6 +3069,7 @@ class SqliteStorage(StorageBackend):
                 "role": r["role"],
                 "content": r["content"],
                 "thinking": r["thinking"],
+                "follow_ups": json.loads(r["follow_ups_json"] or "[]"),
                 "tool_calls": json.loads(r["tool_calls_json"] or "[]"),
                 "attachments": json.loads(r["attachments_json"] or "[]"),
                 "model": r["model"],

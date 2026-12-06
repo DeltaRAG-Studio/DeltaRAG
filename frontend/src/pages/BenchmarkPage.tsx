@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { BenchmarkCustomDataset, BenchmarkQuery, BenchmarkRun } from "@/api/types";
-import { BenchmarkFilePicker, BenchmarkRunPicker } from "@/components/benchmark/BenchmarkInputs";
+import { BenchmarkFilePicker, BenchmarkRerankPicker, BenchmarkRunPicker } from "@/components/benchmark/BenchmarkInputs";
 import { BenchmarkResults } from "@/components/benchmark/BenchmarkResults";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -39,6 +39,7 @@ function WorkspaceBenchmark({
   const collection = useWorkspaceStore((state) => state.activeCollection);
   const [selected, setSelected] = useState("deltarag_core");
   const [mode, setMode] = useState<"sample" | "full">("full");
+  const [rerank, setRerank] = useState(true);
   const [custom, setCustom] = useState<BenchmarkCustomDataset | null>(null);
   const [judgments, setJudgments] = useState<BenchmarkQuery[]>([]);
   const [fileName, setFileName] = useState("");
@@ -72,9 +73,9 @@ function WorkspaceBenchmark({
     mutationFn: () =>
       api.startBenchmarkRun({
         dataset: selected,
-        mode,
+        mode: selected.startsWith("beir_") ? mode : "full",
         top_k: 10,
-        latency_mode: "accurate",
+        latency_mode: rerank ? "accurate" : "fast",
         custom_dataset: selected === "custom" ? custom ?? undefined : undefined,
         collection: selected === "knowledge_base" ? collection : undefined,
         queries: selected === "knowledge_base" ? judgments : undefined,
@@ -178,6 +179,7 @@ function WorkspaceBenchmark({
                 key={row.id}
                 type="button"
                 disabled={!row.available}
+                aria-pressed={active}
                 onClick={() => {
                   setSelected(row.id);
                   setRunId(null);
@@ -231,7 +233,7 @@ function WorkspaceBenchmark({
         </div>
 
         <BenchmarkFilePicker
-          fileName={selected === "custom" || usesKnowledgeBase ? fileName : ""}
+          fileName={(selected === "custom" && custom) || (usesKnowledgeBase && judgments.length) ? fileName : ""}
           onLoad={(data, name) => {
             setFileName(name);
             if (!data) {
@@ -259,32 +261,35 @@ function WorkspaceBenchmark({
           </p>
         )}
 
-        {selected.startsWith("beir_") && (
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
-              {(["sample", "full"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setMode(value)}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-all",
-                    mode === value
-                      ? "bg-card text-fg shadow-2xs"
-                      : "text-fg-muted hover:text-fg",
-                  )}
-                >
-                  {value === "sample" ? t("benchmark.modeSample") : t("benchmark.modeFull")}
-                </button>
-              ))}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5">
+          <BenchmarkRerankPicker enabled={rerank} onChange={setRerank} />
+          {selected.startsWith("beir_") && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
+                {(["sample", "full"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setMode(value)}
+                    className={cn(
+                      "cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-all",
+                      mode === value
+                        ? "bg-card text-fg shadow-2xs"
+                        : "text-fg-muted hover:text-fg",
+                    )}
+                  >
+                    {value === "sample" ? t("benchmark.modeSample") : t("benchmark.modeFull")}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11.5px] text-fg-muted">
+                {mode === "sample" ? t("benchmark.modeSampleHint") : t("benchmark.modeFullHint")}
+              </span>
             </div>
-            <span className="text-[11.5px] text-fg-muted">
-              {mode === "sample" ? t("benchmark.modeSampleHint") : t("benchmark.modeFullHint")}
-            </span>
-          </div>
-        )}
+          )}
+        </div>
 
-        {dataset && dataset.baselines.length > 0 && (
+        {dataset && dataset.baselines.length > 0 && (!selected.startsWith("beir_") || mode === "full") && (
           <div className="mt-3.5 flex gap-2.5 rounded-xl border border-hairline bg-sidebar/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-fg-muted">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <div>

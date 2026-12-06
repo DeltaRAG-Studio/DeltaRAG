@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, copyToClipboard } from "@/lib/utils";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 
 export function McpTab({
@@ -121,8 +122,8 @@ export function McpTab({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       api.toggleExternalMcp(id, enabled, adminToken),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
       queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      return queryClient.invalidateQueries({ queryKey: ["external-mcp"] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -372,8 +373,8 @@ export function McpTab({
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       <label className="inline-flex items-center gap-1.5 px-2 text-xs text-fg-secondary cursor-pointer select-none">
-                        <input
-                          type="checkbox"
+                        <Switch
+                          aria-label={srv.name} disabled={toggleMcpMutation.isPending}
                           checked={srv.enabled}
                           onChange={(e) =>
                             toggleMcpMutation.mutate({
@@ -381,7 +382,6 @@ export function McpTab({
                               enabled: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 rounded accent-fg"
                         />
                         <span>{srv.enabled ? t("common.enabled") : t("common.disabled")}</span>
                       </label>
@@ -627,7 +627,10 @@ export function McpTab({
                     key={tool.name}
                     className="rounded-lg border border-hairline bg-sidebar/20 p-3 space-y-1.5"
                   >
-                    <div className="font-mono text-xs font-semibold text-fg">{tool.name}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-semibold text-fg">{tool.name}</span>
+                      {tool.scopes?.map((scope) => <Badge key={scope} className="font-mono text-[10px]">{scope}</Badge>)}
+                    </div>
                     <p className="text-[11.5px] leading-relaxed text-fg-muted">
                       {tool.description}
                     </p>

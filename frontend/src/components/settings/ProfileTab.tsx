@@ -14,6 +14,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
+import { Switch } from "@/components/ui/Switch";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 import { passkeySupported, registerPasskey } from "@/lib/passkey";
 import { useI18n } from "@/i18n";
@@ -171,6 +172,7 @@ export function ProfileTab() {
 
         {/* Profile Form */}
         <form
+          id="profile-settings-form"
           className="space-y-4 max-w-2xl"
           onSubmit={(e) => {
             e.preventDefault();
@@ -235,11 +237,10 @@ export function ProfileTab() {
           </div>
 
           <label className="flex items-start gap-2 text-xs text-fg-secondary">
-            <input
-              type="checkbox"
+            <Switch
               checked={profilePublic}
               onChange={(e) => setProfilePublic(e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+              className="mt-0.5"
             />
             <span>
               <span className="font-medium text-fg">{t("profile.visibility")}</span>
@@ -250,8 +251,7 @@ export function ProfileTab() {
           </label>
 
           <label className="flex items-start gap-2 text-xs text-fg-secondary">
-            <input
-              type="checkbox"
+            <Switch
               checked={currentUser.people_enabled !== false}
               disabled={peopleBusy}
               onChange={(event) => {
@@ -263,7 +263,7 @@ export function ProfileTab() {
                   .catch((err: Error) => toast.error(err.message))
                   .finally(() => setPeopleBusy(false));
               }}
-              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg"
+              className="mt-0.5"
             />
             <span>
               <span className="font-medium text-fg">{t("profile.peopleEnabled")}</span>
@@ -278,7 +278,7 @@ export function ProfileTab() {
               type="submit"
               variant="primary"
               size="sm"
-              disabled={!profileDirty || updateProfileMutation.isPending}
+              disabled={!profileDirty || updateProfileMutation.isPending || uploadAvatarMutation.isPending}
             >
               {updateProfileMutation.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

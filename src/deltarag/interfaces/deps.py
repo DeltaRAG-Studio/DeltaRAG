@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import secrets
 from typing import Any, ClassVar
 
@@ -8,16 +9,44 @@ from fastapi import HTTPException, Request
 from deltarag.auth import SESSION_COOKIE_NAME, has_permission
 from deltarag.engine.api_keys import looks_like_api_key
 from deltarag.engine.benchmark import BENCHMARK_TENANT
+from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.usage import bind_usage_actor
 from deltarag.models import (
     CollectionInfo,
 )
 
+logger = logging.getLogger(__name__)
+
+
+def personal_skill_owner(user: dict[str, Any] | None) -> str:
+    if user and has_permission(user["effective_role"], "skills:use"):
+        return user["user_id"]
+    return ""
+
 
 class RequestAccess:
     def __init__(self, service: DeltaRAGService) -> None:
         self.service = service
+
+    async def require_workspace_permission(
+        self, request: Request, workspace_id: str | None, permission: str
+    ) -> tuple[str, dict[str, Any]]:
+        status = await self.service.rbac.get_status(self.extract_session_token(request))
+        user = status.get("current_user")
+        if user is None:
+            raise HTTPException(status_code=401, detail="A signed-in user session is required.")
+        tenant_id = workspace_id or (status.get("active_tenant") or {}).get("tenant_id")
+        if not tenant_id or not any(item["tenant_id"] == tenant_id for item in status["tenants"]):
+            raise HTTPException(status_code=403, detail="Workspace access denied.")
+        role = user["role"]
+        if role not in {"admin", "pending"}:
+            role = user["tenant_roles"].get(tenant_id, role)
+        if not has_permission(role, permission):
+            raise HTTPException(status_code=403, detail=f"Insufficient permissions: requires '{permission}'.")
+        if user["role"] == "admin" and tenant_id not in user["tenant_ids"]:
+            logger.info("Platform admin %s accessed workspace %s with %s", user["user_id"], tenant_id, permission)
+        return tenant_id, {**user, "effective_role": role}
 
     async def require_settings_access(self, request: Request) -> None:
         admin_token = self.service.cfg.server.resolved_admin_token()
@@ -152,6 +181,8 @@ class RequestAccess:
                     status_code=403,
                     detail=f"This API key lacks the '{scope}' scope.",
                 )
+            if scope and await tool_scope_denied(self.service, key["tenant_id"], scope):
+                raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
             if require_workspace_admin:
                 raise HTTPException(
                     status_code=403,
@@ -183,6 +214,8 @@ class RequestAccess:
         )
         if user is None:
             raise HTTPException(status_code=401, detail="Authentication required.")
+        if scope and await tool_scope_denied(self.service, tenant_id, scope):
+            raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
         col = await self.service.get_collection(collection) if collection is not None else None
         if collection is not None and col is None and not allow_new_collection:
             raise HTTPException(status_code=404, detail=f"Collection '{collection}' not found.")

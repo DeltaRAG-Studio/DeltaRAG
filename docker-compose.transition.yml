@@ -1,0 +1,14 @@
+services:
+  app:
+    environment:
+      DELTARAG_STORAGE_BACKEND: ${DELTARAG_TRANSITION_STORAGE:-sqlite}
+      DELTARAG_SQLITE_PATH: /app/data/deltarag.db
+      DELTARAG_CAS_DIR: /app/data/blobs
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$${DELTARAG_BOOTSTRAP_TOKEN}" ] && [ -s /app/data/.bootstrap-token ]; then
+          export DELTARAG_BOOTSTRAP_TOKEN="$$(cat /app/data/.bootstrap-token)"
+        fi
+        exec deltarag-api

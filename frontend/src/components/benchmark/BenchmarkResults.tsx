@@ -61,10 +61,22 @@ export function BenchmarkResults({ result }: { result: BenchmarkResult }) {
     },
   ];
 
+  const config = result.retrieval_config;
+  const rerankEnabled = config.rerank_enabled ?? (
+    config.latency_mode === "accurate" && config.reranker_provider !== "none"
+  );
+  const rerankStatus = config.latency_mode === "fast" ? "benchmark.rerankOff"
+    : rerankEnabled ? "benchmark.rerankApplied" : "benchmark.rerankUnavailable";
+  const degraded = result.degraded_queries ?? 0;
+  const comparisonMessage = result.comparison_blocker === "degraded"
+    ? t("benchmark.degradedComparison", { count: degraded })
+    : result.comparison_blocker === "mock" ? t("benchmark.mockComparison")
+      : t(result.mode === "sample" ? "benchmark.sampleNoComparison" : "benchmark.noComparison");
+
   const retrievalChips = [
     result.retrieval_config.embedding_model,
-    result.retrieval_config.reranker,
-    result.retrieval_config.latency_mode,
+    t(rerankStatus),
+    rerankEnabled ? config.reranker : undefined,
     result.retrieval_config.fusion_mode,
   ].filter((value): value is string => typeof value === "string" && value.length > 0);
 
@@ -202,10 +214,13 @@ export function BenchmarkResults({ result }: { result: BenchmarkResult }) {
         ) : (
           <div className="mt-3.5 flex gap-2.5 rounded-xl border border-delta-inserted/25 bg-delta-inserted/8 p-3 text-[11.5px] leading-relaxed text-fg-secondary">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-delta-inserted" />
-            <div>{t(result.mode === "sample" ? "benchmark.sampleNoComparison" : "benchmark.noComparison")}</div>
+            <div>{comparisonMessage}</div>
           </div>
         )}
 
+        {degraded > 0 && result.comparison_blocker !== "degraded" && (
+          <p className="mt-3 text-xs text-delta-inserted">{t("benchmark.degradedQueries", { count: degraded })}</p>
+        )}
         {retrievalChips.length > 0 && (
           <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-hairline pt-3">
             {retrievalChips.map((chip) => (

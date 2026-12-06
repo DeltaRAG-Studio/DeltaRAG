@@ -1,4 +1,5 @@
 import type { ModelProfileView } from "@/api/types";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -74,11 +75,9 @@ export function KnowledgeBaseModelFields({
       </div>
 
       <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-fg-secondary">
-        <input
-          type="checkbox"
+        <Switch
           checked={requiresVision}
           onChange={(e) => onVisionChange(e.target.checked, true)}
-          className="h-3.5 w-3.5 rounded accent-fg"
         />
         {t("kb.multimodal")}
         <span className="text-[10.5px] text-fg-muted">{t("kb.multimodalHint")}</span>

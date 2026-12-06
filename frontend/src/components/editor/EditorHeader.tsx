@@ -20,7 +20,7 @@ export function EditorHeader({
 }) {
   const { t } = useI18n();
   return (
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Button type="button" variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4" />

@@ -41,6 +41,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 ):
                     authorized = True
                     break
+                if kind == "editor_image" and acl["tenant_id"] == active_tid and acl["owner_user_id"] == uid:
+                    authorized = True
+                    break
                 if (
                     kind == "doc_chunk"
                     and acl["tenant_id"] == active_tid

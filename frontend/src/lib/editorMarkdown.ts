@@ -19,6 +19,7 @@ function inlineToHtml(raw: string): string {
   text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
   text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+  text = text.replace(/~~([^~]+)~~/g, "<s>$1</s>");
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
   return text;
 }
@@ -69,11 +70,18 @@ export function markdownToHtml(markdown: string): string {
       flushList();
       continue;
     }
+    const image = line.match(/^!\[([^\]]*)\]\((\/blobs\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{64}\.png)\)$/);
+    if (image) {
+      flushParagraph();
+      flushList();
+      blocks.push(`<img src="${image[2]}" alt="${escapeHtml(image[1])}">`);
+      continue;
+    }
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       flushParagraph();
       flushList();
-      const level = Math.min(3, heading[1].length);
+      const level = heading[1].length;
       blocks.push(`<h${level}>${inlineToHtml(heading[2])}</h${level}>`);
       continue;
     }
@@ -153,7 +161,7 @@ export function tiptapToMarkdown(doc: TipTapNode | null | undefined): string {
   const renderNode = (node: TipTapNode, depth = 0): void => {
     switch (node.type) {
       case "heading": {
-        const level = Math.min(3, Math.max(1, Number(node.attrs?.level ?? 1)));
+        const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 1)));
         lines.push(`${"#".repeat(level)} ${inlineToMarkdown(node.content)}`, "");
         break;
       }
@@ -194,6 +202,12 @@ export function tiptapToMarkdown(doc: TipTapNode | null | undefined): string {
           }
         }
         lines.push("");
+        break;
+      }
+      case "image": {
+        const src = String(node.attrs?.src ?? "");
+        const alt = String(node.attrs?.alt ?? "").replace(/[\[\]\r\n]/g, " ");
+        lines.push(`![${alt}](${src})`, "");
         break;
       }
       case "horizontalRule":

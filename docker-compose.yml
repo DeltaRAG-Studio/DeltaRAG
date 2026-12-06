@@ -21,6 +21,7 @@ services:
   # FastAPI serves the built Studio on the same origin as the API and streaming endpoints.
   app:
     build: .
+    image: ${DELTARAG_IMAGE:-deltarag-full:local}
     restart: unless-stopped
     depends_on:
       paradedb:

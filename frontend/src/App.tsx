@@ -200,7 +200,7 @@ export function App() {
                 <Route path="/overview" element={<OverviewPage />} />
                 <Route path="/kb" element={<KnowledgeBasesPage />} />
                 <Route path="/people" element={<PeoplePage />} />
-                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/chat/:conversationId?" element={<ChatPage />} />
                 <Route path="/documents" element={<DocumentsPage />} />
                 <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />
                 <Route path="/playground" element={<SearchPlaygroundPage />} />

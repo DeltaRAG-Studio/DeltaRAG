@@ -85,6 +85,9 @@ interface WorkspaceState {
   chatJumpRailOpen: boolean;
   setChatJumpRailOpen: (open: boolean) => void;
 
+  experimentalLoginPrism: boolean;
+  setExperimentalLoginPrism: (enabled: boolean) => void;
+
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
 
@@ -155,6 +158,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setChatJumpRailOpen: (open) => {
     writeBool("deltarag-chat-jump-open", open);
     set({ chatJumpRailOpen: open });
+  },
+
+  experimentalLoginPrism: readBool("deltarag-exp-login-prism", false),
+  setExperimentalLoginPrism: (enabled) => {
+    writeBool("deltarag-exp-login-prism", enabled);
+    set({ experimentalLoginPrism: enabled });
   },
 
   commandOpen: false,

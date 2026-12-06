@@ -367,6 +367,8 @@ export interface BenchmarkResult {
   comparisons: BenchmarkBaseline[];
   comparable: boolean;
   comparison_note: string;
+  comparison_blocker?: "mock" | "degraded" | null;
+  degraded_queries?: number;
   duration_ms: number;
   retrieval_config: Record<string, unknown>;
 }
@@ -517,6 +519,7 @@ export interface McpConfigResponse {
     name: string;
     description: string;
     params: string[];
+    scopes?: string[];
   }[];
 }
 
@@ -539,7 +542,11 @@ export interface SampleDatasetInfo {
   tags: string[];
 }
 
-export type ReasoningEffort = "off" | "low" | "medium" | "high";
+export type ModelPurpose = "title" | "follow_ups" | "writing";
+export type PurposeModel = { enabled: boolean; model: string };
+export type PurposeModels = Partial<Record<ModelPurpose, PurposeModel>>;
+
+export type ReasoningEffort = "default" | "off" | "low" | "medium" | "high";
 
 export interface ChatModelOption {
   id: string;
@@ -549,6 +556,7 @@ export interface ChatModelOption {
 }
 
 export interface ChatSkillOption {
+  scope_type?: CustomSkillView["scope_type"];
   id: string;
   name_zh: string;
   name_en: string;
@@ -568,7 +576,10 @@ export interface ChatToolOption {
 
 export interface ChatMetaResponse {
   default_model: string;
+  default_mcp_tools?: string[] | null;
+  default_skills?: string[] | null;
   default_utility_model?: string;
+  model_purposes?: Partial<Record<ModelPurpose, boolean>>;
   llm_configured: boolean;
   web_search_configured?: boolean;
   web_search_provider?: "none" | "tavily" | "exa" | "exa_free" | "deepseek";
@@ -606,6 +617,7 @@ export interface ChatToolCallRecord {
 }
 
 export interface ChatMessage {
+  follow_ups?: string[];
   message_id: string;
   conversation_id: string;
   role: "user" | "assistant";
@@ -684,6 +696,7 @@ export interface ProviderRoleSettingsView {
   provider: string;
   model: string;
   default_model?: string;
+  purposes?: PurposeModels;
   extra_models?: string[];
   base_url: string;
   dimensions: number | null;
@@ -722,13 +735,14 @@ export interface WebSearchSettingsUpdate {
 export type WebFetchProvider = "none" | "builtin" | "exa" | "firecrawl" | "deepseek" | "jina";
 
 export interface WebFetchSettingsUpdate {
+  fallback_to_builtin?: boolean;
   provider: WebFetchProvider;
   timeout_seconds: number;
   api_key?: string;
   clear_api_key?: boolean;
 }
 
-export interface WebFetchSettingsView extends Pick<WebFetchSettingsUpdate, "provider" | "timeout_seconds"> {
+export interface WebFetchSettingsView extends Pick<WebFetchSettingsUpdate, "provider" | "timeout_seconds" | "fallback_to_builtin"> {
   has_api_key: boolean;
   api_key_masked: string;
   api_key_source: "ui" | "env" | "none";
@@ -852,6 +866,7 @@ export interface ProviderRoleUpdate {
   provider: string;
   model: string;
   default_model?: string | null;
+  purposes?: PurposeModels;
   extra_models?: string[] | null;
   base_url: string;
   api_key?: string | null;
@@ -882,6 +897,8 @@ export interface TestConnectionRequest {
   base_url: string;
   profile_id?: string;
   test_url?: string;
+  fallback_to_builtin?: boolean;
+  clear_api_key?: boolean;
   api_key?: string | null;
   dimensions?: number;
   supports_vision?: boolean;
@@ -977,6 +994,9 @@ export interface BuiltinSkillView {
 }
 
 export interface CustomSkillView {
+  scope_type: "platform" | "workspace" | "personal";
+  scope_id: string;
+  version: number;
   id: string;
   name: string;
   description: string;
@@ -1285,4 +1305,19 @@ export interface InfrastructureItem {
   active: boolean;
   mode: string;
   endpoint: string;
+}
+
+export interface ProviderKeyInput {
+  provider: "openai_compat" | "dashscope" | "deepseek" | "vllm";
+  base_url: string;
+  label: string;
+  models: string[];
+  enabled: boolean;
+  key: string;
+}
+
+export interface ProviderKeyView extends Omit<ProviderKeyInput, "key"> {
+  id: string;
+  masked_key: string;
+  cooldown_seconds: number;
 }

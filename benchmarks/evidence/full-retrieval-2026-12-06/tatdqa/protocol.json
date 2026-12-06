@@ -1,0 +1,23 @@
+{
+  "dataset": "tatdqa",
+  "documents": 277,
+  "queries": 1663,
+  "sha256": {
+    "pages": "118fea3c2cc13ec4adbab458852c5a39aca3763335ca0b5b4c76cd7b083c67a5",
+    "queries_and_qrels": "91519014d883bfb5583037159ef5211da4289a3e024116dabd077ed81133d0f3"
+  },
+  "embedding": [
+    "dashscope",
+    "qwen3-vl-embedding",
+    1024
+  ],
+  "reranker": [
+    "dashscope",
+    "qwen3-vl-rerank"
+  ],
+  "top_k": 10,
+  "rerank_candidates": 12,
+  "ocr": false,
+  "tree_boost": false,
+  "visual_index_source": "benchmarks/runs/vidore_official/tatdqa_full"
+}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import uuid
 from pathlib import Path
 
 from deltarag.config import StorageConfig
@@ -27,9 +28,12 @@ class LocalCAS:
         full = self.root / rel
         if not full.exists():
             full.parent.mkdir(parents=True, exist_ok=True)
-            tmp = full.with_suffix(f".{ext_clean}.tmp")
-            tmp.write_bytes(data)
-            tmp.replace(full)
+            tmp = full.with_suffix(f".{ext_clean}.{uuid.uuid4().hex}.tmp")
+            try:
+                tmp.write_bytes(data)
+                tmp.replace(full)
+            finally:
+                tmp.unlink(missing_ok=True)
         uri = f"blobs/{rel.as_posix()}"
         return uri, sha, len(data)
 

@@ -15,6 +15,7 @@ import {
   DialogTitle,
   Input,
 } from "@/components/ui/primitives";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -323,7 +324,7 @@ export function RbacTab() {
     <div className="flex flex-col gap-6 divide-y divide-hairline">
       {invitePanel}
       {/* Role Matrix Summary */}
-      <section className="space-y-3 pt-6">
+      <section className={cn("space-y-3", invitePanel && "pt-6")}>
         <div>
           <h2 className="text-sm font-semibold text-fg">{t("rbac.title")}</h2>
           <p className="mt-0.5 text-xs text-fg-muted">{t("rbac.subtitle")}</p>
@@ -351,27 +352,23 @@ export function RbacTab() {
         <h2 className="text-sm font-semibold text-fg">{t("rbac.policyTitle")}</h2>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
-            <input
-              type="checkbox"
+            <Switch
               checked={allowOpenSignup}
-              disabled={!isAdmin}
+              disabled={updatePolicyMutation.isPending}
               onChange={(e) =>
                 updatePolicyMutation.mutate({ allow_open_signup: e.target.checked })
               }
-              className="h-3.5 w-3.5 rounded accent-fg"
             />
             {t("rbac.allowOpenSignup")}
           </label>
 
           <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
-            <input
-              type="checkbox"
+            <Switch
               checked={allowWorkspaceCreation}
-              disabled={!isAdmin}
+              disabled={updatePolicyMutation.isPending}
               onChange={(e) =>
                 updatePolicyMutation.mutate({ allow_workspace_creation: e.target.checked })
               }
-              className="h-3.5 w-3.5 rounded accent-fg"
             />
             {t("rbac.allowWorkspaceCreation")}
           </label>
@@ -423,6 +420,7 @@ export function RbacTab() {
         </div>
 
         <form
+          id="registration-domains-form"
           onSubmit={(e) => {
             e.preventDefault();
             const domains = domainsDraft
@@ -446,7 +444,7 @@ export function RbacTab() {
               type="submit"
               variant="secondary"
               size="sm"
-              disabled={!isAdmin || updatePolicyMutation.isPending}
+              disabled={!isAdmin || updatePolicyMutation.isPending || domainsDraft === allowedEmailDomains.join(", ")}
             >
               {t("rbac.saveDomains")}
             </Button>
@@ -691,14 +689,13 @@ export function RbacTab() {
                     />
 
                     <label className="inline-flex items-center gap-1.5 text-xs text-fg-secondary cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Switch
+                        aria-label={u.username}
                         checked={u.is_active}
                         disabled={!isAdmin}
                         onChange={(e) =>
                           setPendingUserChange({ user: u, is_active: e.target.checked })
                         }
-                        className="h-3.5 w-3.5 rounded accent-fg"
                       />
                       <span>{u.is_active ? t("common.enabled") : t("common.disabled")}</span>
                     </label>

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -11,8 +11,9 @@ from fastapi.responses import StreamingResponse
 from deltarag.engine.chat_engine import (
     encode_image_data_uri,
 )
+from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
-from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -25,7 +26,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         message: str = Form(...),
         collection_name: str = Form(default="default"),
         model: str = Form(default=""),
-        reasoning_effort: str = Form(default="medium"),
+        reasoning_effort: Literal["default", "off", "low", "medium", "high"] = Form(default="default"),
         enabled_tools: str = Form(default=""),
         enabled_skills: str = Form(default=""),
         search_collections: str = Form(default=""),
@@ -55,6 +56,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                         detail="You do not have access to another member's private conversation.",
                     )
 
+        if model and (await load_effective_settings(svc, active_tid, personal_skill_owner(user))).model(model) is None:
+            raise HTTPException(status_code=403, detail="This model is unavailable in the current scope.")
+
         allowed_cols_for_turn: list[str] | None = None
         if rbac_active:
             all_cols = await svc.list_collections()
@@ -73,7 +77,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             await svc.storage.create_conversation(
                 conversation_id=conversation_id,
                 collection_name=collection_name,
-                title=message.strip().splitlines()[0][:36] or "New Chat",
+                title="New Chat",
                 model=model or svc.cfg.models.llm.model,
                 tenant_id=active_tid,
                 owner_user_id=uid,
@@ -171,6 +175,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "reasoning_effort": reasoning_effort,
                 "enabled_tools": tools_list,
                 "enabled_skills": skills_list,
+                "skill_workspace_id": active_tid,
+                "skill_user_id": personal_skill_owner(user),
                 "search_collections": search_cols_list,
                 "search_lineage_ids": search_lids_list,
                 "allowed_collections": allowed_cols_for_turn,

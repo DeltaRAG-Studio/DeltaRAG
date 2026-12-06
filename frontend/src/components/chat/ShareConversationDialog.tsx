@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { ConversationShareScope } from "@/api/types";
+import { Switch } from "@/components/ui/Switch";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -202,12 +203,11 @@ export function ShareConversationDialog({
           )}
 
           <label className="flex items-start gap-2 rounded-xl border border-hairline px-3 py-2.5 text-xs text-fg-secondary">
-            <input
-              type="checkbox"
+            <Switch
               checked={allowClone && scope !== "public"}
               disabled={scope === "public"}
               onChange={(event) => setAllowClone(event.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 rounded accent-fg disabled:opacity-40"
+              className="mt-0.5"
             />
             <span>
               {t("share.allowClone")}

@@ -1,3 +1,5 @@
+import type { ProviderKeyInput, ProviderKeyView } from "./types";
+import type { EffectiveResources, Resource, ScopeDefaults, ScopePolicy, emptyResource } from "@/components/settings/scopedResources";
 import type {
   AuthProviders,
   AuthStatusResponse,
@@ -137,6 +139,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+function workspaceApiKeysPath(workspaceId: string) {
+  return `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/api-keys`;
+}
+
 export const api = {
   // System
   getHealth: (probe = false) =>
@@ -144,6 +150,7 @@ export const api = {
 
   getInfrastructure: () => request<InfrastructureItem[]>("/api/v1/system/infrastructure"),
 
+  getRepositoryInfo: () => request<{ repo_url: string; stars: number | null }>("/api/v1/system/repository"),
   checkUpdate: () => request<UpdateCheckResult>("/api/v1/system/check-update"),
 
   // Multi-Tenant Auth & RBAC
@@ -555,6 +562,9 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  regenerateConversationTitle: (id: string) =>
+    request<ChatConversation>(`/api/v1/chat/conversations/${encodeURIComponent(id)}/regenerate-title`, { method: "POST" }),
+
   updateConversation: (
     conversationId: string,
     payload: { title?: string; model?: string; collection_name?: string },
@@ -671,14 +681,39 @@ export const api = {
       headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
     }),
 
+  listScopedResources: (path: string) => request<Resource[]>(path),
+  saveScopedResource: (path: string, value: Partial<typeof emptyResource> & { enabled?: boolean }, current?: Resource) =>
+    request<Resource>(current ? `${path}/${encodeURIComponent(current.id)}` : path, {
+      method: current ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json", ...(current && { "If-Match": `"${current.version}"` }) },
+      body: JSON.stringify(value),
+    }),
+  deleteScopedResource: (path: string, current: Resource) =>
+    request<Resource>(`${path}/${encodeURIComponent(current.id)}`, {
+      method: "DELETE", headers: { "If-Match": `"${current.version}"` },
+    }),
+  testScopedResource: (path: string, id: string) =>
+    request<{ ok: boolean; detail: string }>(`${path}/${encodeURIComponent(id)}/test`, { method: "POST" }),
+  getScopedDefaults: (path: string) => request<ScopeDefaults>(path + "/defaults"),
+  saveScopedDefaults: (path: string, value: ScopeDefaults) => request<ScopeDefaults>(path + "/defaults", {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value),
+  }),
+  getScopePolicy: (path: string) => request<ScopePolicy>(path + "/policy"),
+  saveScopePolicy: (path: string, value: ScopePolicy) => request<ScopePolicy>(path + "/policy", {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value),
+  }),
+  getEffectiveResources: (workspace?: string) => request<EffectiveResources>(workspace
+    ? `/api/v1/workspaces/${encodeURIComponent(workspace)}/settings/effective`
+    : "/api/v1/platform/settings/effective"),
+
   // Skills
-  listSkills: (adminToken?: string) =>
-    request<SkillsListResponse>("/api/v1/skills", {
+  listSkills: (path: string, adminToken?: string) =>
+    request<SkillsListResponse>(path, {
       headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
     }),
 
-  createSkill: (payload: CustomSkillCreateRequest, adminToken?: string) =>
-    request<CustomSkillView>("/api/v1/skills", {
+  createSkill: (path: string, payload: CustomSkillCreateRequest, adminToken?: string) =>
+    request<CustomSkillView>(path, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -687,30 +722,66 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  uploadSkill: (file: File, adminToken?: string) => {
+  listProviderKeys: (adminToken?: string) => request<ProviderKeyView[]>("/api/v1/platform/settings/provider-keys", {
+    headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+  }),
+
+  saveProviderKey: (id: string | undefined, input: ProviderKeyInput, adminToken?: string) => request<ProviderKeyView[]>(
+    "/api/v1/platform/settings/provider-keys" + (id ? `/${encodeURIComponent(id)}` : ""), {
+      method: id ? "PUT" : "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify(input),
+    },
+  ),
+
+  deleteProviderKey: (id: string, adminToken?: string) => request<ProviderKeyView[]>(
+    `/api/v1/platform/settings/provider-keys/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    },
+  ),
+
+  importGitHubSkills: (path: string, spec: { repository: string; ref: string; directory: string }, adminToken?: string) =>
+    request<CustomSkillView[]>(path + "/import-github", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
+      body: JSON.stringify(spec),
+    }),
+
+  uploadSkill: (path: string, file: File, adminToken?: string) => {
     const fd = new FormData();
     fd.append("file", file);
-    return request<CustomSkillView>("/api/v1/skills/upload", {
+    return request<CustomSkillView>(path + "/upload", {
       method: "POST",
       headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
       body: fd,
     });
   },
 
-  toggleSkill: (skillId: string, enabled: boolean, adminToken?: string) =>
-    request<CustomSkillView>(`/api/v1/skills/${encodeURIComponent(skillId)}`, {
+  toggleSkill: (path: string, skill: CustomSkillView, enabled: boolean, adminToken?: string) =>
+    request<CustomSkillView>(`${path}/${encodeURIComponent(skill.id)}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        "If-Match": `"${skill.version}"`,
         ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
       },
       body: JSON.stringify({ enabled }),
     }),
 
-  deleteSkill: (skillId: string, adminToken?: string) =>
-    request<{ deleted: string }>(`/api/v1/skills/${encodeURIComponent(skillId)}`, {
+  deleteSkill: (path: string, skill: CustomSkillView, adminToken?: string) =>
+    request<{ deleted: string }>(`${path}/${encodeURIComponent(skill.id)}`, {
       method: "DELETE",
-      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+      headers: {
+        "If-Match": `"${skill.version}"`,
+        ...(adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : {}),
+      },
     }),
 
   // Collections
@@ -841,6 +912,13 @@ export const api = {
       `/api/v1/collections/${encodeURIComponent(collection)}/documents/${encodePathSegments(externalId)}/content`,
     ),
 
+  uploadEditorImage: (collection: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<{ url: string; visual_index: boolean }>(
+      `/api/v1/editor/${encodeURIComponent(collection)}/images`, { method: "POST", body },
+    );
+  },
   assistEditor: (payload: EditorAssistPayload) =>
     request<{ text: string }>("/api/v1/editor/assist", {
       method: "POST",
@@ -906,16 +984,16 @@ export const api = {
     request<UsageSummary>(`/api/v1/usage/summary?days=${days}&scope=${scope}`),
 
   // API keys
-  listApiKeyScopes: () => request<ApiKeyScope[]>("/api/v1/api-keys/scopes"),
-  listApiKeys: () => request<ApiKeyView[]>("/api/v1/api-keys"),
-  createApiKey: (name: string, scopes: string[]) =>
-    request<{ key: ApiKeyView; plaintext: string }>("/api/v1/api-keys", {
+  listApiKeyScopes: (workspaceId: string) => request<ApiKeyScope[]>(workspaceApiKeysPath(workspaceId) + "/scopes"),
+  listApiKeys: (workspaceId: string) => request<ApiKeyView[]>(workspaceApiKeysPath(workspaceId)),
+  createApiKey: (workspaceId: string, name: string, scopes: string[]) =>
+    request<{ key: ApiKeyView; plaintext: string }>(workspaceApiKeysPath(workspaceId), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, scopes }),
     }),
-  revokeApiKey: (keyId: string) =>
-    request<{ revoked: boolean }>(`/api/v1/api-keys/${encodeURIComponent(keyId)}`, {
+  revokeApiKey: (workspaceId: string, keyId: string) =>
+    request<{ revoked: boolean }>(`${workspaceApiKeysPath(workspaceId)}/${encodeURIComponent(keyId)}`, {
       method: "DELETE",
     }),
 

@@ -10,7 +10,6 @@ import {
   Grok,
   Jina,
   MCP,
-  Microsoft,
   ModelIcon,
   OpenAI,
   Tavily,
@@ -18,6 +17,37 @@ import {
   Windsurf,
 } from "@lobehub/icons";
 import { Cpu, Globe } from "lucide-react";
+
+function VsCodeLogo({ size = 20, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M96.46 19.65 75.86 9.74a6.24 6.24 0 0 0-7.11 1.2L30.2 46.1 13.43 33.37a4.16 4.16 0 0 0-5.32.25l-5.39 4.9a4.17 4.17 0 0 0-.01 6.16L16.34 50 2.71 55.32a4.17 4.17 0 0 0 .01 6.16l5.39 4.9a4.16 4.16 0 0 0 5.32.25L30.2 53.9l38.55 35.16a6.24 6.24 0 0 0 7.11 1.2l20.6-9.91A6.25 6.25 0 0 0 100 74.72V25.28a6.25 6.25 0 0 0-3.54-5.63ZM75 72.73 45.06 50 75 27.27v45.46Z"
+        fill="#0065A9"
+      />
+      <path
+        d="M96.46 19.65 75.86 9.74a6.24 6.24 0 0 0-7.11 1.2L2.72 55.32a4.17 4.17 0 0 0 0 6.16l5.39 4.9a4.16 4.16 0 0 0 5.32.25L93.36 20.1a4.15 4.15 0 0 1 3.1-.45Z"
+        fill="#007ACC"
+      />
+      <path
+        d="M96.46 80.35 75.86 90.26a6.24 6.24 0 0 1-7.11-1.2L2.72 44.68a4.17 4.17 0 0 1 0-6.16l5.39-4.9a4.16 4.16 0 0 1 5.32-.25L93.36 79.9a4.15 4.15 0 0 0 3.1.45Z"
+        fill="#1F9CF0"
+      />
+      <path
+        d="M75.86 90.26a6.24 6.24 0 0 1-7.11-1.2C71.1 91.4 75 89.74 75 86.42V13.58c0-3.32-3.9-4.98-6.25-2.64a6.24 6.24 0 0 1 7.11-1.2l20.6 9.91A6.25 6.25 0 0 1 100 25.28v49.44a6.25 6.25 0 0 1-3.54 5.63l-20.6 9.91Z"
+        fill="#1F9CF0"
+      />
+    </svg>
+  );
+}
 
 /**
  * Official brand logos powered by @lobehub/icons for MCP clients / harnesses,
@@ -42,7 +72,7 @@ export function HarnessLogo({
     case "claude_code":
       return <ClaudeCode.Color size={size} className={className} aria-hidden="true" />;
     case "vscode":
-      return <Microsoft.Color size={size} className={className} aria-hidden="true" />;
+      return <VsCodeLogo size={size} className={className} />;
     case "windsurf":
       return <Windsurf size={size} className={className} aria-hidden="true" />;
     case "codex":

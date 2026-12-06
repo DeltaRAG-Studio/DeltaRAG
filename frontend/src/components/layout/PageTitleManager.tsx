@@ -30,6 +30,7 @@ const SETTINGS_TABS: Record<string, MessageKey> = {
   im: "settings.tabIm",
   others: "settings.tabOthers",
   api: "settings.tabApi",
+  lab: "settings.tabLab",
   about: "settings.tabAbout",
 };
 

@@ -17,6 +17,13 @@ RoleType = Literal["admin", "member", "viewer", "pending"]
 RBAC_PERMISSIONS: dict[str, set[str]] = {
     "admin": {
         "settings:write",
+        "api_keys:manage",
+        "skills:manage",
+        "models:manage",
+        "mcp:manage",
+        "skills:use",
+        "models:use",
+        "mcp:use",
         "users:manage",
         "tenants:manage",
         "collections:write",
@@ -25,6 +32,9 @@ RBAC_PERMISSIONS: dict[str, set[str]] = {
         "chat:use",
     },
     "member": {
+        "skills:use",
+        "models:use",
+        "mcp:use",
         "collections:write",
         "docs:write",
         "docs:read",
@@ -447,6 +457,10 @@ class RBACManager:
             sessions = state.get("sessions") or {}
             if sessions.pop(_token_digest(raw_token), None) is not None:
                 await self._save(state)
+
+    async def workspace_exists(self, workspace_id: str) -> bool:
+        state = await self._load()
+        return any(tenant["tenant_id"] == workspace_id for tenant in state["tenants"])
 
     async def create_tenant(
         self, *, name: str, plan: str = "team", owner_user_id: str | None = None

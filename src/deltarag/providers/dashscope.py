@@ -50,6 +50,7 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.token_counts import capture_provider_usage
 
 
@@ -60,8 +61,9 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
     Supports direct local PNG Base64 Data URI + enable_fusion + MRL dimension (1024/512/...).
     """
 
-    def __init__(self, cfg: EmbeddingModelConfig) -> None:
+    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "dashscope"
         self.model_name = cfg.model
         self.dimensions = cfg.dimensions
@@ -76,6 +78,8 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
 
     def _headers(self) -> dict[str, str]:
         api_key = self.cfg.resolved_api_key()
+        if self._key_pool and self._key_pool.managed(self.cfg):
+            return {"Content-Type": "application/json"}
         if not api_key:
             raise RuntimeError(
                 "DashScope API key is missing. Please configure it in Settings or set DASHSCOPE_API_KEY."
@@ -105,12 +109,15 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
             "input": {"contents": contents},
             "parameters": params,
         }
-        resp = await _post_with_retry(
-            self._client,
-            self._endpoint_url(),
-            headers=self._headers(),
-            json_payload=payload,
-        )
+        if self._key_pool and self._key_pool.managed(self.cfg):
+            resp = await self._key_pool.post(
+                self.cfg, self._client, self._endpoint_url(), headers=self._headers(), json=payload,
+            )
+            resp.raise_for_status()
+        else:
+            resp = await _post_with_retry(
+                self._client, self._endpoint_url(), headers=self._headers(), json_payload=payload,
+            )
         data = capture_provider_usage(resp.json())
         embeddings = data.get("output", {}).get("embeddings", [])
         if not embeddings:
@@ -139,8 +146,9 @@ class DashScopeMultimodalReranker(BaseReranker):
     Endpoint: POST {base_url}/services/rerank/text-rerank/text-rerank
     """
 
-    def __init__(self, cfg: RerankerModelConfig) -> None:
+    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "dashscope"
         self.model_name = cfg.model
         self.supports_vision = cfg.supports_vision
@@ -154,6 +162,8 @@ class DashScopeMultimodalReranker(BaseReranker):
 
     def _headers(self) -> dict[str, str]:
         api_key = self.cfg.resolved_api_key()
+        if self._key_pool and self._key_pool.managed(self.cfg):
+            return {"Content-Type": "application/json"}
         if not api_key:
             raise RuntimeError(
                 "DashScope API key is missing. Please configure it in Settings or set DASHSCOPE_API_KEY."
@@ -205,12 +215,15 @@ class DashScopeMultimodalReranker(BaseReranker):
                 "return_documents": False,
             },
         }
-        resp = await _post_with_retry(
-            self._client,
-            self._endpoint_url(),
-            headers=self._headers(),
-            json_payload=payload,
-        )
+        if self._key_pool and self._key_pool.managed(self.cfg):
+            resp = await self._key_pool.post(
+                self.cfg, self._client, self._endpoint_url(), headers=self._headers(), json=payload,
+            )
+            resp.raise_for_status()
+        else:
+            resp = await _post_with_retry(
+                self._client, self._endpoint_url(), headers=self._headers(), json_payload=payload,
+            )
         data = capture_provider_usage(resp.json())
         results = data.get("output", {}).get("results", [])
         return [

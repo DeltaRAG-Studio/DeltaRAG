@@ -1,6 +1,8 @@
+import { GitHubSkillsImport } from "./GitHubSkillsImport";
+import { Switch } from "@/components/ui/Switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, FileCode2, Loader2, Plus, Trash2, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { CustomSkillView } from "@/api/types";
@@ -17,10 +19,13 @@ import { cn } from "@/lib/utils";
 
 export function SkillsTab({
   adminToken,
-  canManage = true,
+  canManage, path, actorKey, onDraftChange,
 }: {
   adminToken?: string;
-  canManage?: boolean;
+  canManage: boolean;
+  path: string;
+  actorKey: string;
+  onDraftChange: (dirty: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const { locale, t } = useI18n();
@@ -33,16 +38,19 @@ export function SkillsTab({
   const [deleteTarget, setDeleteTarget] = useState<CustomSkillView | null>(null);
   const skillFileRef = useRef<HTMLInputElement>(null);
 
-  const { data: skillsData } = useQuery({
-    queryKey: ["skills-list", adminToken ?? ""],
-    queryFn: () => api.listSkills(adminToken),
+  const hasDraft = Boolean(skillName || skillDesc || skillPrompt);
+  useEffect(() => onDraftChange(hasDraft), [hasDraft, onDraftChange]);
+
+  const { data: skillsData, error } = useQuery({
+    queryKey: ["skills-list", path, actorKey, adminToken ?? ""],
+    queryFn: () => api.listSkills(path, adminToken),
     retry: false,
   });
 
   const createSkillMutation = useMutation({
     mutationFn: () =>
       api.createSkill(
-        {
+        path, {
           name: skillName.trim(),
           description: skillDesc.trim(),
           prompt: skillPrompt.trim(),
@@ -63,7 +71,7 @@ export function SkillsTab({
   });
 
   const uploadSkillMutation = useMutation({
-    mutationFn: (file: File) => api.uploadSkill(file, adminToken),
+    mutationFn: (file: File) => api.uploadSkill(path, file, adminToken),
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ["skills-list"] });
       queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
@@ -73,17 +81,17 @@ export function SkillsTab({
   });
 
   const toggleSkillMutation = useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      api.toggleSkill(id, enabled, adminToken),
+    mutationFn: ({ skill, enabled }: { skill: CustomSkillView; enabled: boolean }) =>
+      api.toggleSkill(path, skill, enabled, adminToken),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["skills-list"] });
       queryClient.invalidateQueries({ queryKey: ["chat-meta"] });
+      return queryClient.invalidateQueries({ queryKey: ["skills-list"] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
 
   const deleteSkillMutation = useMutation({
-    mutationFn: (id: string) => api.deleteSkill(id, adminToken),
+    mutationFn: (skill: CustomSkillView) => api.deleteSkill(path, skill, adminToken),
     onSuccess: () => {
       setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ["skills-list"] });
@@ -92,6 +100,8 @@ export function SkillsTab({
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  if (error) return <p role="alert" className="text-sm text-delta-danger">{error.message}</p>;
 
   return (
     <div className="flex flex-col gap-6 divide-y divide-hairline">
@@ -104,6 +114,7 @@ export function SkillsTab({
           </div>
           {canManage && (
           <div className="flex flex-wrap items-center gap-2">
+            <GitHubSkillsImport path={path} adminToken={adminToken} />
             <input
               ref={skillFileRef}
               type="file"
@@ -258,16 +269,15 @@ export function SkillsTab({
                     <div className="flex items-center gap-1.5">
                       {canManage && (
                         <label className="inline-flex items-center gap-1.5 px-2 text-xs text-fg-secondary cursor-pointer select-none">
-                          <input
-                            type="checkbox"
+                          <Switch
+                            aria-label={sk.name} disabled={toggleSkillMutation.isPending}
                             checked={sk.enabled}
                             onChange={(e) =>
                               toggleSkillMutation.mutate({
-                                id: sk.id,
+                                skill: sk,
                                 enabled: e.target.checked,
                               })
                             }
-                            className="h-3.5 w-3.5 rounded accent-fg"
                           />
                           <span>{sk.enabled ? t("common.enabled") : t("common.disabled")}</span>
                         </label>
@@ -375,7 +385,7 @@ export function SkillsTab({
         confirmLabel={t("chat.confirmDeleteBtn")}
         pending={deleteSkillMutation.isPending}
         onConfirm={() => {
-          if (deleteTarget) deleteSkillMutation.mutate(deleteTarget.id);
+          if (deleteTarget) deleteSkillMutation.mutate(deleteTarget);
         }}
       />
     </div>

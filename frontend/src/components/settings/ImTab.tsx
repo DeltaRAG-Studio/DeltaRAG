@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { ImChannel, ImChannelUpsert } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
+import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -76,6 +77,10 @@ export function ImTab() {
       name: PLATFORMS.find((item) => item.id === platform)?.label || platform,
       mode: platform === "wechat" ? "longpoll" : platform === "qq" ? "websocket" : "webhook",
     });
+  };
+  const closeEditor = () => {
+    setDraft(null);
+    setEditing(null);
   };
 
   return (
@@ -149,21 +154,19 @@ export function ImTab() {
             onChange={(credentials) => setDraft({ ...draft, credentials })}
           />
           <p className="text-[11px] leading-relaxed text-fg-muted">{t(`im.hint.${draft.platform}`)}</p>
-          <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
-            <input
-              type="checkbox"
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-fg-secondary">
+            <Switch
               checked={draft.enabled}
               onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-              className="h-3.5 w-3.5 rounded accent-fg"
             />
             {t("im.enabled")}
           </label>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 pt-1">
             <Button type="submit" variant="primary" size="sm" disabled={save.isPending}>
               {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {t("settings.save")}
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { setDraft(null); setEditing(null); }}>
+            <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={closeEditor}>
               {t("shell.cancel")}
             </Button>
           </div>

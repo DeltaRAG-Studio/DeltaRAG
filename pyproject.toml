@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.2.4"
+version = "0.2.5"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

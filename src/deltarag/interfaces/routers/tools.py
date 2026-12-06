@@ -14,6 +14,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
+from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.interfaces.deps import RequestAccess
@@ -101,6 +102,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     user.get("effective_role") or user.get("role"),
                     access.SCOPE_PERMISSIONS[tool["scope"]],
                 )
+            allowed = allowed and not await tool_scope_denied(svc, ctx["tenant_id"], tool["scope"])
             catalog.append({**tool, "allowed": allowed})
         return {"tools": catalog, "actor": ctx.get("actor", "")}
 

@@ -21,7 +21,7 @@ async def test_exact_stream_and_followup_usage(tmp_path, monkeypatch) -> None:
     await service.start()
     try:
         await service.storage.create_conversation(
-            conversation_id="conversation", collection_name="default", title="New Chat",
+            conversation_id="conversation", collection_name="default", title="New chat",
             tenant_id="default", owner_user_id="test-user",
         )
         client = httpx.AsyncClient
@@ -54,6 +54,7 @@ async def test_exact_stream_and_followup_usage(tmp_path, monkeypatch) -> None:
             user_content="Question", enabled_tools=[],
         )]
         assert events[-1]["type"] == "done"
+        assert (await service.storage.get_conversation("conversation"))["title"] == "Example"
         summary = await service.usage_summary("default", user_id="test-user")
         assert summary["estimated_share"] == 0
         assert summary["totals"]["total_tokens"] == 47

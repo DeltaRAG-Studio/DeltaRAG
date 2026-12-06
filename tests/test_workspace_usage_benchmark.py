@@ -167,3 +167,51 @@ async def test_viewer_cannot_read_other_members_usage_or_start_benchmark(tmp_pat
             assert (await client.get("/api/v1/api-keys")).status_code == 403
     finally:
         await svc.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("degraded", [False, True])
+async def test_public_benchmark_suppresses_nonrepresentative_comparisons(
+    tmp_path, monkeypatch, degraded
+) -> None:
+    from deltarag.engine import benchmark
+    from deltarag.models import SearchDegradation
+
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        load_dataset = benchmark.load_dataset
+        monkeypatch.setattr(
+            benchmark, "list_datasets", lambda: [{"id": "beir_scifact", "available": True}],
+        )
+        monkeypatch.setattr(
+            benchmark, "load_dataset", lambda _dataset, mode: load_dataset("deltarag_core", mode),
+        )
+        if degraded:
+            search = svc.search
+
+            async def search_with_degradation(**options):
+                response = await search(**options)
+                response.degradations.append(SearchDegradation(code="query_embedding_failed"))
+                return response
+
+            monkeypatch.setattr(svc, "search", search_with_degradation)
+
+        runner = svc.benchmark_runner()
+        started = await runner.start(dataset="beir_scifact", mode="full", latency_mode="fast")
+        for _ in range(100):
+            run = runner.get(started["run_id"], "default", "")
+            if run["status"] in {"completed", "failed"}:
+                break
+            await asyncio.sleep(0.02)
+
+        assert run["status"] == "completed", run
+        result = run["result"]
+        assert len(result["per_query"]) == 12
+        assert result["comparison_blocker"] == ("degraded" if degraded else "mock")
+        assert result["degraded_queries"] == (12 if degraded else 0)
+        assert result["comparisons"] == []
+        assert result["comparable"] is False
+        assert result["retrieval_config"]["rerank_enabled"] is False
+    finally:
+        await svc.stop()

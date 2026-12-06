@@ -12,6 +12,7 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.token_counts import capture_provider_usage
 
 
@@ -21,14 +22,20 @@ class VLLMMultimodalEmbedder(BaseEmbedder):
     Uses vLLM's Chat Embeddings API: POST {base_url}/v1/embeddings with `messages`.
     """
 
-    def __init__(self, cfg: EmbeddingModelConfig) -> None:
+    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "vllm"
         self.model_name = cfg.model
         self.dimensions = cfg.dimensions
         self.supports_vision = cfg.supports_vision
         self._base_url = cfg.base_url.rstrip("/")
         self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+
+    async def _post(self, url: str, **kwargs) -> httpx.Response:
+        if self._key_pool:
+            return await self._key_pool.post(self.cfg, self._client, url, **kwargs)
+        return await self._client.post(url, **kwargs)
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -85,12 +92,12 @@ class VLLMMultimodalEmbedder(BaseEmbedder):
         url = self._endpoint_url("/embeddings")
         headers = self._headers()
         has_image = bool(self.supports_vision and item.image_bytes)
-        resp = await self._client.post(
+        resp = await self._post(
             url, headers=headers, json=self._chat_embedding_payload(item)
         )
         # Text-only Metal / older pooling servers reject the chat-embeddings extension.
         if resp.status_code in {400, 404, 422} and not has_image:
-            resp = await self._client.post(
+            resp = await self._post(
                 url, headers=headers, json=self._text_input_payload(item)
             )
         resp.raise_for_status()
@@ -116,8 +123,9 @@ class VLLMMultimodalEmbedder(BaseEmbedder):
 class VLLMMultimodalReranker(BaseReranker):
     """Local vLLM multimodal reranker via /score or /rerank endpoint."""
 
-    def __init__(self, cfg: RerankerModelConfig) -> None:
+    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
         self.cfg = cfg
+        self._key_pool = key_pool
         self.provider_name = "vllm"
         self.model_name = cfg.model
         self.supports_vision = cfg.supports_vision
@@ -129,6 +137,11 @@ class VLLMMultimodalReranker(BaseReranker):
         if self._base_url.endswith(f"/{clean_suffix}"):
             return self._base_url
         return f"{self._base_url}/{clean_suffix}"
+
+    async def _post(self, url: str, **kwargs) -> httpx.Response:
+        if self._key_pool:
+            return await self._key_pool.post(self.cfg, self._client, url, **kwargs)
+        return await self._client.post(url, **kwargs)
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -158,7 +171,7 @@ class VLLMMultimodalReranker(BaseReranker):
                 "text": query.text or "Represent this query",
                 "documents": [self._encode_doc(d) for d in documents],
             }
-            resp = await self._client.post(
+            resp = await self._post(
                 self._endpoint_url("/score"), headers=self._headers(), json=payload
             )
             resp.raise_for_status()
@@ -176,7 +189,7 @@ class VLLMMultimodalReranker(BaseReranker):
             "documents": [d.text or " " for d in documents],
             "top_n": min(top_n, len(documents)),
         }
-        resp = await self._client.post(
+        resp = await self._post(
             self._endpoint_url("/rerank"), headers=self._headers(), json=payload
         )
         resp.raise_for_status()

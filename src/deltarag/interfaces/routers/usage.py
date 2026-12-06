@@ -18,6 +18,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request,
         days: int = Query(default=30, ge=1, le=365),
         scope: str = Query(default="me", pattern="^(workspace|me)$"),
+        refresh_pricing: bool = Query(default=False),
     ) -> dict[str, Any]:
         ctx = await access.authorize_programmatic(request, scope="usage:read")
         user = ctx.get("user") or {}
@@ -32,7 +33,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if not user_id:
                 # A scoped key has no personal footprint; report the workspace instead.
                 scope = "workspace"
-        summary = await svc.usage_summary(ctx["tenant_id"], days=days, user_id=user_id)
+        summary = await svc.usage_summary(
+            ctx["tenant_id"],
+            days=days,
+            user_id=user_id,
+            refresh_pricing=refresh_pricing,
+        )
         if summary["by_user"]:
             cards = await svc.rbac.list_user_cards()
             names = {card["user_id"]: card["username"] for card in cards}

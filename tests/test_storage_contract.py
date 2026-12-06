@@ -295,9 +295,28 @@ async def test_usage_events_preserve_counts_date_and_workspace(service):
         )
     ])
     result = await service.usage_summary("team_a", days=7, user_id="alice")
-    assert result["totals"] == {"prompt_tokens": 20, "output_tokens": 0, "total_tokens": 20, "events": 2}
+    assert result["totals"] == {
+        "prompt_tokens": 20,
+        "output_tokens": 0,
+        "total_tokens": 20,
+        "events": 2,
+        "cost_usd": 0.0,
+        "input_cost_usd": 0.0,
+        "output_cost_usd": 0.0,
+        "priced_tokens": 20,
+        "unpriced_tokens": 0,
+    }
     assert result["estimated_share"] == 0.5
-    assert result["by_day"] == [{"day": now.date().isoformat(), "total_tokens": 20, "events": 2}]
+    assert result["by_day"] == [
+        {
+            "day": now.date().isoformat(),
+            "prompt_tokens": 20,
+            "output_tokens": 0,
+            "total_tokens": 20,
+            "events": 2,
+            "cost_usd": 0.0,
+        }
+    ]
 
 
 async def _write_manual(service, revision):

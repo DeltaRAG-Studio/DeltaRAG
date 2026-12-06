@@ -98,14 +98,45 @@ export function OverviewPage() {
     col && col.active_chunks > 0 ? col.churn_deletes / col.active_chunks : 0;
 
   const avgReuseRatio = (() => {
+    if (col && col.avg_reuse_ratio !== undefined) {
+      return col.avg_reuse_ratio;
+    }
     const incremental = commits.filter((c) => c.version > 1);
-    if (incremental.length === 0) return null;
-    const sum = incremental.reduce(
-      (acc, c) => acc + (c.diff_summary?.reuse_ratio ?? 0),
-      0,
-    );
-    return sum / incremental.length;
+    if (incremental.length > 0) {
+      const sum = incremental.reduce(
+        (acc, c) => acc + (c.diff_summary?.reuse_ratio ?? 0),
+        0,
+      );
+      return sum / incremental.length;
+    }
+    const cached = commits.filter((c) => (c.diff_summary?.reuse_ratio ?? 0) > 0);
+    if (cached.length > 0) {
+      const sum = commits.reduce(
+        (acc, c) => acc + (c.diff_summary?.reuse_ratio ?? 0),
+        0,
+      );
+      return sum / commits.length;
+    }
+    return commits.length > 0 ? 0 : null;
   })();
+
+  const reuseScope =
+    col?.reuse_scope ??
+    (commits.some((c) => c.version > 1)
+      ? "incremental"
+      : commits.some((c) => (c.diff_summary?.reuse_ratio ?? 0) > 0)
+        ? "cache"
+        : "none");
+  const reuseTitle =
+    reuseScope === "cache" ? t("overview.kpiReuseCacheTitle") : t("overview.kpiReuse");
+  const reuseDetailText =
+    reuseScope === "incremental"
+      ? t("overview.kpiReuseIncremental", { count: col?.incremental_commits ?? commits.filter((c) => c.version > 1).length })
+      : reuseScope === "cache"
+        ? t("overview.kpiReuseCache", { count: col?.total_commits ?? commits.length })
+        : (col?.total_commits ?? commits.length) > 0
+          ? t("overview.kpiReuseInitialOnly")
+          : t("overview.kpiZeroLlm");
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-6 px-3.5 py-4 sm:px-6 sm:py-5">
@@ -198,7 +229,7 @@ export function OverviewPage() {
 
         <Card className="p-3 sm:p-4">
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
-            <span className="truncate">{t("overview.kpiReuse")}</span>
+            <span className="truncate">{reuseTitle}</span>
             <Zap className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
           </div>
           <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
@@ -208,7 +239,7 @@ export function OverviewPage() {
             <span className="text-[11px] sm:text-xs text-fg-muted">{t("overview.kpiReuseSub")}</span>
           </div>
           <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
-            {t("overview.kpiZeroLlm")}
+            {reuseDetailText}
           </div>
         </Card>
 

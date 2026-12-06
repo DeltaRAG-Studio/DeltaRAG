@@ -1,0 +1,1134 @@
+{
+  "documents": [
+    {
+      "id": "treasury-pe",
+      "first": 24,
+      "last": 46,
+      "family": "treasury-slfrf",
+      "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715"
+    },
+    {
+      "id": "nih-era",
+      "first": 57,
+      "last": 60,
+      "family": "nih-era-commons",
+      "source": "https://www.era.nih.gov/docs/COM_UGV2630.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "f885a675f151941a99ed16e956d51500ef15d8b90a4619052b8d27f2ad626468"
+    },
+    {
+      "id": "grantsolutions",
+      "first": 36,
+      "last": 48,
+      "family": "grantsolutions-gmm",
+      "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de"
+    }
+  ],
+  "groups": [
+    {
+      "id": "treasury-pe-01",
+      "document": "treasury-pe",
+      "page": 24,
+      "bbox": [
+        0.191176,
+        0.282828,
+        0.504902,
+        0.588384
+      ],
+      "text": "Find the Recipient Information form with the Fiscal Year End Date and discrepancies box.",
+      "joint": "Find the editable details reached by this active navigation item.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 7,
+        "bbox": [
+          0.005051,
+          0.277778,
+          0.156566,
+          0.473856
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Recipient Information form in Figure IV–1; the probe shows the active Recipient profile navigation in the annotated slide, cropped to omit the form itself.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "24.1",
+        "query_image": "7.1"
+      }
+    },
+    {
+      "id": "treasury-pe-02",
+      "document": "treasury-pe",
+      "page": 25,
+      "bbox": [
+        0.3732,
+        0.7437,
+        0.6268,
+        0.8734
+      ],
+      "text": "Find the recipient-level UEI update and SAM.gov registration form.",
+      "joint": "This form is for recipients of subawards. Find the earlier form that asks the reporting organization for its own registration.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 63,
+        "bbox": [
+          0.1176,
+          0.0909,
+          0.8196,
+          0.2287
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Blank UEI and SAM.gov fields on p25; p63 shows a different entity-level registration flow.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "25.2",
+        "query_image": "63.1"
+      }
+    },
+    {
+      "id": "treasury-pe-03",
+      "document": "treasury-pe",
+      "page": 27,
+      "bbox": [
+        0.1826,
+        0.1987,
+        0.8172,
+        0.3457
+      ],
+      "text": "Find the recipient form with five rows for the highest paid officers and their total compensation.",
+      "joint": "Locate the compensation table for the reporting recipient rather than for a subrecipient.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 64,
+        "bbox": [
+          0.282,
+          0.1532,
+          0.7581,
+          0.3219
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–7 is the recipient table; p64 shows this related control inside its subaward flow.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "27.1",
+        "query_image": "64.1"
+      }
+    },
+    {
+      "id": "treasury-pe-04",
+      "document": "treasury-pe",
+      "page": 31,
+      "bbox": [
+        0.1176,
+        0.2973,
+        0.8824,
+        0.5162
+      ],
+      "text": "Find the My Projects screen that lists projects with their separate completion status columns.",
+      "joint": "Find the detailed project list that goes with these community totals.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 11,
+        "bbox": [
+          0.02,
+          0.2536,
+          0.99,
+          0.5741
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–11 shows the row-level complement to the how-to guide project totals.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "31.2",
+        "query_image": "11.1"
+      }
+    },
+    {
+      "id": "treasury-pe-05",
+      "document": "treasury-pe",
+      "page": 24,
+      "bbox": [
+        0.2819,
+        0.628,
+        0.7229,
+        0.7357
+      ],
+      "text": "Find the Point of Contact List with names, titles, phones, email and role columns.",
+      "joint": "Find the table that the reporting recipient is being asked to check with this confirmation control.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 12,
+        "bbox": [
+          0.4571,
+          0.8276,
+          0.6873,
+          0.88
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–2 shows the contact list and masks personal cells in the published original. The separate official how-to slide shows the point-of-contact verification checkbox, not a rendering of that table.",
+      "audit": {
+        "target_query_phash_distance": 26,
+        "target_image": "24.2",
+        "query_image": "12.3"
+      }
+    },
+    {
+      "id": "treasury-pe-06",
+      "document": "treasury-pe",
+      "page": 34,
+      "bbox": [
+        0.1201,
+        0.0928,
+        0.9045,
+        0.4306
+      ],
+      "text": "Find the manual project entry form that accepts general project information.",
+      "joint": "Find the unannotated data-entry view that corresponds to the form fields shown here.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 10,
+        "bbox": [
+          0.0602,
+          0.3985,
+          0.6881,
+          0.7348
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–15 shows the blank Project Entry form; the how-to guide shows an instructional filled example with callouts.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "34.1",
+        "query_image": "10.1"
+      }
+    },
+    {
+      "id": "treasury-pe-07",
+      "document": "treasury-pe",
+      "page": 34,
+      "bbox": [
+        0.1176,
+        0.681,
+        0.8824,
+        0.7551
+      ],
+      "text": "Find the Project Overview row with a red arrow pointing to its lock control.",
+      "joint": "Find the overview screen where the control for locking a project appears beside the status.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 86,
+        "bbox": [
+          0.3468,
+          0.4382,
+          0.6533,
+          0.5218
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–16 shows the full lock-control row; p86 shows the green Project Status icon in a separately cropped example.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "34.2",
+        "query_image": "86.1"
+      }
+    },
+    {
+      "id": "treasury-pe-08",
+      "document": "treasury-pe",
+      "page": 36,
+      "bbox": [
+        0.1201,
+        0.0928,
+        0.9579,
+        0.4946
+      ],
+      "text": "Find the update screen for a project already reported where the form shows separate control buttons at the bottom.",
+      "joint": "Find the older view for updating previously reported projects, with its action buttons visible.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 86,
+        "bbox": [
+          0.2739,
+          0.6286,
+          0.7361,
+          0.7711
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–18 shows previously reported project updates; Figure V–2 is a distinct Edit Project Window.",
+      "audit": {
+        "target_query_phash_distance": 40,
+        "target_image": "36.1",
+        "query_image": "86.2"
+      }
+    },
+    {
+      "id": "nih-era-01",
+      "document": "nih-era",
+      "page": 57,
+      "bbox": [
+        0.746732,
+        0.123737,
+        0.931373,
+        0.19697
+      ],
+      "text": "Find the eRA Commons welcome screen with the marked Register Grantee Organization link.",
+      "joint": "Find the older home-screen link that leads into the registration wizard in the reference.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 58,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.34596
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The older marked landing link precedes the newer full registration-purpose wizard.",
+      "audit": {
+        "target_query_phash_distance": 42,
+        "target_image": "57.1",
+        "query_image": "58.1"
+      }
+    },
+    {
+      "id": "nih-era-02",
+      "document": "nih-era",
+      "page": 57,
+      "bbox": [
+        0.169935,
+        0.412879,
+        0.931373,
+        0.877525
+      ],
+      "text": "Find the Online Registration instructions with the Register Now button and its Signing Official restriction.",
+      "joint": "Find the earlier consolidated registration instructions that apply before reaching this identity-verification step.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 59,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.222222
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The older Online Registration screen lists the prerequisites and includes Register Now. The later guide shows the identity verification step with identifiers excluded.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "57.2",
+        "query_image": "59.1"
+      }
+    },
+    {
+      "id": "nih-era-03",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.22601,
+        0.993464,
+        0.371212
+      ],
+      "text": "Find the institution-information fields with the legacy DUNS number and separate closeout and notice-of-award emails.",
+      "joint": "Find the earlier version of this institutional section where the legacy entity-number field sits with the address fields.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 60,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.184343
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old institution section has blank fields including DUNS. The modern wizard uses separate Identity and Institution Details steps.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "59.1",
+        "query_image": "60.1"
+      }
+    },
+    {
+      "id": "nih-era-04",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ],
+      "text": "Find the required Principal Signing Official block in the older Register Institution form.",
+      "joint": "Find the fields for the role identified in this registration wizard header in the older all-in-one form.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 61,
+        "bbox": [
+          0.120915,
+          0.140152,
+          0.843137,
+          0.232323
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The reference is the section heading and blank spacer from the later Accounts step, excluding filled fields. The old form has a distinct Principal Signing Official column.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "59.2",
+        "query_image": "61.1"
+      }
+    },
+    {
+      "id": "nih-era-05",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.681373,
+        0.396465,
+        0.995098,
+        0.603535
+      ],
+      "text": "Find the optional Accounts Administrator block in the Register Institution form.",
+      "joint": "Find the older form block for the optional role named in this reference, where it is already visible.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 61,
+        "bbox": [
+          0.143791,
+          0.361111,
+          0.294118,
+          0.378788
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The modern Add an Account Administrator control opens the corresponding optional panel. The old form presents this optional panel alongside the required role.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "59.3",
+        "query_image": "61.2"
+      }
+    },
+    {
+      "id": "nih-era-06",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.580065,
+        0.602273,
+        0.763072,
+        0.619949
+      ],
+      "text": "Find the Save, Reset and Cancel controls at the bottom of the older institution registration form.",
+      "joint": "Find the older registration action bar that corresponds to these final-review controls.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 62,
+        "bbox": [
+          0.718954,
+          0.569444,
+          0.841503,
+          0.602273
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "Modern Back and Submit are shown in a separate Review and Submit step; legacy Save, Reset and Cancel share a bottom action bar.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "59.4",
+        "query_image": "62.1"
+      }
+    },
+    {
+      "id": "nih-era-07",
+      "document": "nih-era",
+      "page": 60,
+      "bbox": [
+        0.169935,
+        0.10101,
+        0.949346,
+        0.308081
+      ],
+      "text": "Find the first registration success screen with the Return Home button.",
+      "joint": "Find the older confirmation of the action shown in this success banner, from before the verification email is opened.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 63,
+        "bbox": [
+          0.171569,
+          0.156566,
+          0.874183,
+          0.198232
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old status screen precedes email verification and shows Return Home. The modern source displays a separate green agency-submission banner, cropped above identifying details.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "60.1",
+        "query_image": "63.1"
+      }
+    },
+    {
+      "id": "nih-era-08",
+      "document": "nih-era",
+      "page": 60,
+      "bbox": [
+        0.168301,
+        0.685606,
+        0.413399,
+        0.771465
+      ],
+      "text": "Find the Email Verified screen that says the institution is pending approval.",
+      "joint": "Find the older screen that corresponds to this verification result and tells the registrant that NIH will review the application next.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 64,
+        "bbox": [
+          0.169935,
+          0.093434,
+          0.892157,
+          0.161616
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old confirmation region shows the section title and review sequence; the demo alias on the same page falls outside this region. The later view shows the alternate verification header cropped before the test account line.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "60.2",
+        "query_image": "64.1"
+      }
+    },
+    {
+      "id": "grantsolutions-01",
+      "document": "grantsolutions",
+      "page": 37,
+      "bbox": [
+        0.0907,
+        0.1867,
+        0.7964,
+        0.3761
+      ],
+      "text": "Find the Manage Amendments screen showing the button to start a new amendment.",
+      "joint": "Locate the corresponding start action for an amendment, rather than the continuation link in the reference.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 49,
+        "bbox": [
+          0.5706,
+          0.4985,
+          0.7965,
+          0.7205
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "SBA guide Figure 54 shows the New button; Figure 76 provides a distinct grants-list entry action.",
+      "audit": {
+        "target_query_phash_distance": 34,
+        "target_image": "37.1",
+        "query_image": "49.1"
+      }
+    },
+    {
+      "id": "grantsolutions-02",
+      "document": "grantsolutions",
+      "page": 39,
+      "bbox": [
+        0.0907,
+        0.1958,
+        0.7964,
+        0.6859
+      ],
+      "text": "Find the amendment application control checklist that appears immediately after creating the amendment.",
+      "joint": "Find the amendment checklist before the separate non-competing continuation workflow in this reference.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 50,
+        "bbox": [
+          0.133,
+          0.5823,
+          0.7683,
+          0.7503
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 56 is the amendment checklist; p50 is the continuation version, cropped to its workflow rules.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "39.1",
+        "query_image": "50.2"
+      }
+    },
+    {
+      "id": "grantsolutions-03",
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ],
+      "text": "Find the online SF-424A budget form shown from the amendment kit.",
+      "joint": "Locate the actual SF-424A form opened by the corresponding form link during an amendment.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 51,
+        "bbox": [
+          0.1069,
+          0.5332,
+          0.8829,
+          0.59
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 60 shows the online form itself; the reference shows the online-form link in a continuation checklist.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "41.2",
+        "query_image": "51.2"
+      }
+    },
+    {
+      "id": "grantsolutions-04",
+      "document": "grantsolutions",
+      "page": 42,
+      "bbox": [
+        0.0907,
+        0.433,
+        0.7964,
+        0.5667
+      ],
+      "text": "Find the confirmation asking whether budget totals should be transferred to the SF-424 form.",
+      "joint": "Find the confirmation that can appear after this save step when budget totals are transferred.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 51,
+        "bbox": [
+          0.0907,
+          0.7145,
+          0.7963,
+          0.8313
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 62 is the transfer confirmation; Figure 81 shows the separate Save control.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "42.2",
+        "query_image": "51.3"
+      }
+    },
+    {
+      "id": "grantsolutions-05",
+      "document": "grantsolutions",
+      "page": 44,
+      "bbox": [
+        0.0907,
+        0.5334,
+        0.7964,
+        0.7811
+      ],
+      "text": "Find the attachment upload window with a description field and file chooser.",
+      "joint": "Find the final entry dialog reached two steps after selecting the link in the boxed required row shown here.",
+      "image": {
+        "pdf": "grantsolutions-cdc-reference.pdf",
+        "page": 2,
+        "bbox": [
+          0.075163,
+          0.685606,
+          0.921569,
+          0.79798
+        ],
+        "sha256": "f11ec088daad0828a7764915372aa82db823d8a929b7e3a4d8413dcf47d15003",
+        "source": "https://www.cdc.gov/grants/grantsolutions/documents/GMM-Notification-Contractor-Consultant-Amendment-Grant-Recipient-job-aid.pdf"
+      },
+      "evidence": "SBA Figure 67 shows the file chooser. The separate CDC amendment checklist shows its distinct upload entry under Grant Announcement and marks a required attachment, cropped away from applicant metadata.",
+      "image_only_limit": "The CDC crop shows the checklist row and Uploaded Files entry, which directly corresponds to SBA Figure 65 (same-stage entry) and leads through Figure 66 (attachment list) before reaching Figure 67.",
+      "image_additional_relevance": [
+        {
+          "page": 43,
+          "bbox": [
+            0.0907,
+            0.6191,
+            0.7964,
+            0.7474
+          ],
+          "reason": "SBA Figure 65 shows the same-stage amendment checklist row with the Uploaded Files link."
+        },
+        {
+          "page": 44,
+          "bbox": [
+            0.0907,
+            0.1882,
+            0.7966,
+            0.451
+          ],
+          "reason": "SBA Figure 66 shows the intermediate Attachments screen reached immediately after clicking Uploaded Files."
+        }
+      ],
+      "audit": {
+        "target_query_phash_distance": 36,
+        "target_image": "44.2",
+        "query_image": "2.1"
+      }
+    },
+    {
+      "id": "grantsolutions-06",
+      "document": "grantsolutions",
+      "page": 45,
+      "bbox": [
+        0.0907,
+        0.5428,
+        0.7965,
+        0.715
+      ],
+      "text": "Find the Verify Submission button on the amendment checklist.",
+      "joint": "Find the checklist step before this verification screen opens.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 54,
+        "bbox": [
+          0.1048,
+          0.2279,
+          0.7894,
+          0.3663
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 69 is the pre-verification button; Figure 88 is a downstream continuation verification screen.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "45.2",
+        "query_image": "54.1"
+      }
+    },
+    {
+      "id": "grantsolutions-07",
+      "document": "grantsolutions",
+      "page": 46,
+      "bbox": [
+        0.0907,
+        0.2052,
+        0.7255,
+        0.5528
+      ],
+      "text": "Find the Amendment Submission Verification screen with the final submit control.",
+      "joint": "Find the next screen opened immediately after clicking the left action button shown here.",
+      "image": {
+        "pdf": "grantsolutions-cdc-reference.pdf",
+        "page": 2,
+        "bbox": [
+          0.078431,
+          0.777778,
+          0.455882,
+          0.825758
+        ],
+        "sha256": "f11ec088daad0828a7764915372aa82db823d8a929b7e3a4d8413dcf47d15003",
+        "source": "https://www.cdc.gov/grants/grantsolutions/documents/GMM-Notification-Contractor-Consultant-Amendment-Grant-Recipient-job-aid.pdf"
+      },
+      "evidence": "SBA Figure 70 is the verification screen. The separate CDC amendment checklist includes the preceding Verify Submission button and pending amendment package status.",
+      "image_only_limit": "The CDC crop displays the Amendment Package Status and Verify Submission / Close buttons, which directly correspond to SBA Figure 69 and Figure 57 before Figure 70 opens.",
+      "image_additional_relevance": [
+        {
+          "page": 45,
+          "bbox": [
+            0.0907,
+            0.5428,
+            0.7965,
+            0.715
+          ],
+          "reason": "SBA Figure 69 displays the same-stage Amendment Package Status and Verify Submission button."
+        },
+        {
+          "page": 39,
+          "bbox": [
+            0.0907,
+            0.7586,
+            0.485,
+            0.8448
+          ],
+          "reason": "SBA Figure 57 displays the same In Progress (Post Award) Verify Submission and Close control bar."
+        }
+      ],
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "46.1",
+        "query_image": "2.2"
+      }
+    },
+    {
+      "id": "grantsolutions-08",
+      "document": "grantsolutions",
+      "page": 47,
+      "bbox": [
+        0.0907,
+        0.2221,
+        0.7965,
+        0.5064
+      ],
+      "text": "Find the final amendment status confirmation screen.",
+      "joint": "Find the analogous confirmation for an amendment instead of a non-competing continuation.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 54,
+        "bbox": [
+          0.0971,
+          0.5948,
+          0.7223,
+          0.7258
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 72 confirms amendment status; Figure 89 confirms a different submission process.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "47.1",
+        "query_image": "54.2"
+      }
+    }
+  ],
+  "source_notes": {
+    "treasury-pe": "Treasury official archive links the July guide. Page 1 has draft/confidential text embedded in the extracted cover text. Only pp24–46 are selected as indexed content; PDF text extraction found none of those phrases on any of those pages.",
+    "nih-era": "2017 pp57–60 were checked visually for personal details. Registration fields are blank, p58 is prose, and p60 has one demo alias in a verification screenshot without an email address or contact values. Query crops from the later guide omit filled values, identities and credentials. Pages outside pp57–60 may contain personal-like fields and demonstration credentials and must not be sent to a cloud model.",
+    "revision": "NIH’s pre-freeze draft used physical pp178–201; it was replaced by pp57–60 after reviewing full indexed pages for personal-information risk. Eight groups remain. Some gold regions are nonoverlapping panels or control bars from the same screenshot, so use document-level grouping for inference. Treasury 01 and 05 use distinct workflow states; the old Treasury 05 chose a pixel-identical distractor and was replaced. SBA p35 was excluded for an unverified personal name visible in the authored-note table. SBA 05 and 07 use separate attachment and verification controls from the CDC companion, not the old non-competing-continuation controls.",
+    "review_protocol": "Agent visual first-pass; independently inspect sampled evidence and crop per-output personal detail before freezing. Query images follow alternate views or workflow states, and may be ambiguous without the joint constraint. Gold version/page/box truth refers to the specified original publications."
+  },
+  "cloud_review": {
+    "treasury-pe": {
+      "indexed_pages": [
+        24,
+        46
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "treasury-pe-01",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 7,
+          "bbox": [
+            0.005051,
+            0.277778,
+            0.156566,
+            0.473856
+          ]
+        },
+        {
+          "group_id": "treasury-pe-02",
+          "pdf": "treasury-pe.pdf",
+          "page": 63,
+          "bbox": [
+            0.1176,
+            0.0909,
+            0.8196,
+            0.2287
+          ]
+        },
+        {
+          "group_id": "treasury-pe-03",
+          "pdf": "treasury-pe.pdf",
+          "page": 64,
+          "bbox": [
+            0.282,
+            0.1532,
+            0.7581,
+            0.3219
+          ]
+        },
+        {
+          "group_id": "treasury-pe-04",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 11,
+          "bbox": [
+            0.02,
+            0.2536,
+            0.99,
+            0.5741
+          ]
+        },
+        {
+          "group_id": "treasury-pe-05",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 12,
+          "bbox": [
+            0.4571,
+            0.8276,
+            0.6873,
+            0.88
+          ]
+        },
+        {
+          "group_id": "treasury-pe-06",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 10,
+          "bbox": [
+            0.0602,
+            0.3985,
+            0.6881,
+            0.7348
+          ]
+        },
+        {
+          "group_id": "treasury-pe-07",
+          "pdf": "treasury-pe.pdf",
+          "page": 86,
+          "bbox": [
+            0.3468,
+            0.4382,
+            0.6533,
+            0.5218
+          ]
+        },
+        {
+          "group_id": "treasury-pe-08",
+          "pdf": "treasury-pe.pdf",
+          "page": 86,
+          "bbox": [
+            0.2739,
+            0.6286,
+            0.7361,
+            0.7711
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp24–46 and ran local OCR across all 23 rendered pages. At p24 the official contact screenshot has already masked the populated personal fields; the adjacent profile uses explicitly named Test State placeholder data. Other forms are blank or contain project-level examples. Only the specified page window and query crops were cleared. Do not upload the cover or complete PDF."
+    },
+    "nih-era": {
+      "indexed_pages": [
+        57,
+        60
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "nih-era-01",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 58,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.34596
+          ]
+        },
+        {
+          "group_id": "nih-era-02",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 59,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.222222
+          ]
+        },
+        {
+          "group_id": "nih-era-03",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 60,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.184343
+          ]
+        },
+        {
+          "group_id": "nih-era-04",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 61,
+          "bbox": [
+            0.120915,
+            0.140152,
+            0.843137,
+            0.232323
+          ]
+        },
+        {
+          "group_id": "nih-era-05",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 61,
+          "bbox": [
+            0.143791,
+            0.361111,
+            0.294118,
+            0.378788
+          ]
+        },
+        {
+          "group_id": "nih-era-06",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 62,
+          "bbox": [
+            0.718954,
+            0.569444,
+            0.841503,
+            0.602273
+          ]
+        },
+        {
+          "group_id": "nih-era-07",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 63,
+          "bbox": [
+            0.171569,
+            0.156566,
+            0.874183,
+            0.198232
+          ]
+        },
+        {
+          "group_id": "nih-era-08",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 64,
+          "bbox": [
+            0.169935,
+            0.093434,
+            0.892157,
+            0.161616
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp57–60 and ran local OCR across all four rendered pages. Login/identity fields are empty; the confirmation screenshot contains one flagged demonstration alias, with no email address, phone number or secret. The target and reference crops omit filled personal fields, authentication details and any visible tokens. Do not upload the complete PDF because other pages contain demonstration credentials."
+    },
+    "grantsolutions": {
+      "indexed_pages": [
+        36,
+        48
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "grantsolutions-01",
+          "pdf": "grantsolutions.pdf",
+          "page": 49,
+          "bbox": [
+            0.5706,
+            0.4985,
+            0.7965,
+            0.7205
+          ]
+        },
+        {
+          "group_id": "grantsolutions-02",
+          "pdf": "grantsolutions.pdf",
+          "page": 50,
+          "bbox": [
+            0.133,
+            0.5823,
+            0.7683,
+            0.7503
+          ]
+        },
+        {
+          "group_id": "grantsolutions-03",
+          "pdf": "grantsolutions.pdf",
+          "page": 51,
+          "bbox": [
+            0.1069,
+            0.5332,
+            0.8829,
+            0.59
+          ]
+        },
+        {
+          "group_id": "grantsolutions-04",
+          "pdf": "grantsolutions.pdf",
+          "page": 51,
+          "bbox": [
+            0.0907,
+            0.7145,
+            0.7963,
+            0.8313
+          ]
+        },
+        {
+          "group_id": "grantsolutions-05",
+          "pdf": "grantsolutions-cdc-reference.pdf",
+          "page": 2,
+          "bbox": [
+            0.075163,
+            0.685606,
+            0.921569,
+            0.79798
+          ]
+        },
+        {
+          "group_id": "grantsolutions-06",
+          "pdf": "grantsolutions.pdf",
+          "page": 54,
+          "bbox": [
+            0.1048,
+            0.2279,
+            0.7894,
+            0.3663
+          ]
+        },
+        {
+          "group_id": "grantsolutions-07",
+          "pdf": "grantsolutions-cdc-reference.pdf",
+          "page": 2,
+          "bbox": [
+            0.078431,
+            0.777778,
+            0.455882,
+            0.825758
+          ]
+        },
+        {
+          "group_id": "grantsolutions-08",
+          "pdf": "grantsolutions.pdf",
+          "page": 54,
+          "bbox": [
+            0.0971,
+            0.5948,
+            0.7223,
+            0.7258
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp36–48 and ran local OCR across all 13 rendered pages. Document names and award identifiers belong to public institutional examples, including the CoE Training Center used in a demo. Unverified note author on p35 is outside the indexed window. CDC query crops exclude applicant metadata. Do not upload p35 or the complete PDFs."
+    }
+  }
+}

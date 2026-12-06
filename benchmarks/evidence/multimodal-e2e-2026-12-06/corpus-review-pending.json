@@ -1,0 +1,2694 @@
+{
+  "frozen": false,
+  "protocol": "Exp 3 agreed 2026-12-06",
+  "review_type": "independent_agents_blind_to_retrieval_results",
+  "documents": [
+    {
+      "id": "us-financial-statements",
+      "first": 1,
+      "last": 20,
+      "category": "financial",
+      "split": "test",
+      "family": "us-government-wide-financial-report",
+      "sha256": "0f3648ec16a69e0c5394d7d674d9f3978221170ea26d63d92277bbcc3d03e451",
+      "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/financial-statements-2024.pdf"
+    },
+    {
+      "id": "treasury-afr",
+      "first": 63,
+      "last": 86,
+      "category": "financial",
+      "split": "test",
+      "family": "us-treasury-agency-financial-report",
+      "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc",
+      "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2024-AFR-111524.pdf"
+    },
+    {
+      "id": "gao-afr",
+      "first": 109,
+      "last": 132,
+      "category": "financial",
+      "split": "test",
+      "family": "us-gao-performance-and-accountability-report",
+      "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882",
+      "source": "https://files.gao.gov/assets/gao-25-900570.pdf"
+    },
+    {
+      "id": "nasa-se",
+      "first": 54,
+      "last": 77,
+      "category": "architecture",
+      "split": "test",
+      "family": "nasa-systems-engineering",
+      "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688",
+      "source": "https://soma.larc.nasa.gov/lws/vfmo/pdf_files/%5BNASA-SP-2016-6105_Rev2_%5Dnasa_systems_engineering_handbook_0.pdf"
+    },
+    {
+      "id": "nist-1800-10",
+      "first": 38,
+      "last": 61,
+      "category": "architecture",
+      "split": "test",
+      "family": "nist-industrial-controls",
+      "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc",
+      "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-10.pdf"
+    },
+    {
+      "id": "nist-1800-16",
+      "first": 20,
+      "last": 43,
+      "category": "architecture",
+      "split": "test",
+      "family": "nist-tls-management",
+      "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856",
+      "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-16.pdf"
+    },
+    {
+      "id": "treasury-pe",
+      "first": 24,
+      "last": 46,
+      "family": "treasury-slfrf",
+      "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715"
+    },
+    {
+      "id": "nih-era",
+      "first": 57,
+      "last": 60,
+      "family": "nih-era-commons",
+      "source": "https://www.era.nih.gov/docs/COM_UGV2630.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "f885a675f151941a99ed16e956d51500ef15d8b90a4619052b8d27f2ad626468"
+    },
+    {
+      "id": "grantsolutions",
+      "first": 36,
+      "last": 48,
+      "family": "grantsolutions-gmm",
+      "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf",
+      "category": "screenshot",
+      "split": "test",
+      "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de"
+    }
+  ],
+  "groups": [
+    {
+      "id": "fin-us-net-cost",
+      "document": "us-financial-statements",
+      "page": 8,
+      "bbox": [
+        0.09431,
+        0.12448,
+        0.91313,
+        0.83267
+      ],
+      "text": "Find the FY 2024 government-wide statement that lists gross cost, earned revenue and net cost separately for federal reporting entities.",
+      "joint": "Find the detailed statement behind this breakdown with separate gross cost, earned revenue and net cost columns for each entity.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 4,
+        "bbox": [
+          0.43,
+          0.138,
+          0.912,
+          0.388
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The executive summary agency cost pie points to the government-wide net cost statement; its entity rows explicitly show all three requested measures.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "fin-us-operations",
+      "document": "us-financial-statements",
+      "page": 10,
+      "bbox": [
+        0.08824,
+        0.17569,
+        0.91214,
+        0.6827
+      ],
+      "text": "Locate the FY 2024 government-wide statement that separates individual and corporate income tax and shows changes in net position by dedicated-fund status.",
+      "joint": "Locate the detailed source statement for the latest stack and show how its two largest sources vary across funding groups.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 5,
+        "bbox": [
+          0.44,
+          0.171,
+          0.912,
+          0.415
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The chart labels government-wide tax categories; the target statement disaggregates the same categories by fund status."
+    },
+    {
+      "id": "fin-us-deficit-reconciliation",
+      "document": "us-financial-statements",
+      "page": 12,
+      "bbox": [
+        0.08824,
+        0.15539,
+        0.91216,
+        0.79376
+      ],
+      "text": "Find the government-wide reconciliation from net operating cost to the budget deficit for fiscal years 2024 and 2023.",
+      "joint": "Find the financial statement that reconciles the two reporting measures shown in this chart, including adjustments for noncash expenses.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 3,
+        "bbox": [
+          0.432,
+          0.515,
+          0.912,
+          0.791
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The summary chart juxtaposes net operating cost and budget deficit; the reconciliation table gives both years plus noncash and other adjustment rows."
+    },
+    {
+      "id": "fin-us-cash-balance",
+      "document": "us-financial-statements",
+      "page": 13,
+      "bbox": [
+        0.08824,
+        0.15067,
+        0.90962,
+        0.79633
+      ],
+      "text": "In the government-wide financial statements, find beginning and ending cash balance alongside the budget deficit, debt issuance, and other activities.",
+      "joint": "Find the comparable source statement for fiscal years 2024 and 2023 and expand the highlighted card into its underlying funding lines.",
+      "image": {
+        "pdf": "gao-financial-report-guide.pdf",
+        "page": 47,
+        "bbox": [
+          0.087,
+          0.491,
+          0.507,
+          0.77
+        ],
+        "sha256": "32202b538de570033453c367489afa5f263b080866804628240d9fe92b33d432"
+      },
+      "evidence": "An independently produced GAO education diagram uses a rotated cash-flow card to relate illustrative historical borrowing, debt repayment, and beginning and ending cash. The complete FY 2024/2023 statement on p13 is the same financial exhibit type. No pixels or figures are drawn from the target PDF.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "fin-us-balance-sheet",
+      "document": "us-financial-statements",
+      "page": 14,
+      "bbox": [
+        0.08824,
+        0.15478,
+        0.91196,
+        0.6618
+      ],
+      "text": "Find the comparative consolidated balance sheet reporting U.S. government assets, liabilities and net position as of September 30, 2024 and 2023.",
+      "joint": "Find the detailed source of the two columns and expand the main liabilities into their components.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 5,
+        "bbox": [
+          0.44,
+          0.52,
+          0.911,
+          0.776
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The summary comparison uses the consolidated assets and liabilities; the target balance sheets also enumerate debt holdings and net position."
+    },
+    {
+      "id": "fin-us-fiscal-projections",
+      "document": "us-financial-statements",
+      "page": 15,
+      "bbox": [
+        0.087,
+        0.145,
+        0.917,
+        0.548
+      ],
+      "text": "Find the 75-year present-value statement comparing projected government receipts, noninterest spending, and the fiscal gap.",
+      "joint": "Find the official statement behind the time series, expressed as 75-year present values instead of annual percentages.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 7,
+        "bbox": [
+          0.406,
+          0.435,
+          0.91,
+          0.696
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The reference is an annual series for total spending and receipts; the target has 75-year present values and the fiscal gap."
+    },
+    {
+      "id": "fin-us-social-insurance",
+      "document": "us-financial-statements",
+      "page": 16,
+      "bbox": [
+        0.08823,
+        0.15687,
+        0.91203,
+        0.84406
+      ],
+      "text": "Find the federal social insurance statement reporting actuarial estimates across five valuation dates for Social Security and Medicare.",
+      "joint": "Find the full valuation schedule underlying this summary with five dates and program-level rows.",
+      "image": {
+        "pdf": "us-management-discussion-analysis.pdf",
+        "page": 21,
+        "bbox": [
+          0.146,
+          0.42,
+          0.855,
+          0.802
+        ],
+        "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+      },
+      "evidence": "MD&A Table 7 summarizes the actuarial shortfall; the corresponding statement shows five columns of valuations by program and group."
+    },
+    {
+      "id": "fin-us-social-insurance-changes",
+      "document": "us-financial-statements",
+      "page": 19,
+      "bbox": [
+        0.08824,
+        0.17039,
+        0.91218,
+        0.47451
+      ],
+      "text": "Find the fiscal year 2024 rollforward of Social Security and Medicare actuarial shortfalls with separate changes for assumptions, methods and programmatic data.",
+      "joint": "Expand the year in the exhibit into separate program columns and locate the line for changes in methods and programmatic data.",
+      "image": {
+        "pdf": "us-management-discussion-analysis.pdf",
+        "page": 22,
+        "bbox": [
+          0.356,
+          0.115,
+          0.85,
+          0.413
+        ],
+        "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+      },
+      "evidence": "MD&A Table 8 summarizes reasons for changes. The reference keeps its first data column, FY 2024. The p19 statement decomposes those changes into each program, while p20 explicitly covers FY 2023."
+    },
+    {
+      "id": "fin-treasury-assets",
+      "document": "treasury-afr",
+      "page": 64,
+      "bbox": [
+        0.07406,
+        0.1547,
+        0.88177,
+        0.6348
+      ],
+      "text": "Locate the U.S. Treasury consolidated balance-sheet assets table, including taxes receivable, investments and loans receivable.",
+      "joint": "Find the detailed source for this composition and show the component balances used to calculate the slices.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 40,
+        "bbox": [
+          0.086,
+          0.482,
+          0.459,
+          0.751
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 2 shows asset composition. The indexed assets table decomposes the categories."
+    },
+    {
+      "id": "fin-treasury-liabilities",
+      "document": "treasury-afr",
+      "page": 65,
+      "bbox": [
+        0.07412,
+        0.1547,
+        0.86216,
+        0.71054
+      ],
+      "text": "Locate the U.S. Treasury liabilities and net position table that distinguishes federal debt and interest payable from other liabilities.",
+      "joint": "Find the detailed source for this composition and show the reported balance after accounting for the categories depicted.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 41,
+        "bbox": [
+          0.092,
+          0.464,
+          0.468,
+          0.752
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 3 shows liability composition. The detail table includes liabilities and net position."
+    },
+    {
+      "id": "fin-treasury-net-cost",
+      "document": "treasury-afr",
+      "page": 66,
+      "bbox": [
+        0.07406,
+        0.15531,
+        0.86304,
+        0.68091
+      ],
+      "text": "Locate the Treasury fiscal years 2024 and 2023 consolidated statements of net cost showing Treasury operations and non-entity costs.",
+      "joint": "Find the detailed source statement for the two series and the total in the latest year and the year before.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 42,
+        "bbox": [
+          0.117,
+          0.084,
+          0.883,
+          0.359
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 4 compares the Treasury operations and non-entity cost categories that the detailed statement separates."
+    },
+    {
+      "id": "fin-treasury-net-position-2024",
+      "document": "treasury-afr",
+      "page": 67,
+      "bbox": [
+        0.07411,
+        0.1526,
+        0.97234,
+        0.54136
+      ],
+      "text": "Find the FY 2024 Treasury changes in net position statement with dedicated-collections, other-funds, eliminations, and consolidated columns.",
+      "joint": "For the latest year shown, find the statement supporting the line series and expand its change by fund grouping.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 40,
+        "bbox": [
+          0.123,
+          0.071,
+          0.877,
+          0.347
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "A period-end time series summarizes net position; the detailed FY 2024 change statement separately accounts for the movements.",
+      "image_only_limit": "The image shows period-end position, which also relates to the Treasury balance sheet. The change-statement interpretation depends on the ranking criterion.",
+      "image_additional_relevance": [
+        {
+          "page": 65,
+          "bbox": [
+            0.074,
+            0.678,
+            0.864,
+            0.708
+          ],
+          "reason": "The balance sheet reports the ending total in the line series, in addition to the requested change statement."
+        }
+      ]
+    },
+    {
+      "id": "fin-treasury-net-position-2023",
+      "document": "treasury-afr",
+      "page": 68,
+      "bbox": [
+        0.07405,
+        0.1526,
+        0.97227,
+        0.55649
+      ],
+      "text": "Find the FY 2023 Treasury changes in net position comparative statement showing beginning and ending balances by fund grouping.",
+      "joint": "For the final year shown, find the statement that explains the movement in the line series and gives the breakdown by fund grouping.",
+      "image": {
+        "pdf": "treasury-afr-2023-reference.pdf",
+        "page": 43,
+        "bbox": [
+          0.119,
+          0.068,
+          0.886,
+          0.361
+        ],
+        "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+      },
+      "evidence": "This FY 2023 report time-series crop retains the labelled 2023 ending net position; the current report's comparative FY 2023 change table expands the reconciliation.",
+      "image_only_limit": "Ending-position chart can also support the balance sheet, and cannot by itself guarantee the intended statement class.",
+      "image_additional_relevance": [
+        {
+          "page": 65,
+          "bbox": [
+            0.074,
+            0.678,
+            0.864,
+            0.708
+          ],
+          "reason": "The balance sheet reports the ending total in the line series, in addition to the requested change statement."
+        }
+      ]
+    },
+    {
+      "id": "fin-treasury-budgetary-2024",
+      "document": "treasury-afr",
+      "page": 69,
+      "bbox": [
+        0.07411,
+        0.13974,
+        0.86936,
+        0.54871
+      ],
+      "text": "Locate Treasury's FY 2024 budgetary resources statement showing unobligated balance, new obligations, and agency outlays.",
+      "joint": "Find the detailed source statement for the last year in this figure and show how each of the two plotted measures is calculated.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 44,
+        "bbox": [
+          0.116,
+          0.084,
+          0.883,
+          0.278
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 6 compares budgetary resources and net outlays including the latest FY 2024 observation.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "fin-treasury-budgetary-2023",
+      "document": "treasury-afr",
+      "page": 70,
+      "bbox": [
+        0.07411,
+        0.13974,
+        0.86226,
+        0.55008
+      ],
+      "text": "Find the FY 2023 Treasury comparative statement of budgetary resources, including unobligated balances, obligations, and agency outlays.",
+      "joint": "Find the detailed statement for the last fiscal year in this chart, including the rows for unexpired and expired unobligated balances.",
+      "image": {
+        "pdf": "treasury-afr-2023-reference.pdf",
+        "page": 46,
+        "bbox": [
+          0.116,
+          0.563,
+          0.886,
+          0.809
+        ],
+        "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+      },
+      "evidence": "The FY 2023 report graph ends in FY 2023 and supplies an alternate visualization of resources and net outlays."
+    },
+    {
+      "id": "fin-treasury-custodial",
+      "document": "treasury-afr",
+      "page": 71,
+      "bbox": [
+        0.07412,
+        0.15243,
+        0.86226,
+        0.48157
+      ],
+      "text": "Find Treasury's consolidated custodial-activity statement tracing tax collections, refunds and dispositions to collecting entities.",
+      "joint": "For the latest amount shown, find the detailed statement that breaks the total into collections, reductions and dispositions.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 44,
+        "bbox": [
+          0.538,
+          0.286,
+          0.924,
+          0.499
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Figure 7 labels net revenue received (custodial); the target statement explicitly traces collection and disposition.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "fin-gao-balance-sheet",
+      "document": "gao-afr",
+      "page": 115,
+      "bbox": [
+        0.08824,
+        0.16044,
+        0.84353,
+        0.68361
+      ],
+      "text": "Find GAO's 2024 and 2023 balance sheets with assets, liabilities and net position reported in thousands.",
+      "joint": "Locate the source table for the three totals and identify how the first two totals distinguish internal and external components.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.08,
+          0.36,
+          0.89,
+          0.45
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "The summary snapshot shows GAO assets/liabilities; the detailed balance sheet includes intragovernmental components and net position."
+    },
+    {
+      "id": "fin-gao-net-cost",
+      "document": "gao-afr",
+      "page": 116,
+      "bbox": [
+        0.08824,
+        0.16044,
+        0.89883,
+        0.64243
+      ],
+      "text": "Find the GAO statements of net cost that arrange gross costs and earned revenues by strategic goal.",
+      "joint": "For each numbered line in the exhibit, find the source table that separates the two components behind the displayed amount.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.08,
+          0.445,
+          0.89,
+          0.646
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "Financial snapshot summarizes GAO net cost by goal; the detailed statement shows gross/earned/net values.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "fin-gao-net-position",
+      "document": "gao-afr",
+      "page": 117,
+      "bbox": [
+        0.08824,
+        0.16062,
+        0.81308,
+        0.55547
+      ],
+      "text": "Locate the GAO statements of changes in net position showing appropriations used, imputed financing, and cumulative results of operations.",
+      "joint": "Find the latest comparative statement underlying this extract and expand the subtotal at the end of the first section.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 115,
+        "bbox": [
+          0.088,
+          0.145,
+          0.818,
+          0.371
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The earlier report's partial table includes headings and previous-year figures. The target is the subsequently issued comparative statement, including FY 2024."
+    },
+    {
+      "id": "fin-gao-budgetary",
+      "document": "gao-afr",
+      "page": 118,
+      "bbox": [
+        0.08824,
+        0.1614,
+        0.82434,
+        0.52018
+      ],
+      "text": "Find the GAO detailed statement covering budgetary resources, new obligations, unobligated balances, and agency outlays.",
+      "joint": "Find the main financial statement for the current year, with separate rows for the three measures in the exhibit.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 126,
+        "bbox": [
+          0.093,
+          0.185,
+          0.913,
+          0.397
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "Earlier GAO reconciliation uses resources, obligations and outlays from the same reporting framework in a different table.",
+      "image_only_limit": "A budgetary-resource note could also match the older reconciliation image without the detailed-statement instruction.",
+      "image_additional_relevance": [
+        {
+          "page": 128,
+          "bbox": [
+            0.096,
+            0.142,
+            0.917,
+            0.328
+          ],
+          "reason": "This is the current report reconciliation corresponding exactly to the prior-report exhibit type; the general statement on p118 is also related."
+        }
+      ]
+    },
+    {
+      "id": "fin-gao-fund-balance",
+      "document": "gao-afr",
+      "page": 122,
+      "bbox": [
+        0.08824,
+        0.19429,
+        0.91362,
+        0.36348
+      ],
+      "text": "In GAO's FY 2024 financial notes, find the Fund Balance with Treasury table showing available and unavailable unobligated balances and obligated balances not yet disbursed.",
+      "joint": "Find the same breakdown in the newest report and identify the rows distinguishing available, unavailable, and outstanding amounts.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 120,
+        "bbox": [
+          0.087,
+          0.085,
+          0.74,
+          0.256
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The source extract of the previous-year note shows the status categories and separates availability; the 2024 note has the next-year values."
+    },
+    {
+      "id": "fin-gao-ppe",
+      "document": "gao-afr",
+      "page": 122,
+      "bbox": [
+        0.09559,
+        0.63214,
+        0.90441,
+        0.74633
+      ],
+      "text": "Locate the GAO FY 2024 property and equipment table showing useful life, acquisition value, accumulated depreciation and net book value.",
+      "joint": "Find the newest version of this exhibit, including the entries showing how the recorded cost arrives at its current value.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 120,
+        "bbox": [
+          0.097,
+          0.514,
+          0.66,
+          0.635
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The FY 2023 GAO exhibit contains prior-year asset-class rows; the FY 2024 exhibit on physical page 122 updates their amounts.",
+      "image_only_limit": "The current report also includes a separate FY 2023 table with the same year as this prior-report extract. No image-only guarantee of a unique FY 2024 target.",
+      "image_additional_relevance": [
+        {
+          "page": 123,
+          "bbox": [
+            0.095,
+            0.088,
+            0.906,
+            0.203
+          ],
+          "reason": "The reference displays the FY 2023 asset-class values, also appearing in the FY 2023 comparison in the current report."
+        }
+      ]
+    },
+    {
+      "id": "fin-gao-retirement",
+      "document": "gao-afr",
+      "page": 125,
+      "bbox": [
+        0.09559,
+        0.08806,
+        0.90894,
+        0.27423
+      ],
+      "text": "Find the GAO Comptroller General Retirement Plan table reconciling the actuarial liability from the prior year to FY 2024.",
+      "joint": "Find the FY 2024 version of this exhibit, with figures separating experience changes and assumption changes before payments.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 122,
+        "bbox": [
+          0.095,
+          0.631,
+          0.63,
+          0.812
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "Prior edition rollforward for the Comptroller General retirement plan contains actuarial components; the target includes FY 2024."
+    },
+    {
+      "id": "fin-gao-salary",
+      "document": "gao-afr",
+      "page": 127,
+      "bbox": [
+        0.08824,
+        0.15558,
+        0.91176,
+        0.27162
+      ],
+      "text": "Find GAO’s salary and benefits expense table comparing salaries and retirement benefits included in its FY 2024 and 2023 net cost of operations.",
+      "joint": "For the largest share shown, find the table that separates costs funded directly from those funded externally.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.517,
+          0.084,
+          0.913,
+          0.31
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "The summary pie shows GAO salary and retirement shares; Note 10 details salary, benefits and OPM funding.",
+      "review_passed": true,
+      "reviewers": [
+        "finance_labels",
+        "architecture_labels"
+      ]
+    },
+    {
+      "id": "nasa-se-01",
+      "document": "nasa-se",
+      "page": 54,
+      "bbox": [
+        0.097222,
+        0.107143,
+        0.909722,
+        0.501323
+      ],
+      "text": "Which diagram traces the recursive relationships among the four system-design processes and the iteration loop that makes the proposed design match expectations?",
+      "joint": "In this larger engineering engine, zoom in on the left-hand process family. Which separate figure explains the relationships and feedback between its four stages?",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 16,
+        "bbox": [
+          0.081597,
+          0.100529,
+          0.90625,
+          0.563492
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.0-1. The reference is Figure 2.1-1 showing the whole engineering engine, including management and realization.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-02",
+      "document": "nasa-se",
+      "page": 56,
+      "bbox": [
+        0.119792,
+        0.121693,
+        0.880208,
+        0.556878
+      ],
+      "text": "Find the process map with incoming customer needs, steps for agreeing and baselining expectations, and traceability to the resulting products.",
+      "joint": "Which upstream process originally creates the second input from the top on the left side of this diagram? Find its workflow in the system-design chapter.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 110,
+        "bbox": [
+          0.170139,
+          0.478836,
+          0.821181,
+          0.865079
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.1-1. The separate product validation diagram, Figure 5.4-1, shows the stakeholder expectation baseline entering the validation activity.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nasa-se-03",
+      "document": "nasa-se",
+      "page": 58,
+      "bbox": [
+        0.111111,
+        0.107143,
+        0.878472,
+        0.382275
+      ],
+      "text": "Find the flow that takes a mission need through mission and operational objectives, examples of success criteria, and finally design-driving constraints.",
+      "joint": "The excerpt mentions how objectives and high-level drivers are developed. Find the smaller information flow that shows the intervening criteria and their direction.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 53,
+        "bbox": [
+          0.09375,
+          0.731481,
+          0.489583,
+          0.808862
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.1-2. Chapter opening narrative relates objectives, mission need and design drivers.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nasa-se-04",
+      "document": "nasa-se",
+      "page": 65,
+      "bbox": [
+        0.095486,
+        0.107143,
+        0.892361,
+        0.543651
+      ],
+      "text": "Find the input-activity-output map that converts agreed-upon stakeholder expectations into technical requirements and shows validation of those requirements.",
+      "joint": "In the system-design chapter, find the upstream workflow in which the middle baseline input on the left side of this figure is first defined.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 101,
+        "bbox": [
+          0.1875,
+          0.101852,
+          0.798611,
+          0.480159
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-1. The distinct product verification diagram, Figure 5.3-1, shows the specified requirements baseline feeding verification.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nasa-se-05",
+      "document": "nasa-se",
+      "page": 67,
+      "bbox": [
+        0.09375,
+        0.101852,
+        0.90625,
+        0.424603
+      ],
+      "text": "Find the color-coded figure that distinguishes ownership of acquisition and design requirements and shows how requirement information flows between the owners.",
+      "joint": "Locate the system-design illustration that shows which organizations own the information being traced in the central activity of this workflow.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 141,
+        "bbox": [
+          0.170139,
+          0.100529,
+          0.817708,
+          0.449735
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-2. The independent requirements management process diagram, Figure 6.2-1, includes tracing of expectations and requirements as a separate activity.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-06",
+      "document": "nasa-se",
+      "page": 68,
+      "bbox": [
+        0.201389,
+        0.100529,
+        0.807292,
+        0.646825
+      ],
+      "text": "Which tree starts at mission authority and mission objectives, then branches from top-level system requirements to segments and subsystems?",
+      "joint": "Locate the corresponding top-down engineering tree whose edges subdivide requirements rather than the hardware elements displayed here.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 218,
+        "bbox": [
+          0.088542,
+          0.092593,
+          0.895833,
+          0.47619
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-3. The appendix product-breakdown figure G.1-1 is an adjacent representation from system through segments to subsystems. The image-only relationship is broad because product breakdown and requirements flowdown are different artifacts.",
+      "reference_kind": "figure",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Comparable hierarchy structure; refers to product architecture rather than the same requirements."
+    },
+    {
+      "id": "nasa-se-07",
+      "document": "nasa-se",
+      "page": 73,
+      "bbox": [
+        0.177083,
+        0.113757,
+        0.795139,
+        0.480159
+      ],
+      "text": "Find the NASA process diagram where a technical requirements baseline is analyzed into functions and produces decomposed and derived requirements.",
+      "joint": "Find the workflow for the concept defined in the excerpt, including the artifacts coming from the preceding process.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 194,
+        "bbox": [
+          0.513889,
+          0.398148,
+          0.913194,
+          0.574074
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.3-1. The independent glossary entry defines the same logical-decomposition stage and its role.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nasa-se-08",
+      "document": "nasa-se",
+      "page": 76,
+      "bbox": [
+        0.152778,
+        0.42328,
+        0.803819,
+        0.863757
+      ],
+      "text": "Which diagram selects a preferred engineering design from alternatives and tests whether the proposed solution meets the technical requirements?",
+      "joint": "Locate the preceding system-design map that produces the design definition used by this realization workflow.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 89,
+        "bbox": [
+          0.097222,
+          0.124339,
+          0.899306,
+          0.417989
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.4-1. Figure 5.1-1 shows a downstream implementation process using product design definition.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-01",
+      "document": "nist-1800-10",
+      "page": 45,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.882353,
+        0.640152
+      ],
+      "text": "Find the plantwide network overview connecting the testbed server, demilitarized zone, process-control network and collaborative robotics network.",
+      "joint": "Find the single diagram that situates every network and server zone named together in this excerpt.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 244,
+        "bbox": [
+          0.116013,
+          0.555556,
+          0.882353,
+          0.686869
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-1. The installation volume separately names the shared lab infrastructure and the two industrial environments.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-10-02",
+      "document": "nist-1800-10",
+      "page": 46,
+      "bbox": [
+        0.117647,
+        0.460859,
+        0.763072,
+        0.699495
+      ],
+      "text": "Which simplified process illustration shows the Tennessee Eastman reactor, separator and stripper, with material feed and recycle paths?",
+      "joint": "Condense the process shown here into the simplified material-flow illustration, leaving out most individual instruments.",
+      "image": {
+        "pdf": "arch-query-nist-ir8188.pdf",
+        "page": 6,
+        "bbox": [
+          0.147059,
+          0.460859,
+          0.844771,
+          0.881313
+        ],
+        "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c"
+      },
+      "evidence": "Target is Figure 4-2. NIST IR 8188 Figure 1 shows a distinct detailed instrument-level rendition of the Tennessee Eastman process from a separate publication.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-03",
+      "document": "nist-1800-10",
+      "page": 48,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.75,
+        0.592172
+      ],
+      "text": "Find the process-control network diagram that connects the Tennessee Eastman simulation host, controller, operator interface and historian across the laboratory zones.",
+      "joint": "For the simulated process in this view, locate its network topology before any of the example security builds are overlaid.",
+      "image": {
+        "pdf": "arch-query-nist-ir8188.pdf",
+        "page": 11,
+        "bbox": [
+          0.228758,
+          0.092172,
+          0.802288,
+          0.430556
+        ],
+        "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c"
+      },
+      "evidence": "Target is Figure 4-4. NIST IR 8188 provides a separate functional host and controller dataflow for the same process-control scenario.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nist-1800-10-04",
+      "document": "nist-1800-10",
+      "page": 50,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.864379,
+        0.662879
+      ],
+      "text": "Find the collaborative robotics network diagram with supervisory equipment on one LAN and the robot and machining equipment on a separate control LAN.",
+      "joint": "Locate the robotics-only topology that gives the two LANs in this excerpt their own sections and leaves security product overlays out.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 246,
+        "bbox": [
+          0.116013,
+          0.133838,
+          0.869281,
+          0.258838
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-6. The installation volume independently describes the two distinct CRS LANs and their contents.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-10-05",
+      "document": "nist-1800-10",
+      "page": 53,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.702614,
+        0.79798
+      ],
+      "text": "Which complete process-control architecture depicts the first of the four security builds and includes the ConsoleWorks technology?",
+      "joint": "Find the complete architecture for the deployment represented in this ConsoleWorks asset view, using the process-control environment.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 322,
+        "bbox": [
+          0.116013,
+          0.118687,
+          0.883987,
+          0.491162
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-7. The source is the Build 1 ConsoleWorks PCS inventory screenshot, Figure 2-52.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-10-06",
+      "document": "nist-1800-10",
+      "page": 56,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.756536,
+        0.799242
+      ],
+      "text": "Which complete process-control architecture adds Forescout technologies and remote access in the second example build?",
+      "joint": "Find the complete factory network deployment that integrates the depicted components in the simulated process plant.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 259,
+        "bbox": [
+          0.116013,
+          0.184343,
+          0.697712,
+          0.52904
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-8. Appendix figure isolates Forescout components and dataflow, which appear in the second process-control deployment.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nist-1800-10-07",
+      "document": "nist-1800-10",
+      "page": 58,
+      "bbox": [
+        0.117647,
+        0.194444,
+        0.785948,
+        0.82702
+      ],
+      "text": "Find the complete collaborative robotics deployment that uses ConsoleWorks in the third example build.",
+      "joint": "Find the complete factory network architecture corresponding to the robotics assets in this product inventory.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 323,
+        "bbox": [
+          0.116013,
+          0.118687,
+          0.883987,
+          0.486111
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-9. The source is the Build 3 ConsoleWorks CRS inventory screenshot, Figure 2-53.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-10-08",
+      "document": "nist-1800-10",
+      "page": 60,
+      "bbox": [
+        0.117647,
+        0.194444,
+        0.828431,
+        0.84596
+      ],
+      "text": "Which complete collaborative robotics architecture shows Dispel in the fourth example build with Azure Defender for IoT?",
+      "joint": "Find the complete robotics network deployment behind the nested access session shown here.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 160,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.883987,
+          0.502525
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-10. Figure D-91 in the Build 4 subsection shows a Dispel session to the CRS workstation after the network was deployed.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-16-01",
+      "document": "nist-1800-16",
+      "page": 20,
+      "bbox": [
+        0.117647,
+        0.315657,
+        0.607843,
+        0.584596
+      ],
+      "text": "Find the introductory illustration that summarizes how TLS server certificates are used in enterprise connections.",
+      "joint": "Abstract this example lab to the introductory figure that shows the overall purpose of certificates rather than naming particular servers.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 158,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.95098,
+          0.551768
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-1. The reference is a separate 3D view of the example-build infrastructure in the implementation volume.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-16-02",
+      "document": "nist-1800-16",
+      "page": 21,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.771242,
+        0.539141
+      ],
+      "text": "Find the figure with four different server certificate examples, each combining an address, a public key and an issuing certificate authority.",
+      "joint": "Find the illustration that applies the kinds of certificate fields shown in this excerpt to multiple specific services, with several example issuers.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 415,
+        "bbox": [
+          0.145425,
+          0.175505,
+          0.887255,
+          0.412879
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-2. The source is an implementation reference describing subject and key identifiers for certificates.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-03",
+      "document": "nist-1800-16",
+      "page": 22,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.883987,
+        0.503788
+      ],
+      "text": "Which illustration shows a TLS server sending a certificate with its public key to a client while retaining the corresponding private key?",
+      "joint": "Which basic client-server figure shows where the two related keys discussed here actually reside during a TLS connection?",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 51,
+        "bbox": [
+          0.116013,
+          0.284091,
+          0.885621,
+          0.488636
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-3. A later certificate-authority authorization subsection describes a certificate binding a named server to a public/private key pair.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-04",
+      "document": "nist-1800-16",
+      "page": 23,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.883987,
+        0.516414
+      ],
+      "text": "Find the figure illustrating that web browsers, servers, containers and Internet of Things devices can all be TLS clients.",
+      "joint": "Find the introductory classification that places the endpoint at the top of this diagram alongside other kinds of connection initiators.",
+      "image": {
+        "pdf": "arch-query-nist-1800-36.pdf",
+        "page": 63,
+        "bbox": [
+          0.119281,
+          0.093434,
+          0.892157,
+          0.45202
+        ],
+        "sha256": "6519ffa094318f25806021ce673c51f994c020c6cd28000cd15c89af98da4b98"
+      },
+      "evidence": "Target is Figure 2-4. NIST SP 1800-36B Figure 4-5 independently shows an IoT endpoint communicating over a secure channel with an application server. The IoT endpoint identifies one of the roles in the target, while the joint prompt asks for the classification rather than the secure-channel mechanics.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nist-1800-16-05",
+      "document": "nist-1800-16",
+      "page": 24,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.875817,
+        0.342172
+      ],
+      "text": "Find the diagram showing validation with a public certificate authority root that is already in the client vendor trust store.",
+      "joint": "Find the diagram illustrating the preinstalled vendor-managed case of the trust mechanism described in this excerpt.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 52,
+        "bbox": [
+          0.116013,
+          0.267677,
+          0.887255,
+          0.489899
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-5. The later trust-store policy discussion independently describes how client trust in a CA is established.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-06",
+      "document": "nist-1800-16",
+      "page": 24,
+      "bbox": [
+        0.117647,
+        0.462121,
+        0.859477,
+        0.626263
+      ],
+      "text": "Which diagram draws a root certificate authority signing an intermediate certificate authority that in turn signs TLS server certificates?",
+      "joint": "Find the conceptual signing hierarchy that abstracts the certificate-authority relationships in this lab dependency diagram.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 252,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.883987,
+          0.483586
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-6. Figure D 2-1 is a distinct example deployment dependency graph with certificate infrastructure.",
+      "reference_kind": "figure",
+      "review_passed": true,
+      "reviewers": [
+        "architecture_labels",
+        "screenshot_labels"
+      ]
+    },
+    {
+      "id": "nist-1800-16-07",
+      "document": "nist-1800-16",
+      "page": 25,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.843137,
+        0.486111
+      ],
+      "text": "Find the figure in which the client receives the leaf server certificate and intermediate certificate and builds a path to its separately trusted root.",
+      "joint": "Find the connection diagram that shows which entries in the ordered certificate list are transmitted and which trust anchor is already at the receiving end.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 66,
+        "bbox": [
+          0.116013,
+          0.760101,
+          0.870915,
+          0.854798
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-7. The glossary distinctly defines an ordered chain of certificates, including its leaf and intermediates.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-08",
+      "document": "nist-1800-16",
+      "page": 26,
+      "bbox": [
+        0.117647,
+        0.349747,
+        0.883987,
+        0.683081
+      ],
+      "text": "Find the general workflow for generating a key and request, obtaining a signed certificate from a certificate authority and installing it on the TLS server.",
+      "joint": "Strip the application automation details from this enrollment example and locate the general sequence for requesting and installing a certificate.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 172,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.651961,
+          0.491162
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-8. The reference is a separate example-build figure showing an automated enrollment workflow.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "treasury-pe-01",
+      "document": "treasury-pe",
+      "page": 24,
+      "bbox": [
+        0.191176,
+        0.282828,
+        0.504902,
+        0.588384
+      ],
+      "text": "Find the Recipient Information form with the Fiscal Year End Date and discrepancies box.",
+      "joint": "Find the editable details reached by this active navigation item.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 7,
+        "bbox": [
+          0.005051,
+          0.277778,
+          0.156566,
+          0.473856
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Recipient Information form in Figure IV–1; the probe shows the active Recipient profile navigation in the annotated slide, cropped to omit the form itself.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "24.1",
+        "query_image": "7.1"
+      },
+      "review_passed": true,
+      "reviewers": [
+        "screenshot_labels",
+        "finance_labels"
+      ]
+    },
+    {
+      "id": "treasury-pe-02",
+      "document": "treasury-pe",
+      "page": 25,
+      "bbox": [
+        0.3732,
+        0.7437,
+        0.6268,
+        0.8734
+      ],
+      "text": "Find the recipient-level UEI update and SAM.gov registration form.",
+      "joint": "This form is for recipients of subawards. Find the earlier form that asks the reporting organization for its own registration.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 63,
+        "bbox": [
+          0.1176,
+          0.0909,
+          0.8196,
+          0.2287
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Blank UEI and SAM.gov fields on p25; p63 shows a different entity-level registration flow.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "25.2",
+        "query_image": "63.1"
+      }
+    },
+    {
+      "id": "treasury-pe-03",
+      "document": "treasury-pe",
+      "page": 27,
+      "bbox": [
+        0.1826,
+        0.1987,
+        0.8172,
+        0.3457
+      ],
+      "text": "Find the recipient form with five rows for the highest paid officers and their total compensation.",
+      "joint": "Locate the compensation table for the reporting recipient rather than for a subrecipient.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 64,
+        "bbox": [
+          0.282,
+          0.1532,
+          0.7581,
+          0.3219
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–7 is the recipient table; p64 shows this related control inside its subaward flow.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "27.1",
+        "query_image": "64.1"
+      }
+    },
+    {
+      "id": "treasury-pe-04",
+      "document": "treasury-pe",
+      "page": 31,
+      "bbox": [
+        0.1176,
+        0.2973,
+        0.8824,
+        0.5162
+      ],
+      "text": "Find the My Projects screen that lists projects with their separate completion status columns.",
+      "joint": "Find the detailed project list that goes with these community totals.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 11,
+        "bbox": [
+          0.02,
+          0.2536,
+          0.99,
+          0.5741
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–11 shows the row-level complement to the how-to guide project totals.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "31.2",
+        "query_image": "11.1"
+      }
+    },
+    {
+      "id": "treasury-pe-05",
+      "document": "treasury-pe",
+      "page": 24,
+      "bbox": [
+        0.2819,
+        0.628,
+        0.7229,
+        0.7357
+      ],
+      "text": "Find the Point of Contact List with names, titles, phones, email and role columns.",
+      "joint": "Find the table that the reporting recipient is being asked to check with this confirmation control.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 12,
+        "bbox": [
+          0.4571,
+          0.8276,
+          0.6873,
+          0.88
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–2 shows the contact list and masks personal cells in the published original. The separate official how-to slide shows the point-of-contact verification checkbox, not a rendering of that table.",
+      "audit": {
+        "target_query_phash_distance": 26,
+        "target_image": "24.2",
+        "query_image": "12.3"
+      },
+      "review_passed": true,
+      "reviewers": [
+        "screenshot_labels",
+        "finance_labels"
+      ]
+    },
+    {
+      "id": "treasury-pe-06",
+      "document": "treasury-pe",
+      "page": 34,
+      "bbox": [
+        0.1201,
+        0.0928,
+        0.9045,
+        0.4306
+      ],
+      "text": "Find the manual project entry form that accepts general project information.",
+      "joint": "Find the unannotated data-entry view that corresponds to the form fields shown here.",
+      "image": {
+        "pdf": "treasury-pe-howto-reference.pdf",
+        "page": 10,
+        "bbox": [
+          0.0602,
+          0.3985,
+          0.6881,
+          0.7348
+        ],
+        "sha256": "a1af771f86bd747cabf4a00a85081df77f2b8c33b0a07a0a1155cdcc1962c588",
+        "source": "https://home.treasury.gov/system/files/136/ReportingGuide-2025.pdf"
+      },
+      "evidence": "Figure IV–15 shows the blank Project Entry form; the how-to guide shows an instructional filled example with callouts.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "34.1",
+        "query_image": "10.1"
+      }
+    },
+    {
+      "id": "treasury-pe-07",
+      "document": "treasury-pe",
+      "page": 34,
+      "bbox": [
+        0.1176,
+        0.681,
+        0.8824,
+        0.7551
+      ],
+      "text": "Find the Project Overview row with a red arrow pointing to its lock control.",
+      "joint": "Find the overview screen where the control for locking a project appears beside the status.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 86,
+        "bbox": [
+          0.3468,
+          0.4382,
+          0.6533,
+          0.5218
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–16 shows the full lock-control row; p86 shows the green Project Status icon in a separately cropped example.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "34.2",
+        "query_image": "86.1"
+      }
+    },
+    {
+      "id": "treasury-pe-08",
+      "document": "treasury-pe",
+      "page": 36,
+      "bbox": [
+        0.1201,
+        0.0928,
+        0.9579,
+        0.4946
+      ],
+      "text": "Find the update screen for a project already reported where the form shows separate control buttons at the bottom.",
+      "joint": "Find the older view for updating previously reported projects, with its action buttons visible.",
+      "image": {
+        "pdf": "treasury-pe.pdf",
+        "page": 86,
+        "bbox": [
+          0.2739,
+          0.6286,
+          0.7361,
+          0.7711
+        ],
+        "sha256": "19400d37a8ad65662f27d6b301650c6a7f08a653cec79b086ce2843a499f1715",
+        "source": "https://home.treasury.gov/system/files/136/July-2025-PE-Report-User-Guide.pdf"
+      },
+      "evidence": "Figure IV–18 shows previously reported project updates; Figure V–2 is a distinct Edit Project Window.",
+      "audit": {
+        "target_query_phash_distance": 40,
+        "target_image": "36.1",
+        "query_image": "86.2"
+      }
+    },
+    {
+      "id": "nih-era-01",
+      "document": "nih-era",
+      "page": 57,
+      "bbox": [
+        0.746732,
+        0.123737,
+        0.931373,
+        0.19697
+      ],
+      "text": "Find the eRA Commons welcome screen with the marked Register Grantee Organization link.",
+      "joint": "Find the older home-screen link that leads into the registration wizard in the reference.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 58,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.34596
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The older marked landing link precedes the newer full registration-purpose wizard.",
+      "audit": {
+        "target_query_phash_distance": 42,
+        "target_image": "57.1",
+        "query_image": "58.1"
+      }
+    },
+    {
+      "id": "nih-era-02",
+      "document": "nih-era",
+      "page": 57,
+      "bbox": [
+        0.169935,
+        0.412879,
+        0.931373,
+        0.877525
+      ],
+      "text": "Find the Online Registration instructions with the Register Now button and its Signing Official restriction.",
+      "joint": "Find the earlier consolidated registration instructions that apply before reaching this identity-verification step.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 59,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.222222
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The older Online Registration screen lists the prerequisites and includes Register Now. The later guide shows the identity verification step with identifiers excluded.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "57.2",
+        "query_image": "59.1"
+      }
+    },
+    {
+      "id": "nih-era-03",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.22601,
+        0.993464,
+        0.371212
+      ],
+      "text": "Find the institution-information fields with the legacy DUNS number and separate closeout and notice-of-award emails.",
+      "joint": "Find the earlier version of this institutional section where the legacy entity-number field sits with the address fields.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 60,
+        "bbox": [
+          0.120915,
+          0.093434,
+          0.843137,
+          0.184343
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old institution section has blank fields including DUNS. The modern wizard uses separate Identity and Institution Details steps.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "59.1",
+        "query_image": "60.1"
+      }
+    },
+    {
+      "id": "nih-era-04",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ],
+      "text": "Find the required Principal Signing Official block in the older Register Institution form.",
+      "joint": "Find the fields for the role identified in this registration wizard header in the older all-in-one form.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 61,
+        "bbox": [
+          0.120915,
+          0.140152,
+          0.843137,
+          0.232323
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The reference is the section heading and blank spacer from the later Accounts step, excluding filled fields. The old form has a distinct Principal Signing Official column.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "59.2",
+        "query_image": "61.1"
+      }
+    },
+    {
+      "id": "nih-era-05",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.681373,
+        0.396465,
+        0.995098,
+        0.603535
+      ],
+      "text": "Find the optional Accounts Administrator block in the Register Institution form.",
+      "joint": "Find the older form block for the optional role named in this reference, where it is already visible.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 61,
+        "bbox": [
+          0.143791,
+          0.361111,
+          0.294118,
+          0.378788
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The modern Add an Account Administrator control opens the corresponding optional panel. The old form presents this optional panel alongside the required role.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "59.3",
+        "query_image": "61.2"
+      },
+      "review_passed": true,
+      "reviewers": [
+        "screenshot_labels",
+        "finance_labels"
+      ]
+    },
+    {
+      "id": "nih-era-06",
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.580065,
+        0.602273,
+        0.763072,
+        0.619949
+      ],
+      "text": "Find the Save, Reset and Cancel controls at the bottom of the older institution registration form.",
+      "joint": "Find the older registration action bar that corresponds to these final-review controls.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 62,
+        "bbox": [
+          0.718954,
+          0.569444,
+          0.841503,
+          0.602273
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "Modern Back and Submit are shown in a separate Review and Submit step; legacy Save, Reset and Cancel share a bottom action bar.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "59.4",
+        "query_image": "62.1"
+      }
+    },
+    {
+      "id": "nih-era-07",
+      "document": "nih-era",
+      "page": 60,
+      "bbox": [
+        0.169935,
+        0.10101,
+        0.949346,
+        0.308081
+      ],
+      "text": "Find the first registration success screen with the Return Home button.",
+      "joint": "Find the older confirmation of the action shown in this success banner, from before the verification email is opened.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 63,
+        "bbox": [
+          0.171569,
+          0.156566,
+          0.874183,
+          0.198232
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old status screen precedes email verification and shows Return Home. The modern source displays a separate green agency-submission banner, cropped above identifying details.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "60.1",
+        "query_image": "63.1"
+      },
+      "review_passed": true,
+      "reviewers": [
+        "screenshot_labels",
+        "finance_labels"
+      ]
+    },
+    {
+      "id": "nih-era-08",
+      "document": "nih-era",
+      "page": 60,
+      "bbox": [
+        0.168301,
+        0.685606,
+        0.413399,
+        0.771465
+      ],
+      "text": "Find the Email Verified screen that says the institution is pending approval.",
+      "joint": "Find the older screen that corresponds to this verification result and tells the registrant that NIH will review the application next.",
+      "image": {
+        "pdf": "nih-era-2026-reference.pdf",
+        "page": 64,
+        "bbox": [
+          0.169935,
+          0.093434,
+          0.892157,
+          0.161616
+        ],
+        "sha256": "85ddd46422ae78a9dd8f06fcaadfa7ab211c73308d734b8c1b3674d6310a9205",
+        "source": "https://www.era.nih.gov/docs/Commons_UserGuide.pdf"
+      },
+      "evidence": "The old confirmation region shows the section title and review sequence; the demo alias on the same page falls outside this region. The later view shows the alternate verification header cropped before the test account line.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "60.2",
+        "query_image": "64.1"
+      }
+    },
+    {
+      "id": "grantsolutions-01",
+      "document": "grantsolutions",
+      "page": 37,
+      "bbox": [
+        0.0907,
+        0.1867,
+        0.7964,
+        0.3761
+      ],
+      "text": "Find the Manage Amendments screen showing the button to start a new amendment.",
+      "joint": "Locate the corresponding start action for an amendment, rather than the continuation link in the reference.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 49,
+        "bbox": [
+          0.5706,
+          0.4985,
+          0.7965,
+          0.7205
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "SBA guide Figure 54 shows the New button; Figure 76 provides a distinct grants-list entry action.",
+      "audit": {
+        "target_query_phash_distance": 34,
+        "target_image": "37.1",
+        "query_image": "49.1"
+      }
+    },
+    {
+      "id": "grantsolutions-02",
+      "document": "grantsolutions",
+      "page": 39,
+      "bbox": [
+        0.0907,
+        0.1958,
+        0.7964,
+        0.6859
+      ],
+      "text": "Find the amendment application control checklist that appears immediately after creating the amendment.",
+      "joint": "Find the amendment checklist before the separate non-competing continuation workflow in this reference.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 50,
+        "bbox": [
+          0.133,
+          0.5823,
+          0.7683,
+          0.7503
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 56 is the amendment checklist; p50 is the continuation version, cropped to its workflow rules.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "39.1",
+        "query_image": "50.2"
+      }
+    },
+    {
+      "id": "grantsolutions-03",
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ],
+      "text": "Find the online SF-424A budget form shown from the amendment kit.",
+      "joint": "Locate the actual SF-424A form opened by the corresponding form link during an amendment.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 51,
+        "bbox": [
+          0.1069,
+          0.5332,
+          0.8829,
+          0.59
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 60 shows the online form itself; the reference shows the online-form link in a continuation checklist.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "41.2",
+        "query_image": "51.2"
+      }
+    },
+    {
+      "id": "grantsolutions-04",
+      "document": "grantsolutions",
+      "page": 42,
+      "bbox": [
+        0.0907,
+        0.433,
+        0.7964,
+        0.5667
+      ],
+      "text": "Find the confirmation asking whether budget totals should be transferred to the SF-424 form.",
+      "joint": "Find the confirmation that can appear after this save step when budget totals are transferred.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 51,
+        "bbox": [
+          0.0907,
+          0.7145,
+          0.7963,
+          0.8313
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 62 is the transfer confirmation; Figure 81 shows the separate Save control.",
+      "audit": {
+        "target_query_phash_distance": 30,
+        "target_image": "42.2",
+        "query_image": "51.3"
+      }
+    },
+    {
+      "id": "grantsolutions-05",
+      "document": "grantsolutions",
+      "page": 44,
+      "bbox": [
+        0.0907,
+        0.5334,
+        0.7964,
+        0.7811
+      ],
+      "text": "Find the attachment upload window with a description field and file chooser.",
+      "joint": "Find the file chooser window reached from the upload control shown in the reference, for an amendment.",
+      "image": {
+        "pdf": "grantsolutions-cdc-reference.pdf",
+        "page": 2,
+        "bbox": [
+          0.075163,
+          0.685606,
+          0.921569,
+          0.79798
+        ],
+        "sha256": "f11ec088daad0828a7764915372aa82db823d8a929b7e3a4d8413dcf47d15003",
+        "source": "https://www.cdc.gov/grants/grantsolutions/documents/GMM-Notification-Contractor-Consultant-Amendment-Grant-Recipient-job-aid.pdf"
+      },
+      "evidence": "SBA Figure 67 shows the file chooser. The separate CDC amendment checklist shows its distinct upload entry under Grant Announcement and marks a required attachment, cropped away from applicant metadata.",
+      "audit": {
+        "target_query_phash_distance": 36,
+        "target_image": "44.2",
+        "query_image": "2.1"
+      }
+    },
+    {
+      "id": "grantsolutions-06",
+      "document": "grantsolutions",
+      "page": 45,
+      "bbox": [
+        0.0907,
+        0.5428,
+        0.7965,
+        0.715
+      ],
+      "text": "Find the Verify Submission button on the amendment checklist.",
+      "joint": "Find the checklist step before this verification screen opens.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 54,
+        "bbox": [
+          0.1048,
+          0.2279,
+          0.7894,
+          0.3663
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 69 is the pre-verification button; Figure 88 is a downstream continuation verification screen.",
+      "audit": {
+        "target_query_phash_distance": 38,
+        "target_image": "45.2",
+        "query_image": "54.1"
+      }
+    },
+    {
+      "id": "grantsolutions-07",
+      "document": "grantsolutions",
+      "page": 46,
+      "bbox": [
+        0.0907,
+        0.2052,
+        0.7255,
+        0.5528
+      ],
+      "text": "Find the Amendment Submission Verification screen with the final submit control.",
+      "joint": "Find the final confirmation screen for an amendment that follows this verification action.",
+      "image": {
+        "pdf": "grantsolutions-cdc-reference.pdf",
+        "page": 2,
+        "bbox": [
+          0.078431,
+          0.777778,
+          0.455882,
+          0.825758
+        ],
+        "sha256": "f11ec088daad0828a7764915372aa82db823d8a929b7e3a4d8413dcf47d15003",
+        "source": "https://www.cdc.gov/grants/grantsolutions/documents/GMM-Notification-Contractor-Consultant-Amendment-Grant-Recipient-job-aid.pdf"
+      },
+      "evidence": "SBA Figure 70 is the verification screen. The separate CDC amendment checklist includes the preceding Verify Submission button and pending amendment package status.",
+      "audit": {
+        "target_query_phash_distance": 28,
+        "target_image": "46.1",
+        "query_image": "2.2"
+      }
+    },
+    {
+      "id": "grantsolutions-08",
+      "document": "grantsolutions",
+      "page": 47,
+      "bbox": [
+        0.0907,
+        0.2221,
+        0.7965,
+        0.5064
+      ],
+      "text": "Find the final amendment status confirmation screen.",
+      "joint": "Find the analogous confirmation for an amendment instead of a non-competing continuation.",
+      "image": {
+        "pdf": "grantsolutions.pdf",
+        "page": 54,
+        "bbox": [
+          0.0971,
+          0.5948,
+          0.7223,
+          0.7258
+        ],
+        "sha256": "3d95c069018ab57406cf158fa406bc9d1891f3fdbfed2cde636ae4c991b957de",
+        "source": "https://legacy.sba.gov/sites/default/files/2020-07/SBA_Recipient_User_Guide.pdf"
+      },
+      "evidence": "Figure 72 confirms amendment status; Figure 89 confirms a different submission process.",
+      "audit": {
+        "target_query_phash_distance": 32,
+        "target_image": "47.1",
+        "query_image": "54.2"
+      }
+    }
+  ],
+  "source_references": {
+    "finance": [
+      {
+        "pdf": "us-financial-statements.pdf",
+        "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/financial-statements-2024.pdf",
+        "sha256": "0f3648ec16a69e0c5394d7d674d9f3978221170ea26d63d92277bbcc3d03e451"
+      },
+      {
+        "pdf": "treasury-afr.pdf",
+        "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2024-AFR-111524.pdf",
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      {
+        "pdf": "gao-afr.pdf",
+        "source": "https://files.gao.gov/assets/gao-25-900570.pdf",
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      {
+        "pdf": "us-management-discussion-analysis.pdf",
+        "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/management-discussion-analysis-2024.pdf",
+        "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+      },
+      {
+        "pdf": "us-executive-summary.pdf",
+        "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/executive-summary-2024.pdf",
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      {
+        "pdf": "treasury-afr-2023-reference.pdf",
+        "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2023-AFR-111523.pdf",
+        "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+      },
+      {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "source": "https://files.gao.gov/assets/d24900483.pdf",
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      {
+        "pdf": "gao-financial-report-guide.pdf",
+        "source": "https://files.gao.gov/assets/gao-18-239sp.pdf",
+        "sha256": "32202b538de570033453c367489afa5f263b080866804628240d9fe92b33d432"
+      }
+    ],
+    "architecture": [
+      {
+        "pdf": "arch-query-nist-ir8188.pdf",
+        "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c",
+        "source": "https://nvlpubs.nist.gov/nistpubs/ir/2017/NIST.IR.8188.pdf"
+      },
+      {
+        "pdf": "arch-query-nist-1800-36.pdf",
+        "sha256": "6519ffa094318f25806021ce673c51f994c020c6cd28000cd15c89af98da4b98",
+        "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-36.pdf"
+      }
+    ],
+    "screenshots": []
+  },
+  "review_sample": [
+    {
+      "id": "fin-us-net-cost",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "fin-us-cash-balance",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "fin-treasury-custodial",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "fin-treasury-budgetary-2024",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "fin-gao-net-cost",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "fin-gao-salary",
+      "author": "finance_labels",
+      "reviewer": "architecture_labels"
+    },
+    {
+      "id": "nasa-se-04",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "nasa-se-02",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "nist-1800-10-06",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "nist-1800-10-03",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "nist-1800-16-06",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "nist-1800-16-04",
+      "author": "architecture_labels",
+      "reviewer": "screenshot_labels"
+    },
+    {
+      "id": "treasury-pe-05",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    },
+    {
+      "id": "treasury-pe-01",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    },
+    {
+      "id": "nih-era-05",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    },
+    {
+      "id": "nih-era-07",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    },
+    {
+      "id": "grantsolutions-05",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    },
+    {
+      "id": "grantsolutions-07",
+      "author": "screenshot_labels",
+      "reviewer": "finance_labels"
+    }
+  ],
+  "review_blockers": [
+    {
+      "id": "grantsolutions-05",
+      "reason": "新 CDC p2 查询图确实属于修订流程，体现附件入口，已消除旧版跨修订和续期混淆及已知像素复用。目标 SBA p44 Figure 67 完整展示说明字段和文件选择器，查询裁剪不含申请主体字段。",
+      "concerns": [
+        "纯图里可见的是清单和 Uploaded Files 链接，对应 SBA p43 Figure 65 的同阶段附件入口更直接。SBA p44 Figure 66 的附件列表也是下一步，Figure 67 文件选择器是后续阶段。只标 Figure 67 无法区分这些实质相关区域。",
+        "联合文本已提供“amendment”与“file chooser window”两条接近充分的线索，图增加流程语境，但未证明其必要性。"
+      ]
+    },
+    {
+      "id": "grantsolutions-07",
+      "reason": "新 CDC p2 参照保留 Amendment Package Status 和 Verify Submission，已消除续期流程混用及旧的多图跨框。SBA p46 Figure 70 与联合文本要求的验证后的最终提交按钮一致。",
+      "concerns": [
+        "纯图首先对应 SBA p45 Figure 69，两个控件均是同阶段修订流程的 Verify Submission，另有 SBA p39 Figure 57 同状态按钮示意。Figure 70 是点击后的下一屏。单目标纯图 qrel 仍遗漏相关候选。",
+        "联合文本的“follows this verification action”使不同状态可区分。CDC 裁剪未暴露申请人字段，目标仅含训练用机构和项目示例。"
+      ]
+    }
+  ],
+  "screenshot_source_notes": {
+    "treasury-pe": "Treasury official archive links the July guide. Page 1 has draft/confidential text embedded in the extracted cover text. Only pp24–46 are selected as indexed content; PDF text extraction found none of those phrases on any of those pages.",
+    "nih-era": "2017 pp57–60 were checked visually for personal details. Registration fields are blank, p58 is prose, and p60 has one demo alias in a verification screenshot without an email address or contact values. Query crops from the later guide omit filled values, identities and credentials. Pages outside pp57–60 may contain personal-like fields and demonstration credentials and must not be sent to a cloud model.",
+    "revision": "NIH’s pre-freeze draft used physical pp178–201; it was replaced by pp57–60 after reviewing full indexed pages for personal-information risk. Eight groups remain. Some gold regions are nonoverlapping panels or control bars from the same screenshot, so use document-level grouping for inference. Treasury 01 and 05 use distinct workflow states; the old Treasury 05 chose a pixel-identical distractor and was replaced. SBA p35 was excluded for an unverified personal name visible in the authored-note table. SBA 05 and 07 use separate attachment and verification controls from the CDC companion, not the old non-competing-continuation controls.",
+    "review_protocol": "Agent visual first-pass; independently inspect sampled evidence and crop per-output personal detail before freezing. Query images follow alternate views or workflow states, and may be ambiguous without the joint constraint. Gold version/page/box truth refers to the specified original publications."
+  },
+  "screenshot_cloud_review": {
+    "treasury-pe": {
+      "indexed_pages": [
+        24,
+        46
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "treasury-pe-01",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 7,
+          "bbox": [
+            0.005051,
+            0.277778,
+            0.156566,
+            0.473856
+          ]
+        },
+        {
+          "group_id": "treasury-pe-02",
+          "pdf": "treasury-pe.pdf",
+          "page": 63,
+          "bbox": [
+            0.1176,
+            0.0909,
+            0.8196,
+            0.2287
+          ]
+        },
+        {
+          "group_id": "treasury-pe-03",
+          "pdf": "treasury-pe.pdf",
+          "page": 64,
+          "bbox": [
+            0.282,
+            0.1532,
+            0.7581,
+            0.3219
+          ]
+        },
+        {
+          "group_id": "treasury-pe-04",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 11,
+          "bbox": [
+            0.02,
+            0.2536,
+            0.99,
+            0.5741
+          ]
+        },
+        {
+          "group_id": "treasury-pe-05",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 12,
+          "bbox": [
+            0.4571,
+            0.8276,
+            0.6873,
+            0.88
+          ]
+        },
+        {
+          "group_id": "treasury-pe-06",
+          "pdf": "treasury-pe-howto-reference.pdf",
+          "page": 10,
+          "bbox": [
+            0.0602,
+            0.3985,
+            0.6881,
+            0.7348
+          ]
+        },
+        {
+          "group_id": "treasury-pe-07",
+          "pdf": "treasury-pe.pdf",
+          "page": 86,
+          "bbox": [
+            0.3468,
+            0.4382,
+            0.6533,
+            0.5218
+          ]
+        },
+        {
+          "group_id": "treasury-pe-08",
+          "pdf": "treasury-pe.pdf",
+          "page": 86,
+          "bbox": [
+            0.2739,
+            0.6286,
+            0.7361,
+            0.7711
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp24–46 and ran local OCR across all 23 rendered pages. At p24 the official contact screenshot has already masked the populated personal fields; the adjacent profile uses explicitly named Test State placeholder data. Other forms are blank or contain project-level examples. Only the specified page window and query crops were cleared. Do not upload the cover or complete PDF."
+    },
+    "nih-era": {
+      "indexed_pages": [
+        57,
+        60
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "nih-era-01",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 58,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.34596
+          ]
+        },
+        {
+          "group_id": "nih-era-02",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 59,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.222222
+          ]
+        },
+        {
+          "group_id": "nih-era-03",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 60,
+          "bbox": [
+            0.120915,
+            0.093434,
+            0.843137,
+            0.184343
+          ]
+        },
+        {
+          "group_id": "nih-era-04",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 61,
+          "bbox": [
+            0.120915,
+            0.140152,
+            0.843137,
+            0.232323
+          ]
+        },
+        {
+          "group_id": "nih-era-05",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 61,
+          "bbox": [
+            0.143791,
+            0.361111,
+            0.294118,
+            0.378788
+          ]
+        },
+        {
+          "group_id": "nih-era-06",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 62,
+          "bbox": [
+            0.718954,
+            0.569444,
+            0.841503,
+            0.602273
+          ]
+        },
+        {
+          "group_id": "nih-era-07",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 63,
+          "bbox": [
+            0.171569,
+            0.156566,
+            0.874183,
+            0.198232
+          ]
+        },
+        {
+          "group_id": "nih-era-08",
+          "pdf": "nih-era-2026-reference.pdf",
+          "page": 64,
+          "bbox": [
+            0.169935,
+            0.093434,
+            0.892157,
+            0.161616
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp57–60 and ran local OCR across all four rendered pages. Login/identity fields are empty; the confirmation screenshot contains one flagged demonstration alias, with no email address, phone number or secret. The target and reference crops omit filled personal fields, authentication details and any visible tokens. Do not upload the complete PDF because other pages contain demonstration credentials."
+    },
+    "grantsolutions": {
+      "indexed_pages": [
+        36,
+        48
+      ],
+      "indexed_pages_cleared": true,
+      "query_crops_cleared": true,
+      "uploaded_pages": [],
+      "query_inputs": [
+        {
+          "group_id": "grantsolutions-01",
+          "pdf": "grantsolutions.pdf",
+          "page": 49,
+          "bbox": [
+            0.5706,
+            0.4985,
+            0.7965,
+            0.7205
+          ]
+        },
+        {
+          "group_id": "grantsolutions-02",
+          "pdf": "grantsolutions.pdf",
+          "page": 50,
+          "bbox": [
+            0.133,
+            0.5823,
+            0.7683,
+            0.7503
+          ]
+        },
+        {
+          "group_id": "grantsolutions-03",
+          "pdf": "grantsolutions.pdf",
+          "page": 51,
+          "bbox": [
+            0.1069,
+            0.5332,
+            0.8829,
+            0.59
+          ]
+        },
+        {
+          "group_id": "grantsolutions-04",
+          "pdf": "grantsolutions.pdf",
+          "page": 51,
+          "bbox": [
+            0.0907,
+            0.7145,
+            0.7963,
+            0.8313
+          ]
+        },
+        {
+          "group_id": "grantsolutions-05",
+          "pdf": "grantsolutions-cdc-reference.pdf",
+          "page": 2,
+          "bbox": [
+            0.075163,
+            0.685606,
+            0.921569,
+            0.79798
+          ]
+        },
+        {
+          "group_id": "grantsolutions-06",
+          "pdf": "grantsolutions.pdf",
+          "page": 54,
+          "bbox": [
+            0.1048,
+            0.2279,
+            0.7894,
+            0.3663
+          ]
+        },
+        {
+          "group_id": "grantsolutions-07",
+          "pdf": "grantsolutions-cdc-reference.pdf",
+          "page": 2,
+          "bbox": [
+            0.078431,
+            0.777778,
+            0.455882,
+            0.825758
+          ]
+        },
+        {
+          "group_id": "grantsolutions-08",
+          "pdf": "grantsolutions.pdf",
+          "page": 54,
+          "bbox": [
+            0.0971,
+            0.5948,
+            0.7223,
+            0.7258
+          ]
+        }
+      ],
+      "notes": "Visually checked physical pp36–48 and ran local OCR across all 13 rendered pages. Document names and award identifiers belong to public institutional examples, including the CoE Training Center used in a demo. Unverified note author on p35 is outside the indexed window. CDC query crops exclude applicant metadata. Do not upload p35 or the complete PDFs."
+    }
+  },
+  "exact_query_image_matches": [],
+  "preflight_error": "Formal run requires a frozen, reviewed manifest"
+}

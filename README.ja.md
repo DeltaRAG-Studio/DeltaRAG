@@ -140,16 +140,33 @@ sh scripts/deploy.sh
 
 `http://127.0.0.1:8080` を開き、データディレクトリの `.bootstrap-token` を使って最初の管理者を登録します。完全な構成で起動するには `--full` または `-Full` を指定します。
 
-### 更新と Lite から Full への移行
+### 更新・自動更新と Lite から Full への移行
 
-既存のポートとデータディレクトリを指定してください。既存の Full 構成を更新する場合は `--full` を追加します。
+`scripts/deploy.sh` は **Lite（`--lite`）・Full（`--full`）・Demo（`--demo`）・Lite→Full 移行**のすべてに対応します。既存のポートとデータディレクトリを指定してください（Full / Demo の更新時は `--full` / `--demo` を付与）：
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --upgrade --version latest
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# 5 分ごとに GitHub Release を検知して自動更新（バックグラウンド登録前に確認プロンプト表示）
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-`--version` を省略すると最新の安定版イメージを取得します。`--components` を省略すると PostgreSQL、Qdrant、RustFS、Redis を有効にします。必要に応じて `vllm` や `ollama` を追加できます。Qdrant を選ぶと PostgreSQL も起動します。移行中は Lite が一時停止し、SQLite のスナップショットとローカルの添付ファイルが保持されます。`--plan` で選択内容を確認できます。
+`--version` を省略（または `--latest` を指定）すると `latest` を取得します。`--components` を省略すると PostgreSQL、Qdrant、RustFS、Redis を有効にします。自動更新は OS に応じて macOS `launchd`、Linux `systemd --user` / `crontab`、Windows PowerShell タスクスケジューラ（`.\scripts\deploy.ps1 -AutoUpdate`）へ自動対応します。`--plan` で事前確認できます。
+
+### オンラインデモモード（API コストゼロ・ワンクリック体験）
+
+Lite + Mock マルチモーダルモデルによる公開向け読み取り専用サンドボックス（`DELTARAG_DEMO_MODE=true`）を起動します。50 ページ 5 版 PDF、SLA/プライバシー改訂履歴、財務チャート・予約有効化ガイド、BEIR ベンチマーク結果を自動プリロードし、ログイン画面から登録不要のワンクリックで `Viewer` 体験が可能です（グローバル設定・外部 `stdio` MCP・`web_fetch`・自由登録はロックされます）。
+
+```sh
+./scripts/deploy.sh --demo
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+```
+
+定期リセットには `./scripts/demo_reset.sh --snapshot` / `--reset` を使用できます。[オンラインデモモード詳細](docs/ONLINE_DEMO_MODE.md)
 
 
 v0.2.4 では、個人とワークスペースの使用量、クエリごとの検索ベンチマーク、権限を指定できる API キー、知識データの交換、Markdown 編集、会話の共有が利用できます。「概要」には利用可能な更新のリリースノートが表示され、ナレッジベースの基本設定とアクセス権限は同じダイアログで管理できます。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

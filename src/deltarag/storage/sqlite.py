@@ -28,7 +28,7 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
-from deltarag.storage.base import StorageBackend
+from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 
 _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
@@ -708,6 +708,18 @@ class SqliteStorage(StorageBackend):
                 )
             ).fetchone()
         )["c"]
+        ver_cur = await self.conn.execute(
+            """
+            SELECT v.version, v.diff_summary
+            FROM doc_versions v
+            JOIN doc_lineages l ON v.lineage_id = l.lineage_id
+            WHERE l.collection_id = ?
+            """,
+            (cid,),
+        )
+        avg_reuse, inc_commits, total_commits, reuse_scope = compute_collection_reuse_stats(
+            (r["version"], r["diff_summary"]) for r in await ver_cur.fetchall()
+        )
         created_at = _from_iso(row["created_at"])
         assert created_at is not None
         row_keys = row.keys()
@@ -735,6 +747,10 @@ class SqliteStorage(StorageBackend):
             staged_chunks=staged_c,
             history_chunks=hist_c,
             document_count=doc_c,
+            avg_reuse_ratio=avg_reuse,
+            incremental_commits=inc_commits,
+            total_commits=total_commits,
+            reuse_scope=reuse_scope,
             created_at=created_at,
         )
 

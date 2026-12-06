@@ -140,16 +140,33 @@ sh scripts/deploy.sh
 
 開啟 `http://127.0.0.1:8080`，用資料目錄中的 `.bootstrap-token` 建立首位管理員。完整部署使用 `--full` 或 `-Full`。
 
-### 快速升級與 Lite 轉 Full
+### 快速升級、自動更新與 Lite 轉 Full
 
-沿用現有部署的連接埠與資料目錄。升級既有 Full 部署時加上 `--full`。
+`scripts/deploy.sh` 適用於 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）與 Lite 轉 Full** 所有部署模式，沿用現有連接埠與資料目錄即可（升級 Full / Demo 時加上 `--full` / `--demo`）：
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --upgrade --version latest
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# 開啟每 5 分鐘自動偵測 GitHub Release 並更新（註冊系統背景排程前會請求使用者確認）
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 會拉取最新穩定映像。省略 `--components` 會啟用 PostgreSQL、Qdrant、RustFS 和 Redis。可按需加入 `vllm` 或 `ollama`。選擇 Qdrant 也會啟動 PostgreSQL。轉換期間 Lite 會暫停，並保留 SQLite 快照及本機附件。加上 `--plan` 可預覽設定。
+省略 `--version` 或使用 `--latest` 會拉取 `latest`。省略 `--components` 會啟用 PostgreSQL、Qdrant、RustFS 和 Redis，可按需加入 `vllm` 或 `ollama`（選擇 Qdrant 也會啟動 PostgreSQL）。自動更新會依系統自動適配 macOS `launchd`、Linux `systemd --user` / `crontab` 及 Windows PowerShell Task Scheduler（`.\scripts\deploy.ps1 -AutoUpdate`），加上 `--plan` 可先預覽設定。
+
+### 線上演示模式（零 API 費用，一鍵免註冊體驗）
+
+以 Lite + Mock 多模態模型啟動公網唯讀體驗沙箱（`DELTARAG_DEMO_MODE=true`），自動預置 50 頁五版 PDF、SLA/隱私條款多版本 Diff、財報圖表與預約生效指引及內建 BEIR 評測報告；訪客於登入頁一鍵進入唯讀 `Viewer`，並鎖定全域模型設定、外部 `stdio` MCP、`web_fetch` 與自由註冊。
+
+```sh
+./scripts/deploy.sh --demo
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+```
+
+搭配 `./scripts/demo_reset.sh --snapshot` / `--reset` 可定期重置快照。[線上演示模式說明](docs/ONLINE_DEMO_MODE.md)
 
 
 v0.2.4 新增個人與工作區用量、可逐題檢視的檢索評測、具作用域的 API 金鑰、知識庫互通、Markdown 編輯與對話分享。「關於」可查看待更新版本的說明，知識庫的基本設定與權限共用一個視窗。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

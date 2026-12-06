@@ -8,6 +8,8 @@ import type {
 } from "@/api/types";
 import type { MessageKey } from "@/i18n";
 
+export const DEFAULT_RERANK_CANDIDATES = 8;
+
 export type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
 export type RoleKey = "embedding" | "reranker" | "llm";
 export type TestRoleKey = RoleKey | "web_search" | "web_fetch";
@@ -144,7 +146,7 @@ export const PRESETS: PresetDef[] = [
       model: "qwen3-vl-rerank",
       base_url: "https://dashscope.aliyuncs.com/api/v1",
       supports_vision: true,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     },
     llm: {
       provider: "openai_compat",
@@ -173,7 +175,7 @@ export const PRESETS: PresetDef[] = [
       model: "Qwen/Qwen3-VL-Reranker-2B",
       base_url: "http://127.0.0.1:8002/v1",
       supports_vision: true,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     },
     llm: {
       provider: "vllm",
@@ -202,7 +204,7 @@ export const PRESETS: PresetDef[] = [
       model: "Qwen/Qwen3-Reranker-4B",
       base_url: "https://api.siliconflow.cn/v1",
       supports_vision: false,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     },
     llm: {
       provider: "openai_compat",
@@ -231,7 +233,7 @@ export const PRESETS: PresetDef[] = [
       model: "mock-qwen3-vl-rerank",
       base_url: "local://mock",
       supports_vision: true,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     },
     llm: {
       provider: "none",
@@ -255,7 +257,7 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       dimensions: s.embedding.dimensions ?? 1024,
       supports_vision: s.embedding.supports_vision,
       batch_size: s.embedding.batch_size ?? 8,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
       timeout_seconds: s.embedding.timeout_seconds,
     },
     reranker: {
@@ -269,7 +271,7 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       dimensions: 1024,
       supports_vision: s.reranker.supports_vision,
       batch_size: 8,
-      top_n_candidates: s.reranker.top_n_candidates ?? 12,
+      top_n_candidates: s.reranker.top_n_candidates ?? DEFAULT_RERANK_CANDIDATES,
       timeout_seconds: s.reranker.timeout_seconds,
     },
     llm: {
@@ -283,7 +285,7 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       dimensions: 1024,
       supports_vision: false,
       batch_size: 8,
-      top_n_candidates: 12,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
       timeout_seconds: s.llm.timeout_seconds,
     },
     web_search: {

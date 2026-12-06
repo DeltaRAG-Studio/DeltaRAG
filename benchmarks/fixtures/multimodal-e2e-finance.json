@@ -1,0 +1,730 @@
+{
+  "documents": [
+    {
+      "id": "us-financial-statements",
+      "first": 1,
+      "last": 20,
+      "category": "financial",
+      "split": "test",
+      "family": "us-government-wide-financial-report",
+      "sha256": "0f3648ec16a69e0c5394d7d674d9f3978221170ea26d63d92277bbcc3d03e451",
+      "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/financial-statements-2024.pdf"
+    },
+    {
+      "id": "treasury-afr",
+      "first": 63,
+      "last": 86,
+      "category": "financial",
+      "split": "test",
+      "family": "us-treasury-agency-financial-report",
+      "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc",
+      "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2024-AFR-111524.pdf"
+    },
+    {
+      "id": "gao-afr",
+      "first": 109,
+      "last": 132,
+      "category": "financial",
+      "split": "test",
+      "family": "us-gao-performance-and-accountability-report",
+      "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882",
+      "source": "https://files.gao.gov/assets/gao-25-900570.pdf"
+    }
+  ],
+  "image_sources": [
+    {
+      "pdf": "us-financial-statements.pdf",
+      "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/financial-statements-2024.pdf",
+      "sha256": "0f3648ec16a69e0c5394d7d674d9f3978221170ea26d63d92277bbcc3d03e451"
+    },
+    {
+      "pdf": "treasury-afr.pdf",
+      "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2024-AFR-111524.pdf",
+      "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+    },
+    {
+      "pdf": "gao-afr.pdf",
+      "source": "https://files.gao.gov/assets/gao-25-900570.pdf",
+      "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+    },
+    {
+      "pdf": "us-management-discussion-analysis.pdf",
+      "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/management-discussion-analysis-2024.pdf",
+      "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+    },
+    {
+      "pdf": "us-executive-summary.pdf",
+      "source": "https://fiscal.treasury.gov/system/files/files/reports-statements/financial-report/2024/executive-summary-2024.pdf",
+      "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+    },
+    {
+      "pdf": "treasury-afr-2023-reference.pdf",
+      "source": "https://home.treasury.gov/system/files/266/Treasury-FY-2023-AFR-111523.pdf",
+      "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+    },
+    {
+      "pdf": "gao-afr-2023-reference.pdf",
+      "source": "https://files.gao.gov/assets/d24900483.pdf",
+      "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+    },
+    {
+      "pdf": "gao-financial-report-guide.pdf",
+      "source": "https://files.gao.gov/assets/gao-18-239sp.pdf",
+      "sha256": "32202b538de570033453c367489afa5f263b080866804628240d9fe92b33d432"
+    }
+  ],
+  "groups": [
+    {
+      "id": "fin-us-net-cost",
+      "document": "us-financial-statements",
+      "page": 8,
+      "bbox": [
+        0.09431,
+        0.12448,
+        0.91313,
+        0.83267
+      ],
+      "text": "Find the FY 2024 government-wide statement that lists gross cost, earned revenue and net cost separately for federal reporting entities.",
+      "joint": "Find the detailed statement behind this breakdown with separate gross cost, earned revenue and net cost columns for each entity.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 4,
+        "bbox": [
+          0.43,
+          0.138,
+          0.912,
+          0.388
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The executive summary agency cost pie points to the government-wide net cost statement; its entity rows explicitly show all three requested measures."
+    },
+    {
+      "id": "fin-us-operations",
+      "document": "us-financial-statements",
+      "page": 10,
+      "bbox": [
+        0.08824,
+        0.17569,
+        0.91214,
+        0.6827
+      ],
+      "text": "Locate the FY 2024 government-wide statement that separates individual and corporate income tax and shows changes in net position by dedicated-fund status.",
+      "joint": "Locate the detailed source statement for the latest stack and show how its two largest sources vary across funding groups.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 5,
+        "bbox": [
+          0.44,
+          0.171,
+          0.912,
+          0.415
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The chart labels government-wide tax categories; the target statement disaggregates the same categories by fund status."
+    },
+    {
+      "id": "fin-us-deficit-reconciliation",
+      "document": "us-financial-statements",
+      "page": 12,
+      "bbox": [
+        0.08824,
+        0.15539,
+        0.91216,
+        0.79376
+      ],
+      "text": "Find the government-wide reconciliation from net operating cost to the budget deficit for fiscal years 2024 and 2023.",
+      "joint": "Find the financial statement that reconciles the two reporting measures shown in this chart, including adjustments for noncash expenses.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 3,
+        "bbox": [
+          0.432,
+          0.515,
+          0.912,
+          0.791
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The summary chart juxtaposes net operating cost and budget deficit; the reconciliation table gives both years plus noncash and other adjustment rows."
+    },
+    {
+      "id": "fin-us-cash-balance",
+      "document": "us-financial-statements",
+      "page": 13,
+      "bbox": [
+        0.08824,
+        0.15067,
+        0.90962,
+        0.79633
+      ],
+      "text": "In the government-wide financial statements, find beginning and ending cash balance alongside the budget deficit, debt issuance, and other activities.",
+      "joint": "Find the comparable source statement for fiscal years 2024 and 2023 and expand the highlighted card into its underlying funding lines.",
+      "image": {
+        "pdf": "gao-financial-report-guide.pdf",
+        "page": 47,
+        "bbox": [
+          0.087,
+          0.491,
+          0.507,
+          0.77
+        ],
+        "sha256": "32202b538de570033453c367489afa5f263b080866804628240d9fe92b33d432"
+      },
+      "evidence": "An independently produced GAO education diagram uses a rotated cash-flow card to relate illustrative historical borrowing, debt repayment, and beginning and ending cash. The complete FY 2024/2023 statement on p13 is the same financial exhibit type. No pixels or figures are drawn from the target PDF."
+    },
+    {
+      "id": "fin-us-balance-sheet",
+      "document": "us-financial-statements",
+      "page": 14,
+      "bbox": [
+        0.08824,
+        0.15478,
+        0.91196,
+        0.6618
+      ],
+      "text": "Find the comparative consolidated balance sheet reporting U.S. government assets, liabilities and net position as of September 30, 2024 and 2023.",
+      "joint": "Find the detailed source of the two columns and expand the main liabilities into their components.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 5,
+        "bbox": [
+          0.44,
+          0.52,
+          0.911,
+          0.776
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The summary comparison uses the consolidated assets and liabilities; the target balance sheets also enumerate debt holdings and net position."
+    },
+    {
+      "id": "fin-us-fiscal-projections",
+      "document": "us-financial-statements",
+      "page": 15,
+      "bbox": [
+        0.087,
+        0.145,
+        0.917,
+        0.548
+      ],
+      "text": "Find the 75-year present-value statement comparing projected government receipts, noninterest spending, and the fiscal gap.",
+      "joint": "Find the official statement behind the time series, expressed as 75-year present values instead of annual percentages.",
+      "image": {
+        "pdf": "us-executive-summary.pdf",
+        "page": 7,
+        "bbox": [
+          0.406,
+          0.435,
+          0.91,
+          0.696
+        ],
+        "sha256": "35274ba6e7cd657203b49f126eafec8c2ae7f3d9709199c71cf8b39558d2b1dc"
+      },
+      "evidence": "The reference is an annual series for total spending and receipts; the target has 75-year present values and the fiscal gap."
+    },
+    {
+      "id": "fin-us-social-insurance",
+      "document": "us-financial-statements",
+      "page": 16,
+      "bbox": [
+        0.08823,
+        0.15687,
+        0.91203,
+        0.84406
+      ],
+      "text": "Find the federal social insurance statement reporting actuarial estimates across five valuation dates for Social Security and Medicare.",
+      "joint": "Find the full valuation schedule underlying this summary with five dates and program-level rows.",
+      "image": {
+        "pdf": "us-management-discussion-analysis.pdf",
+        "page": 21,
+        "bbox": [
+          0.146,
+          0.42,
+          0.855,
+          0.802
+        ],
+        "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+      },
+      "evidence": "MD&A Table 7 summarizes the actuarial shortfall; the corresponding statement shows five columns of valuations by program and group."
+    },
+    {
+      "id": "fin-us-social-insurance-changes",
+      "document": "us-financial-statements",
+      "page": 19,
+      "bbox": [
+        0.08824,
+        0.17039,
+        0.91218,
+        0.47451
+      ],
+      "text": "Find the fiscal year 2024 rollforward of Social Security and Medicare actuarial shortfalls with separate changes for assumptions, methods and programmatic data.",
+      "joint": "Expand the year in the exhibit into separate program columns and locate the line for changes in methods and programmatic data.",
+      "image": {
+        "pdf": "us-management-discussion-analysis.pdf",
+        "page": 22,
+        "bbox": [
+          0.356,
+          0.115,
+          0.85,
+          0.413
+        ],
+        "sha256": "98f5c4343990e3922fbc5dd06d8f7c7002a8bc0630b6a0e5cf3fb192b14bd5d0"
+      },
+      "evidence": "MD&A Table 8 summarizes reasons for changes. The reference keeps its first data column, FY 2024. The p19 statement decomposes those changes into each program, while p20 explicitly covers FY 2023."
+    },
+    {
+      "id": "fin-treasury-assets",
+      "document": "treasury-afr",
+      "page": 64,
+      "bbox": [
+        0.07406,
+        0.1547,
+        0.88177,
+        0.6348
+      ],
+      "text": "Locate the U.S. Treasury consolidated balance-sheet assets table, including taxes receivable, investments and loans receivable.",
+      "joint": "Find the detailed source for this composition and show the component balances used to calculate the slices.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 40,
+        "bbox": [
+          0.086,
+          0.482,
+          0.459,
+          0.751
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 2 shows asset composition. The indexed assets table decomposes the categories."
+    },
+    {
+      "id": "fin-treasury-liabilities",
+      "document": "treasury-afr",
+      "page": 65,
+      "bbox": [
+        0.07412,
+        0.1547,
+        0.86216,
+        0.71054
+      ],
+      "text": "Locate the U.S. Treasury liabilities and net position table that distinguishes federal debt and interest payable from other liabilities.",
+      "joint": "Find the detailed source for this composition and show the reported balance after accounting for the categories depicted.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 41,
+        "bbox": [
+          0.092,
+          0.464,
+          0.468,
+          0.752
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 3 shows liability composition. The detail table includes liabilities and net position."
+    },
+    {
+      "id": "fin-treasury-net-cost",
+      "document": "treasury-afr",
+      "page": 66,
+      "bbox": [
+        0.07406,
+        0.15531,
+        0.86304,
+        0.68091
+      ],
+      "text": "Locate the Treasury fiscal years 2024 and 2023 consolidated statements of net cost showing Treasury operations and non-entity costs.",
+      "joint": "Find the detailed source statement for the two series and the total in the latest year and the year before.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 42,
+        "bbox": [
+          0.117,
+          0.084,
+          0.883,
+          0.359
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 4 compares the Treasury operations and non-entity cost categories that the detailed statement separates."
+    },
+    {
+      "id": "fin-treasury-net-position-2024",
+      "document": "treasury-afr",
+      "page": 67,
+      "bbox": [
+        0.07411,
+        0.1526,
+        0.97234,
+        0.54136
+      ],
+      "text": "Find the FY 2024 Treasury changes in net position statement with dedicated-collections, other-funds, eliminations, and consolidated columns.",
+      "joint": "For the latest year shown, find the statement supporting the line series and expand its change by fund grouping.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 40,
+        "bbox": [
+          0.123,
+          0.071,
+          0.877,
+          0.347
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "A period-end time series summarizes net position; the detailed FY 2024 change statement separately accounts for the movements.",
+      "image_only_limit": "The image shows period-end position, which also relates to the Treasury balance sheet. The change-statement interpretation depends on the ranking criterion.",
+      "image_additional_relevance": [
+        {
+          "page": 65,
+          "bbox": [
+            0.074,
+            0.678,
+            0.864,
+            0.708
+          ],
+          "reason": "The balance sheet reports the ending total in the line series, in addition to the requested change statement."
+        }
+      ]
+    },
+    {
+      "id": "fin-treasury-net-position-2023",
+      "document": "treasury-afr",
+      "page": 68,
+      "bbox": [
+        0.07405,
+        0.1526,
+        0.97227,
+        0.55649
+      ],
+      "text": "Find the FY 2023 Treasury changes in net position comparative statement showing beginning and ending balances by fund grouping.",
+      "joint": "For the final year shown, find the statement that explains the movement in the line series and gives the breakdown by fund grouping.",
+      "image": {
+        "pdf": "treasury-afr-2023-reference.pdf",
+        "page": 43,
+        "bbox": [
+          0.119,
+          0.068,
+          0.886,
+          0.361
+        ],
+        "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+      },
+      "evidence": "This FY 2023 report time-series crop retains the labelled 2023 ending net position; the current report's comparative FY 2023 change table expands the reconciliation.",
+      "image_only_limit": "Ending-position chart can also support the balance sheet, and cannot by itself guarantee the intended statement class.",
+      "image_additional_relevance": [
+        {
+          "page": 65,
+          "bbox": [
+            0.074,
+            0.678,
+            0.864,
+            0.708
+          ],
+          "reason": "The balance sheet reports the ending total in the line series, in addition to the requested change statement."
+        }
+      ]
+    },
+    {
+      "id": "fin-treasury-budgetary-2024",
+      "document": "treasury-afr",
+      "page": 69,
+      "bbox": [
+        0.07411,
+        0.13974,
+        0.86936,
+        0.54871
+      ],
+      "text": "Locate Treasury's FY 2024 budgetary resources statement showing unobligated balance, new obligations, and agency outlays.",
+      "joint": "Find the detailed source statement for the last year in this figure and show how each of the two plotted measures is calculated.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 44,
+        "bbox": [
+          0.116,
+          0.084,
+          0.883,
+          0.278
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Treasury Financial Highlights Figure 6 compares budgetary resources and net outlays including the latest FY 2024 observation."
+    },
+    {
+      "id": "fin-treasury-budgetary-2023",
+      "document": "treasury-afr",
+      "page": 70,
+      "bbox": [
+        0.07411,
+        0.13974,
+        0.86226,
+        0.55008
+      ],
+      "text": "Find the FY 2023 Treasury comparative statement of budgetary resources, including unobligated balances, obligations, and agency outlays.",
+      "joint": "Find the detailed statement for the last fiscal year in this chart, including the rows for unexpired and expired unobligated balances.",
+      "image": {
+        "pdf": "treasury-afr-2023-reference.pdf",
+        "page": 46,
+        "bbox": [
+          0.116,
+          0.563,
+          0.886,
+          0.809
+        ],
+        "sha256": "c7697b0d284c2a54819d3cd7adaa6ab3427efd94d8843ed6880e2f1214cef04f"
+      },
+      "evidence": "The FY 2023 report graph ends in FY 2023 and supplies an alternate visualization of resources and net outlays."
+    },
+    {
+      "id": "fin-treasury-custodial",
+      "document": "treasury-afr",
+      "page": 71,
+      "bbox": [
+        0.07412,
+        0.15243,
+        0.86226,
+        0.48157
+      ],
+      "text": "Find Treasury's consolidated custodial-activity statement tracing tax collections, refunds and dispositions to collecting entities.",
+      "joint": "For the latest amount shown, find the detailed statement that breaks the total into collections, reductions and dispositions.",
+      "image": {
+        "pdf": "treasury-afr.pdf",
+        "page": 44,
+        "bbox": [
+          0.538,
+          0.286,
+          0.924,
+          0.499
+        ],
+        "sha256": "7e2d20e64a63f7da6eda0f1e4b9b5cca673224770e0fd90684fc127bd8762fdc"
+      },
+      "evidence": "Figure 7 labels net revenue received (custodial); the target statement explicitly traces collection and disposition."
+    },
+    {
+      "id": "fin-gao-balance-sheet",
+      "document": "gao-afr",
+      "page": 115,
+      "bbox": [
+        0.08824,
+        0.16044,
+        0.84353,
+        0.68361
+      ],
+      "text": "Find GAO's 2024 and 2023 balance sheets with assets, liabilities and net position reported in thousands.",
+      "joint": "Locate the source table for the three totals and identify how the first two totals distinguish internal and external components.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.08,
+          0.36,
+          0.89,
+          0.45
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "The summary snapshot shows GAO assets/liabilities; the detailed balance sheet includes intragovernmental components and net position."
+    },
+    {
+      "id": "fin-gao-net-cost",
+      "document": "gao-afr",
+      "page": 116,
+      "bbox": [
+        0.08824,
+        0.16044,
+        0.89883,
+        0.64243
+      ],
+      "text": "Find the GAO statements of net cost that arrange gross costs and earned revenues by strategic goal.",
+      "joint": "For each numbered line in the exhibit, find the source table that separates the two components behind the displayed amount.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.08,
+          0.445,
+          0.89,
+          0.646
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "Financial snapshot summarizes GAO net cost by goal; the detailed statement shows gross/earned/net values."
+    },
+    {
+      "id": "fin-gao-net-position",
+      "document": "gao-afr",
+      "page": 117,
+      "bbox": [
+        0.08824,
+        0.16062,
+        0.81308,
+        0.55547
+      ],
+      "text": "Locate the GAO statements of changes in net position showing appropriations used, imputed financing, and cumulative results of operations.",
+      "joint": "Find the latest comparative statement underlying this extract and expand the subtotal at the end of the first section.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 115,
+        "bbox": [
+          0.088,
+          0.145,
+          0.818,
+          0.371
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The earlier report's partial table includes headings and previous-year figures. The target is the subsequently issued comparative statement, including FY 2024."
+    },
+    {
+      "id": "fin-gao-budgetary",
+      "document": "gao-afr",
+      "page": 118,
+      "bbox": [
+        0.08824,
+        0.1614,
+        0.82434,
+        0.52018
+      ],
+      "text": "Find the GAO detailed statement covering budgetary resources, new obligations, unobligated balances, and agency outlays.",
+      "joint": "Find the main financial statement for the current year, with separate rows for the three measures in the exhibit.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 126,
+        "bbox": [
+          0.093,
+          0.185,
+          0.913,
+          0.397
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "Earlier GAO reconciliation uses resources, obligations and outlays from the same reporting framework in a different table.",
+      "image_only_limit": "A budgetary-resource note could also match the older reconciliation image without the detailed-statement instruction.",
+      "image_additional_relevance": [
+        {
+          "page": 128,
+          "bbox": [
+            0.096,
+            0.142,
+            0.917,
+            0.328
+          ],
+          "reason": "This is the current report reconciliation corresponding exactly to the prior-report exhibit type; the general statement on p118 is also related."
+        }
+      ]
+    },
+    {
+      "id": "fin-gao-fund-balance",
+      "document": "gao-afr",
+      "page": 122,
+      "bbox": [
+        0.08824,
+        0.19429,
+        0.91362,
+        0.36348
+      ],
+      "text": "In GAO's FY 2024 financial notes, find the Fund Balance with Treasury table showing available and unavailable unobligated balances and obligated balances not yet disbursed.",
+      "joint": "Find the same breakdown in the newest report and identify the rows distinguishing available, unavailable, and outstanding amounts.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 120,
+        "bbox": [
+          0.087,
+          0.085,
+          0.74,
+          0.256
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The source extract of the previous-year note shows the status categories and separates availability; the 2024 note has the next-year values."
+    },
+    {
+      "id": "fin-gao-ppe",
+      "document": "gao-afr",
+      "page": 122,
+      "bbox": [
+        0.09559,
+        0.63214,
+        0.90441,
+        0.74633
+      ],
+      "text": "Locate the GAO FY 2024 property and equipment table showing useful life, acquisition value, accumulated depreciation and net book value.",
+      "joint": "Find the newest version of this exhibit, including the entries showing how the recorded cost arrives at its current value.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 120,
+        "bbox": [
+          0.097,
+          0.514,
+          0.66,
+          0.635
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "The FY 2023 GAO exhibit contains prior-year asset-class rows; the FY 2024 exhibit on physical page 122 updates their amounts.",
+      "image_only_limit": "The current report also includes a separate FY 2023 table with the same year as this prior-report extract. No image-only guarantee of a unique FY 2024 target.",
+      "image_additional_relevance": [
+        {
+          "page": 123,
+          "bbox": [
+            0.095,
+            0.088,
+            0.906,
+            0.203
+          ],
+          "reason": "The reference displays the FY 2023 asset-class values, also appearing in the FY 2023 comparison in the current report."
+        }
+      ]
+    },
+    {
+      "id": "fin-gao-retirement",
+      "document": "gao-afr",
+      "page": 125,
+      "bbox": [
+        0.09559,
+        0.08806,
+        0.90894,
+        0.27423
+      ],
+      "text": "Find the GAO Comptroller General Retirement Plan table reconciling the actuarial liability from the prior year to FY 2024.",
+      "joint": "Find the FY 2024 version of this exhibit, with figures separating experience changes and assumption changes before payments.",
+      "image": {
+        "pdf": "gao-afr-2023-reference.pdf",
+        "page": 122,
+        "bbox": [
+          0.095,
+          0.631,
+          0.63,
+          0.812
+        ],
+        "sha256": "30732f3dd3cfb55119df9dd119bc004362d57c6ebd50a4db67f4e65da1ba2f09"
+      },
+      "evidence": "Prior edition rollforward for the Comptroller General retirement plan contains actuarial components; the target includes FY 2024."
+    },
+    {
+      "id": "fin-gao-salary",
+      "document": "gao-afr",
+      "page": 127,
+      "bbox": [
+        0.08824,
+        0.15558,
+        0.91176,
+        0.27162
+      ],
+      "text": "Find GAO’s salary and benefits expense table comparing salaries and retirement benefits included in its FY 2024 and 2023 net cost of operations.",
+      "joint": "For the largest share shown, find the table that separates costs funded directly from those funded externally.",
+      "image": {
+        "pdf": "gao-afr.pdf",
+        "page": 7,
+        "bbox": [
+          0.517,
+          0.084,
+          0.913,
+          0.31
+        ],
+        "sha256": "1c39995431cd7b758e574a09dc5e70d65729c4f880e0e9c7ef30705068ef3882"
+      },
+      "evidence": "The summary pie shows GAO salary and retirement shares; Note 10 details salary, benefits and OPM funding."
+    }
+  ]
+}

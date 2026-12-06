@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { api } from "@/api/client";
-import type { AuthStatusResponse, TenantView, UserView } from "@/api/types";
+import type { AuthStatusResponse, DemoStatusInfo, TenantView, UserView } from "@/api/types";
 
 interface AuthState {
   loaded: boolean;
   initialized: boolean;
+  demoMode: boolean;
+  demoInfo: DemoStatusInfo | null;
   allowOpenSignup: boolean;
   defaultSignupRole: "member" | "viewer" | "pending";
   minPasswordLength: number;
@@ -18,6 +20,7 @@ interface AuthState {
   totalTenants: number;
 
   refresh: () => Promise<AuthStatusResponse | null>;
+  enterDemo: () => Promise<UserView>;
   logout: () => Promise<void>;
   switchTenant: (tenantId: string) => Promise<void>;
 }
@@ -25,6 +28,8 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   loaded: false,
   initialized: false,
+  demoMode: false,
+  demoInfo: null,
   allowOpenSignup: true,
   defaultSignupRole: "member",
   minPasswordLength: 6,
@@ -43,6 +48,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         loaded: true,
         initialized: st.initialized,
+        demoMode: Boolean(st.demo_mode || st.demo?.enabled),
+        demoInfo: st.demo ?? null,
         allowOpenSignup: st.allow_open_signup,
         defaultSignupRole: st.default_signup_role,
         minPasswordLength: st.min_password_length ?? 6,
@@ -60,6 +67,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loaded: true });
       return null;
     }
+  },
+
+  enterDemo: async () => {
+    const res = await api.demoLogin();
+    await get().refresh();
+    return res.user;
   },
 
   logout: async () => {

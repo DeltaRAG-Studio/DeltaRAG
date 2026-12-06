@@ -1,0 +1,96 @@
+{
+  "faults_injected": true,
+  "checks": [
+    {
+      "case": "image_embedding_timeout",
+      "status": "degraded_empty",
+      "expected_status": "degraded_empty",
+      "vector_readiness": "ready",
+      "codes": [
+        "query_embedding_failed"
+      ],
+      "hit_count": 0,
+      "rerank_scores": [],
+      "passed": true
+    },
+    {
+      "case": "vision_unsupported",
+      "status": "degraded_empty",
+      "expected_status": "degraded_empty",
+      "vector_readiness": "ready",
+      "codes": [
+        "query_image_unsupported",
+        "query_embedding_failed"
+      ],
+      "hit_count": 0,
+      "rerank_scores": [],
+      "passed": true
+    },
+    {
+      "case": "reranker_timeout",
+      "status": "ok",
+      "expected_status": "ok",
+      "vector_readiness": "ready",
+      "codes": [
+        "rerank_failed"
+      ],
+      "hit_count": 1,
+      "rerank_scores": [
+        null
+      ],
+      "passed": true,
+      "retained_fusion_order": true
+    },
+    {
+      "case": "pure_image_pending",
+      "status": "not_ready",
+      "expected_status": "not_ready",
+      "vector_readiness": "partial_pending",
+      "codes": [
+        "visual_vectors_pending"
+      ],
+      "hit_count": 0,
+      "rerank_scores": [],
+      "passed": true
+    },
+    {
+      "case": "pure_image_failed",
+      "status": "not_ready",
+      "expected_status": "not_ready",
+      "vector_readiness": "failed_chunks",
+      "codes": [
+        "visual_vectors_failed"
+      ],
+      "hit_count": 0,
+      "rerank_scores": [],
+      "passed": true
+    },
+    {
+      "case": "latest_obsolete",
+      "versions": [
+        2
+      ],
+      "obsolete_hits": 0,
+      "future_hits": 0,
+      "passed": true
+    },
+    {
+      "case": "latest_active",
+      "versions": [
+        2
+      ],
+      "obsolete_hits": 0,
+      "future_hits": 0,
+      "passed": true
+    },
+    {
+      "case": "latest_future",
+      "versions": [
+        2
+      ],
+      "obsolete_hits": 0,
+      "future_hits": 0,
+      "passed": true
+    }
+  ]
+}

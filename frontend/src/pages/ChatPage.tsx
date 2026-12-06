@@ -64,6 +64,7 @@ export function ChatPage() {
   } = useWorkspaceStore();
   const activeTenantId = useAuthStore((s) => s.activeTenant?.tenant_id ?? "default");
   const currentUserId = useAuthStore((s) => s.currentUser?.user_id);
+  const demoMode = useAuthStore((s) => s.demoMode);
   const prevTenantIdRef = useRef(activeTenantId);
   const tenantChanged = prevTenantIdRef.current !== activeTenantId;
   const handledNewChat = useRef<string | null>(null);
@@ -652,16 +653,18 @@ export function ChatPage() {
           >
             <Download className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => setShareOpen(true)}
-            disabled={!activeConvId || localMessages.length === 0}
-            aria-label={t("share.button")}
-            title={t("share.button")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg disabled:opacity-45"
-          >
-            <Share2 className="h-4 w-4" />
-          </button>
+          {!demoMode && (
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              disabled={!activeConvId || localMessages.length === 0}
+              aria-label={t("share.button")}
+              title={t("share.button")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg disabled:opacity-45"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
+          )}
         </div>
         {userTurns.length > 0 && (
           <div className="pointer-events-none absolute right-2 top-2 z-20 opacity-0 transition-opacity duration-150 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 xl:hidden">
@@ -680,10 +683,12 @@ export function ChatPage() {
         {/* Top subtle notice if chat LLM not configured */}
         {chatMeta && !chatMeta.llm_configured && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/60 py-1.5 pl-28 pr-3.5 text-xs text-fg-secondary sm:pl-32 sm:pr-4">
-            <span>{t("chat.noLlmNotice")}</span>
-            <Button variant="secondary" size="sm" onClick={() => navigate("/settings/models")}>
-              {t("chat.goSettings")}
-            </Button>
+            <span>{demoMode ? t("demo.chatNotice") : t("chat.noLlmNotice")}</span>
+            {!demoMode && (
+              <Button variant="secondary" size="sm" onClick={() => navigate("/settings/models")}>
+                {t("chat.goSettings")}
+              </Button>
+            )}
           </div>
         )}
 
@@ -850,12 +855,29 @@ export function ChatPage() {
                 </div>
               )}
 
+              {demoMode && activeConvId === "demo-showcase-conversation" && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/70 px-3.5 py-2 text-xs text-fg-secondary">
+                  <span>{t("demo.showcaseReadOnly")}</span>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleNewChat()}
+                    className="h-7 rounded-lg px-2.5 text-[11.5px]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("demo.startNewChat")}
+                  </Button>
+                </div>
+              )}
+
               {/* Auto-Growing Mirror Textarea */}
               <div className="relative w-full">
                 <textarea
                   ref={textareaRef}
                   rows={1}
                   value={input}
+                  disabled={demoMode && activeConvId === "demo-showcase-conversation"}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -864,6 +886,7 @@ export function ChatPage() {
                     }
                   }}
                   onPaste={(e) => {
+                    if (demoMode) return;
                     const files = Array.from(e.clipboardData.files || []);
                     if (files.length > 0) {
                       e.preventDefault();
@@ -1050,29 +1073,33 @@ export function ChatPage() {
                     </button>
                   )}
 
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept="image/*,.pdf,.md,.markdown,.txt,.docx"
-                    className="hidden"
-                    onChange={(e) => {
-                      const picked = Array.from(e.target.files || []);
-                      if (picked.length > 0) {
-                        setAttachedFiles((prev) => [...prev, ...picked]);
-                      }
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label={t("chat.attach")}
-                    title={t("chat.attach")}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
-                  >
-                    <Paperclip className="h-4 w-4" />
-                  </button>
+                  {!demoMode && (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf,.md,.markdown,.txt,.docx"
+                        className="hidden"
+                        onChange={(e) => {
+                          const picked = Array.from(e.target.files || []);
+                          if (picked.length > 0) {
+                            setAttachedFiles((prev) => [...prev, ...picked]);
+                          }
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        aria-label={t("chat.attach")}
+                        title={t("chat.attach")}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                      >
+                        <Paperclip className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
 
                   {isStreaming ? (
                     <button

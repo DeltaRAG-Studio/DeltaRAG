@@ -3,7 +3,6 @@ import { APP_VERSION, RELEASE_NOTES } from "@/components/settings/aboutContent";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { hasSeenRelease, markReleaseSeen } from "@/lib/releaseSeen";
-import { ConfettiBurst } from "./ConfettiBurst";
 
 export function WhatsNewDialog() {
   const { locale, t } = useI18n();
@@ -24,36 +23,33 @@ export function WhatsNewDialog() {
   if (!note) return null;
 
   return (
-    <>
-      <ConfettiBurst active={open} />
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) dismiss();
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("release.whatsNew", { version: APP_VERSION })}</DialogTitle>
-            <DialogDescription>
-              {note.date}
-            </DialogDescription>
-          </DialogHeader>
-          <ul className="mb-4 space-y-2.5">
-            {note.items.map((item) => (
-              <li key={item} className="flex gap-2.5 text-[13px] leading-relaxed text-fg-secondary">
-                <span className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-fg" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex justify-end">
-            <Button type="button" variant="primary" size="sm" onClick={dismiss}>
-              {t("release.gotIt")}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismiss();
+      }}
+    >
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("release.whatsNew", { version: APP_VERSION })}</DialogTitle>
+          <DialogDescription>
+            {note.date}
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="mb-4 space-y-2.5">
+          {note.items.map((item) => (
+            <li key={item} className="flex gap-2.5 text-[13px] leading-relaxed text-fg-secondary">
+              <span className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-fg" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex justify-end">
+          <Button type="button" variant="primary" size="sm" onClick={dismiss}>
+            {t("release.gotIt")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

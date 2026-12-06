@@ -27,7 +27,7 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
-from deltarag.storage.base import StorageBackend
+from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.postgres_vectors import parse_vector, vector_literal
 from deltarag.storage.qdrant_projection import QdrantProjection
@@ -463,6 +463,20 @@ class PostgresStorage(StorageBackend):
                 (cid,),
             )
         ).fetchone()
+        ver_rows = await (
+            await conn.execute(
+                """
+                SELECT v.version, v.diff_summary
+                FROM doc_versions v
+                JOIN doc_lineages l ON v.lineage_id = l.lineage_id
+                WHERE l.collection_id = %s
+                """,
+                (cid,),
+            )
+        ).fetchall()
+        avg_reuse, inc_commits, total_commits, reuse_scope = compute_collection_reuse_stats(
+            (r["version"], r["diff_summary"]) for r in ver_rows
+        )
         return CollectionInfo(
             collection_id=str(cid),
             name=row["name"],
@@ -483,6 +497,10 @@ class PostgresStorage(StorageBackend):
             staged_chunks=int(r2["c"]),
             history_chunks=int(r3["c"]),
             document_count=int(r4["c"]),
+            avg_reuse_ratio=avg_reuse,
+            incremental_commits=inc_commits,
+            total_commits=total_commits,
+            reuse_scope=reuse_scope,
             created_at=_utc(row["created_at"]),
         )
 

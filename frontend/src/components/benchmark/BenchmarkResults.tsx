@@ -3,13 +3,15 @@ import {
   Clock,
   ExternalLink,
   Gauge,
+  Search,
   Target,
   TriangleAlert,
   Trophy,
   Zap,
 } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { BenchmarkResult } from "@/api/types";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Card, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { BenchmarkTraceRow } from "./BenchmarkTraceRow";
@@ -18,9 +20,40 @@ function pct(value: number | undefined): string {
   return `${((value ?? 0) * 100).toFixed(1)}%`;
 }
 
-export function BenchmarkResults({ result }: { result: BenchmarkResult }) {
+export function BenchmarkResults({
+  result,
+  selectedQueryIndex,
+  onInspectQuery,
+}: {
+  result: BenchmarkResult;
+  selectedQueryIndex?: number | null;
+  onInspectQuery?: (index: number) => void;
+}) {
   const { t } = useI18n();
+  const [traceFilter, setTraceFilter] = useState<"all" | "perfect" | "partial" | "missed">("all");
+  const [traceSearch, setTraceSearch] = useState("");
   const ndcgScore = result.metrics["ndcg@10"] ?? 0;
+
+  const indexedTraces = useMemo(
+    () => result.per_query.map((trace, index) => ({ trace, index })),
+    [result.per_query],
+  );
+
+  const filteredTraces = useMemo(() => {
+    const q = traceSearch.trim().toLowerCase();
+    return indexedTraces.filter(({ trace }) => {
+      const score = trace["ndcg@10"];
+      if (traceFilter === "perfect" && score < 0.999) return false;
+      if (traceFilter === "partial" && (score <= 0 || score >= 0.999)) return false;
+      if (traceFilter === "missed" && score > 0) return false;
+      if (!q) return true;
+      return (
+        trace.query.toLowerCase().includes(q) ||
+        trace.expected.some((id) => id.toLowerCase().includes(q)) ||
+        trace.retrieved.some((id) => id.toLowerCase().includes(q))
+      );
+    });
+  }, [indexedTraces, traceFilter, traceSearch]);
 
   const kpis = [
     {
@@ -232,21 +265,73 @@ export function BenchmarkResults({ result }: { result: BenchmarkResult }) {
         )}
       </Card>
 
-      {/* Per-Query Trace List */}
-      <Card className="rounded-xl border-hairline bg-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Per-Query Trace List (filterable + bounded scrollable height) */}
+      <Card className="flex max-h-[620px] min-w-0 flex-col overflow-hidden rounded-xl border-hairline bg-card p-4 sm:p-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Gauge className="h-4 w-4 text-fg-muted" />
             <h2 className="text-sm font-semibold tracking-tight text-fg">
               {t("benchmark.traceTitle")}
             </h2>
+            <Badge className="font-mono text-[10px] tabular-nums">
+              {filteredTraces.length}/{result.per_query.length}
+            </Badge>
           </div>
           <span className="text-[11.5px] text-fg-muted">{t("benchmark.traceHint")}</span>
         </div>
-        <div className="mt-3.5 space-y-2">
-          {result.per_query.map((trace, index) => (
-            <BenchmarkTraceRow key={`${trace.query}-${index}`} trace={trace} index={index} />
+
+        <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
+            {(
+              [
+                ["all", t("benchmark.filterAll")],
+                ["perfect", t("benchmark.filterPerfect")],
+                ["partial", t("benchmark.filterPartial")],
+                ["missed", t("benchmark.filterMissed")],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTraceFilter(key)}
+                className={cn(
+                  "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all",
+                  traceFilter === key
+                    ? "bg-card text-fg shadow-2xs"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
+            <Input
+              value={traceSearch}
+              onChange={(e) => setTraceSearch(e.target.value)}
+              placeholder={t("benchmark.filterSearch")}
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="mt-3.5 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+          {filteredTraces.map(({ trace, index }) => (
+            <BenchmarkTraceRow
+              key={`${trace.query}-${index}`}
+              trace={trace}
+              index={index}
+              selected={selectedQueryIndex === index}
+              onInspect={onInspectQuery ? () => onInspectQuery(index) : undefined}
+            />
           ))}
+          {filteredTraces.length === 0 && (
+            <div className="rounded-lg border border-dashed border-hairline bg-sidebar/30 py-8 text-center text-xs text-fg-muted">
+              {t("benchmark.traceEmpty")}
+            </div>
+          )}
         </div>
       </Card>
     </div>

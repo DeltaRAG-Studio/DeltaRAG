@@ -1,0 +1,97 @@
+[
+  {
+    "id": "nasa-se-04",
+    "passed": true,
+    "reason": "复审新参照为同一官方手册物理第 101 页完整的图 5.3-1，图左有四个输入，仅 Specified Requirements Baseline 是 baseline。联合题给出空间位置及上游定义限定，图提供用于消歧的输入。物理第 65 页图 4.2-1 的目标框及原文本题均复核通过。",
+    "concerns": [
+      "图像和目标为不同过程图，pHash 距离 26/64。",
+      "纯图可兼容同章其他受验证流程影响的图，文档级和区域级次相关需预先裁定。"
+    ],
+    "initial_review": {
+      "passed": false,
+      "reason": "NASA 手册物理第 65 页的框覆盖图 4.2-1，文本题与图匹配。第 16 页的框只有图 2.1-1 中的阶段名，缺少相邻节点和连线。图文联合需要阶段名再按三栏流程图检索，但阶段名可直接从图中文字读出，纯图条件可退化为字面匹配。",
+      "concerns": [
+        "图像参照实质是文字标签，未提供独立结构证据。",
+        "目标和参照不是同图重裁，pHash 距离 30/64。"
+      ]
+    },
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a",
+    "first_recheck_fixture_sha256": "00707413b4e0b61a11732c5256008c9e9dc8099da3d228482af8e006b16e8ca7"
+  },
+  {
+    "id": "nasa-se-02",
+    "passed": true,
+    "reason": "第三轮复审通过。图文联合明确限定为原 PDF 物理第 110 页图 5.4-1 左侧自上而下第二个输入，实图为 Stakeholder Expectation Baseline。系统设计章节中第 56 页图 4.1-1 是其上游定义流程；仍需读图定位输入。",
+    "concerns": [
+      "图像和目标为不同过程图，pHash 距离 36/64。",
+      "纯图仍可能检索到其他围绕基线的流程图，次级相关需在评测前裁定。"
+    ],
+    "initial_review": {
+      "passed": false,
+      "reason": "物理第 56 页的框覆盖图 4.1-1，文本题与图匹配。第 109 页的参照是一段仅含文字的条目，正文直接给出 Stakeholder Expectations Definition Process 名称，可仅靠 OCR 获得索引关键词。",
+      "concerns": [
+        "纯文本截图不符合不同真实图示的图搜图要求。",
+        "目标和参照不是同图重裁，pHash 距离 34/64。"
+      ]
+    },
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a",
+    "intermediate_review": {
+      "passed": false,
+      "reason": "复审新参照为同一官方手册物理第 110 页完整的图 5.4-1，包含所需 Stakeholder Expectation Baseline，已修复 prose 退化。目标图 4.1-1 及文本题仍匹配；但图左共有四个输入，middle input 同时可指第二个 baseline 或第三个 Product Validation Plan。",
+      "concerns": [
+        "联合题将 middle input 改为 second input from the top 即可明确指代，仍需看图获知所指概念。",
+        "图像和目标为不同过程图，pHash 距离 36/64。"
+      ],
+      "reviewed_fixture_sha256": "00707413b4e0b61a11732c5256008c9e9dc8099da3d228482af8e006b16e8ca7"
+    }
+  },
+  {
+    "id": "nist-1800-10-06",
+    "passed": true,
+    "reason": "物理第 56 页的框覆盖图 4-8，命中完整过程控制 Build 2。第 259 页图 2-10 是范围外独立 Forescout 局部数据流。图像提供选用组件，联合文字限定完整模拟过程工厂部署。文本题直接给了部署版本和组件名。",
+    "concerns": [
+      "纯图还可能命中同一出版物的其他 Forescout 图，评估前应裁定能否作为次级相关结果。",
+      "pHash 距离 32/64。"
+    ],
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a"
+  },
+  {
+    "id": "nist-1800-10-03",
+    "passed": true,
+    "reason": "物理第 48 页的框覆盖图 4-4，文本描述的主机、控制器、主站和历史记录组件均可核实。独立 NIST IR 8188 第 11 页图 5 从功能流角度显示同一模拟过程。图像提供对应组件，联合文字限定部署前的网络拓扑。",
+    "concerns": [
+      "两个组图中不同部署仍可能同时呈现部分组件，纯图可能需要次级相关性裁定。",
+      "pHash 距离 28/64。"
+    ],
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a"
+  },
+  {
+    "id": "nist-1800-16-06",
+    "passed": true,
+    "reason": "物理第 24 页的框覆盖图 2-6，完整显示根 CA、颁发 CA 与 TLS 服务器签发链。第 252 页图 2-1 是具体实验依赖图，其 CA 节点和服务支持图文联合从依赖走向签发层级的消歧。文本题与签发链吻合。",
+    "concerns": [
+      "单凭参照也可能检索到相邻页的证书交付或验证图，评估前应独立裁定是否作为次级相关结果。",
+      "pHash 距离 36/64。"
+    ],
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a"
+  },
+  {
+    "id": "nist-1800-16-04",
+    "passed": true,
+    "reason": "复审新参照为独立 NIST SP 1800-36B 物理第 63 页图 4-5，顶端可见 IoT Devices。联合题必须由图确定端点类型，并由文字限定主文档的连接发起角色分类图。物理第 23 页的框覆盖该分类图，文本题与图匹配。",
+    "concerns": [
+      "图像和目标为独立图，pHash 距离 34/64。",
+      "纯图仍可指向其他讨论设备连接的图，需预先裁定次级相关。"
+    ],
+    "initial_review": {
+      "passed": false,
+      "reason": "物理第 23 页的框覆盖图 2-4，文本题与图匹配。第 154 页参照框列出部署组件和承担证书管理职责的人员，未表示 TLS 连接发起者、通信方向、容器或 IoT 客户端。联合文字凭机器与浏览器用户的限定已经足以定位目标。",
+      "concerns": [
+        "参照与目标共有泛化 TLS 主题，但对联合任务的消歧贡献未得到支持。",
+        "pHash 距离 30/64。"
+      ]
+    },
+    "reviewed_fixture_sha256": "c82acae25f19caadcaf2a52d8f64b4ff38d6c3af57534b6036b4a11701e4782a",
+    "first_recheck_fixture_sha256": "00707413b4e0b61a11732c5256008c9e9dc8099da3d228482af8e006b16e8ca7"
+  }
+]

@@ -175,16 +175,45 @@ sh scripts/deploy.sh
 
 默认地址 `http://127.0.0.1:8080`。首次注册使用数据目录下的 `.bootstrap-token`。需要完整企业栈时用 `--full`（PowerShell 为 `-Full`）。[部署和 API 说明](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
-### 快速升级与 Lite 转 Full
+### 快速升级、自动更新与 Lite 转 Full
 
-沿用当前部署的端口与数据目录。升级已有 Full 部署时加上 `--full`。
+`scripts/deploy.sh` 统一适用于 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）及 Lite 转 Full** 所有部署模式，沿用当前端口与数据目录即可（升级 Full / Demo 时附带 `--full` / `--demo`）：
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+# 原地升级至最新稳定镜像（也可用 --version v0.2.5 指定版本，--latest 为 --upgrade --version latest 简写）
+sh scripts/deploy.sh --upgrade --version latest
+sh scripts/deploy.sh --full --latest
+
+# 保留 Lite 数据并按需迁移组件至 Full
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# 开启后台自动更新（默认每 5 分钟探测 GitHub Release 并自动升级；安装前会请求用户确认）
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 会拉取最新稳定镜像。省略 `--components` 会启用 PostgreSQL、Qdrant、RustFS 和 Redis。可按需加入 `vllm` 或 `ollama`。选择 Qdrant 会同时启动 PostgreSQL。迁移期间 Lite 会短暂停机，脚本会保留 SQLite 快照和本地附件。加 `--plan` 可先查看配置。
+省略 `--version` 或使用 `--latest` 默认拉取 `latest`。省略 `--components` 会启用 PostgreSQL、Qdrant、RustFS 和 Redis，可按需加入 `vllm` 或 `ollama`（选择 Qdrant 会同时启动 PostgreSQL）。迁移期间 Lite 会短暂停机，脚本保留 SQLite 快照和本地附件；加 `--plan` 可先预览部署或自动更新计划。
+
+自动更新会按操作系统自动适配持久化调度器——**Linux**（优先 `systemd --user` timer，回退 `crontab`）、**macOS**（`launchd` LaunchAgent，登录/开机自启）、**Windows PowerShell**（`.\scripts\deploy.ps1 -AutoUpdate` 注册 Task Scheduler）——安装后台/自启任务前必须经用户明确确认（无人值守场景可显式传入 `--yes` / `-Yes`）。
+
+### 线上演示模式（零 API 费用，一键免注册体验）
+
+基于单容器 Lite + Mock 多模态模型启动公网只读体验沙箱（`DELTARAG_DEMO_MODE=true`）：启动自动预置 50 页五版 PDF、SLA/隐私条款多版本 Diff、财报图表与预约生效指引、示范对话及内置 BEIR 评测报告；访客在登录页一键直入只读 `Viewer`，同时锁定全局模型配置、外部 `stdio` MCP、`web_fetch` 与自由注册。
+
+```sh
+# 本地或服务器单容器演示预览（http://127.0.0.1:8080）
+./scripts/deploy.sh --demo
+
+# 公网部署：搭配 Caddy（自动 HTTPS）或 Nginx（多级限流反代）
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+
+# Windows PowerShell
+.\scripts\deploy.ps1 -Demo
+```
+
+配套 `./scripts/demo_reset.sh --snapshot` / `--reset` 支持黄金快照抓取与 Cron 定时重置。[线上演示模式文档](docs/ONLINE_DEMO_MODE.md)
 
 
 ### 3. 生产环境栈（Docker Compose）

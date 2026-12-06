@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from deltarag.engine.api_keys import API_SCOPES, WILDCARD_SCOPE
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
@@ -43,6 +44,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post("/api/v1/api-keys")
     @router.post("/api/v1/workspaces/{workspace_id}/api-keys")
     async def create_key(body: CreateApiKeyRequest, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "API key creation")
         tenant_id, user = await workspace_admin(request, workspace_id)
         if workspace_id is not None and WILDCARD_SCOPE in (scope.strip() for scope in body.scopes):
             raise HTTPException(status_code=400, detail="Select explicit scopes for a workspace API key.")
@@ -64,6 +66,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.delete("/api/v1/api-keys/{key_id}")
     @router.delete("/api/v1/workspaces/{workspace_id}/api-keys/{key_id}")
     async def revoke_key(key_id: str, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "API key revocation")
         tenant_id, _ = await workspace_admin(request, workspace_id)
         revoked = await svc.revoke_api_key(key_id, tenant_id)
         if not revoked:

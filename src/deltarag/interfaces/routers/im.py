@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import load_identity
 from deltarag.im_channels import (
@@ -55,6 +56,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/im/channels")
     async def create_im_channel(req: ImChannelUpsert, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
         channels = await load_channels(svc.storage)
         try:
@@ -80,6 +82,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def update_im_channel(
         channel_id: str, req: ImChannelUpsert, request: Request
     ) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
         channels = await load_channels(svc.storage)
         try:
@@ -105,6 +108,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.delete("/api/v1/im/channels/{channel_id}")
     async def delete_im_channel(channel_id: str, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
         channels = await load_channels(svc.storage)
         kept = [
@@ -119,6 +123,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/im/channels/{channel_id}/test")
     async def test_im_channel(channel_id: str, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "IM channel testing")
         user = await _user(request)
         channels = await load_channels(svc.storage)
         channel = next(

@@ -1,0 +1,1497 @@
+[
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "text:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "d01280ac-0fd3-4997-aec0-6b3fcc9c3ef3",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "bc3b71e2-e3ff-41df-b74f-78f14f9ae14e",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.871,
+          "r": 0.401,
+          "b": 0.888,
+          "form_line": null
+        },
+        "hash": "b800a4a3c4dbd436d1f59b049988c95156478d826741f4b6ea92955596aa3a4f",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "77ca8e9c-5f07-40cc-b70a-704a022ffa6c",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "80c570cc-1c0d-49b6-917b-919953215c77",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.871,
+          "r": 0.401,
+          "b": 0.888,
+          "form_line": null
+        },
+        "hash": "b800a4a3c4dbd436d1f59b049988c95156478d826741f4b6ea92955596aa3a4f",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8407493604370804
+      },
+      {
+        "chunk_id": "602aed93-8d7a-4ca4-b436-996fe15cbd69",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "77ca8e9c-5f07-40cc-b70a-704a022ffa6c",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "80c570cc-1c0d-49b6-917b-919953215c77",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.871,
+          "r": 0.401,
+          "b": 0.888,
+          "form_line": null
+        },
+        "hash": "b800a4a3c4dbd436d1f59b049988c95156478d826741f4b6ea92955596aa3a4f",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8407493604370804
+      },
+      {
+        "chunk_id": "602aed93-8d7a-4ca4-b436-996fe15cbd69",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "77ca8e9c-5f07-40cc-b70a-704a022ffa6c",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "80c570cc-1c0d-49b6-917b-919953215c77",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.871,
+          "r": 0.401,
+          "b": 0.888,
+          "form_line": null
+        },
+        "hash": "b800a4a3c4dbd436d1f59b049988c95156478d826741f4b6ea92955596aa3a4f",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8407493604370804
+      },
+      {
+        "chunk_id": "602aed93-8d7a-4ca4-b436-996fe15cbd69",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "77ca8e9c-5f07-40cc-b70a-704a022ffa6c",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "80c570cc-1c0d-49b6-917b-919953215c77",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.871,
+          "r": 0.401,
+          "b": 0.888,
+          "form_line": null
+        },
+        "hash": "b800a4a3c4dbd436d1f59b049988c95156478d826741f4b6ea92955596aa3a4f",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8407493604370804
+      },
+      {
+        "chunk_id": "602aed93-8d7a-4ca4-b436-996fe15cbd69",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "cd93f139-e07c-41ec-9eb9-d618ed652e36",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": 0.8727845843776316
+      },
+      {
+        "chunk_id": "98105d7b-858b-4c43-965f-8b65f74cdda1",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962452971935039
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "cd93f139-e07c-41ec-9eb9-d618ed652e36",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": 0.8727845843776316
+      },
+      {
+        "chunk_id": "98105d7b-858b-4c43-965f-8b65f74cdda1",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "cd93f139-e07c-41ec-9eb9-d618ed652e36",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": 0.8727845843776316
+      },
+      {
+        "chunk_id": "98105d7b-858b-4c43-965f-8b65f74cdda1",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "cd93f139-e07c-41ec-9eb9-d618ed652e36",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": 0.8727845843776316
+      },
+      {
+        "chunk_id": "98105d7b-858b-4c43-965f-8b65f74cdda1",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.117,
+          "t": 0.119,
+          "r": 0.423,
+          "b": 0.137,
+          "form_line": null
+        },
+        "hash": "bef21c30a8cd1c61416c940761bf5cf1b8fbfe1508e4d19de280e8dc1b9d8bcc",
+        "score": 0.7962453161370648
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:text_to_image",
+    "arm": "region:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "cd93f139-e07c-41ec-9eb9-d618ed652e36",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "text",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.637,
+          "r": 0.372,
+          "b": 0.656,
+          "form_line": null
+        },
+        "hash": "1740eb93619052dd776ff247dffaa5d9d703e7242ad1b90520cada7e67f9cefa",
+        "score": null
+      },
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "text:n8:0:0",
+    "failure": "vision_not_supported_by_text_arm",
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": []
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": null
+      },
+      {
+        "chunk_id": "688e06d1-2e32-4b90-9647-820eb999bd16",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0ccc0bb0fff7e5a93d68075d923887caa7c381e4aec53dfcbf6267f55e546dbd",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8796919349793392
+      },
+      {
+        "chunk_id": "0a6c6bb6-cffb-4ff3-8192-42c1ce629273",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "6bf749994027628f4ad92a4235193b5d556e8d2ff984d8590233b175352753ce",
+        "score": 0.8580320987776522
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": null
+      },
+      {
+        "chunk_id": "688e06d1-2e32-4b90-9647-820eb999bd16",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0ccc0bb0fff7e5a93d68075d923887caa7c381e4aec53dfcbf6267f55e546dbd",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8796919349793392
+      },
+      {
+        "chunk_id": "d1cc170c-78c4-4a89-860e-f0ce4b20b6e4",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "text",
+        "section": "Online Registration",
+        "bbox": {
+          "l": 0.325,
+          "t": 0.791,
+          "r": 0.879,
+          "b": 0.829,
+          "form_line": null
+        },
+        "hash": "da94f8fe309986cbe7c63fdbdc0dc16839afca1a0435ae827eacb5ce6cd3210c",
+        "score": 0.8759465896513146
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": null
+      },
+      {
+        "chunk_id": "688e06d1-2e32-4b90-9647-820eb999bd16",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0ccc0bb0fff7e5a93d68075d923887caa7c381e4aec53dfcbf6267f55e546dbd",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8796919349793392
+      },
+      {
+        "chunk_id": "d1cc170c-78c4-4a89-860e-f0ce4b20b6e4",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "text",
+        "section": "Online Registration",
+        "bbox": {
+          "l": 0.325,
+          "t": 0.791,
+          "r": 0.879,
+          "b": 0.829,
+          "form_line": null
+        },
+        "hash": "da94f8fe309986cbe7c63fdbdc0dc16839afca1a0435ae827eacb5ce6cd3210c",
+        "score": 0.8759465896513146
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": null
+      },
+      {
+        "chunk_id": "688e06d1-2e32-4b90-9647-820eb999bd16",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0ccc0bb0fff7e5a93d68075d923887caa7c381e4aec53dfcbf6267f55e546dbd",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "41a7d2f9-91b6-4fd6-b02a-3f212f7a23b0",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "nih-era",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "5f8dbe551b6037393cf8f656924e2e32ce78d186cfcfe540d245c15ed92790b0",
+        "score": 0.8796919349793392
+      },
+      {
+        "chunk_id": "d1cc170c-78c4-4a89-860e-f0ce4b20b6e4",
+        "document": "nih-era",
+        "version": 1,
+        "page": 57,
+        "modality": "text",
+        "section": "Online Registration",
+        "bbox": {
+          "l": 0.325,
+          "t": 0.791,
+          "r": 0.879,
+          "b": 0.829,
+          "form_line": null
+        },
+        "hash": "da94f8fe309986cbe7c63fdbdc0dc16839afca1a0435ae827eacb5ce6cd3210c",
+        "score": 0.8759465896513146
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "region:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      },
+      {
+        "chunk_id": "6955184e-2686-423f-a682-59cf36a77be7",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.135,
+          "t": 0.15,
+          "r": 0.862,
+          "b": 0.188,
+          "form_line": null
+        },
+        "hash": "c30615bf1e769836d3c105af8b16ab02c4bc26d8da4aafdf9da315b1033ec8ac",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "region:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": 0.8641663484272621
+      },
+      {
+        "chunk_id": "2ef05b77-c83c-470b-ad1f-2b3f63bcce1a",
+        "document": "nih-era",
+        "version": 1,
+        "page": 60,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.163,
+          "t": 0.618,
+          "r": 0.874,
+          "b": 0.787,
+          "form_line": null
+        },
+        "hash": "388babd76e1e90feca97ba886fd960174075ada30862fae3188f6ee52af91a9c",
+        "score": 0.8119050872567015
+      }
+    ]
+  },
+  {
+    "query_id": "nih-era-04:image_to_image",
+    "arm": "region:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "nih-era",
+      "page": 59,
+      "bbox": [
+        0.173203,
+        0.395202,
+        0.671569,
+        0.603535
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "fec79383-25e8-41f5-ab6a-bd44dfc6e8fe",
+        "document": "nih-era",
+        "version": 1,
+        "page": 59,
+        "modality": "visual_region",
+        "section": "Register Institution ?",
+        "bbox": {
+          "l": 0.171,
+          "t": 0.121,
+          "r": 1.0,
+          "b": 0.621,
+          "form_line": null
+        },
+        "hash": "c6ff81618b1adfba928681261c40ffdb016f85a45d84ffed36b09b00982432b7",
+        "score": null
+      },
+      {
+        "chunk_id": "6955184e-2686-423f-a682-59cf36a77be7",
+        "document": "nih-era",
+        "version": 1,
+        "page": 58,
+        "modality": "text",
+        "section": "Online Registration Screen",
+        "bbox": {
+          "l": 0.135,
+          "t": 0.15,
+          "r": 0.862,
+          "b": 0.188,
+          "form_line": null
+        },
+        "hash": "c30615bf1e769836d3c105af8b16ab02c4bc26d8da4aafdf9da315b1033ec8ac",
+        "score": null
+      }
+    ]
+  }
+]

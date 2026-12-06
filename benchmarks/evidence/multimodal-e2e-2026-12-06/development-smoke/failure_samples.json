@@ -1,0 +1,1497 @@
+[
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "text:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "c678c314-d19b-4615-a74f-75037d5ec3b5",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "3aa61ff3-a69b-4490-8a2f-7761a2daff85",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "d1c3df44-0835-4a6a-9e61-42d679f5da15",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "1aeaadaf-497c-4050-b7be-6005e4099c14",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "visual_region",
+        "section": "colpali",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "2fb0bd78da49d04a0789576807d6b0e02af76e514e656e6acb3edd0637f6e9f8",
+        "score": 0.9373112864123083
+      },
+      {
+        "chunk_id": "9627d7bc-a496-49f3-8fef-bd07616851ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11904729887269581,
+          "t": 0.4093195420453335,
+          "r": 0.8837332212704345,
+          "b": 0.43389069106379274,
+          "form_line": null
+        },
+        "hash": "573d68be0a6a336b97110b13b5fcb6c0cb8e59eb1f4d385fb0f1b1609350437f",
+        "score": 0.9241385870538484
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "d1c3df44-0835-4a6a-9e61-42d679f5da15",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "1aeaadaf-497c-4050-b7be-6005e4099c14",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "visual_region",
+        "section": "colpali",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "2fb0bd78da49d04a0789576807d6b0e02af76e514e656e6acb3edd0637f6e9f8",
+        "score": 0.9373112864123083
+      },
+      {
+        "chunk_id": "9627d7bc-a496-49f3-8fef-bd07616851ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11904729887269581,
+          "t": 0.4093195420453335,
+          "r": 0.8837332212704345,
+          "b": 0.43389069106379274,
+          "form_line": null
+        },
+        "hash": "573d68be0a6a336b97110b13b5fcb6c0cb8e59eb1f4d385fb0f1b1609350437f",
+        "score": 0.9241385870538484
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "d1c3df44-0835-4a6a-9e61-42d679f5da15",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "1aeaadaf-497c-4050-b7be-6005e4099c14",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "visual_region",
+        "section": "colpali",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "2fb0bd78da49d04a0789576807d6b0e02af76e514e656e6acb3edd0637f6e9f8",
+        "score": 0.9373112670574284
+      },
+      {
+        "chunk_id": "9627d7bc-a496-49f3-8fef-bd07616851ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11904729887269581,
+          "t": 0.4093195420453335,
+          "r": 0.8837332212704345,
+          "b": 0.43389069106379274,
+          "form_line": null
+        },
+        "hash": "573d68be0a6a336b97110b13b5fcb6c0cb8e59eb1f4d385fb0f1b1609350437f",
+        "score": 0.9241385870538484
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "d1c3df44-0835-4a6a-9e61-42d679f5da15",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "1aeaadaf-497c-4050-b7be-6005e4099c14",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "visual_region",
+        "section": "colpali",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "2fb0bd78da49d04a0789576807d6b0e02af76e514e656e6acb3edd0637f6e9f8",
+        "score": 0.9373112864123083
+      },
+      {
+        "chunk_id": "9627d7bc-a496-49f3-8fef-bd07616851ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11904729887269581,
+          "t": 0.4093195420453335,
+          "r": 0.8837332212704345,
+          "b": 0.43389069106379274,
+          "form_line": null
+        },
+        "hash": "573d68be0a6a336b97110b13b5fcb6c0cb8e59eb1f4d385fb0f1b1609350437f",
+        "score": 0.9241385870538484
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "region:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "fe917304-5f80-4cf7-99ab-f28aa09f84ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "region:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "fe917304-5f80-4cf7-99ab-f28aa09f84ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "region:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "fe917304-5f80-4cf7-99ab-f28aa09f84ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:text_to_image",
+    "arm": "region:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      },
+      {
+        "chunk_id": "fe917304-5f80-4cf7-99ab-f28aa09f84ef",
+        "document": "colpali",
+        "version": 1,
+        "page": 2,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.11838710091518488,
+          "t": 0.6412117096719141,
+          "r": 0.48874884250785544,
+          "b": 0.7976832258317393,
+          "form_line": null
+        },
+        "hash": "40e0c17a0bff871c7b9b6c3bd2450d524c8a581c50ae34db77387f6b1d1bb0de",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "text:n8:0:0",
+    "failure": "vision_not_supported_by_text_arm",
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": []
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "c4ae0e87-fe11-4b6e-aa99-d6af7cbf78f1",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      },
+      {
+        "chunk_id": "c4ae0e87-fe11-4b6e-aa99-d6af7cbf78f1",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": 0.8674999664118614
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "c4ae0e87-fe11-4b6e-aa99-d6af7cbf78f1",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "c4ae0e87-fe11-4b6e-aa99-d6af7cbf78f1",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "c4ae0e87-fe11-4b6e-aa99-d6af7cbf78f1",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "7e44b675-1f69-43fd-9358-fbb420a81ee8",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "2bd74c9f-3cdf-4d65-8bd1-77ee6d1799b9",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "83c2a12c-971c-4ff4-acc6-7c6496bcae13",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "83c2a12c-971c-4ff4-acc6-7c6496bcae13",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "83c2a12c-971c-4ff4-acc6-7c6496bcae13",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "05136851-c43d-46e0-9e05-74606590ab58",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": 0.8992807286321578
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": 0.8739424293803653
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_to_image",
+    "arm": "region:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "83c2a12c-971c-4ff4-acc6-7c6496bcae13",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "f38e8f94-3f6c-41b1-9c83-c2f364e2cb68",
+        "document": "colpali",
+        "version": 1,
+        "page": 3,
+        "modality": "text",
+        "section": "3.1 Benchmark Design",
+        "bbox": {
+          "l": 0.5131670006834819,
+          "t": 0.8288372763749023,
+          "r": 0.8840021050482755,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "bb1aafd05571ab904d27fefd72ec801740d91650a2f9b7ba1c3cda8fbf7030f4",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "connectivity-only-colpali:image_and_text",
+    "arm": "text:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "colpali",
+      "page": 2,
+      "bbox": [
+        0.1401333160805258,
+        0.08500280725899967,
+        0.8477479340207251,
+        0.3868735927274869
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "ffa8ac6d-bc7f-4b8d-8d9a-d7fe5d6b2a66",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "1 Introduction",
+        "bbox": {
+          "l": 0.514285809435905,
+          "t": 0.8446599000766012,
+          "r": 0.883991999819792,
+          "b": 0.9206624727625096,
+          "form_line": null
+        },
+        "hash": "6ac8f4d11ec7de9c31e5bc4334ca85fa921dad2a3251e4979c064069acdb34f7",
+        "score": null
+      },
+      {
+        "chunk_id": "c678c314-d19b-4615-a74f-75037d5ec3b5",
+        "document": "colpali",
+        "version": 1,
+        "page": 1,
+        "modality": "text",
+        "section": "Abstract",
+        "bbox": {
+          "l": 0.1470175176832733,
+          "t": 0.29466837440996596,
+          "r": 0.45992730620225286,
+          "b": 0.6598370696764839,
+          "form_line": null
+        },
+        "hash": "50837a4bb6b0ea22d662e5f7dde6da877e4934f1f62e2a468d9d968a68c1e63a",
+        "score": null
+      }
+    ]
+  }
+]

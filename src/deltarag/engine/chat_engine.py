@@ -292,6 +292,9 @@ async def list_all_chat_tools(
         for td in MCP_TOOL_SCHEMAS
     ]
 
+    if service.cfg.demo.enabled:
+        return meta_tools, {}
+
     ws_cfg = service.cfg.models.web_search
     ws_configured = ws_cfg.configured()
     meta_tools.append(
@@ -1026,7 +1029,43 @@ async def stream_chat_turn(
             )
             yield {"type": "tool_result", "id": tc_id, "name": "search_latest", "result": result}
             hits = result.get("hits", [])
-            if hits:
+            if service.cfg.demo.enabled:
+                is_zh = bool(re.search(r"[\u4e00-\u9fff]", user_content))
+                if hits:
+                    lines = [
+                        (
+                            "> **线上演示模式（零费用本地多模态检索）**：以下结果由 `search_latest` 实时检索返回，"
+                            "点击文档标题可在右侧预览版本上下文与原文位置。\n"
+                            if is_zh
+                            else "> **Online Demo Mode (Zero-Cost Local Multimodal Retrieval)**: Live results returned by `search_latest`. "
+                            "Click any document link to inspect version context in the reader panel.\n"
+                        )
+                    ]
+                    for idx, h in enumerate(hits, 1):
+                        cite_url = h.get("citation_url") or ""
+                        title_md = (
+                            f"[{h['doc_title']} · v{h['version']}]({cite_url})"
+                            if cite_url
+                            else f"{h['doc_title']} (`v{h['version']}`)"
+                        )
+                        page_tag = f" · p.{h['page']}" if h.get("page") else ""
+                        lines.append(
+                            f"**{idx}. {title_md}** — `{h['section']}`{page_tag}"
+                        )
+                        if h.get("blob_uri"):
+                            lines.append(f"\n![{h['doc_title']}]({h['blob_uri']})\n")
+                        snippet = str(h.get("text") or "").strip()[:360]
+                        if snippet:
+                            lines.append(f"> {snippet}\n")
+                    fallback_text = "\n".join(lines)
+                else:
+                    fallback_text = (
+                        "当前知识库范围内未检索到匹配片段。你可以切换到 **`operations-50p-pdf`**、**`finance-reports`** "
+                        "或 **`default`** 知识库，或者尝试搜索「基础版年费」「ORCHIDLIMIT」「营收」「隐私政策」。"
+                        if is_zh
+                        else "No matching passages found in the selected knowledge base scope. Try switching to **`operations-50p-pdf`**, **`finance-reports`**, or **`default`**, or search for `ORCHIDLIMIT`, `Latency`, `Starter`, or `Revenue`."
+                    )
+            elif hits:
                 lines = [
                     "未检测到可用的对话模型（可在 **设置 → 模型服务** 中配置对话模型以开启完整 AI 综合回答）。以下是通过 `search_latest` 检索到的相关知识片段：\n"
                 ]
@@ -1040,7 +1079,11 @@ async def stream_chat_turn(
                     "当前未配置对话模型，且知识库中暂无匹配内容。请先在 **设置 → 模型服务** 中配置对话模型并上传文档。"
                 )
         else:
-            fallback_text = "当前未配置对话模型，请先在 **设置 → 模型服务** 中启用并配置对话模型。"
+            fallback_text = (
+                "线上演示模式仅启用内置知识库检索工具，请在工具菜单中开启 `search_latest` 后重试。"
+                if service.cfg.demo.enabled
+                else "当前未配置对话模型，请先在 **设置 → 模型服务** 中启用并配置对话模型。"
+            )
 
         yield {"type": "content", "delta": fallback_text}
         asst_id = str(uuid.uuid4())

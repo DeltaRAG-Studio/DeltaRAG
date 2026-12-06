@@ -156,6 +156,11 @@ export const api = {
   // Multi-Tenant Auth & RBAC
   getAuthStatus: () => request<AuthStatusResponse>("/api/v1/auth/status"),
 
+  demoLogin: () =>
+    request<{ user: UserView; token: string; demo_mode: boolean }>("/api/v1/auth/demo-login", {
+      method: "POST",
+    }),
+
   register: (payload: {
     email: string;
     username: string;
@@ -980,8 +985,14 @@ export const api = {
     ),
 
   // Usage
-  getUsageSummary: (days = 30, scope: "workspace" | "me" = "workspace") =>
-    request<UsageSummary>(`/api/v1/usage/summary?days=${days}&scope=${scope}`),
+  getUsageSummary: (
+    days = 30,
+    scope: "workspace" | "me" = "workspace",
+    refreshPricing = false,
+  ) =>
+    request<UsageSummary>(
+      `/api/v1/usage/summary?days=${days}&scope=${scope}${refreshPricing ? "&refresh_pricing=true" : ""}`,
+    ),
 
   // API keys
   listApiKeyScopes: (workspaceId: string) => request<ApiKeyScope[]>(workspaceApiKeysPath(workspaceId) + "/scopes"),

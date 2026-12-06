@@ -4,6 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
+from deltarag.engine.demo_mode import enforce_demo_rate_limit
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
@@ -22,6 +23,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/collections/{name}/search", response_model=SearchResponse)
     async def search_json(name: str, req: SearchRequest, request: Request) -> SearchResponse:
+        enforce_demo_rate_limit(svc, request, bucket="search")
         await access.assert_collection_access(request, name, required_permission="docs:read")
         try:
             return await svc.search(
@@ -54,8 +56,21 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         top_k: int = Form(default=5),
         image: UploadFile | None = File(default=None),
     ) -> SearchResponse:
+        enforce_demo_rate_limit(svc, request, bucket="search")
         await access.assert_collection_access(request, name, required_permission="docs:read")
-        img_bytes = await image.read() if image is not None else None
+        img_bytes: bytes | None = None
+        if image is not None:
+            if svc.cfg.demo.enabled:
+                max_bytes = svc.cfg.demo.max_upload_bytes
+                raw = await image.read(max_bytes + 1)
+                if len(raw) > max_bytes:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Demo query image must be under {max_bytes // (1024 * 1024)} MB.",
+                    )
+                img_bytes = raw
+            else:
+                img_bytes = await image.read()
         parsed_time = datetime.fromisoformat(at_time) if at_time else None
         parsed_tx = datetime.fromisoformat(at_tx_time) if at_tx_time else None
         try:

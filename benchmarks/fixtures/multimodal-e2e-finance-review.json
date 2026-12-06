@@ -1,0 +1,90 @@
+[
+  {
+    "id": "fin-gao-net-cost",
+    "passed": true,
+    "reason": "GAO p116 includes the gross-cost and reimbursable-services lines under each goal. The revised GAO p7 graphic shows the same rounded net totals by goal in a distinct summary layout. The joint wording requires the exhibit to identify the issuer and subject and requires text to select the detailed source.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": false,
+      "reason": "GAO PDF physical p116 accurately encloses the FY 2024/2023 detailed net-cost table. The p7 source matches the same totals at rounded millions in a visually distinct summary table.",
+      "concerns": [
+        "The joint wording names GAO, gross cost, earned revenue, and one breakdown per goal. Those clues already uniquely identify p116 as a text-only query. Keep a generic instruction to expand each row into its source lines and let the image provide the issuer and subject."
+      ]
+    }
+  },
+  {
+    "id": "fin-gao-salary",
+    "passed": true,
+    "reason": "The revised GAO p7 chart includes the complete labels and shows salary and benefits as the 84.0% largest slice. GAO p127 reports the exact 84.0% total and splits it into GAO-funded and OPM-incurred expense. The chart identifies which category to expand, while the wording requests the funding split.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": false,
+      "reason": "GAO PDF physical p127 accurately encloses the salary and benefits funding table. Its 84.0% total matches the largest slice in the separate cost-composition chart on physical p7.",
+      "concerns": [
+        "The reference crop clips the left side of every chart label, including Salary and benefits. Widen the source crop leftward to include the labels.",
+        "The joint wording names GAO and its salary and OPM split, uniquely identifying the answer without the picture. A generic instruction to expand the largest share by direct and external funding can let the image supply the category."
+      ]
+    }
+  },
+  {
+    "id": "fin-treasury-custodial",
+    "passed": true,
+    "reason": "The revised Treasury p44 crop cleanly shows Figure 7 and its FY 2024 amount of $4,574.9 billion without the unrelated caption. Treasury p71 has net revenue of $4,574,941 million and lists collections, reductions and dispositions. The image supplies the fiscal year and kind of revenue. The wording selects the corresponding detailed supporting statement.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": false,
+      "reason": "Treasury AFR physical p71 accurately encloses the custodial activity statement and its tax and disposition rows. The lower p44 chart matches net revenue of $4,574.9 billion for FY 2024.",
+      "concerns": [
+        "The crop includes part of the unrelated preceding Agency Outlays caption and cuts off its own Net Revenue Received (Custodial) caption. Top around 227 and bottom around 395 PDF points would exclude the preceding caption and include its own. Use approximately [0.538, 0.286, 0.924, 0.499] on a 612 by 792 page.",
+        "The joint wording itself names custodial revenue, tax and disposition, uniquely identifying p71. Use a generic instruction to expand the pictured total into underlying collections, reductions and dispositions."
+      ]
+    }
+  },
+  {
+    "id": "fin-treasury-budgetary-2024",
+    "passed": true,
+    "reason": "The revised Treasury p44 Figure 6 crop includes its entire chart, legend and fiscal years. The FY 2024 bars of $1,596.0 and $1,109.2 billion match Treasury p69 totals of $1,595,986 million and $1,109,181 million. Both columns of evidence are needed to identify which exhibit, year and detail level the joint question requests.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": false,
+      "reason": "Treasury AFR physical p69 accurately encloses the FY 2024 budgetary resources statement. The reference chart ends at FY 2024 and its rounded $1,596.0 billion and $1,109.2 billion bars match p69.",
+      "concerns": [
+        "The crop contains only the far right of the chart and omits Figure 6 and the legend, including the two series labels. Consider clipping the chart and its caption as [0.116, 0.084, 0.883, 0.278] if no adjoining text is picked up.",
+        "The joint text names Treasury, latest statement, unobligated balance and new obligations. Those clues select FY 2024 p69 without the chart. Let the image carry the subject and the most recent year."
+      ]
+    }
+  },
+  {
+    "id": "fin-us-net-cost",
+    "passed": true,
+    "reason": "The crop correction shows the entire FY 2024 net-cost chart and the adjacent FY 2023 detailed statement still makes the year from the image consequential in the joint query. Financial Statements p8 contains the matching FY 2024 detailed table.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": true,
+      "reason": "Financial Statements physical p8 contains the FY 2024 government-wide net cost table, including gross cost, earned revenue and net cost by entity. Executive Summary p4 shows a genuinely distinct pie chart with the corresponding $7.4 trillion result. The adjacent FY 2023 statement has the same columns, so the joint text specifies the required detail while the chart disambiguates the year.",
+      "concerns": [
+        "The crop clips the rightmost HHS and Social Security labels, but the year, amount and subject remain clear. The standalone chart spans about [0.431, 0.139, 0.912, 0.387]."
+      ]
+    }
+  },
+  {
+    "id": "fin-us-cash-balance",
+    "passed": true,
+    "reason": "The cropped rotated card in GAO-18-239SP physical p47 names the cash-balance change statement and visually relates a historical budget deficit to debt borrowing, debt repayment, other changes, and beginning and ending cash. Financial Statements physical p13 is the corresponding FY 2024/2023 full exhibit and contains all of those line types. In the joint query the image identifies the exhibit type and the text requests the newer fiscal years and underlying financing lines. The balance sheet on p14 shows cash levels but lacks the funding bridge depicted in the updated image, so the additional positive is no longer warranted.",
+    "concerns": [],
+    "fixture_sha256": "890f2d190c97a17bd95476e6e8045cca5a472e44ede8418427d246b0697a4abf",
+    "initial_review": {
+      "passed": false,
+      "reason": "Financial Statements physical p13 correctly encloses the cash-flow statement and its beginning and ending cash balances. Management Discussion and Analysis physical p6 shows a different, readable table contrasting reporting approaches.",
+      "concerns": [
+        "The query image describes cash-based budgeting broadly, with no FY 2024 identifiers or actual cash-flow measure. It could also lead to the adjacent p12 accrual-to-budget reconciliation or other cash-related tables.",
+        "The joint text selects the right statement by explicitly asking for beginning and ending cash balances, so the contextual image contributes little to identifying it. Prefer an outside-window cash-flow or deficit graphic with values that can be traced to p13."
+      ]
+    }
+  }
+]

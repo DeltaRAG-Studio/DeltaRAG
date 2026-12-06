@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -7,19 +7,31 @@ import {
   Gauge,
   Info,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "@/api/client";
+import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button, Card } from "@/components/ui/primitives";
 import { UsageBreakdown, formatTokens } from "@/components/usage/UsageBreakdown";
 import { useI18n } from "@/i18n";
+import {
+  CURRENCIES,
+  formatMoney,
+  fxRateFor,
+  isCurrencyCode,
+  readStoredCurrency,
+  writeStoredCurrency,
+  type CurrencyCode,
+} from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
 const RANGES = [7, 30, 90] as const;
 
 export function UsagePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const qc = useQueryClient();
   const currentUser = useAuthStore((s) => s.currentUser);
   const activeTenant = useAuthStore((s) => s.activeTenant);
   const isAdmin =
@@ -28,26 +40,71 @@ export function UsagePage() {
     currentUser?.tenant_roles?.[activeTenant?.tenant_id || ""] === "admin";
   const [days, setDays] = useState<number>(30);
   const [scope, setScope] = useState<"workspace" | "me">("me");
+  const [currency, setCurrency] = useState<CurrencyCode>(() => readStoredCurrency(locale));
+  const [refreshingPricing, setRefreshingPricing] = useState(false);
+
+  const queryKey = ["usage-summary", activeTenant?.tenant_id, currentUser?.user_id, days, scope];
 
   const summary = useQuery({
-    queryKey: ["usage-summary", activeTenant?.tenant_id, currentUser?.user_id, days, scope],
+    queryKey,
     queryFn: () => api.getUsageSummary(days, scope),
     staleTime: 20_000,
   });
 
+  const handleCurrencyChange = (next: string) => {
+    if (!isCurrencyCode(next)) return;
+    setCurrency(next);
+    writeStoredCurrency(next);
+  };
+
+  const handleRefresh = async () => {
+    setRefreshingPricing(true);
+    try {
+      const fresh = await api.getUsageSummary(days, scope, true);
+      qc.setQueryData(queryKey, fresh);
+    } catch {
+      await summary.refetch();
+    } finally {
+      setRefreshingPricing(false);
+    }
+  };
+
+  const currencyOptions = useMemo(
+    () =>
+      CURRENCIES.map((item) => ({
+        value: item.code,
+        label: `${item.code} ${item.symbol}`,
+        description: locale === "zh" ? item.labelZh : item.labelEn,
+      })),
+    [locale],
+  );
+
   const data = summary.data;
   const totals = data?.totals;
+  const pricing = data?.pricing;
+  const fxRates = pricing?.fx_rates;
   const totalTokens = totals?.total_tokens ?? 0;
+  const totalCostUsd = totals?.cost_usd ?? 0;
+  const inputCostUsd = totals?.input_cost_usd ?? 0;
+  const outputCostUsd = totals?.output_cost_usd ?? 0;
   const promptPct = totalTokens > 0 ? Math.round(((totals?.prompt_tokens ?? 0) / totalTokens) * 100) : 0;
   const outputPct = totalTokens > 0 ? Math.round(((totals?.output_tokens ?? 0) / totalTokens) * 100) : 0;
+  const inputCostPct = totalCostUsd > 0 ? Math.round((inputCostUsd / totalCostUsd) * 100) : 100;
   const estimatedPct = Math.round((data?.estimated_share ?? 0) * 100);
+  const pricedPct = Math.round((pricing?.priced_token_share ?? 1) * 100);
   const activeScope = data?.scope ?? scope;
+  const currentRate = fxRateFor(currency, fxRates);
+  const fxSourceLabel =
+    pricing?.fx_source && pricing.fx_source !== "builtin"
+      ? `${t("usage.fxLive")} (${pricing.fx_source})`
+      : t("usage.fxReference");
+  const isBusy = summary.isFetching || refreshingPricing;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5 overflow-x-hidden px-3.5 py-4 sm:px-6 sm:py-5">
       {/* Studio Page Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight text-fg sm:text-xl">
               {t("page.usage")}
@@ -58,6 +115,20 @@ export function UsagePage() {
                 <span>{activeTenant.name}</span>
               </span>
             )}
+            {currency !== "USD" && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-hairline bg-sidebar px-2 py-0.5 font-mono text-[10.5px] text-fg-muted tabular-nums"
+                title={fxSourceLabel}
+              >
+                {t("usage.fxRateBadge", {
+                  rate: currentRate >= 100 ? currentRate.toFixed(1) : currentRate.toFixed(2),
+                  currency,
+                })}
+                <span className="text-[9.5px] opacity-75">
+                  · {pricing?.fx_source && pricing.fx_source !== "builtin" ? t("usage.fxLive") : t("usage.fxReference")}
+                </span>
+              </span>
+            )}
           </div>
           <p className="max-w-2xl text-xs leading-relaxed text-fg-muted sm:text-[13px]">
             {t("usage.subtitle")}
@@ -65,6 +136,17 @@ export function UsagePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Currency selector */}
+          <div className="w-[126px]">
+            <OptionSelect
+              size="sm"
+              value={currency}
+              onValueChange={handleCurrencyChange}
+              options={currencyOptions}
+              ariaLabel={t("usage.currency")}
+            />
+          </div>
+
           {/* Range segmented control */}
           <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
             {RANGES.map((range) => (
@@ -108,24 +190,65 @@ export function UsagePage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void summary.refetch()}
-            disabled={summary.isFetching}
+            onClick={() => void handleRefresh()}
+            disabled={isBusy}
             className="h-8 rounded-lg"
           >
-            <RefreshCw className={cn("h-3.5 w-3.5", summary.isFetching && "animate-spin")} />
-            {summary.isFetching ? t("usage.refreshing") : t("usage.refresh")}
+            <RefreshCw className={cn("h-3.5 w-3.5", isBusy && "animate-spin")} />
+            {isBusy ? t("usage.refreshing") : t("usage.refresh")}
           </Button>
         </div>
       </div>
 
       {summary.isError && (
-        <Card className="rounded-xl border-delta-danger/30 bg-delta-danger/8 p-4 text-xs text-delta-danger">
+        <Card className="max-h-[140px] min-w-0 overflow-auto rounded-xl border-delta-danger/30 bg-delta-danger/8 p-4 text-xs text-delta-danger">
           {(summary.error as Error).message}
         </Card>
       )}
 
-      {/* 4-Card KPI Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 5-Card KPI Strip (with Estimated Cost highlight + bounded card dimensions) */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {/* Estimated Cost Card */}
+        <Card className="flex max-h-[176px] min-w-0 flex-col overflow-auto rounded-xl border-hairline bg-card p-4 transition-colors hover:border-hairline-strong">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-medium text-fg-secondary">
+              {t("usage.estimatedCost")}
+            </span>
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-delta-reused/20 bg-delta-reused/10 text-delta-reused">
+              <Wallet className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span
+              className="truncate font-mono text-2xl font-semibold tracking-tight text-delta-reused tabular-nums"
+              title={formatMoney(totalCostUsd, currency, fxRates)}
+            >
+              {formatMoney(totalCostUsd, currency, fxRates)}
+            </span>
+            <span className="shrink-0 rounded-md bg-sidebar px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fg-muted">
+              {currency}
+            </span>
+          </div>
+          <div className="mt-2.5 flex h-1 w-full overflow-hidden rounded-full bg-muted">
+            {totalCostUsd > 0 && (
+              <>
+                <div
+                  className="h-full bg-delta-shifted transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.max(0, inputCostPct))}%` }}
+                />
+                <div className="h-full flex-1 bg-delta-reused transition-all duration-300" />
+              </>
+            )}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-fg-muted tabular-nums">
+            {t("usage.costSplitHint", {
+              input: formatMoney(inputCostUsd, currency, fxRates),
+              output: formatMoney(outputCostUsd, currency, fxRates),
+            })}
+            {pricedPct < 100 && ` · ${t("usage.costCoverageHint", { pct: pricedPct })}`}
+          </p>
+        </Card>
+
         {[
           {
             key: "total",
@@ -174,13 +297,13 @@ export function UsagePage() {
         ].map((card) => (
           <Card
             key={card.key}
-            className="rounded-xl border-hairline bg-card p-4 transition-colors hover:border-hairline-strong"
+            className="flex max-h-[176px] min-w-0 flex-col overflow-auto rounded-xl border-hairline bg-card p-4 transition-colors hover:border-hairline-strong"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-fg-secondary">{card.label}</span>
+              <span className="truncate text-xs font-medium text-fg-secondary">{card.label}</span>
               <span
                 className={cn(
-                  "inline-flex h-7 w-7 items-center justify-center rounded-lg border",
+                  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border",
                   card.tone,
                 )}
               >
@@ -188,11 +311,11 @@ export function UsagePage() {
               </span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tracking-tight text-fg tabular-nums">
+              <span className="truncate font-mono text-2xl font-semibold tracking-tight text-fg tabular-nums">
                 {card.value}
               </span>
               {card.badge && (
-                <span className="rounded-md bg-sidebar px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fg-muted tabular-nums">
+                <span className="shrink-0 rounded-md bg-sidebar px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fg-muted tabular-nums">
                   {card.badge}
                 </span>
               )}
@@ -210,12 +333,20 @@ export function UsagePage() {
         ))}
       </div>
 
-      <UsageBreakdown data={data} />
+      <UsageBreakdown data={data} currency={currency} fxRates={fxRates} />
 
-      <Card className="flex gap-3 rounded-xl border-hairline bg-sidebar/35 p-4 text-[11.5px] leading-relaxed text-fg-muted">
+      <Card className="flex max-h-[180px] min-w-0 gap-3 overflow-auto rounded-xl border-hairline bg-sidebar/35 p-4 text-[11.5px] leading-relaxed text-fg-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" />
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <p>{t("usage.disclaimer")}</p>
+          <p>{t("usage.pricingNote", { fxSource: fxSourceLabel })}</p>
+          {pricing && pricing.unpriced_models.length > 0 && (
+            <p className="font-mono text-[11px] text-delta-inserted">
+              {t("usage.unpricedModelsNotice", {
+                models: pricing.unpriced_models.join(", "),
+              })}
+            </p>
+          )}
           <p>{t("usage.attribution")}</p>
         </div>
       </Card>

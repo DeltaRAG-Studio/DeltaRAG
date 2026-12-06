@@ -14,6 +14,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
@@ -103,6 +104,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     access.SCOPE_PERMISSIONS[tool["scope"]],
                 )
             allowed = allowed and not await tool_scope_denied(svc, ctx["tenant_id"], tool["scope"])
+            if svc.cfg.demo.enabled and tool["scope"] == "web:fetch":
+                allowed = False
             catalog.append({**tool, "allowed": allowed})
         return {"tools": catalog, "actor": ctx.get("actor", "")}
 
@@ -228,6 +231,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/tools/web-fetch")
     async def web_fetch(body: FetchRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Web fetch")
         await access.authorize_programmatic(request, scope="web:fetch")
         return await execute_web_fetch(svc.cfg.models.web_fetch, body.url)
 

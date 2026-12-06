@@ -1,0 +1,66 @@
+{
+  "pilot_budget_cny": 15,
+  "account_invoice_verified": false,
+  "runs": [
+    {
+      "artifact": "pilot.json",
+      "provider_usage": {
+        "qwen3-vl-embedding": {
+          "calls": 39,
+          "image_tokens": 1269,
+          "text_tokens": 3570,
+          "total_tokens": 4839
+        },
+        "qwen3-vl-rerank": {
+          "calls": 4,
+          "image_tokens": 2685,
+          "text_tokens": 367,
+          "total_tokens": 3052
+        }
+      },
+      "public_rate_estimate_cny": 0.0063092,
+      "spend_upper_cny": 0.0142038
+    },
+    {
+      "artifact": "pilot-mineru.json",
+      "provider_usage": {
+        "qwen3-vl-embedding": {
+          "calls": 34,
+          "image_tokens": 1392,
+          "text_tokens": 3511,
+          "total_tokens": 4903
+        },
+        "qwen3-vl-rerank": {
+          "calls": 4,
+          "image_tokens": 3936,
+          "text_tokens": 592,
+          "total_tokens": 4528
+        }
+      },
+      "public_rate_estimate_cny": 0.0072273,
+      "spend_upper_cny": 0.0169758
+    },
+    {
+      "artifact": "development-smoke/billing.json",
+      "provider_usage": {
+        "qwen3-vl-embedding": {
+          "calls": 48,
+          "image_tokens": 3600,
+          "text_tokens": 3846,
+          "total_tokens": 7446
+        },
+        "qwen3-vl-rerank": {
+          "calls": 32,
+          "image_tokens": 93096,
+          "text_tokens": 62942,
+          "total_tokens": 156038
+        }
+      },
+      "public_rate_estimate_cny": 0.0871912,
+      "spend_upper_cny": 0.2942712
+    }
+  ],
+  "public_rate_estimate_cny": 0.1007277,
+  "spend_upper_cny": 0.3254508,
+  "formal_spend_cny": 0
+}

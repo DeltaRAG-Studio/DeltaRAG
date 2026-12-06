@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from deltarag.config import DeltaRAGConfig
+from deltarag.config import DeltaRAGConfig, enforce_demo_config
 from deltarag.engine import service as service_module
 from deltarag.engine.service import DeltaRAGService
 from deltarag.models import (
     ModelProfileUpdate,
+    ProviderRoleUpdate,
     SystemSettingsUpdateRequest,
 )
 
@@ -50,6 +51,58 @@ TEXT_RERANK = ModelProfileUpdate(
     base_url="local://mock",
     supports_vision=False,
 )
+
+
+async def test_rerank_budget_defaults_and_preserves_explicit_values(tmp_path: Path) -> None:
+    svc = _make_service(tmp_path)
+    assert svc.cfg.models.reranker.top_n_candidates == svc.retrieval.rerank_candidates == 8
+    demo = DeltaRAGConfig(demo={"enabled": True})
+    assert enforce_demo_config(demo).models.reranker.top_n_candidates == 8
+
+    await svc.start()
+    try:
+        response = await svc.update_settings(
+            SystemSettingsUpdateRequest(
+                reranker=ProviderRoleUpdate(
+                    provider="mock", model="qwen3-vl-rerank", base_url="", top_n_candidates=20
+                ),
+                model_profiles=[TEXT_RERANK],
+            )
+        )
+        assert response.reranker.top_n_candidates == svc.retrieval.rerank_candidates == 20
+        assert response.model_profiles[0].top_n_candidates == 8
+        default_profile = TEXT_RERANK.model_copy(update={"id": "rr_default"})
+
+        response = await svc.update_settings(
+            SystemSettingsUpdateRequest(
+                model_profiles=[TEXT_RERANK.model_copy(update={"top_n_candidates": 1}), default_profile],
+            )
+        )
+        assert {p.id: p.top_n_candidates for p in response.model_profiles} == {
+            "rr_text": 1, "rr_default": 8
+        }
+        for name, profile_id, budget in (("small", "rr_text", 1), ("normal", "rr_default", 8)):
+            col = await svc.ensure_collection(name, rerank_profile_id=profile_id)
+            assert svc.retrieval_for_collection(col).rerank_candidates == budget
+            await svc.upsert_text(
+                collection_name=name, external_id="budget.md", text_content="Rerank budget check.",
+            )
+
+        results, _, _ = await svc.search_multi(
+            collection_names=["small", "normal"], query="rerank budget", top_k=2
+        )
+        assert {name for name, _ in results} == {"small", "normal"}
+    finally:
+        await svc.stop()
+
+    reloaded = _make_service(tmp_path)
+    await reloaded.start()
+    try:
+        assert reloaded.retrieval.rerank_candidates == 20
+        profile = reloaded.cfg.models.profile("rr_text")
+        assert profile is not None and profile.top_n_candidates == 1
+    finally:
+        await reloaded.stop()
 
 
 @pytest.mark.asyncio

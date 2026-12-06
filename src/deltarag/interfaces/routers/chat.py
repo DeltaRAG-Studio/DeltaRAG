@@ -11,6 +11,12 @@ from deltarag.engine.chat_engine import (
     suggested_models_for_config,
 )
 from deltarag.engine.chat_purposes import generate_chat_purposes
+from deltarag.engine.demo_mode import (
+    DEMO_MAX_VISITOR_CONVERSATIONS,
+    DEMO_SHOWCASE_CONV_ID,
+    enforce_demo_rate_limit,
+    reject_in_demo_mode,
+)
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
@@ -98,6 +104,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def create_chat_conversation(
         req: CreateConversationRequest, request: Request
     ) -> dict[str, Any]:
+        enforce_demo_rate_limit(svc, request, bucket="chat_create", limit=20, window_seconds=60)
         rbac_active, active_tid, active_tenant, user = await access.resolve_tenant_context(
             request, required_permission="chat:use"
         )
@@ -110,6 +117,18 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 )
                 col_name = starter.name
         uid = user["user_id"] if user else ""
+        if svc.cfg.demo.enabled:
+            existing_convs = await svc.storage.list_conversations(
+                limit=100, tenant_id=active_tid, owner_user_id=uid
+            )
+            visitor_convs = [
+                c for c in existing_convs if c.get("conversation_id") != DEMO_SHOWCASE_CONV_ID
+            ]
+            for stale in visitor_convs[DEMO_MAX_VISITOR_CONVERSATIONS - 1 :]:
+                stale_id = stale.get("conversation_id")
+                if stale_id:
+                    await svc.storage.delete_conversation(stale_id)
+                    await svc.rbac.unassign_conversation(stale_id)
         conv = await svc.storage.create_conversation(
             conversation_id=str(uuid.uuid4()),
             collection_name=col_name,
@@ -127,6 +146,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/chat/conversations/{conversation_id}/regenerate-title")
     async def regenerate_title(conversation_id: str, request: Request) -> dict[str, Any]:
+        if svc.cfg.demo.enabled and conversation_id == DEMO_SHOWCASE_CONV_ID:
+            reject_in_demo_mode(svc, "Editing the pinned demo showcase conversation")
         tenant_id = await access.assert_conversation_access(request, conversation_id, required_permission="chat:use")
         _, _, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
         runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user))
@@ -153,6 +174,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def update_chat_conversation(
         conversation_id: str, req: UpdateConversationRequest, request: Request
     ) -> dict[str, Any]:
+        if svc.cfg.demo.enabled and conversation_id == DEMO_SHOWCASE_CONV_ID:
+            reject_in_demo_mode(svc, "Editing the pinned demo showcase conversation")
         active_tid = await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )
@@ -181,6 +204,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.delete("/api/v1/chat/conversations/{conversation_id}")
     async def delete_chat_conversation(conversation_id: str, request: Request) -> dict[str, Any]:
+        if svc.cfg.demo.enabled and conversation_id == DEMO_SHOWCASE_CONV_ID:
+            reject_in_demo_mode(svc, "Deleting the pinned demo showcase conversation")
         await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )
@@ -204,6 +229,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def delete_chat_message(
         conversation_id: str, message_id: str, request: Request
     ) -> dict[str, Any]:
+        if svc.cfg.demo.enabled and conversation_id == DEMO_SHOWCASE_CONV_ID:
+            reject_in_demo_mode(svc, "Deleting messages from the pinned demo showcase conversation")
         await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )

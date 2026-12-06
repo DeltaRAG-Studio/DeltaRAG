@@ -13,7 +13,11 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/api/client";
 import type { ModelCatalogEntry } from "@/api/types";
-import type { ModelProfileDraft, RoleKey } from "@/components/settings/types";
+import {
+  DEFAULT_RERANK_CANDIDATES,
+  type ModelProfileDraft,
+  type RoleKey,
+} from "@/components/settings/types";
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { useI18n } from "@/i18n";
@@ -49,7 +53,7 @@ function toProfile(entry: ModelCatalogEntry, fallbackRole: RoleKey): ModelProfil
     supports_thinking: entry.supports_thinking,
     context_window: entry.context_window,
     batch_size: 8,
-    top_n_candidates: 12,
+    top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     timeout_seconds: 60,
     source: entry.source,
   };

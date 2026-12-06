@@ -1,0 +1,1353 @@
+{
+  "limit_cny": 2.0,
+  "charged_cny_upper_from_usage": 0.2942712,
+  "unreconciled_reservations_cny": 0.0,
+  "account_invoice_verified": false,
+  "estimated_cny_at_published_beijing_rates": 0.0871912,
+  "requests": [
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 0,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 341.667,
+      "request_id": "1401b62f-36fa-92bf-924a-cd033d764b50",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 29,
+        "total_tokens": 29
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 1,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 264.561,
+      "request_id": "d54ef9ff-ac8e-9fa8-96d5-963699469bc2",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 37,
+        "total_tokens": 37
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 2,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 179.853,
+      "request_id": "612f651f-96f1-95ef-a4ec-bffff6feaa17",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 3,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 205.785,
+      "request_id": "232ffde5-52e4-9e5f-9228-f5047f3c3cd8",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 212,
+        "total_tokens": 212
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 4,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 196.356,
+      "request_id": "1027fbde-c974-9825-8580-556115b33486",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 174,
+        "total_tokens": 174
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 5,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 189.113,
+      "request_id": "e215b86a-ec69-9ccb-952d-d49f72475bb3",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 6,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 140.814,
+      "request_id": "8b533a17-ee18-9d86-a9da-415cd952e74d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 157,
+        "total_tokens": 157
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 7,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 168.177,
+      "request_id": "5ff9c95e-940d-9477-8895-3fc2f1e2df28",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 185,
+        "total_tokens": 185
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 8,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 190.507,
+      "request_id": "246a1929-bb63-9596-b07f-8d517fc01a4e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 63,
+        "total_tokens": 63
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 9,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 186.115,
+      "request_id": "a1b8e0bb-c0cb-94b5-8601-f54b755441f5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 125,
+        "total_tokens": 125
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 10,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 190.644,
+      "request_id": "06ea2ef2-7d0a-9d26-a391-126617f8adc3",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 221,
+        "total_tokens": 221
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 11,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 185.18,
+      "request_id": "4cf15cb0-13fb-9005-a84f-7dce1e90d3df",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 50,
+        "total_tokens": 50
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 12,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 355.762,
+      "request_id": "e44e6ccd-60b4-9b1e-8f09-7bfc69d0e097",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 54,
+        "total_tokens": 54
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 13,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 264.691,
+      "request_id": "ea0a665e-65b9-90ed-857c-66c646423c2b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 123,
+        "total_tokens": 123
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 14,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 159.251,
+      "request_id": "baad6ad9-4d31-95d0-b37c-cea9d134bd35",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 179,
+        "total_tokens": 179
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 15,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 177.74,
+      "request_id": "bb69e09f-3298-9717-8b04-199a39914a89",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 105,
+        "total_tokens": 105
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 16,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 194.824,
+      "request_id": "7ae30ab2-55c4-962e-aee4-407e6d755375",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 114,
+        "total_tokens": 114
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 17,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 194.573,
+      "request_id": "7856050f-e1b0-9f20-b090-7520c9f9392e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 43,
+        "total_tokens": 43
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 18,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 168.762,
+      "request_id": "703fc1fa-74ef-9065-8fe4-7be78797d929",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 108,
+        "total_tokens": 108
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 19,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 253.451,
+      "request_id": "c353d288-158a-950b-b4fb-0efb7fa16d70",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 56,
+        "total_tokens": 56
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 20,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 166.215,
+      "request_id": "911e588f-7fba-943f-b8c4-1b43eb198bca",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 216,
+        "total_tokens": 216
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 21,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 215.037,
+      "request_id": "4c8879e4-3c17-995e-8fd4-fa71de9567a2",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 170,
+        "total_tokens": 170
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 22,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 168.375,
+      "request_id": "e28814ec-0adc-9e24-bd79-879554fd635f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 58,
+        "total_tokens": 58
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 23,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 185.803,
+      "request_id": "0b654af8-ad41-9377-b50e-a96933d8703c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 127,
+        "total_tokens": 127
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 24,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 185.445,
+      "request_id": "472c38ae-c4ef-98cf-8ac0-ab0ca43d4b9c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 74,
+        "total_tokens": 74
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 25,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 205.629,
+      "request_id": "568bc0be-85f3-9f45-8c6c-5b7ba37fca10",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 39,
+        "total_tokens": 39
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 26,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 250.291,
+      "request_id": "e29bda0e-016c-9943-81f6-439202b8d462",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 100,
+        "total_tokens": 100
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 27,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 156.237,
+      "request_id": "da256710-3d77-93e5-841b-1afb38189cb4",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 28,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 199.459,
+      "request_id": "a8277699-a975-93d7-89fc-27ba36dafabf",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 29,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 325.764,
+      "request_id": "de0a1bf6-0f28-9937-aa7a-c80457279cfc",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 74,
+        "total_tokens": 74
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 30,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 196.667,
+      "request_id": "34d0f30b-b305-92a4-8049-685ffaf47cd3",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 87,
+        "total_tokens": 87
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 31,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 256.937,
+      "request_id": "503f81e7-a0ea-9580-a179-d3db7a2d6171",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 32,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 178.603,
+      "request_id": "4453fe85-91fd-9a4c-82ee-1c0aa8a1725f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 75,
+        "total_tokens": 75
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 33,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 204.259,
+      "request_id": "3e560334-c3be-9d6b-99e0-5936cbb19809",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 34,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 477.486,
+      "request_id": "996bda1d-ebd4-91b1-8579-ceb90528e0e3",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 22,
+        "total_tokens": 430
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 35,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 310.166,
+      "request_id": "f33414c5-239f-9c61-9b6d-c5b2f4c70bec",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 22,
+        "total_tokens": 430
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 36,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 299.228,
+      "request_id": "70957c58-cf49-9e0a-a7aa-6c6d9e6a11f2",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 22,
+        "total_tokens": 430
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 37,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 405.569,
+      "request_id": "ef9d3ecf-95c0-98c7-b133-7ed2a8d4cfdb",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 29,
+        "total_tokens": 437
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 38,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 318.523,
+      "request_id": "e771e1fb-07f7-9f54-9cab-cf14c2cd76af",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 65,
+        "total_tokens": 401
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 39,
+      "scope": "ingest:colpali",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 167.27,
+      "request_id": "793fabd0-88d1-9d33-b1eb-03f6f1b2b11b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 67,
+        "total_tokens": 67
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 40,
+      "scope": "connectivity-only-colpali:text_to_image:text:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 189.005,
+      "request_id": "366cb309-0668-9539-ac68-bae34c10fe37",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 41,
+      "scope": "connectivity-only-colpali:text_to_image:page:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 250.563,
+      "request_id": "9e903946-4405-9056-b6dc-3a5c0b85040b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 42,
+      "scope": "connectivity-only-colpali:text_to_image:page:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 797.493,
+      "request_id": "1eb84cce-2b68-9e2b-8cfc-748dc521e3e3",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 658,
+        "total_tokens": 1066
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 43,
+      "scope": "connectivity-only-colpali:text_to_image:page:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 838.718,
+      "request_id": "c6d81fd1-d844-9a12-87f4-96fb62a32209",
+      "usage": {
+        "image_tokens": 816,
+        "input_tokens": 1402,
+        "total_tokens": 2218
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 44,
+      "scope": "connectivity-only-colpali:text_to_image:page:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 834.042,
+      "request_id": "749cca5e-2ece-9c6d-beaf-b874927e288a",
+      "usage": {
+        "image_tokens": 1224,
+        "input_tokens": 2143,
+        "total_tokens": 3367
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 45,
+      "scope": "connectivity-only-colpali:text_to_image:page:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 815.168,
+      "request_id": "9e840919-4adf-9262-a638-3b2e8deb099e",
+      "usage": {
+        "image_tokens": 1224,
+        "input_tokens": 3526,
+        "total_tokens": 4750
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 46,
+      "scope": "connectivity-only-colpali:text_to_image:region:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 189.863,
+      "request_id": "8328f7e8-5bb8-9f68-a4dd-656b6d819fa6",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 47,
+      "scope": "connectivity-only-colpali:text_to_image:region:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 395.846,
+      "request_id": "cdf88a35-7e0c-9d14-97ad-e7386bd4e9cc",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 658,
+        "total_tokens": 994
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 48,
+      "scope": "connectivity-only-colpali:text_to_image:region:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 334.727,
+      "request_id": "1f7b4c3d-f0d7-9e74-8b75-325207519679",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 1537,
+        "total_tokens": 1873
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 49,
+      "scope": "connectivity-only-colpali:text_to_image:region:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 412.329,
+      "request_id": "6c68f507-9acd-9e35-b8ab-daba9296fc17",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 2227,
+        "total_tokens": 2563
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 50,
+      "scope": "connectivity-only-colpali:text_to_image:region:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 308.86,
+      "request_id": "f75215fc-86e5-9de1-b59c-2861b40f23d9",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 3710,
+        "total_tokens": 4046
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 51,
+      "scope": "connectivity-only-colpali:image_to_image:page:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 288.338,
+      "request_id": "c128e1da-6ce0-9a5f-b254-bf79a02369fe",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 22,
+        "total_tokens": 430
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 52,
+      "scope": "connectivity-only-colpali:image_to_image:page:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 453.487,
+      "request_id": "4978ad06-10e2-90eb-8b9e-3228c1e2de59",
+      "usage": {
+        "image_tokens": 2040,
+        "input_tokens": 651,
+        "total_tokens": 2691
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 53,
+      "scope": "connectivity-only-colpali:image_to_image:page:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 579.881,
+      "request_id": "6c3cd0c2-7bce-9221-a12b-a562aacd2708",
+      "usage": {
+        "image_tokens": 4080,
+        "input_tokens": 1459,
+        "total_tokens": 5539
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 54,
+      "scope": "connectivity-only-colpali:image_to_image:page:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 750.201,
+      "request_id": "6a7eae5f-12d8-9b5a-a990-ccf3478f6ad6",
+      "usage": {
+        "image_tokens": 6120,
+        "input_tokens": 2043,
+        "total_tokens": 8163
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 55,
+      "scope": "connectivity-only-colpali:image_to_image:page:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 750.301,
+      "request_id": "a9fcb8bb-f2f3-9583-8f08-7dc6f98062d4",
+      "usage": {
+        "image_tokens": 9384,
+        "input_tokens": 3276,
+        "total_tokens": 12660
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 56,
+      "scope": "connectivity-only-colpali:image_to_image:region:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 362.36,
+      "request_id": "44d4520f-01e9-90f5-9fab-2576b6974d34",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 22,
+        "total_tokens": 430
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 57,
+      "scope": "connectivity-only-colpali:image_to_image:region:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 492.978,
+      "request_id": "113219d6-6f78-9fad-8c97-6faaa7fa892d",
+      "usage": {
+        "image_tokens": 1968,
+        "input_tokens": 651,
+        "total_tokens": 2619
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 58,
+      "scope": "connectivity-only-colpali:image_to_image:region:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 629.688,
+      "request_id": "fcf1b62b-78af-9ec8-87fc-d3fc131e9022",
+      "usage": {
+        "image_tokens": 4008,
+        "input_tokens": 1459,
+        "total_tokens": 5467
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 59,
+      "scope": "connectivity-only-colpali:image_to_image:region:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 555.274,
+      "request_id": "30bfcea2-39e2-9d83-9ed0-de1732a20015",
+      "usage": {
+        "image_tokens": 5640,
+        "input_tokens": 2064,
+        "total_tokens": 7704
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 60,
+      "scope": "connectivity-only-colpali:image_to_image:region:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 486.787,
+      "request_id": "de8a9e95-a047-9c87-bd3f-fcefc00ff85b",
+      "usage": {
+        "image_tokens": 8904,
+        "input_tokens": 3362,
+        "total_tokens": 12266
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 61,
+      "scope": "connectivity-only-colpali:image_and_text:text:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 179.234,
+      "request_id": "82bd870c-f7f5-997c-a2ac-fb603539a18f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 62,
+      "scope": "connectivity-only-colpali:image_and_text:page:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 308.989,
+      "request_id": "cdd9cdda-a6f0-9c12-b525-2a88e6441110",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 35,
+        "total_tokens": 443
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 63,
+      "scope": "connectivity-only-colpali:image_and_text:page:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 297.586,
+      "request_id": "74e3759a-b11d-9181-87d5-f373034d5b6f",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 816,
+        "total_tokens": 1224
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 64,
+      "scope": "connectivity-only-colpali:image_and_text:page:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 301.778,
+      "request_id": "7898af70-fdca-90fd-8fdf-f1cbe57e088f",
+      "usage": {
+        "image_tokens": 2040,
+        "input_tokens": 772,
+        "total_tokens": 2812
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 65,
+      "scope": "connectivity-only-colpali:image_and_text:page:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 287.667,
+      "request_id": "3f656b0b-1eed-9879-916b-03f2678c2271",
+      "usage": {
+        "image_tokens": 816,
+        "input_tokens": 1500,
+        "total_tokens": 2316
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 66,
+      "scope": "connectivity-only-colpali:image_and_text:page:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 455.423,
+      "request_id": "d11ca18e-297c-96fc-a7fd-72a43585e0b5",
+      "usage": {
+        "image_tokens": 4080,
+        "input_tokens": 1412,
+        "total_tokens": 5492
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 67,
+      "scope": "connectivity-only-colpali:image_and_text:page:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 381.385,
+      "request_id": "c48f5b85-f012-937b-af35-dfaf2759b111",
+      "usage": {
+        "image_tokens": 1224,
+        "input_tokens": 2146,
+        "total_tokens": 3370
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 68,
+      "scope": "connectivity-only-colpali:image_and_text:page:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 513.732,
+      "request_id": "13943533-f8a1-9abd-8ab4-27efe594de2a",
+      "usage": {
+        "image_tokens": 6120,
+        "input_tokens": 2014,
+        "total_tokens": 8134
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 69,
+      "scope": "connectivity-only-colpali:image_and_text:page:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 434.918,
+      "request_id": "c321d8ab-e1a0-905f-8af9-874b77cec888",
+      "usage": {
+        "image_tokens": 1224,
+        "input_tokens": 3541,
+        "total_tokens": 4765
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 70,
+      "scope": "connectivity-only-colpali:image_and_text:page:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 524.632,
+      "request_id": "224e01b9-84ae-9a20-82d6-d559fddf7b27",
+      "usage": {
+        "image_tokens": 9384,
+        "input_tokens": 3321,
+        "total_tokens": 12705
+      }
+    },
+    {
+      "model": "qwen3-vl-embedding",
+      "sequence": 71,
+      "scope": "connectivity-only-colpali:image_and_text:region:recall",
+      "rerank_documents": 0,
+      "query_modalities": [],
+      "reserved_cny": 0.0576,
+      "status": 200,
+      "elapsed_ms": 396.328,
+      "request_id": "45c13fdb-7a89-965d-be09-258a67de0937",
+      "usage": {
+        "image_tokens": 408,
+        "input_tokens": 35,
+        "total_tokens": 443
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 72,
+      "scope": "connectivity-only-colpali:image_and_text:region:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 374.316,
+      "request_id": "6efbb860-f195-90c7-9b13-b00baf3cfdde",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 816,
+        "total_tokens": 1152
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 73,
+      "scope": "connectivity-only-colpali:image_and_text:region:n4:1:1",
+      "rerank_documents": 4,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 654.285,
+      "request_id": "8e7e6be6-df2a-91cd-abe9-01f0a0af7b16",
+      "usage": {
+        "image_tokens": 1968,
+        "input_tokens": 772,
+        "total_tokens": 2740
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 74,
+      "scope": "connectivity-only-colpali:image_and_text:region:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 264.146,
+      "request_id": "e19ffea4-252e-97f9-9045-1470db3560e5",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 1603,
+        "total_tokens": 1939
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 75,
+      "scope": "connectivity-only-colpali:image_and_text:region:n8:1:1",
+      "rerank_documents": 8,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 361.284,
+      "request_id": "4994bb49-231d-9cc6-b350-6587f8bd612e",
+      "usage": {
+        "image_tokens": 3600,
+        "input_tokens": 1515,
+        "total_tokens": 5115
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 76,
+      "scope": "connectivity-only-colpali:image_and_text:region:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 260.918,
+      "request_id": "5cae4da9-3dc1-90d2-ab3c-b2b02ef5f0b3",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 2390,
+        "total_tokens": 2726
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 77,
+      "scope": "connectivity-only-colpali:image_and_text:region:n12:1:1",
+      "rerank_documents": 12,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 524.272,
+      "request_id": "ab7cb0d1-64be-90ab-86aa-c3a76083f286",
+      "usage": {
+        "image_tokens": 5232,
+        "input_tokens": 2258,
+        "total_tokens": 7490
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 78,
+      "scope": "connectivity-only-colpali:image_and_text:region:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "text"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 287.212,
+      "request_id": "5fd0b9de-5e0b-98ee-ae65-030ef6379964",
+      "usage": {
+        "image_tokens": 336,
+        "input_tokens": 3730,
+        "total_tokens": 4066
+      }
+    },
+    {
+      "model": "qwen3-vl-rerank",
+      "sequence": 79,
+      "scope": "connectivity-only-colpali:image_and_text:region:n20:1:1",
+      "rerank_documents": 20,
+      "query_modalities": [
+        "image"
+      ],
+      "reserved_cny": 0.216,
+      "status": 200,
+      "elapsed_ms": 368.615,
+      "request_id": "e5b761fa-27b9-97d7-bd8d-661e169ff2f5",
+      "usage": {
+        "image_tokens": 8496,
+        "input_tokens": 3510,
+        "total_tokens": 12006
+      }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFil
 from fastapi.responses import RedirectResponse
 
 from deltarag.auth import SESSION_COOKIE_NAME
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import (
     WEBAUTHN_CHALLENGE_KEY,
@@ -102,6 +103,15 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/auth/providers")
     async def auth_providers() -> dict[str, Any]:
+        if svc.cfg.demo.enabled:
+            return {
+                "github": False,
+                "google": False,
+                "passkey": False,
+                "email_verification": False,
+                "password_reset": False,
+                "custom": [],
+            }
         config = await load_identity(svc.storage)
         return public_providers(config)
 
@@ -113,6 +123,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.put("/api/v1/identity/config")
     async def put_identity_config(req: IdentityConfigUpdate, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Identity provider configuration")
         await access.require_settings_access(request)
         current = await load_identity(svc.storage)
         updated = apply_identity_update(current, req.model_dump())
@@ -121,6 +132,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/identity/smtp/test")
     async def test_smtp(req: SmtpTestRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "SMTP email testing")
         user = await access.require_admin_user(request)
         config = await load_identity(svc.storage)
         target = req.to.strip() or (user or {}).get("email") or ""
@@ -139,6 +151,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/verify-email")
     async def verify_email(req: VerifyEmailRequest) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Email verification")
         try:
             user, token = await svc.rbac.verify_email(req.token)
         except ValueError as exc:
@@ -152,6 +165,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/resend-verification")
     async def resend_verification(req: ResendVerificationRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Email verification")
         config = await load_identity(svc.storage)
         try:
             raw = await svc.rbac.resend_verification(req.email)
@@ -177,6 +191,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         terms: bool = False,
         terms_version: str = "",
     ) -> RedirectResponse:
+        reject_in_demo_mode(svc, "OAuth sign-in")
         if not svc.cfg.server.is_loopback_bound() and not (
             await svc.rbac.get_status(access.extract_session_token(request))
         )["initialized"]:
@@ -234,6 +249,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def oauth_callback(
         provider: str, request: Request, code: str = "", state: str = "", error: str = ""
     ) -> RedirectResponse:
+        reject_in_demo_mode(svc, "OAuth sign-in")
         failure = "/login"
         if error or not code or not state:
             return RedirectResponse(
@@ -287,6 +303,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/passkeys/register/options")
     async def passkey_register_options(request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Passkey registration")
         token = access.extract_session_token(request)
         user = await svc.rbac.resolve_session(token) if token else None
         if not user:
@@ -330,6 +347,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/passkeys/register/verify")
     async def passkey_register_verify(req: PasskeyVerifyRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Passkey registration")
         token = access.extract_session_token(request)
         if not token:
             raise HTTPException(status_code=401, detail="Authentication required.")
@@ -445,6 +463,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/password-reset/send")
     async def password_reset_send(req: PasswordResetSendRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Password reset")
         config = await load_identity(svc.storage)
         smtp = config["smtp"]
         if not smtp["enabled"] or not smtp.get("allow_password_reset"):
@@ -466,6 +485,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/password-reset/confirm")
     async def password_reset_confirm(req: PasswordResetConfirmRequest, response: Response) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Password reset")
         config = await load_identity(svc.storage)
         smtp = config["smtp"]
         if not smtp["enabled"] or not smtp.get("allow_password_reset"):

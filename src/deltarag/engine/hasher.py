@@ -11,6 +11,10 @@ from PIL import Image
 _WS_RE = re.compile(r"[ \t]+")
 _NL_RE = re.compile(r"\n{3,}")
 _SENT_BOUNDARY_CHARS = frozenset("。！？；.!?\n")
+_CJK_RUN_RE = re.compile(
+    r"[\u3041-\u30ff\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
+    r"\uac00-\ud7a3\uf900-\ufaff\U00020000-\U000323af]+"
+)
 
 # Deterministic 256-entry Gear lookup table for FastCDC rolling hash
 _GEAR_TABLE: tuple[int, ...] = tuple(
@@ -106,9 +110,12 @@ def fastcdc_split_cjk_safe(
     if len(norm) <= max_chars:
         return [norm] if norm else []
 
-    # Sentence-boundary masks (preferred) + character-level Gear resync fallback for punctuationless text
-    mask_sent_small = (1 << 4) - 1  # p = 1/16 before avg_chars
-    mask_sent_large = (1 << 2) - 1  # p = 1/4 after avg_chars
+    cjk_chars = sum(match.end() - match.start() for match in _CJK_RUN_RE.finditer(norm))
+    cjk_dominant = cjk_chars * 4 >= len(norm)
+    # Low Gear bits at repeated CJK punctuation mostly reflect the same suffix.
+    # Sample higher bits for clause context and use denser masks at sparse sentence boundaries.
+    mask_sent_small, mask_sent_large = (7, 1) if cjk_dominant else (15, 3)
+    sentence_hash_shift = 40 if cjk_dominant else 0
     mask_char_small = (1 << 9) - 1  # ~512-char expected step for punctuationless CJK fallback
     mask_char_large = (1 << 7) - 1  # ~128-char expected step after avg_chars
 
@@ -143,7 +150,7 @@ def fastcdc_split_cjk_safe(
             if ch in _SENT_BOUNDARY_CHARS:
                 last_sent_boundary = pos + 1
                 mask = mask_sent_small if offset < avg_chars else mask_sent_large
-                if (fp & mask) == 0:
+                if ((fp >> sentence_hash_shift) & mask) == 0:
                     cut = pos + 1
                     break
             elif first_char_resync == -1:

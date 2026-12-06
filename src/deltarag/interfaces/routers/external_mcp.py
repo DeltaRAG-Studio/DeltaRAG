@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.resource_scopes import ScopeConflict, VersionMismatch
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
@@ -35,6 +36,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def create_external_mcp(
         req: ExternalMcpServerCreateRequest,
     ) -> ExternalMcpServerView:
+        reject_in_demo_mode(svc, "External MCP server configuration")
         try:
             return await svc.create_external_mcp_server(req)
         except ValueError as exc:
@@ -48,6 +50,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def toggle_external_mcp(
         server_id: str, req: ToggleEnabledRequest
     ) -> ExternalMcpServerView:
+        reject_in_demo_mode(svc, "External MCP server configuration")
         try:
             return await svc.toggle_external_mcp_server(server_id, req.enabled)
         except KeyError as exc:
@@ -58,6 +61,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         dependencies=[Depends(access.require_settings_access)],
     )
     async def delete_external_mcp(server_id: str) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "External MCP server configuration")
         deleted = await svc.delete_external_mcp_server(server_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="External MCP server not found.")
@@ -69,6 +73,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         dependencies=[Depends(access.require_settings_access)],
     )
     async def test_external_mcp(server_id: str) -> ExternalMcpServerView:
+        reject_in_demo_mode(svc, "External MCP server testing")
         try:
             return await svc.test_external_mcp_server(server_id)
         except (ScopeConflict, VersionMismatch) as exc:

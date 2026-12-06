@@ -21,7 +21,11 @@ import { api } from "@/api/client";
 import type { TestConnectionResponse } from "@/api/types";
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
 import { ModelCatalogPanel } from "@/components/settings/ModelCatalogPanel";
-import type { ModelProfileDraft, RoleKey } from "@/components/settings/types";
+import {
+  DEFAULT_RERANK_CANDIDATES,
+  type ModelProfileDraft,
+  type RoleKey,
+} from "@/components/settings/types";
 import { Switch } from "@/components/ui/Switch";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { OptionSelect } from "@/components/ui/OptionSelect";
@@ -105,7 +109,7 @@ function newProfile(role: RoleKey): ModelProfileDraft {
     supports_thinking: false,
     context_window: null,
     batch_size: 8,
-    top_n_candidates: 12,
+    top_n_candidates: DEFAULT_RERANK_CANDIDATES,
     timeout_seconds: 60,
     source: "manual",
   };
@@ -497,7 +501,8 @@ export function ModelPoolSection({
                       onChange={(e) =>
                         setEditing({
                           ...editing,
-                          top_n_candidates: Number.parseInt(e.target.value, 10) || 12,
+                          top_n_candidates:
+                            Number.parseInt(e.target.value, 10) || DEFAULT_RERANK_CANDIDATES,
                         })
                       }
                     />

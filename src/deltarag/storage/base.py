@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from deltarag.models import (
     ChunkRecord,
@@ -17,6 +19,51 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
+
+
+def compute_collection_reuse_stats(
+    rows: Iterable[tuple[int, Any]],
+) -> tuple[float | None, int, int, Literal["incremental", "cache", "none"]]:
+    """Aggregate collection-wide vector reuse ratio across all document versions.
+
+    Prefers incremental revisions (``version > 1``). When a collection only has
+    initial ``v1`` commits, falls back to cross-document cache reuse if any commit
+    achieved ``reuse_ratio > 0``, or ``0.0`` when commits exist with zero reuse.
+    """
+    total_commits = 0
+    inc_sum = 0.0
+    inc_count = 0
+    all_sum = 0.0
+    cache_hits = 0
+    for version, raw_summary in rows:
+        total_commits += 1
+        summary = raw_summary
+        if isinstance(summary, str):
+            try:
+                summary = json.loads(summary) if summary else {}
+            except Exception:
+                summary = {}
+        if not isinstance(summary, dict):
+            summary = {}
+        ratio_raw = summary.get("reuse_ratio")
+        try:
+            ratio = float(ratio_raw) if ratio_raw is not None else 0.0
+        except (TypeError, ValueError):
+            ratio = 0.0
+        ratio = max(0.0, min(1.0, ratio))
+        all_sum += ratio
+        if ratio > 0:
+            cache_hits += 1
+        if int(version) > 1:
+            inc_sum += ratio
+            inc_count += 1
+    if inc_count > 0:
+        return round(inc_sum / inc_count, 4), inc_count, total_commits, "incremental"
+    if total_commits > 0 and cache_hits > 0:
+        return round(all_sum / total_commits, 4), 0, total_commits, "cache"
+    if total_commits > 0:
+        return 0.0, 0, total_commits, "none"
+    return None, 0, 0, "none"
 
 
 class StorageBackend(ABC):

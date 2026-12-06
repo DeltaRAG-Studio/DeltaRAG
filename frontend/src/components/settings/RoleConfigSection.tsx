@@ -10,7 +10,7 @@ import { Badge, Button, Collapsible, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { OptionSelect } from "@/components/ui/OptionSelect";
-import { FALLBACK_MODELS, type RoleDraft, type RoleKey } from "./types";
+import { DEFAULT_RERANK_CANDIDATES, FALLBACK_MODELS, type RoleDraft, type RoleKey } from "./types";
 
 interface RoleConfigSectionProps {
   role: RoleKey;
@@ -218,8 +218,8 @@ export function RoleConfigSection({
             </label>
             <Input
               type="number"
-              min={2}
-              max={50}
+              min={1}
+              max={100}
               disabled={isDisabled}
               value={draft.top_n_candidates}
               onChange={(e) => {
@@ -227,9 +227,12 @@ export function RoleConfigSection({
                 onChange({ top_n_candidates: Number.isNaN(n) ? 0 : n });
               }}
               onBlur={() => {
-                if (draft.top_n_candidates < 2 || draft.top_n_candidates > 50) {
+                if (draft.top_n_candidates < 1 || draft.top_n_candidates > 100) {
                   onChange({
-                    top_n_candidates: Math.min(50, Math.max(2, draft.top_n_candidates || 12)),
+                    top_n_candidates: Math.min(
+                      100,
+                      Math.max(1, draft.top_n_candidates || DEFAULT_RERANK_CANDIDATES),
+                    ),
                   });
                 }
               }}

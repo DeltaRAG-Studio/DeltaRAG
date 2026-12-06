@@ -101,13 +101,16 @@ export function SettingsMcpPage() {
   const navigate = useNavigate();
   const { tab } = useParams<{ tab?: string }>();
   const { t } = useI18n();
-  const { initialized: rbacInitialized, currentUser, activeTenant } = useAuthStore();
+  const { initialized: rbacInitialized, demoMode, currentUser, activeTenant } = useAuthStore();
 
   const effectiveRole = currentUser?.effective_role ?? currentUser?.role;
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
   const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
 
   const allowedTabs = useMemo<SettingsTabSlug[]>(() => {
+    if (demoMode && !isAdmin) {
+      return ["profile", "mcp", "lab", "about"];
+    }
     if (isAdmin) {
       return [
         "profile",
@@ -126,7 +129,7 @@ export function SettingsMcpPage() {
     if (isWorkspaceAdmin) return ["profile", "models", "mcp", "skills", "teams", "im", "api", "lab", "about"];
     if (effectiveRole === "member") return ["profile", "models", "mcp", "skills", "im", "lab", "about"];
     return ["profile", "mcp", "im", "lab", "about"];
-  }, [isAdmin, isWorkspaceAdmin, effectiveRole]);
+  }, [demoMode, isAdmin, isWorkspaceAdmin, effectiveRole]);
 
   const fallbackTab: SettingsTabSlug = isAdmin ? "models" : "profile";
   const activeTab: SettingsTabSlug =

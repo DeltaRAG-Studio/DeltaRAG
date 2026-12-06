@@ -98,45 +98,56 @@ def controlled_revisions(directory: Path, *, rename_sections: bool = False) -> l
     return revisions
 
 
-PUBLIC_PDFS = (
-    (
-        "fips203-draft.pdf",
-        "NIST.FIPS.203.ipd.pdf",
+PUBLIC_PDFS = {
+    "fips203": (
         "e42caa15e0ce8194f6499608a9b49fa30ce4238fc4cd88852f4b36630df1864e",
-    ),
-    (
-        "fips203-final.pdf",
-        "NIST.FIPS.203.pdf",
         "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
     ),
-)
+    "fips204": (
+        "68d89b94bd248461ce6610b6241c05f1f34ecb462bacf7880a921d3cae41a27a",
+        "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+    ),
+    "fips205": (
+        "97b3d9bd8d6c1bf82eacd6ba1060957418879b600a0f6511f0ad9f18d2809998",
+        "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+    ),
+}
+PUBLIC_RELOCATED = "NIST will develop a validation program"
+PUBLIC_REMOVED = "Withdrawal Date August 13, 2024"
 
 
-def public_revisions(directory: Path) -> list[Revision]:
+def public_revisions(directory: Path, standard: str = "fips203") -> list[Revision]:
     from hashlib import sha256
     from urllib.request import Request, urlopen
 
     directory.mkdir(parents=True, exist_ok=True)
-    for name, remote, digest in PUBLIC_PDFS:
-        path = directory / name
+    number = standard.removeprefix("fips")
+    draft_anchor = ((PUBLIC_RELOCATED, 6), (PUBLIC_REMOVED, 1))
+    final_anchor = ((PUBLIC_RELOCATED, 5),)
+    specs = (
+        ("draft", ".ipd", draft_anchor, ()),
+        ("final", "", final_anchor, (PUBLIC_REMOVED,)),
+    )
+    revisions = []
+    for (state, suffix, anchors, absent), digest in zip(specs, PUBLIC_PDFS[standard], strict=True):
+        path = directory / f"{standard}-{state}.pdf"
+        url = f"https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.{number}{suffix}.pdf"
         if path.exists():
             data = path.read_bytes()
         else:
-            request = Request(
-                f"https://nvlpubs.nist.gov/nistpubs/FIPS/{remote}",
-                headers={"User-Agent": "DeltaRAG-Stage0/1.0"},
-            )
+            request = Request(url, headers={"User-Agent": "DeltaRAG-Stage0/1.0"})
             with urlopen(request, timeout=45) as response:
                 data = response.read()
         if sha256(data).hexdigest() != digest:
             raise ValueError(f"SHA-256 mismatch for {path}")
         if not path.exists():
             path.write_bytes(data)
-    return [
-        Revision(
-            "nist-draft", directory / PUBLIC_PDFS[0][0], (("Withdrawal Date August 13, 2024", 1),)
-        ),
-        Revision(
-            "nist-final", directory / PUBLIC_PDFS[1][0], (), ("Withdrawal Date August 13, 2024",)
-        ),
-    ]
+        with pymupdf.open(path) as doc:
+            pages = [" ".join(page.get_text().split()) for page in doc]
+        markers = dict(anchors) | dict.fromkeys(absent)
+        for marker, expected in markers.items():
+            actual = [index for index, page in enumerate(pages, 1) if marker in page]
+            if actual != ([] if expected is None else [expected]):
+                raise ValueError(f"{path.name}: original PDF marker {marker!r} on pages {actual}")
+        revisions.append(Revision(f"nist-{state}", path, anchors, absent))
+    return revisions

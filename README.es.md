@@ -142,16 +142,33 @@ sh scripts/deploy.sh
 
 Abre `http://127.0.0.1:8080` y usa el archivo `.bootstrap-token` del directorio de datos para crear la primera cuenta administradora. Usa `--full` o `-Full` para el despliegue completo.
 
-### Actualizar o ampliar una instalación Lite
+### Actualizar, auto-actualizar o ampliar un despliegue
 
-Usa el mismo puerto y directorio de datos de la instalación. Para actualizar una instalación Full existente, añade `--full`.
+`scripts/deploy.sh` funciona para **Lite (`--lite`), Full (`--full`), Demo (`--demo`) y Lite-to-Full**. Usa el mismo puerto y directorio de datos (añade `--full` o `--demo` cuando corresponda):
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --upgrade --version latest
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# Auto-actualización en segundo plano cada 5 min vía GitHub Releases (solicita confirmación previa)
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-Sin `--version` se descarga la imagen estable más reciente. Sin `--components` se activan PostgreSQL, Qdrant, RustFS y Redis. Puedes añadir `vllm` u `ollama`. Qdrant también inicia PostgreSQL. La transición detiene Lite durante la copia y conserva una instantánea de SQLite y los adjuntos locales. Usa `--plan` para ver la selección.
+Sin `--version` (o con `--latest`) se descarga `latest`. Sin `--components` se activan PostgreSQL, Qdrant, RustFS y Redis (opcionalmente `vllm` u `ollama`). La auto-actualización se adapta automáticamente a macOS (`launchd`), Linux (`systemd --user` / `crontab`) y Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate` con Task Scheduler). Usa `--plan` para previsualizar.
+
+### Modo Demo en Línea (costo API cero, sandbox en 1 clic)
+
+Inicia un entorno público de solo lectura con Lite + modelos multimodales Mock (`DELTARAG_DEMO_MODE=true`), precargado con un PDF de 50 páginas en 5 versiones, diffs de SLA/privacidad, gráficos financieros con publicación programada e informe BEIR. Los visitantes acceden en 1 clic como `Viewer` sin registro, manteniendo bloqueados los ajustes globales, MCP `stdio`, `web_fetch` y el registro abierto.
+
+```sh
+./scripts/deploy.sh --demo
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+```
+
+Usa `./scripts/demo_reset.sh --snapshot` y `--reset` para reinicios periódicos mediante instantáneas. [Guía del modo demo](docs/ONLINE_DEMO_MODE.md)
 
 
 v0.2.4 añade métricas de uso por persona y espacio de trabajo, pruebas de recuperación por consulta, claves API con permisos específicos, intercambio de conocimiento, edición Markdown y conversaciones compartidas. La página de información muestra las notas de la actualización disponible. La configuración y los permisos de cada base de conocimiento comparten un diálogo. [Documentación de despliegue y API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

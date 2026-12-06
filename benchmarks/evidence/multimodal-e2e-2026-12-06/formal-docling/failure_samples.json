@@ -1,0 +1,1497 @@
+[
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "text:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "767dd8e0-b9f3-4894-9c3c-df1d0320fa6f",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": null
+      },
+      {
+        "chunk_id": "1e305266-406d-4b23-8370-93751d634d15",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": null
+      },
+      {
+        "chunk_id": "775f049e-700b-41fc-97a8-644663c25b9c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9365934777016223
+      },
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": null
+      },
+      {
+        "chunk_id": "775f049e-700b-41fc-97a8-644663c25b9c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9365934777016223
+      },
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": null
+      },
+      {
+        "chunk_id": "775f049e-700b-41fc-97a8-644663c25b9c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9365934777016223
+      },
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": null
+      },
+      {
+        "chunk_id": "775f049e-700b-41fc-97a8-644663c25b9c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9365934777016223
+      },
+      {
+        "chunk_id": "616bf651-bd63-4a87-8aff-f09b4fa5ce31",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "region:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "06dde89d-f5b5-4adb-8709-d2de289a1b58",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      },
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.8881626516659209
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:text_to_image",
+    "arm": "region:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "06dde89d-f5b5-4adb-8709-d2de289a1b58",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08806241830065359,
+          "t": 0.7022475505050504,
+          "r": 0.28016359477124175,
+          "b": 0.7115815000848823,
+          "form_line": null
+        },
+        "hash": "b7538856c913eca8805331cb31ab5d6a6d705502d7feff7c2ed455ba9b9a7d38",
+        "score": 0.9068882533033237
+      },
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.8881626516659209
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "text:n8:0:0",
+    "failure": "vision_not_supported_by_text_arm",
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": []
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": null
+      },
+      {
+        "chunk_id": "e04e9cda-f50f-4c06-a177-30f14555adf1",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "4bc2d773-aaac-4f44-a3bb-8b4a06845d77",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0f3c0f98ce5f8122c44f40fe6d4016162f1acb6e3b7925a144a0f632874e8b48",
+        "score": 0.9320130622860574
+      },
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9260168520863407
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": null
+      },
+      {
+        "chunk_id": "e04e9cda-f50f-4c06-a177-30f14555adf1",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "4bc2d773-aaac-4f44-a3bb-8b4a06845d77",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0f3c0f98ce5f8122c44f40fe6d4016162f1acb6e3b7925a144a0f632874e8b48",
+        "score": 0.9320130622860574
+      },
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9260168520863407
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": null
+      },
+      {
+        "chunk_id": "e04e9cda-f50f-4c06-a177-30f14555adf1",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "4bc2d773-aaac-4f44-a3bb-8b4a06845d77",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0f3c0f98ce5f8122c44f40fe6d4016162f1acb6e3b7925a144a0f632874e8b48",
+        "score": 0.9320130622860574
+      },
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9260168520863407
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": null
+      },
+      {
+        "chunk_id": "e04e9cda-f50f-4c06-a177-30f14555adf1",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "page:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "4bc2d773-aaac-4f44-a3bb-8b4a06845d77",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "0f3c0f98ce5f8122c44f40fe6d4016162f1acb6e3b7925a144a0f632874e8b48",
+        "score": 0.9320130622860574
+      },
+      {
+        "chunk_id": "b1b1dcc7-52ab-4eff-bb08-c148eb0b2296",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "grantsolutions",
+        "bbox": {
+          "l": 0.0,
+          "t": 0.0,
+          "r": 1.0,
+          "b": 1.0,
+          "form_line": null
+        },
+        "hash": "b73ea8ec65d3894091083475f84ebc602293039068b786167beeee60a5d4d80b",
+        "score": 0.9260168520863407
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n4:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": null
+      },
+      {
+        "chunk_id": "84524df7-aa0e-4470-b448-3e65e0d0bb07",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n4:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.9144719737124464
+      },
+      {
+        "chunk_id": "67b703a1-a4fe-4e5b-a202-edbcc5827104",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08857867297004252,
+          "t": 0.23746039650656958,
+          "r": 0.7984029233845231,
+          "b": 0.35709169175889754,
+          "form_line": null
+        },
+        "hash": "7ac781fe1862c1e0c38ca03c2555c67a8ba5474c816b15602ebc9c510b8a2447",
+        "score": 0.9131556354723682
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n8:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": null
+      },
+      {
+        "chunk_id": "84524df7-aa0e-4470-b448-3e65e0d0bb07",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n8:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.9144719737124464
+      },
+      {
+        "chunk_id": "67b703a1-a4fe-4e5b-a202-edbcc5827104",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08857867297004252,
+          "t": 0.23746039650656958,
+          "r": 0.7984029233845231,
+          "b": 0.35709169175889754,
+          "form_line": null
+        },
+        "hash": "7ac781fe1862c1e0c38ca03c2555c67a8ba5474c816b15602ebc9c510b8a2447",
+        "score": 0.9131556354723682
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n12:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": null
+      },
+      {
+        "chunk_id": "84524df7-aa0e-4470-b448-3e65e0d0bb07",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n12:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.9144719737124464
+      },
+      {
+        "chunk_id": "67b703a1-a4fe-4e5b-a202-edbcc5827104",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08857867297004252,
+          "t": 0.23746039650656958,
+          "r": 0.7984029233845231,
+          "b": 0.35709169175889754,
+          "form_line": null
+        },
+        "hash": "7ac781fe1862c1e0c38ca03c2555c67a8ba5474c816b15602ebc9c510b8a2447",
+        "score": 0.9131556354723682
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n20:1:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": null
+      },
+      {
+        "chunk_id": "84524df7-aa0e-4470-b448-3e65e0d0bb07",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n20:1:1",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": 0.9144719583353077
+      },
+      {
+        "chunk_id": "67b703a1-a4fe-4e5b-a202-edbcc5827104",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 43,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08857867297004252,
+          "t": 0.23746039650656958,
+          "r": 0.7984029233845231,
+          "b": 0.35709169175889754,
+          "form_line": null
+        },
+        "hash": "7ac781fe1862c1e0c38ca03c2555c67a8ba5474c816b15602ebc9c510b8a2447",
+        "score": 0.9131556354723682
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_to_image",
+    "arm": "region:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "f50c5a86-2826-497d-b932-ec2f677dff1c",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "visual_region",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.08813038370967691,
+          "t": 0.2030991255634963,
+          "r": 0.7983511631784875,
+          "b": 0.3746629965425742,
+          "form_line": null
+        },
+        "hash": "70b1746ff601febcf4a622c1c5b818f05d34e2b890f8b705569792cf31db7256",
+        "score": null
+      },
+      {
+        "chunk_id": "84524df7-aa0e-4470-b448-3e65e0d0bb07",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  },
+  {
+    "query_id": "grantsolutions-03:image_and_text",
+    "arm": "text:n8:0:0",
+    "failure": null,
+    "gold": {
+      "document": "grantsolutions",
+      "page": 41,
+      "bbox": [
+        0.0907,
+        0.4926,
+        0.7965,
+        0.6944
+      ]
+    },
+    "first_results": [
+      {
+        "chunk_id": "1e305266-406d-4b23-8370-93751d634d15",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 42,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.38798815656565655,
+          "r": 0.8767675163398692,
+          "b": 0.4162568451319921,
+          "form_line": null
+        },
+        "hash": "a7f27e898ad1de9ef8475bb8d087dff9afdf815ca7ad6f9fb2eddc8f1975999c",
+        "score": null
+      },
+      {
+        "chunk_id": "b7035540-647d-4e0d-98c7-113b10a14e36",
+        "document": "grantsolutions",
+        "version": 1,
+        "page": 41,
+        "modality": "text",
+        "section": "Manage Amendments",
+        "bbox": {
+          "l": 0.11747418300653595,
+          "t": 0.16010936868686865,
+          "r": 0.905384535947712,
+          "b": 0.18837805725320422,
+          "form_line": null
+        },
+        "hash": "8a0e77624df6797484e9fd24e9e68cd96b9fa5347f880b3e5abdbaec8d7e36cf",
+        "score": null
+      }
+    ]
+  }
+]

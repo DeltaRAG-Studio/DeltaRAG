@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 import numpy as np
 
+from deltarag.config import DEFAULT_RERANK_CANDIDATES
 from deltarag.engine.field_rescue import form_field_lexical_bonus
 from deltarag.engine.historical_ranking import apply_historical_prior
 from deltarag.engine.historical_refs import historical_cross_refs
@@ -271,7 +272,7 @@ class TemporalRetrievalEngine:
         cas: LocalCAS,
         embedder: BaseEmbedder,
         reranker: BaseReranker,
-        rerank_candidates: int = 12,
+        rerank_candidates: int = DEFAULT_RERANK_CANDIDATES,
     ) -> None:
         self.storage = storage
         self.cas = cas

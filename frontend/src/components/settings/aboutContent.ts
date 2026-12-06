@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.5";
+export const APP_VERSION = "0.2.6";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,20 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
+      version: "v0.2.6",
+      date: "2026-12-07",
+      tag: "Current",
+      items: [
+        "科研成果反哺线上 RAG 核心引擎：跨模态精排默认候选预算下调至 Pareto 最优点 8（约降 30% 重排费用并降低 P95 延迟）；FastCDC 针对中文长句启用自适应 Gear 掩码，中文头/中/尾编辑复用率由 34.9% / 48.4% / 87.1% 跃升至 97.1% / 94.2% / 97.1%；CSR 演化对齐实现 100% 确定性索引排序与并列打平；Qdrant 活跃投影新增 Churn-Aware 段压缩阈值配置；修复跨页回退缺失坐标继承旧框的隐患并保持 100% 正文向量复用。",
+        "上线零费用在线演示模式（DELTARAG_DEMO_MODE=true）：内置 4 套多版本示例库、一键只读体验入口、限流反代与快照重置脚本；部署脚本新增 --demo、--latest 与跨系统后台自动更新（macOS launchd / Linux systemd & cron / Windows Task Scheduler）。",
+        "全面升级用量分析（/usage）与基准测试可视化（/benchmark）：支持多厂商模型成本估算与 11 种主流货币实时汇率换算；新增实时 SSE 反黑盒检索流水线可视化、阶段瀑布耗时与逐题归因追踪。",
+        "完成 Exp 3 真实 PDF 端到端多模态评测（9 PDF / 216 题 / Docling 区域引文 +65.74pp）、LivingDocBench 多版本实测，以及 Exp 6 全模块消融、25K 文本稀释保底检验与 100 轮高 Churn PostgreSQL/Qdrant 压测。",
+      ],
+    },
+    {
       version: "v0.2.5",
       date: "2026-12-06",
-      tag: "Current",
+      tag: "",
       items: [
         "设置新增个人 / 工作区 / 平台三级作用域管理（模型、外部 MCP 与 Skills），支持策略准入、版本乐观锁校验、凭据池加密轮询以及从 GitHub 仓库一键导入 Skills。",
         "新增独立模型用途路由（会话标题、写作辅助、追问建议）与严格系统提示词约束，提升结构化输出稳定性；外部 MCP 升级至 Streamable HTTP 发现与 SSRF 安全传输。",
@@ -92,9 +103,20 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
+      version: "v0.2.6",
+      date: "2026-12-07",
+      tag: "Current",
+      items: [
+        "Research-backed production RAG upgrades: lowered default rerank candidate budget to the Pareto optimum of 8 (~30% lower rerank cost and lower P95 latency); added CJK-aware FastCDC Gear masks boosting Chinese head/mid/tail edit reuse from 34.9% / 48.4% / 87.1% to 97.1% / 94.2% / 97.1%; enforced 100% deterministic CSR tie-breaking; added churn-aware Qdrant compaction thresholds; and decoupled cross-page exact-content vector reuse from stale bounding boxes.",
+        "Added zero-API-cost Online Demo Mode (DELTARAG_DEMO_MODE=true) with four seeded multi-version KBs, 1-click viewer entry, rate-limiting proxies, and snapshot reset tooling, plus universal deploy upgrades (--demo, --latest, and cross-OS background auto-update).",
+        "Upgraded Usage (/usage) with multi-vendor cost estimation and 11-currency live FX conversion, and added an anti-black-box live SSE RAG pipeline visualizer on /benchmark with stage waterfalls and candidate score decompositions.",
+        "Published formal Exp 3 real-PDF multimodal retrieval (+65.74pp region citation Hit@4 on Docling), LivingDocBench multi-version evaluations, and Exp 6 engine ablations, 25K text-dilution visual reservation tests, and 100-round high-churn PostgreSQL/Qdrant HNSW stress tests.",
+      ],
+    },
+    {
       version: "v0.2.5",
       date: "2026-12-06",
-      tag: "Current",
+      tag: "",
       items: [
         "Added three-tier scoped settings (personal, workspace, platform) for Models, external MCP, and Skills with policy enforcement, version-checked writes, encrypted provider API key pools with rotation, and GitHub Skills import.",
         "Added independent model purpose routing (titles, writing assist, follow-up suggestions) with structured prompt constraints, plus Streamable HTTP MCP discovery refresh and pinned public HTTPS transport.",

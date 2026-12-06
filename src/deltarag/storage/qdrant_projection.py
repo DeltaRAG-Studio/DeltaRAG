@@ -30,6 +30,8 @@ class QdrantProjection:
             api_key=cfg.resolved_qdrant_api_key(),
             collection_prefix=cfg.qdrant_collection_prefix,
             timeout=5.0,
+            deleted_threshold=cfg.qdrant_deleted_threshold,
+            vacuum_min_vector_number=cfg.qdrant_vacuum_min_vector_number,
         )
         self.states: dict[str, ProjectionState] = {}
         self.lock = asyncio.Lock()

@@ -102,8 +102,16 @@ export function AppShell() {
   const canInstallPwa = !isStandalone && (Boolean(deferredPrompt) || isIosSafari);
 
   const activeStreamsCount = useChatStreamStore((s) => s.activeCount);
-  const { currentUser, activeTenant, tenants, refresh: refreshAuth, logout, switchTenant } =
-    useAuthStore();
+  const {
+    currentUser,
+    activeTenant,
+    tenants,
+    demoMode,
+    demoInfo,
+    refresh: refreshAuth,
+    logout,
+    switchTenant,
+  } = useAuthStore();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
@@ -568,32 +576,36 @@ export function AppShell() {
                                         )}
                                       </button>
                                     )}
-                                    <button
-                                      type="button"
-                                      aria-label={t("chat.rename")}
-                                      title={t("chat.rename")}
-                                      onClick={() => {
-                                        setRenamingId(conv.conversation_id);
-                                        setRenameText(conv.title);
-                                      }}
-                                      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-fg md:opacity-0 md:group-hover:opacity-100"
-                                    >
-                                      <Pencil className="h-3 w-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      aria-label={t("chat.deleteChat")}
-                                      title={t("chat.deleteChat")}
-                                      onClick={() =>
-                                        setDeleteChatTarget({
-                                          id: conv.conversation_id,
-                                          title: conv.title,
-                                        })
-                                      }
-                                      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-delta-danger md:opacity-0 md:group-hover:opacity-100"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
+                                    {!(demoMode && conv.conversation_id === "demo-showcase-conversation") && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          aria-label={t("chat.rename")}
+                                          title={t("chat.rename")}
+                                          onClick={() => {
+                                            setRenamingId(conv.conversation_id);
+                                            setRenameText(conv.title);
+                                          }}
+                                          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-fg md:opacity-0 md:group-hover:opacity-100"
+                                        >
+                                          <Pencil className="h-3 w-3" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          aria-label={t("chat.deleteChat")}
+                                          title={t("chat.deleteChat")}
+                                          onClick={() =>
+                                            setDeleteChatTarget({
+                                              id: conv.conversation_id,
+                                              title: conv.title,
+                                            })
+                                          }
+                                          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-canvas hover:text-delta-danger md:opacity-0 md:group-hover:opacity-100"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </button>
+                                      </>
+                                    )}
                                   </>
                                 )}
                               </div>
@@ -966,6 +978,65 @@ export function AppShell() {
         </header>
 
         <OfflineBanner />
+
+        {demoMode && (
+          <div className="shrink-0 border-b border-delta-reused/25 bg-delta-reused/[0.06] px-3 py-1.5 text-[11.5px] text-fg-secondary">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-delta-reused/40 bg-delta-reused/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-delta-reused">
+                  <Sparkles className="h-2.5 w-2.5" />
+                  {t("demo.bannerBadge")}
+                </span>
+                <span className="truncate text-fg-secondary">
+                  {t("demo.bannerText", { hours: demoInfo?.reset_interval_hours ?? 6 })}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (collections.some((c) => c.name === "operations-50p-pdf")) {
+                      setActiveCollection("operations-50p-pdf");
+                    }
+                    navigate("/documents");
+                  }}
+                  className="cursor-pointer rounded-md border border-hairline bg-card/85 px-2 py-0.5 text-[11px] font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+                >
+                  {t("demo.jumpPdf")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/playground")}
+                  className="cursor-pointer rounded-md border border-hairline bg-card/85 px-2 py-0.5 text-[11px] font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+                >
+                  {t("demo.jumpTimeTravel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/tree")}
+                  className="cursor-pointer rounded-md border border-hairline bg-card/85 px-2 py-0.5 text-[11px] font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+                >
+                  {t("demo.jumpTree")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/benchmark")}
+                  className="cursor-pointer rounded-md border border-hairline bg-card/85 px-2 py-0.5 text-[11px] font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+                >
+                  {t("demo.jumpBenchmark")}
+                </button>
+                <a
+                  href="https://github.com/DeltaRAG-Studio/DeltaRAG"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-md border border-delta-reused/35 bg-delta-reused/10 px-2 py-0.5 text-[11px] font-medium text-delta-reused transition-colors hover:bg-delta-reused/20"
+                >
+                  {t("demo.selfHost")} ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Main Scrollable Content */}
         <main className="min-h-0 flex-1 overflow-auto overscroll-y-contain">

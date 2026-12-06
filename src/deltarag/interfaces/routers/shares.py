@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import ShareConversationRequest
@@ -44,6 +45,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def upsert_share(
         conversation_id: str, req: ShareConversationRequest, request: Request
     ) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Public conversation sharing")
         active_tid = await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )
@@ -81,6 +83,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.delete("/api/v1/chat/conversations/{conversation_id}/share")
     async def revoke_share(conversation_id: str, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Public conversation sharing")
         await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )

@@ -7,7 +7,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from deltarag.config import ModelPurpose, PurposeModelConfig, WebFetchProvider, WebSearchProvider
+from deltarag.config import (
+    DEFAULT_RERANK_CANDIDATES,
+    ModelPurpose,
+    PurposeModelConfig,
+    WebFetchProvider,
+    WebSearchProvider,
+)
 
 Modality = Literal["text", "visual_region"]
 ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
@@ -165,6 +171,10 @@ class CollectionInfo(BaseModel):
     staged_chunks: int = 0
     history_chunks: int = 0
     document_count: int = 0
+    avg_reuse_ratio: float | None = None
+    incremental_commits: int = 0
+    total_commits: int = 0
+    reuse_scope: Literal["incremental", "cache", "none"] = "none"
     created_at: datetime
     created_by: str = ""
     creator_username: str = ""
@@ -482,6 +492,7 @@ class SystemHealth(BaseModel):
     embedding_dim: int
     cas_blob_count: int = 0
     cas_total_bytes: int = 0
+    demo_mode: bool = False
     providers: list[ProviderHealth] = Field(default_factory=list)
     extra: dict[str, Any] = Field(default_factory=dict)
 
@@ -585,7 +596,7 @@ class ModelProfileView(BaseModel):
     supports_thinking: bool = False
     context_window: int | None = None
     batch_size: int = 8
-    top_n_candidates: int = 12
+    top_n_candidates: int = DEFAULT_RERANK_CANDIDATES
     timeout_seconds: float = 60.0
     source: str = "manual"
     has_api_key: bool = False
@@ -630,6 +641,8 @@ class ModelCatalogEntry(BaseModel):
     open_weights: bool = False
     release_date: str = ""
     description: str = ""
+    input_price_per_m: float | None = None
+    output_price_per_m: float | None = None
     source: Literal["builtin", "models.dev", "openrouter"] = "builtin"
 
 

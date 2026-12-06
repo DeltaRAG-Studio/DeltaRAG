@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, SecretStr, field_validator
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.security import validate_provider_base_url
@@ -63,16 +64,19 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("")
     async def create_key(request: Request, spec: ProviderKeyInput):
+        reject_in_demo_mode(svc, "Provider API key management")
         await access.require_settings_access(request)
         return await write(spec)
 
     @router.put("/{key_id}")
     async def update_key(request: Request, key_id: str, spec: ProviderKeyInput):
+        reject_in_demo_mode(svc, "Provider API key management")
         await access.require_settings_access(request)
         return await write(spec, key_id)
 
     @router.delete("/{key_id}")
     async def delete_key(request: Request, key_id: str):
+        reject_in_demo_mode(svc, "Provider API key management")
         await access.require_settings_access(request)
         try:
             await pool.save(key_id, None)

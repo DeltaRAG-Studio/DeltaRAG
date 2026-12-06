@@ -15,6 +15,7 @@ import httpx
 from deltarag import __version__
 from deltarag.auth import RBACManager
 from deltarag.config import (
+    DEFAULT_RERANK_CANDIDATES,
     WEB_SEARCH_URLS,
     DeltaRAGConfig,
     EmbeddingModelConfig,
@@ -25,6 +26,7 @@ from deltarag.config import (
     RerankerModelConfig,
     WebFetchConfig,
     WebSearchConfig,
+    enforce_demo_config,
     load_config,
 )
 from deltarag.engine.api_keys import (
@@ -38,6 +40,7 @@ from deltarag.engine.benchmark import BENCHMARK_TENANT, BenchmarkRunner
 from deltarag.engine.benchmark_datasets import list_datasets
 from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.chat_usage import record_chat_usage
+from deltarag.engine.demo_mode import DemoRateLimiter, bootstrap_demo_environment
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.editor_assets import parse_inline_images
@@ -134,7 +137,8 @@ class DeltaRAGService:
     """High-level v0.2 application facade shared identically by FastAPI REST and MCP Server."""
 
     def __init__(self, cfg: DeltaRAGConfig | None = None) -> None:
-        self.cfg = cfg or load_config()
+        self.cfg = enforce_demo_config(cfg or load_config())
+        self.demo_limiter = DemoRateLimiter()
         self.storage = create_storage(self.cfg.storage)
         self.cas = create_cas(self.cfg.storage)
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
@@ -254,6 +258,8 @@ class DeltaRAGService:
                     await self.delete_collection(collection.name)
             self._start_backfill_worker()
             self._initialized = True
+            if self.cfg.demo.enabled:
+                await bootstrap_demo_environment(self)
 
     async def stop(self) -> None:
         if self._benchmark_runner is not None:
@@ -418,7 +424,12 @@ class DeltaRAGService:
         reranker = self.reranker_for_collection(collection)
         if embedder is self.embedder and reranker is self.reranker:
             return self.retrieval
-        key = f"{self._embedder_signature(self._embedding_config_for_profile(collection.embedding_profile_id))}|{self._reranker_signature(self._reranker_config_for_profile(collection.rerank_profile_id))}"
+        emb_cfg = self._embedding_config_for_profile(collection.embedding_profile_id)
+        rr_cfg = self._reranker_config_for_profile(collection.rerank_profile_id)
+        key = (
+            f"{self._embedder_signature(emb_cfg)}|{self._reranker_signature(rr_cfg)}"
+            f"|{rr_cfg.top_n_candidates}"
+        )
         engine = self._retrieval_cache.get(key)
         if engine is None:
             engine = TemporalRetrievalEngine(
@@ -426,7 +437,7 @@ class DeltaRAGService:
                 cas=self.cas,
                 embedder=embedder,
                 reranker=reranker,
-                rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+                rerank_candidates=rr_cfg.top_n_candidates,
             )
             self._retrieval_cache[key] = engine
         return engine
@@ -470,6 +481,9 @@ class DeltaRAGService:
         return cfg.model_copy(update={"model": model})
 
     async def _load_persisted_settings(self) -> None:
+        if self.cfg.demo.enabled:
+            enforce_demo_config(self.cfg)
+            return
         row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
         if not row:
             return
@@ -558,7 +572,9 @@ class DeltaRAGService:
                             else None
                         ),
                         batch_size=int(item.get("batch_size") or 8),
-                        top_n_candidates=int(item.get("top_n_candidates") or 12),
+                        top_n_candidates=int(
+                            item.get("top_n_candidates") or DEFAULT_RERANK_CANDIDATES
+                        ),
                         timeout_seconds=float(item.get("timeout_seconds") or 60.0),
                         source=str(item.get("source") or "manual"),
                     )
@@ -1146,7 +1162,8 @@ class DeltaRAGService:
                         ),
                         batch_size=upd.batch_size or (prior.batch_size if prior else 8),
                         top_n_candidates=(
-                            upd.top_n_candidates or (prior.top_n_candidates if prior else 12)
+                            upd.top_n_candidates
+                            or (prior.top_n_candidates if prior else DEFAULT_RERANK_CANDIDATES)
                         ),
                         timeout_seconds=(
                             upd.timeout_seconds or (prior.timeout_seconds if prior else 60.0)
@@ -1910,9 +1927,16 @@ class DeltaRAGService:
     # --- Usage --------------------------------------------------------------
 
     async def usage_summary(
-        self, tenant_id: str, *, days: int = 30, user_id: str = ""
+        self,
+        tenant_id: str,
+        *,
+        days: int = 30,
+        user_id: str = "",
+        refresh_pricing: bool = False,
     ) -> dict[str, Any]:
-        return await self.usage.summary(tenant_id, days=days, user_id=user_id)
+        return await self.usage.summary(
+            tenant_id, days=days, user_id=user_id, refresh_pricing=refresh_pricing
+        )
 
     # --- Benchmarks ---------------------------------------------------------
 
@@ -2599,7 +2623,7 @@ class DeltaRAGService:
                     historical_tree_boost=historical_tree_boost,
                     at_time=at_time,
                     at_tx_time=at_tx_time,
-                    top_k=max(top_k, self.rerank_candidates),
+                    top_k=max(top_k, engine.rerank_candidates),
                     lineage_ids=lineage_ids,
                     health=group_health,
                 )
@@ -2710,6 +2734,7 @@ class DeltaRAGService:
             embedding_dim=self.embedder.dimensions,
             cas_blob_count=blob_count,
             cas_total_bytes=blob_bytes,
+            demo_mode=self.cfg.demo.enabled,
             providers=providers,
             extra={
                 "object_store_backend": self.cas.backend_name,

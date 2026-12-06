@@ -65,6 +65,10 @@ export interface CollectionInfo {
   staged_chunks?: number;
   history_chunks: number;
   document_count: number;
+  avg_reuse_ratio?: number | null;
+  incremental_commits?: number;
+  total_commits?: number;
+  reuse_scope?: "incremental" | "cache" | "none";
   created_at: string;
   created_by?: string;
   creator_username?: string;
@@ -237,6 +241,11 @@ export interface UsageTotals {
   output_tokens: number;
   total_tokens: number;
   events: number;
+  input_cost_usd?: number;
+  output_cost_usd?: number;
+  cost_usd?: number;
+  priced_tokens?: number;
+  unpriced_tokens?: number;
 }
 
 export interface UsageBySource extends UsageTotals {
@@ -245,9 +254,20 @@ export interface UsageBySource extends UsageTotals {
 
 export interface UsageByModel {
   model: string;
+  provider?: string;
+  model_id?: string;
+  prompt_tokens?: number;
+  output_tokens?: number;
   total_tokens: number;
   events: number;
   sources: string[];
+  input_cost_usd?: number;
+  output_cost_usd?: number;
+  cost_usd?: number;
+  input_price_per_m?: number | null;
+  output_price_per_m?: number | null;
+  price_source?: string;
+  priced?: boolean;
 }
 
 export interface UsageByUser extends UsageTotals {
@@ -257,8 +277,21 @@ export interface UsageByUser extends UsageTotals {
 
 export interface UsageByDay {
   day: string;
+  prompt_tokens?: number;
+  output_tokens?: number;
   total_tokens: number;
   events: number;
+  cost_usd?: number;
+}
+
+export interface UsagePricingMeta {
+  base_currency: string;
+  priced_token_share: number;
+  unpriced_models: string[];
+  fx_rates: Record<string, number>;
+  fx_source: string;
+  fx_updated_at: string | null;
+  catalog_source: string;
 }
 
 export interface UsageSummary {
@@ -269,6 +302,7 @@ export interface UsageSummary {
   totals: UsageTotals;
   estimated_events: number;
   estimated_share: number;
+  pricing?: UsagePricingMeta;
   by_source: UsageBySource[];
   by_model: UsageByModel[];
   by_user: UsageByUser[];
@@ -319,6 +353,7 @@ export interface BenchmarkDataset {
   documents: number;
   queries: number;
   available: boolean;
+  demo_restricted?: boolean;
   comparable: boolean;
   source: string;
   baselines: BenchmarkBaseline[];
@@ -331,13 +366,25 @@ export interface BenchmarkTraceHit {
   section: string;
   score: number;
   vector: number | null;
+  visual?: number | null;
   lexical: number | null;
+  rrf?: number | null;
   rerank: number | null;
   tree_prior: number | null;
   modality: string;
+  snippet?: string;
+}
+
+export interface BenchmarkQueryTimings {
+  embed_ms: number;
+  tree_prior_ms: number;
+  recall_ms: number;
+  rerank_ms: number;
+  total_ms: number;
 }
 
 export interface BenchmarkPerQuery {
+  index?: number;
   query: string;
   expected: string[];
   retrieved: string[];
@@ -345,9 +392,77 @@ export interface BenchmarkPerQuery {
   "mrr@10": number;
   "recall@5": number;
   latency_ms: number;
+  timings?: BenchmarkQueryTimings;
+  fused_candidates?: number;
+  unique_docs?: number;
   channels: SearchChannelReport;
   degradations: SearchDegradation[];
   hits: BenchmarkTraceHit[];
+}
+
+export interface BenchmarkIndexedDocEvent {
+  index: number;
+  external_id: string;
+  title: string;
+  chunks: number;
+  reused: number;
+  inserted: number;
+  reuse_ratio: number;
+  timings: {
+    parse_ms: number;
+    diff_ms: number;
+    embed_ms: number;
+    commit_ms: number;
+    total_ms: number;
+  };
+}
+
+export interface BenchmarkIndexingSummary {
+  skipped: boolean;
+  chunks_total: number;
+  chunks_reused: number;
+  chunks_inserted: number;
+  avg_parse_ms: number;
+  avg_diff_ms: number;
+  avg_embed_ms: number;
+  avg_commit_ms: number;
+  recent_docs?: BenchmarkIndexedDocEvent[];
+}
+
+export interface BenchmarkLiveEvent {
+  ts: string;
+  kind: string;
+  message: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface BenchmarkLiveState {
+  stage: "queued" | "loading" | "indexing" | "querying" | "completed" | "failed";
+  active_item: string;
+  active_index: number;
+  docs_total: number;
+  docs_done: number;
+  queries_total: number;
+  queries_done: number;
+  started_at?: string;
+  elapsed_ms: number;
+  indexing: BenchmarkIndexingSummary;
+  querying: {
+    running_ndcg10: number;
+    running_mrr10: number;
+    running_recall5: number;
+    running_recall10: number;
+    avg_embed_ms: number;
+    avg_tree_prior_ms: number;
+    avg_recall_ms: number;
+    avg_rerank_ms: number;
+    avg_total_ms: number;
+    channel_totals: SearchChannelReport;
+    latest_trace: BenchmarkPerQuery | null;
+    recent_traces: BenchmarkPerQuery[];
+  };
+  retrieval_config: Record<string, unknown>;
+  events: BenchmarkLiveEvent[];
 }
 
 export interface BenchmarkResult {
@@ -371,6 +486,7 @@ export interface BenchmarkResult {
   degraded_queries?: number;
   duration_ms: number;
   retrieval_config: Record<string, unknown>;
+  indexing_summary?: BenchmarkIndexingSummary;
 }
 
 export interface BenchmarkRun {
@@ -383,6 +499,7 @@ export interface BenchmarkRun {
   created_at: string;
   finished_at: string | null;
   error: string;
+  live?: BenchmarkLiveState | null;
   result: BenchmarkResult | null;
 }
 
@@ -497,6 +614,7 @@ export interface SystemHealth {
   embedding_dim: number;
   cas_blob_count: number;
   cas_total_bytes: number;
+  demo_mode?: boolean;
   providers: ProviderHealth[];
 }
 
@@ -851,6 +969,8 @@ export interface ModelCatalogEntry {
   open_weights: boolean;
   release_date: string;
   description: string;
+  input_price_per_m?: number | null;
+  output_price_per_m?: number | null;
   source: "builtin" | "models.dev" | "openrouter";
 }
 
@@ -1054,6 +1174,16 @@ export interface UserView {
   people_enabled?: boolean;
 }
 
+export interface DemoStatusInfo {
+  enabled: boolean;
+  workspace_name: string;
+  reset_interval_hours: number;
+  readonly: boolean;
+  max_chat_turns: number;
+  max_chat_message_chars: number;
+  allowed_benchmark_datasets: string[];
+}
+
 export interface AuthStatusResponse {
   initialized: boolean;
   total_users: number;
@@ -1067,6 +1197,8 @@ export interface AuthStatusResponse {
   current_user: UserView | null;
   active_tenant: TenantView | null;
   tenants: TenantView[];
+  demo_mode?: boolean;
+  demo?: DemoStatusInfo;
 }
 
 export interface AuthPolicyResponse {

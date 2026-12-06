@@ -7,6 +7,11 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 
 from deltarag.auth import SESSION_COOKIE_NAME
+from deltarag.engine.demo_mode import (
+    demo_status_payload,
+    enforce_demo_rate_limit,
+    reject_in_demo_mode,
+)
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
@@ -42,12 +47,41 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/auth/status")
     async def auth_status(request: Request) -> dict[str, Any]:
-        return await svc.rbac.get_status(access.extract_session_token(request))
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        status["demo_mode"] = svc.cfg.demo.enabled
+        status["demo"] = demo_status_payload(svc)
+        return status
+
+    @router.post("/api/v1/auth/demo-login")
+    async def auth_demo_login(request: Request, response: Response) -> dict[str, Any]:
+        if not svc.cfg.demo.enabled:
+            raise HTTPException(status_code=404, detail="Online demo mode is not enabled.")
+        enforce_demo_rate_limit(
+            svc,
+            request,
+            bucket="demo_login",
+            limit=min(30, svc.cfg.demo.rate_limit_rpm),
+            window_seconds=60,
+        )
+        try:
+            user, token = await svc.rbac.issue_demo_session(svc.cfg.demo.viewer_email)
+        except ValueError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+            max_age=24 * 3600,
+        )
+        return {"user": user, "token": token, "demo_mode": True}
 
     @router.post("/api/v1/auth/register")
     async def auth_register(
         req: RegisterRequest, response: Response, request: Request
     ) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Account registration")
         status = await svc.rbac.get_status(access.extract_session_token(request))
         if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
             # Creating the first administrator on a network-bound instance requires the
@@ -101,6 +135,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         req: MergedLoginRequest, response: Response, request: Request
     ) -> dict[str, Any]:
         """Sign in, or create the account on first use once the terms are accepted."""
+        reject_in_demo_mode(svc, "Account registration")
         try:
             user, token = await svc.rbac.login(
                 email=req.email,
@@ -221,6 +256,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.patch("/api/v1/auth/profile")
     async def auth_update_profile(req: UpdateProfileRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Profile editing")
         token = access.extract_session_token(request)
         if not token:
             raise HTTPException(status_code=401, detail="Authentication required.")
@@ -243,6 +279,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/profile/avatar")
     async def auth_upload_avatar(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Avatar upload")
         token = access.extract_session_token(request)
         if not token:
             raise HTTPException(status_code=401, detail="Authentication required.")
@@ -293,6 +330,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/auth/change-password")
     async def auth_change_password(req: ChangePasswordRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Password changes")
         token = access.extract_session_token(request)
         if not token:
             raise HTTPException(status_code=401, detail="Authentication required.")

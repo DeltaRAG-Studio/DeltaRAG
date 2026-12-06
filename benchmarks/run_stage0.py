@@ -29,11 +29,13 @@ from stage0_checks import (
 from stage0_corpus import (
     DOCUMENT,
     PROTECTED,
+    PUBLIC_PDFS,
     TITLE,
     Revision,
     controlled_revisions,
     public_revisions,
 )
+from stage0_public_checks import public_temporal_checks
 from stage0_summary import print_summary
 
 from deltarag.config import DeltaRAGConfig
@@ -63,12 +65,13 @@ async def upsert(
     strategy: str,
     path: Path,
     valid_from: datetime,
+    title: str = TITLE,
 ) -> DiffReceipt:
     if strategy != "rebuild":
         return await svc.upsert_file(
             collection_name=COLLECTION,
             external_id=DOCUMENT,
-            title=TITLE,
+            title=title,
             file_path=path,
             valid_from=valid_from,
         )
@@ -84,7 +87,7 @@ async def upsert(
         return await svc.diff_engine.upsert(
             collection=forced,
             external_id=DOCUMENT,
-            title=TITLE,
+            title=title,
             file_path=path,
             valid_from=valid_from,
         )
@@ -95,6 +98,7 @@ async def measured_upsert(
     strategy: str,
     path: Path,
     valid_from: datetime,
+    title: str = TITLE,
 ) -> tuple[DiffReceipt, float, list[list[ModalInput]]]:
     original = svc.embedder.embed_items
     batches: list[list[ModalInput]] = []
@@ -105,7 +109,7 @@ async def measured_upsert(
 
     with patch.object(svc.embedder, "embed_items", new=counted):
         start = time.perf_counter()
-        receipt = await upsert(svc, strategy, path, valid_from)
+        receipt = await upsert(svc, strategy, path, valid_from, title)
         elapsed = (time.perf_counter() - start) * 1000
     return receipt, elapsed, batches
 
@@ -116,6 +120,7 @@ async def run_strategy(
     revisions: Sequence[Revision],
     *,
     controlled: bool,
+    title: str = TITLE,
 ) -> tuple[list[dict], list[dict], dict[str, Counter]]:
     svc = DeltaRAGService(config(directory, strategy))
     await svc.start()
@@ -142,6 +147,7 @@ async def run_strategy(
                 strategy,
                 revision.path,
                 valid_from,
+                title,
             )
             receipts.append(receipt)
             summary = receipt.summary
@@ -203,6 +209,8 @@ async def run_strategy(
                     and untouched.updated_at == canary.committed_at,
                 )
             )
+        else:
+            checks.extend(await public_temporal_checks(svc, *receipts))
     finally:
         await svc.stop()
     return rows, checks, snapshots
@@ -211,7 +219,9 @@ async def run_strategy(
 async def run(args: argparse.Namespace, directory: Path) -> dict:
     workloads = {"controlled": controlled_revisions(directory / "fixtures")}
     if args.public:
-        workloads["public"] = public_revisions(ROOT / "datasets" / "stage0")
+        for standard in PUBLIC_PDFS:
+            workload = "public" if standard == "fips203" else f"public-{standard}"
+            workloads[workload] = public_revisions(ROOT / "datasets" / "stage0", standard)
     report = {
         "environment": {
             "python": platform.python_version(),
@@ -227,6 +237,7 @@ async def run(args: argparse.Namespace, directory: Path) -> dict:
             name: [
                 {
                     "case": r.name,
+                    "file": r.path.name,
                     "sha256": sha256(r.path.read_bytes()).hexdigest(),
                     "anchors": r.anchors,
                     "absent": r.absent,
@@ -251,6 +262,9 @@ async def run(args: argparse.Namespace, directory: Path) -> dict:
                         strategy,
                         revisions,
                         controlled=workload == "controlled",
+                        title=TITLE
+                        if workload == "controlled"
+                        else revisions[0].path.stem.split("-")[0].upper(),
                     )
                     scope = {"workload": workload, "strategy": strategy, "repeat": repeat + 1}
                     report["measurements"].extend(row | scope for row in rows)
@@ -285,7 +299,7 @@ async def run(args: argparse.Namespace, directory: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--public", action="store_true", help="Also run pinned NIST revisions.")
+    parser.add_argument("--public", action="store_true", help="Include pinned FIPS 203–205 PDFs.")
     parser.add_argument(
         "--strict", action="store_true", help="Return exit code 1 for failed checks."
     )

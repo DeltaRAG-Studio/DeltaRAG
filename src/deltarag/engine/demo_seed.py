@@ -495,10 +495,17 @@ async def seed_demo_documents(
     service: DeltaRAGService,
     collection_name: str,
     dataset: str = "saas_sla",
+    *,
+    historical_spacing: bool = False,
 ) -> list[DiffReceipt]:
     """Import public samples or serve a legacy synthetic fixture by explicit ID."""
     if dataset == "all" or dataset in CATALOG:
         return await seed_public_datasets(service, collection_name, dataset)
+
+    now = datetime.now(UTC)
+
+    def _ago(days: int) -> datetime | None:
+        return (now - timedelta(days=days)) if historical_spacing else None
 
     receipts: list[DiffReceipt] = []
     if dataset == "saas_sla":
@@ -508,6 +515,7 @@ async def seed_demo_documents(
             title="DeltaCloud API 定价与安全规范",
             text_content=PRICING_V1_MD,
             source_format="md",
+            valid_from=_ago(60),
         )
         receipts.append(r1)
         await asyncio.sleep(0.05)
@@ -517,6 +525,7 @@ async def seed_demo_documents(
             title="DeltaCloud API 定价与安全规范",
             text_content=PRICING_V2_MD,
             source_format="md",
+            valid_from=_ago(7),
         )
         receipts.append(r2)
 
@@ -526,6 +535,7 @@ async def seed_demo_documents(
             external_id="reports/q3-multimodal-benchmark.pdf",
             title="Q3 Multimodal Engineering Report",
             parsed=_build_multimodal_report_parse(1),
+            valid_from=_ago(45),
         )
         receipts.append(r3)
         await asyncio.sleep(0.05)
@@ -534,6 +544,7 @@ async def seed_demo_documents(
             external_id="reports/q3-multimodal-benchmark.pdf",
             title="Q3 Multimodal Engineering Report",
             parsed=_build_multimodal_report_parse(2),
+            valid_from=_ago(5),
         )
         receipts.append(r4)
 
@@ -544,6 +555,7 @@ async def seed_demo_documents(
             title="NebulaAI 2026 季度财务报告",
             text_content=FINANCE_Q2_MD,
             source_format="md",
+            valid_from=_ago(90),
         )
         receipts.append(r1)
         await asyncio.sleep(0.05)
@@ -553,6 +565,7 @@ async def seed_demo_documents(
             title="NebulaAI 2026 季度财务报告",
             text_content=FINANCE_Q3_MD,
             source_format="md",
+            valid_from=_ago(14),
         )
         receipts.append(r2)
         await asyncio.sleep(0.05)
@@ -563,7 +576,7 @@ async def seed_demo_documents(
             title="NebulaAI Q4 业绩指引（预约生效）",
             text_content=FINANCE_Q4_GUIDANCE_MD,
             source_format="md",
-            valid_from=datetime.now(UTC) + timedelta(days=30),
+            valid_from=now + timedelta(days=30),
         )
         receipts.append(r_future)
         await asyncio.sleep(0.05)
@@ -572,6 +585,7 @@ async def seed_demo_documents(
             external_id="finance/nebula-revenue-charts.pdf",
             title="NebulaAI 季度营收结构图表",
             parsed=_build_finance_charts_parse(1),
+            valid_from=_ago(90),
         )
         receipts.append(r3)
         await asyncio.sleep(0.05)
@@ -580,11 +594,16 @@ async def seed_demo_documents(
             external_id="finance/nebula-revenue-charts.pdf",
             title="NebulaAI 季度营收结构图表",
             parsed=_build_finance_charts_parse(2),
+            valid_from=_ago(14),
         )
         receipts.append(r4)
 
     elif dataset == "legal_compliance":
-        for body in (PRIVACY_V1_MD, PRIVACY_V2_MD, PRIVACY_V3_MD):
+        for body, days_ago in (
+            (PRIVACY_V1_MD, 90),
+            (PRIVACY_V2_MD, 45),
+            (PRIVACY_V3_MD, 7),
+        ):
             receipts.append(
                 await service.upsert_text(
                     collection_name=collection_name,
@@ -592,6 +611,7 @@ async def seed_demo_documents(
                     title="企业数据隐私与合规政策",
                     text_content=body,
                     source_format="md",
+                    valid_from=_ago(days_ago),
                 )
             )
             await asyncio.sleep(0.05)

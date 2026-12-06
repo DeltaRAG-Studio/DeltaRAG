@@ -296,6 +296,7 @@ class DeltaDiffEngine:
         for oi0 in range(0, n_old, row_block):
             oi1 = min(n_old, oi0 + row_block)
             inter_blk = (x_old[oi0:oi1] @ x_new_t).tocsr()
+            inter_blk.sort_indices()
             indptr = inter_blk.indptr
             indices = inter_blk.indices
             data = inter_blk.data
@@ -335,7 +336,7 @@ class DeltaDiffEngine:
             raw_kids = raw_split_kids[oi]
             if len(raw_kids) < 2:
                 continue
-            raw_kids.sort(key=lambda x: (x[0], new_lens[x[1]]), reverse=True)
+            raw_kids.sort(key=lambda x: (-x[0], -new_lens[x[1]], x[1]))
             chosen_kids: list[tuple[int, float]] = []
             covered: set[str] = set()
             for cont, ni in raw_kids:
@@ -356,7 +357,7 @@ class DeltaDiffEngine:
             raw_parents = raw_merge_parents[ni]
             if len(raw_parents) < 2:
                 continue
-            raw_parents.sort(key=lambda x: (x[0], old_lens[x[1]]), reverse=True)
+            raw_parents.sort(key=lambda x: (-x[0], -old_lens[x[1]], x[1]))
             chosen_parents: list[tuple[int, float]] = []
             covered = set()
             for cont, oi in raw_parents:
@@ -379,7 +380,8 @@ class DeltaDiffEngine:
         combined_groups: list[tuple[float, str, int, list[tuple[int, float]]]] = [
             (cov, "split", oi, kids) for cov, oi, kids in split_candidates
         ] + [(cov, "merged", ni, parents) for cov, ni, parents in merge_candidates]
-        combined_groups.sort(key=lambda x: x[0], reverse=True)
+        # Keep SPLIT before MERGE on equal coverage, then prefer the earliest anchor.
+        combined_groups.sort(key=lambda x: (-x[0], x[1] != "split", x[2]))
 
         for _cov, kind, anchor_idx, members in combined_groups:
             if kind == "split":
@@ -1135,7 +1137,7 @@ class DeltaDiffEngine:
                 blob_uri=old_ch.blob_uri,
                 hi_res_blob_uri=old_ch.hi_res_blob_uri,
                 page_num=u.page_num,
-                bbox=u.bbox or old_ch.bbox,
+                bbox=u.bbox,
                 valid_from=eff_valid_from,
                 valid_to=eff_valid_to,
                 tx_from=now,
@@ -1190,7 +1192,7 @@ class DeltaDiffEngine:
                     perceptual_hash=old_ch.perceptual_hash,
                     text_preview=old_ch.text_content[:260],
                     blob_uri=old_ch.blob_uri,
-                    bbox=u.bbox or old_ch.bbox,
+                    bbox=u.bbox,
                 )
             )
 
@@ -1225,7 +1227,7 @@ class DeltaDiffEngine:
                 blob_uri=old_ch.blob_uri,
                 hi_res_blob_uri=old_ch.hi_res_blob_uri,
                 page_num=u.page_num,
-                bbox=u.bbox or old_ch.bbox,
+                bbox=u.bbox,
                 valid_from=eff_valid_from,
                 valid_to=eff_valid_to,
                 tx_from=now,

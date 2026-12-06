@@ -1,0 +1,1040 @@
+{
+  "host": "Apple M3 Pro",
+  "conditions": {
+    "docling": "CPU, 3 threads",
+    "mineru": "MPS with CPU fallback enabled, OMP_NUM_THREADS=3",
+    "docling-locator-diagnostic": "CPU, 2 threads; offline model cache",
+    "timing": "single exploratory observations with overlapping local activity"
+  },
+  "model_cache_revisions": {
+    "docling-project/docling-layout-heron": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+    "docling-project/docling-models": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+    "opendatalab/PDF-Extract-Kit-1.0": "ed6b654c018d742e65a17671e379c5e6ecc87ec9"
+  },
+  "runs": {
+    "docling": {
+      "backend": "docling",
+      "backend_version": "2.156.0",
+      "torch": "2.15.0",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "region_ocr": "off",
+      "workloads": {
+        "colpali": {
+          "cold_draft_write_ms": 23459.839,
+          "trials": [
+            {
+              "repeat": 1,
+              "full": {
+                "mode": "full",
+                "elapsed_ms": 12487.2,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": null,
+                    "ms": 11814.179
+                  }
+                ],
+                "natural_guard_decisions": [],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": []
+              },
+              "incremental": {
+                "mode": "incremental",
+                "elapsed_ms": 7591.067,
+                "pages": 20,
+                "pages_skipped": 12,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 6951.718
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": [],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 2,
+                    "unexpected": 2,
+                    "order_equal": false
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              },
+              "forced_retry": {
+                "mode": "forced_retry",
+                "elapsed_ms": 24087.797,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 8791.016
+                  },
+                  {
+                    "ranges": null,
+                    "ms": 14595.623
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": [],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              }
+            }
+          ],
+          "inputs": [
+            {
+              "name": "2407.01449v1.pdf",
+              "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa"
+            },
+            {
+              "name": "2407.01449v2.pdf",
+              "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827"
+            }
+          ]
+        },
+        "localized_numeric": {
+          "cold_draft_write_ms": 21960.178,
+          "trials": [
+            {
+              "repeat": 1,
+              "full": {
+                "mode": "full",
+                "elapsed_ms": 21183.356,
+                "pages": 50,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": null,
+                    "ms": 21124.972
+                  }
+                ],
+                "natural_guard_decisions": [],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 61,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ]
+              },
+              "incremental": {
+                "mode": "incremental",
+                "elapsed_ms": 1952.475,
+                "pages": 50,
+                "pages_skipped": 48,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        2,
+                        2
+                      ],
+                      [
+                        10,
+                        10
+                      ]
+                    ],
+                    "ms": 1895.98
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 61,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 61,
+                    "actual_count": 61,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 61,
+                    "actual_count": 61,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "directory": {
+                    "full_count": 45,
+                    "actual_count": 45,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 45,
+                    "actual_count": 45,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              },
+              "forced_retry": {
+                "mode": "forced_retry",
+                "elapsed_ms": 18517.628,
+                "pages": 50,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        2,
+                        2
+                      ],
+                      [
+                        10,
+                        10
+                      ]
+                    ],
+                    "ms": 1083.384
+                  },
+                  {
+                    "ranges": null,
+                    "ms": 17404.741
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 61,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 61,
+                    "actual_count": 61,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 61,
+                    "actual_count": 61,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "directory": {
+                    "full_count": 45,
+                    "actual_count": 45,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 45,
+                    "actual_count": 45,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              }
+            }
+          ],
+          "inputs": [
+            {
+              "name": "v1.pdf",
+              "sha256": "0312b0afcf5da7a817c11175d23cbf2b2e0568b9a8ce258708fce5c393e62f2b"
+            },
+            {
+              "name": "v2.pdf",
+              "sha256": "680d427460bbb5667797e8ac66b45212112d8160123d27a05868fa70ec737a63"
+            }
+          ]
+        }
+      }
+    },
+    "mineru": {
+      "backend": "mineru",
+      "backend_version": "2.7.6",
+      "torch": "2.15.0",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "region_ocr": "off",
+      "workloads": {
+        "colpali": {
+          "cold_draft_write_ms": 118706.076,
+          "trials": [
+            {
+              "repeat": 1,
+              "full": {
+                "mode": "full",
+                "elapsed_ms": 77133.949,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": null,
+                    "ms": 76445.06
+                  }
+                ],
+                "natural_guard_decisions": [],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 181,
+                "source_checks": []
+              },
+              "incremental": {
+                "mode": "incremental",
+                "elapsed_ms": 31671.226,
+                "pages": 20,
+                "pages_skipped": 12,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 30764.288
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 181,
+                "source_checks": [],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 181,
+                    "actual_count": 181,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "citations": {
+                    "full_count": 181,
+                    "actual_count": 181,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 1,
+                    "unexpected": 1,
+                    "order_equal": false
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              },
+              "forced_retry": {
+                "mode": "forced_retry",
+                "elapsed_ms": 75151.0,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 24534.867
+                  },
+                  {
+                    "ranges": null,
+                    "ms": 49977.549
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 181,
+                "source_checks": [],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 181,
+                    "actual_count": 181,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 181,
+                    "actual_count": 181,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              }
+            }
+          ],
+          "inputs": [
+            {
+              "name": "2407.01449v1.pdf",
+              "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa"
+            },
+            {
+              "name": "2407.01449v2.pdf",
+              "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827"
+            }
+          ]
+        },
+        "localized_numeric": {
+          "cold_draft_write_ms": 34420.03,
+          "trials": [
+            {
+              "repeat": 1,
+              "full": {
+                "mode": "full",
+                "elapsed_ms": 31263.654,
+                "pages": 50,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": null,
+                    "ms": 31221.556
+                  }
+                ],
+                "natural_guard_decisions": [],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 55,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ]
+              },
+              "incremental": {
+                "mode": "incremental",
+                "elapsed_ms": 4692.265,
+                "pages": 50,
+                "pages_skipped": 48,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        2,
+                        2
+                      ],
+                      [
+                        10,
+                        10
+                      ]
+                    ],
+                    "ms": 4663.711
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 55,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 55,
+                    "actual_count": 55,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 55,
+                    "actual_count": 55,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory": {
+                    "full_count": 50,
+                    "actual_count": 50,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 50,
+                    "actual_count": 50,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              },
+              "forced_retry": {
+                "mode": "forced_retry",
+                "elapsed_ms": 34357.749,
+                "pages": 50,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        2,
+                        2
+                      ],
+                      [
+                        10,
+                        10
+                      ]
+                    ],
+                    "ms": 4297.762
+                  },
+                  {
+                    "ranges": null,
+                    "ms": 30032.956
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 55,
+                "source_checks": [
+                  {
+                    "marker": "ORCHIDLIMIT 60 days",
+                    "expected": [
+                      2
+                    ],
+                    "observed": [
+                      2
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "COPPERANCHOR",
+                    "expected": [
+                      3
+                    ],
+                    "observed": [
+                      3
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "INDIGOTABLECELL 410",
+                    "expected": [
+                      9
+                    ],
+                    "observed": [
+                      9
+                    ],
+                    "passed": true
+                  },
+                  {
+                    "marker": "ORCHIDLIMIT 30 days",
+                    "expected": [],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 55,
+                    "actual_count": 55,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 55,
+                    "actual_count": 55,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory": {
+                    "full_count": 50,
+                    "actual_count": 50,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 50,
+                    "actual_count": 50,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                }
+              }
+            }
+          ],
+          "inputs": [
+            {
+              "name": "v1.pdf",
+              "sha256": "0312b0afcf5da7a817c11175d23cbf2b2e0568b9a8ce258708fce5c393e62f2b"
+            },
+            {
+              "name": "v2.pdf",
+              "sha256": "680d427460bbb5667797e8ac66b45212112d8160123d27a05868fa70ec737a63"
+            }
+          ]
+        }
+      }
+    },
+    "docling-locator-diagnostic": {
+      "backend": "docling",
+      "backend_version": "2.156.0",
+      "torch": "2.15.0",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "region_ocr": "off",
+      "workloads": {
+        "colpali": {
+          "cold_draft_write_ms": 30270.633,
+          "trials": [
+            {
+              "repeat": 1,
+              "full": {
+                "mode": "full",
+                "elapsed_ms": 29063.17,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": null,
+                    "ms": 28364.196
+                  }
+                ],
+                "natural_guard_decisions": [],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": [
+                  {
+                    "marker": "Web-Crawler.",
+                    "expected": [
+                      12
+                    ],
+                    "observed": [
+                      12
+                    ],
+                    "passed": true
+                  }
+                ]
+              },
+              "incremental": {
+                "mode": "incremental",
+                "elapsed_ms": 9048.827,
+                "pages": 20,
+                "pages_skipped": 12,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 8252.454
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": [
+                  {
+                    "marker": "Web-Crawler.",
+                    "expected": [
+                      12
+                    ],
+                    "observed": [
+                      12
+                    ],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                },
+                "citation_field_differences": {
+                  "unique_payload_pairs": 205,
+                  "page_num": 0,
+                  "section_path": 0,
+                  "bbox": 0
+                }
+              },
+              "forced_retry": {
+                "mode": "forced_retry",
+                "elapsed_ms": 23650.733,
+                "pages": 20,
+                "pages_skipped": 0,
+                "native_calls": [
+                  {
+                    "ranges": [
+                      [
+                        1,
+                        8
+                      ]
+                    ],
+                    "ms": 6928.745
+                  },
+                  {
+                    "ranges": null,
+                    "ms": 16034.246
+                  }
+                ],
+                "natural_guard_decisions": [
+                  false
+                ],
+                "out_of_bounds_citations": 0,
+                "units_with_bbox": 205,
+                "source_checks": [
+                  {
+                    "marker": "Web-Crawler.",
+                    "expected": [
+                      12
+                    ],
+                    "observed": [
+                      12
+                    ],
+                    "passed": true
+                  }
+                ],
+                "comparison": {
+                  "chunks": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "citations": {
+                    "full_count": 205,
+                    "actual_count": 205,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  },
+                  "directory_locations": {
+                    "full_count": 48,
+                    "actual_count": 48,
+                    "missing": 0,
+                    "unexpected": 0,
+                    "order_equal": true
+                  }
+                },
+                "citation_field_differences": {
+                  "unique_payload_pairs": 205,
+                  "page_num": 0,
+                  "section_path": 0,
+                  "bbox": 0
+                }
+              }
+            }
+          ],
+          "inputs": [
+            {
+              "name": "2407.01449v1.pdf",
+              "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa"
+            },
+            {
+              "name": "2407.01449v2.pdf",
+              "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

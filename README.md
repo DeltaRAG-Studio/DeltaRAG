@@ -150,16 +150,45 @@ sh scripts/deploy.sh
 
 Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
-### Upgrade or extend a Lite deployment
+### Upgrade, auto-update, or extend a deployment
 
-Use the same port and data directory as the running deployment. For an existing Full deployment, include `--full` when upgrading.
+`scripts/deploy.sh` applies to **Lite (`--lite`), Full (`--full`), Demo (`--demo`), and Lite-to-Full** deployments. Reuse the same port and data directory as the running stack (include `--full` or `--demo` when targeting those modes):
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+# Upgrade in place to the latest published GHCR release (or pin a tag such as --version v0.2.5)
+sh scripts/deploy.sh --upgrade --version latest
+sh scripts/deploy.sh --full --latest
+
+# Preserve Lite data and migrate selected components to Full
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# Enable background auto-update (polls GitHub Releases every 5 min; asks for confirmation first)
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-Omit `--version` to pull the latest stable image. Omit `--components` to enable PostgreSQL, Qdrant, RustFS and Redis. Add `vllm` or `ollama` as needed. Selecting Qdrant also starts PostgreSQL. The transition stops Lite briefly, keeps a SQLite snapshot and preserves local attachments. Use `--plan` to preview the selection.
+Omit `--version` (or pass `--latest`) to pull `latest`. Omit `--components` to enable PostgreSQL, Qdrant, RustFS and Redis. Add `vllm` or `ollama` as needed. Selecting Qdrant also starts PostgreSQL. The transition stops Lite briefly, keeps a SQLite snapshot and preserves local attachments. Use `--plan` to preview any deployment or auto-update schedule.
+
+Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchAgent), **Linux** (`systemd --user` timer or user `crontab`), and **Windows PowerShell** (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler) — and always prompts for explicit user approval before registering a persistent startup/background task (pass `--yes` / `-Yes` for headless automation).
+
+### Online Demo Mode (zero API cost, 1-click viewer sandbox)
+
+Launch a public-safe read-only sandbox powered by Lite + Mock multimodal models (`DELTARAG_DEMO_MODE=true`). Startup automatically seeds a 50-page 5-revision PDF, SLA/Privacy multi-version diffs, financial charts with scheduled future guidance, a showcase chat, and a BEIR benchmark report; visitors enter in 1 click without registration, while global settings, `stdio` MCP, `web_fetch`, and open signup stay locked.
+
+```sh
+# Local demo preview (http://127.0.0.1:8080)
+./scripts/deploy.sh --demo
+
+# Public demo with Caddy (automatic HTTPS) or Nginx (multi-zone rate limiting)
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+
+# Windows PowerShell
+.\scripts\deploy.ps1 -Demo
+```
+
+Capture a golden snapshot and schedule periodic resets with `./scripts/demo_reset.sh --snapshot` and `./scripts/demo_reset.sh --reset`. [Online Demo Mode guide](docs/ONLINE_DEMO_MODE.md)
 
 
 

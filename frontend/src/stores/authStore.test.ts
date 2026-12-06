@@ -75,4 +75,44 @@ describe("auth session", () => {
       tenants: [],
     });
   });
+
+  it("populates demo metadata and supports one-click demo entry", async () => {
+    const demoUser = {
+      ...session.current_user!,
+      user_id: "usr_demo_viewer",
+      username: "Demo Visitor",
+      email: "demo@deltarag.local",
+      role: "viewer" as const,
+      effective_role: "viewer" as const,
+    };
+    const demoInfo = {
+      enabled: true,
+      workspace_name: "DeltaRAG Live Demo",
+      reset_interval_hours: 6,
+      readonly: true,
+      max_chat_turns: 30,
+      max_chat_message_chars: 2000,
+      allowed_benchmark_datasets: ["deltarag_core"],
+    };
+    vi.spyOn(api, "demoLogin").mockResolvedValue({
+      user: demoUser,
+      token: "demo-tok",
+      demo_mode: true,
+    });
+    vi.spyOn(api, "getAuthStatus").mockResolvedValue({
+      ...session,
+      demo_mode: true,
+      demo: demoInfo,
+      current_user: demoUser,
+    });
+
+    const user = await useAuthStore.getState().enterDemo();
+    expect(user.role).toBe("viewer");
+    expect(useAuthStore.getState()).toMatchObject({
+      loaded: true,
+      demoMode: true,
+      demoInfo,
+      currentUser: demoUser,
+    });
+  });
 });

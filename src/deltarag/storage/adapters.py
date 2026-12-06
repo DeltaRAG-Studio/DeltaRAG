@@ -13,7 +13,11 @@ from urllib.parse import quote, urlparse
 
 import httpx
 
-from deltarag.config import StorageConfig
+from deltarag.config import (
+    DEFAULT_QDRANT_DELETED_THRESHOLD,
+    DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER,
+    StorageConfig,
+)
 
 # ==============================================================================
 # 1. Pluggable Object Store Contract (Local CAS vs RustFS / S3-Compatible)
@@ -234,11 +238,17 @@ class QdrantVectorAdapter(VectorStoreAdapter):
         api_key: str = "",
         collection_prefix: str = "deltarag_",
         timeout: float = 15.0,
+        deleted_threshold: float = DEFAULT_QDRANT_DELETED_THRESHOLD,
+        vacuum_min_vector_number: int = DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER,
     ) -> None:
         self.url = url.rstrip("/")
         self.api_key = api_key
         self.collection_prefix = collection_prefix
         self.timeout = timeout
+        self.optimizers_config = {
+            "deleted_threshold": deleted_threshold,
+            "vacuum_min_vector_number": vacuum_min_vector_number,
+        }
 
     def _headers(self) -> dict[str, str]:
         h = {"Content-Type": "application/json"}
@@ -255,17 +265,31 @@ class QdrantVectorAdapter(VectorStoreAdapter):
         return f"{self.collection_prefix}{suffix}"
 
     async def ensure_collection(self, name: str, dimensions: int) -> None:
-        col = self._col(name)
+        url = f"{self.url}/collections/{self._col(name)}"
+        headers = self._headers()
+        optimizer_payload = {"optimizers_config": self.optimizers_config}
         async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
-            check = await client.get(f"{self.url}/collections/{col}", headers=self._headers())
-            if check.status_code == 200:
-                return
-            resp = await client.put(
-                f"{self.url}/collections/{col}",
-                headers=self._headers(),
-                json={"vectors": {"size": dimensions, "distance": "Cosine"}},
-            )
-            resp.raise_for_status()
+            check = await client.get(url, headers=headers)
+            if check.status_code == 404:
+                response = await client.put(
+                    url,
+                    headers=headers,
+                    json={
+                        "vectors": {"size": dimensions, "distance": "Cosine"},
+                        **optimizer_payload,
+                    },
+                )
+                if response.status_code != 409:
+                    response.raise_for_status()
+                    return
+                # Another worker created the collection after the initial GET.
+                check = await client.get(url, headers=headers)
+
+            check.raise_for_status()
+            existing = check.json()["result"]["config"]["optimizer_config"]
+            if any(existing.get(key) != value for key, value in self.optimizers_config.items()):
+                response = await client.patch(url, headers=headers, json=optimizer_payload)
+                response.raise_for_status()
 
     async def upsert_points(self, name: str, points: list[dict[str, Any]]) -> None:
         if not points:

@@ -1,0 +1,690 @@
+{
+  "documents": [
+    {
+      "id": "nasa-se",
+      "first": 54,
+      "last": 77,
+      "category": "architecture",
+      "split": "test",
+      "family": "nasa-systems-engineering",
+      "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688",
+      "source": "https://soma.larc.nasa.gov/lws/vfmo/pdf_files/%5BNASA-SP-2016-6105_Rev2_%5Dnasa_systems_engineering_handbook_0.pdf"
+    },
+    {
+      "id": "nist-1800-10",
+      "first": 38,
+      "last": 61,
+      "category": "architecture",
+      "split": "test",
+      "family": "nist-industrial-controls",
+      "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc",
+      "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-10.pdf"
+    },
+    {
+      "id": "nist-1800-16",
+      "first": 20,
+      "last": 43,
+      "category": "architecture",
+      "split": "test",
+      "family": "nist-tls-management",
+      "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856",
+      "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-16.pdf"
+    }
+  ],
+  "groups": [
+    {
+      "id": "nasa-se-01",
+      "document": "nasa-se",
+      "page": 54,
+      "bbox": [
+        0.097222,
+        0.107143,
+        0.909722,
+        0.501323
+      ],
+      "text": "Which diagram traces the recursive relationships among the four system-design processes and the iteration loop that makes the proposed design match expectations?",
+      "joint": "In this larger engineering engine, zoom in on the left-hand process family. Which separate figure explains the relationships and feedback between its four stages?",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 16,
+        "bbox": [
+          0.081597,
+          0.100529,
+          0.90625,
+          0.563492
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.0-1. The reference is Figure 2.1-1 showing the whole engineering engine, including management and realization.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-02",
+      "document": "nasa-se",
+      "page": 56,
+      "bbox": [
+        0.119792,
+        0.121693,
+        0.880208,
+        0.556878
+      ],
+      "text": "Find the process map with incoming customer needs, steps for agreeing and baselining expectations, and traceability to the resulting products.",
+      "joint": "Which upstream process originally creates the second input from the top on the left side of this diagram? Find its workflow in the system-design chapter.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 110,
+        "bbox": [
+          0.170139,
+          0.478836,
+          0.821181,
+          0.865079
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.1-1. The separate product validation diagram, Figure 5.4-1, shows the stakeholder expectation baseline entering the validation activity.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-03",
+      "document": "nasa-se",
+      "page": 58,
+      "bbox": [
+        0.111111,
+        0.107143,
+        0.878472,
+        0.382275
+      ],
+      "text": "Find the flow that takes a mission need through mission and operational objectives, examples of success criteria, and finally design-driving constraints.",
+      "joint": "The excerpt mentions how objectives and high-level drivers are developed. Find the smaller information flow that shows the intervening criteria and their direction.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 53,
+        "bbox": [
+          0.09375,
+          0.731481,
+          0.489583,
+          0.808862
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.1-2. Chapter opening narrative relates objectives, mission need and design drivers.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nasa-se-04",
+      "document": "nasa-se",
+      "page": 65,
+      "bbox": [
+        0.095486,
+        0.107143,
+        0.892361,
+        0.543651
+      ],
+      "text": "Find the input-activity-output map that converts agreed-upon stakeholder expectations into technical requirements and shows validation of those requirements.",
+      "joint": "In the system-design chapter, find the upstream workflow in which the middle baseline input on the left side of this figure is first defined.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 101,
+        "bbox": [
+          0.1875,
+          0.101852,
+          0.798611,
+          0.480159
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-1. The distinct product verification diagram, Figure 5.3-1, shows the specified requirements baseline feeding verification.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-05",
+      "document": "nasa-se",
+      "page": 67,
+      "bbox": [
+        0.09375,
+        0.101852,
+        0.90625,
+        0.424603
+      ],
+      "text": "Find the color-coded figure that distinguishes ownership of acquisition and design requirements and shows how requirement information flows between the owners.",
+      "joint": "Locate the system-design illustration that shows which organizations own the information being traced in the central activity of this workflow.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 141,
+        "bbox": [
+          0.170139,
+          0.100529,
+          0.817708,
+          0.449735
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-2. The independent requirements management process diagram, Figure 6.2-1, includes tracing of expectations and requirements as a separate activity.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nasa-se-06",
+      "document": "nasa-se",
+      "page": 68,
+      "bbox": [
+        0.201389,
+        0.100529,
+        0.807292,
+        0.646825
+      ],
+      "text": "Which tree starts at mission authority and mission objectives, then branches from top-level system requirements to segments and subsystems?",
+      "joint": "Locate the corresponding top-down engineering tree whose edges subdivide requirements rather than the hardware elements displayed here.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 218,
+        "bbox": [
+          0.088542,
+          0.092593,
+          0.895833,
+          0.47619
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.2-3. The appendix product-breakdown figure G.1-1 is an adjacent representation from system through segments to subsystems. The image-only relationship is broad because product breakdown and requirements flowdown are different artifacts.",
+      "reference_kind": "figure",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Comparable hierarchy structure; refers to product architecture rather than the same requirements."
+    },
+    {
+      "id": "nasa-se-07",
+      "document": "nasa-se",
+      "page": 73,
+      "bbox": [
+        0.177083,
+        0.113757,
+        0.795139,
+        0.480159
+      ],
+      "text": "Find the NASA process diagram where a technical requirements baseline is analyzed into functions and produces decomposed and derived requirements.",
+      "joint": "Find the workflow for the concept defined in the excerpt, including the artifacts coming from the preceding process.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 194,
+        "bbox": [
+          0.513889,
+          0.398148,
+          0.913194,
+          0.574074
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.3-1. The independent glossary entry defines the same logical-decomposition stage and its role.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nasa-se-08",
+      "document": "nasa-se",
+      "page": 76,
+      "bbox": [
+        0.152778,
+        0.42328,
+        0.803819,
+        0.863757
+      ],
+      "text": "Which diagram selects a preferred engineering design from alternatives and tests whether the proposed solution meets the technical requirements?",
+      "joint": "Locate the preceding system-design map that produces the design definition used by this realization workflow.",
+      "image": {
+        "pdf": "nasa-se.pdf",
+        "page": 89,
+        "bbox": [
+          0.097222,
+          0.124339,
+          0.899306,
+          0.417989
+        ],
+        "sha256": "8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688"
+      },
+      "evidence": "Target is NASA Figure 4.4-1. Figure 5.1-1 shows a downstream implementation process using product design definition.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-01",
+      "document": "nist-1800-10",
+      "page": 45,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.882353,
+        0.640152
+      ],
+      "text": "Find the plantwide network overview connecting the testbed server, demilitarized zone, process-control network and collaborative robotics network.",
+      "joint": "Find the single diagram that situates every network and server zone named together in this excerpt.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 244,
+        "bbox": [
+          0.116013,
+          0.555556,
+          0.882353,
+          0.686869
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-1. The installation volume separately names the shared lab infrastructure and the two industrial environments.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-10-02",
+      "document": "nist-1800-10",
+      "page": 46,
+      "bbox": [
+        0.117647,
+        0.460859,
+        0.763072,
+        0.699495
+      ],
+      "text": "Which simplified process illustration shows the Tennessee Eastman reactor, separator and stripper, with material feed and recycle paths?",
+      "joint": "Condense the process shown here into the simplified material-flow illustration, leaving out most individual instruments.",
+      "image": {
+        "pdf": "arch-query-nist-ir8188.pdf",
+        "page": 6,
+        "bbox": [
+          0.147059,
+          0.460859,
+          0.844771,
+          0.881313
+        ],
+        "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c"
+      },
+      "evidence": "Target is Figure 4-2. NIST IR 8188 Figure 1 shows a distinct detailed instrument-level rendition of the Tennessee Eastman process from a separate publication.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-03",
+      "document": "nist-1800-10",
+      "page": 48,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.75,
+        0.592172
+      ],
+      "text": "Find the process-control network diagram that connects the Tennessee Eastman simulation host, controller, operator interface and historian across the laboratory zones.",
+      "joint": "For the simulated process in this view, locate its network topology before any of the example security builds are overlaid.",
+      "image": {
+        "pdf": "arch-query-nist-ir8188.pdf",
+        "page": 11,
+        "bbox": [
+          0.228758,
+          0.092172,
+          0.802288,
+          0.430556
+        ],
+        "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c"
+      },
+      "evidence": "Target is Figure 4-4. NIST IR 8188 provides a separate functional host and controller dataflow for the same process-control scenario.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-04",
+      "document": "nist-1800-10",
+      "page": 50,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.864379,
+        0.662879
+      ],
+      "text": "Find the collaborative robotics network diagram with supervisory equipment on one LAN and the robot and machining equipment on a separate control LAN.",
+      "joint": "Locate the robotics-only topology that gives the two LANs in this excerpt their own sections and leaves security product overlays out.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 246,
+        "bbox": [
+          0.116013,
+          0.133838,
+          0.869281,
+          0.258838
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-6. The installation volume independently describes the two distinct CRS LANs and their contents.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-10-05",
+      "document": "nist-1800-10",
+      "page": 53,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.702614,
+        0.79798
+      ],
+      "text": "Which complete process-control architecture depicts the first of the four security builds and includes the ConsoleWorks technology?",
+      "joint": "Find the complete architecture for the deployment represented in this ConsoleWorks asset view, using the process-control environment.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 322,
+        "bbox": [
+          0.116013,
+          0.118687,
+          0.883987,
+          0.491162
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-7. The source is the Build 1 ConsoleWorks PCS inventory screenshot, Figure 2-52.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-10-06",
+      "document": "nist-1800-10",
+      "page": 56,
+      "bbox": [
+        0.117647,
+        0.165404,
+        0.756536,
+        0.799242
+      ],
+      "text": "Which complete process-control architecture adds Forescout technologies and remote access in the second example build?",
+      "joint": "Find the complete factory network deployment that integrates the depicted components in the simulated process plant.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 259,
+        "bbox": [
+          0.116013,
+          0.184343,
+          0.697712,
+          0.52904
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-8. Appendix figure isolates Forescout components and dataflow, which appear in the second process-control deployment.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-10-07",
+      "document": "nist-1800-10",
+      "page": 58,
+      "bbox": [
+        0.117647,
+        0.194444,
+        0.785948,
+        0.82702
+      ],
+      "text": "Find the complete collaborative robotics deployment that uses ConsoleWorks in the third example build.",
+      "joint": "Find the complete factory network architecture corresponding to the robotics assets in this product inventory.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 323,
+        "bbox": [
+          0.116013,
+          0.118687,
+          0.883987,
+          0.486111
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-9. The source is the Build 3 ConsoleWorks CRS inventory screenshot, Figure 2-53.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-10-08",
+      "document": "nist-1800-10",
+      "page": 60,
+      "bbox": [
+        0.117647,
+        0.194444,
+        0.828431,
+        0.84596
+      ],
+      "text": "Which complete collaborative robotics architecture shows Dispel in the fourth example build with Azure Defender for IoT?",
+      "joint": "Find the complete robotics network deployment behind the nested access session shown here.",
+      "image": {
+        "pdf": "nist-1800-10.pdf",
+        "page": 160,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.883987,
+          0.502525
+        ],
+        "sha256": "1b90f60aaea0d4aeca46c78328e4cf6490d94aa9147101f9b74597e50ffc4bbc"
+      },
+      "evidence": "Target is Figure 4-10. Figure D-91 in the Build 4 subsection shows a Dispel session to the CRS workstation after the network was deployed.",
+      "reference_kind": "screenshot"
+    },
+    {
+      "id": "nist-1800-16-01",
+      "document": "nist-1800-16",
+      "page": 20,
+      "bbox": [
+        0.117647,
+        0.315657,
+        0.607843,
+        0.584596
+      ],
+      "text": "Find the introductory illustration that summarizes how TLS server certificates are used in enterprise connections.",
+      "joint": "Abstract this example lab to the introductory figure that shows the overall purpose of certificates rather than naming particular servers.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 158,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.95098,
+          0.551768
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-1. The reference is a separate 3D view of the example-build infrastructure in the implementation volume.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-16-02",
+      "document": "nist-1800-16",
+      "page": 21,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.771242,
+        0.539141
+      ],
+      "text": "Find the figure with four different server certificate examples, each combining an address, a public key and an issuing certificate authority.",
+      "joint": "Find the illustration that applies the kinds of certificate fields shown in this excerpt to multiple specific services, with several example issuers.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 415,
+        "bbox": [
+          0.145425,
+          0.175505,
+          0.887255,
+          0.412879
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-2. The source is an implementation reference describing subject and key identifiers for certificates.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-03",
+      "document": "nist-1800-16",
+      "page": 22,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.883987,
+        0.503788
+      ],
+      "text": "Which illustration shows a TLS server sending a certificate with its public key to a client while retaining the corresponding private key?",
+      "joint": "Which basic client-server figure shows where the two related keys discussed here actually reside during a TLS connection?",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 51,
+        "bbox": [
+          0.116013,
+          0.284091,
+          0.885621,
+          0.488636
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-3. A later certificate-authority authorization subsection describes a certificate binding a named server to a public/private key pair.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-04",
+      "document": "nist-1800-16",
+      "page": 23,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.883987,
+        0.516414
+      ],
+      "text": "Find the figure illustrating that web browsers, servers, containers and Internet of Things devices can all be TLS clients.",
+      "joint": "Find the introductory classification that places the endpoint at the top of this diagram alongside other kinds of connection initiators.",
+      "image": {
+        "pdf": "arch-query-nist-1800-36.pdf",
+        "page": 63,
+        "bbox": [
+          0.119281,
+          0.093434,
+          0.892157,
+          0.45202
+        ],
+        "sha256": "6519ffa094318f25806021ce673c51f994c020c6cd28000cd15c89af98da4b98"
+      },
+      "evidence": "Target is Figure 2-4. NIST SP 1800-36B Figure 4-5 independently shows an IoT endpoint communicating over a secure channel with an application server. The IoT endpoint identifies one of the roles in the target, while the joint prompt asks for the classification rather than the secure-channel mechanics.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-16-05",
+      "document": "nist-1800-16",
+      "page": 24,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.875817,
+        0.342172
+      ],
+      "text": "Find the diagram showing validation with a public certificate authority root that is already in the client vendor trust store.",
+      "joint": "Find the diagram illustrating the preinstalled vendor-managed case of the trust mechanism described in this excerpt.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 52,
+        "bbox": [
+          0.116013,
+          0.267677,
+          0.887255,
+          0.489899
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-5. The later trust-store policy discussion independently describes how client trust in a CA is established.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-06",
+      "document": "nist-1800-16",
+      "page": 24,
+      "bbox": [
+        0.117647,
+        0.462121,
+        0.859477,
+        0.626263
+      ],
+      "text": "Which diagram draws a root certificate authority signing an intermediate certificate authority that in turn signs TLS server certificates?",
+      "joint": "Find the conceptual signing hierarchy that abstracts the certificate-authority relationships in this lab dependency diagram.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 252,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.883987,
+          0.483586
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-6. Figure D 2-1 is a distinct example deployment dependency graph with certificate infrastructure.",
+      "reference_kind": "figure"
+    },
+    {
+      "id": "nist-1800-16-07",
+      "document": "nist-1800-16",
+      "page": 25,
+      "bbox": [
+        0.117647,
+        0.183081,
+        0.843137,
+        0.486111
+      ],
+      "text": "Find the figure in which the client receives the leaf server certificate and intermediate certificate and builds a path to its separately trusted root.",
+      "joint": "Find the connection diagram that shows which entries in the ordered certificate list are transmitted and which trust anchor is already at the receiving end.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 66,
+        "bbox": [
+          0.116013,
+          0.760101,
+          0.870915,
+          0.854798
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-7. The glossary distinctly defines an ordered chain of certificates, including its leaf and intermediates.",
+      "reference_kind": "prose",
+      "reference_scope": "diagnostic",
+      "reference_limitation": "Official PDF passage rendered as an image; it measures retrieval from visible text and provides no independent visual structure."
+    },
+    {
+      "id": "nist-1800-16-08",
+      "document": "nist-1800-16",
+      "page": 26,
+      "bbox": [
+        0.117647,
+        0.349747,
+        0.883987,
+        0.683081
+      ],
+      "text": "Find the general workflow for generating a key and request, obtaining a signed certificate from a certificate authority and installing it on the TLS server.",
+      "joint": "Strip the application automation details from this enrollment example and locate the general sequence for requesting and installing a certificate.",
+      "image": {
+        "pdf": "nist-1800-16.pdf",
+        "page": 172,
+        "bbox": [
+          0.116013,
+          0.164141,
+          0.651961,
+          0.491162
+        ],
+        "sha256": "6c2584b7f94634e7cde826a79b9c967ac8d5b9f4f17a3ae74ec0eb87bfe2e856"
+      },
+      "evidence": "Target is Figure 2-8. The reference is a separate example-build figure showing an automated enrollment workflow.",
+      "reference_kind": "figure"
+    }
+  ],
+  "references": [
+    {
+      "pdf": "arch-query-nist-ir8188.pdf",
+      "sha256": "f17e1f2e25ebc654792d36020d1c741783ecf87f384ee4167995a4ad2c48ba9c",
+      "source": "https://nvlpubs.nist.gov/nistpubs/ir/2017/NIST.IR.8188.pdf"
+    },
+    {
+      "pdf": "arch-query-nist-1800-36.pdf",
+      "sha256": "6519ffa094318f25806021ce673c51f994c020c6cd28000cd15c89af98da4b98",
+      "source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1800-36.pdf"
+    }
+  ]
+}

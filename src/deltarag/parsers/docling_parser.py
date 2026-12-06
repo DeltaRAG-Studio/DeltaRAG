@@ -49,6 +49,7 @@ from deltarag.parsers.pdf_form_layout import (
     order_form_blocks,
     separate_form_cells,
 )
+from deltarag.parsers.pdf_heading_context import requires_full_parse
 from deltarag.parsers.pdf_snapshot_order import order_reusable_chunks
 
 
@@ -1140,11 +1141,6 @@ class DoclingParser(BaseParser):
             )
 
         page_fps: dict[str, str] = {}
-        dirty_ranges: list[tuple[int, int]] | None = None
-        reused_map: dict[int, int] = {}
-        pages_total = 1
-        parser_sig = f"{self.name}:{self.cfg.render_dpi}"
-
         if ext == "pdf":
             ocr_signature = ""
             if self.cfg.ocr_fallback == "scanned_only":
@@ -1152,13 +1148,30 @@ class DoclingParser(BaseParser):
                 if provider.available:
                     ocr_signature = f"{self.cfg.ocr_provider}:{provider.model_signature}"
             page_fps = compute_pdf_page_fingerprints(
-                file_path, parser_signature=parser_sig, scanned_ocr_signature=ocr_signature
+                file_path,
+                parser_signature=f"{self.name}:{self.cfg.render_dpi}",
+                scanned_ocr_signature=ocr_signature,
             )
-            pages_total = len(page_fps)
-            if self.cfg.enable_page_skip and prev_page_fingerprints:
-                dirty_ranges, reused_map, _preserved = compute_page_reuse_plan(
-                    page_fps, prev_page_fingerprints
-                )
+        return self._parse_fingerprinted_document(
+            file_path, ext, root_section, page_fps, prev_page_fingerprints, prev_active_chunks
+        )
+
+    def _parse_fingerprinted_document(
+        self,
+        file_path: Path,
+        ext: str,
+        root_section: str,
+        page_fps: dict[str, str],
+        prev_page_fingerprints: dict[str, str] | None = None,
+        prev_active_chunks: list[ChunkRecord] | None = None,
+    ) -> ParseResult:
+        pages_total = len(page_fps) if ext == "pdf" else 1
+        dirty_ranges: list[tuple[int, int]] | None = None
+        reused_map: dict[int, int] = {}
+        if ext == "pdf" and self.cfg.enable_page_skip and prev_page_fingerprints:
+            dirty_ranges, reused_map, _preserved = compute_page_reuse_plan(
+                page_fps, prev_page_fingerprints
+            )
 
         # Invalidate any skipped page whose previous manifest belonged to a broken cross-page table
         invalidated_old_pages: set[int] = set()
@@ -1258,6 +1271,22 @@ class DoclingParser(BaseParser):
                     restored.append((int(item[0]), str(item[1]), confidence))
                 if restored:
                     headings_by_new_page[new_p] = restored
+
+        if (
+            prev_page_fingerprints
+            and reused_map
+            and requires_full_parse(
+                prev_page_fingerprints,
+                reused_map,
+                headings_by_new_page,
+                pages_total,
+                carried_units,
+                new_units,
+                root_section,
+            )
+        ):
+            # Only the parse plan was invalidated. The current PDF's fingerprints are unchanged.
+            return self._parse_fingerprinted_document(file_path, ext, root_section, page_fps)
 
         # Reconstruct authoritative heading stack across all pages & update units' section_path cleanly
         heading_stack: list[tuple[int, str]] = []

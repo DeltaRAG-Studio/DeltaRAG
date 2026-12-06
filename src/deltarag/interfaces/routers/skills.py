@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, Header, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from deltarag.engine.chat_engine import AVAILABLE_SKILLS
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.github_skills import GitHubSkillsImport, fetch_github_skills
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.scoped_skills import (
@@ -80,6 +81,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         async def create_skill(
             req: CustomSkillCreateRequest, request: Request, workspace_id: str | None = None
         ) -> CustomSkillView:
+            reject_in_demo_mode(svc, "Custom skill configuration")
             scope = await get_scope(request, workspace_id)
             try:
                 return await svc.skills.create(scope, req)
@@ -92,6 +94,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         async def upload_skill(
             request: Request, file: UploadFile = File(...), workspace_id: str | None = None
         ) -> CustomSkillView:
+            reject_in_demo_mode(svc, "Custom skill uploads")
             scope = await get_scope(request, workspace_id)
             limit = 256 * 1024
             raw = await file.read(limit + 1)
@@ -108,6 +111,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         async def import_github(
             spec: GitHubSkillsImport, request: Request, workspace_id: str | None = None,
         ) -> list[CustomSkillView]:
+            reject_in_demo_mode(svc, "GitHub skill imports")
             scope = await get_scope(request, workspace_id)
             try:
                 return await svc.skills.import_github(scope, await fetch_github_skills(spec))
@@ -122,6 +126,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             request: Request, workspace_id: str | None, skill_id: str,
             patch: dict[str, Any] | None, if_match: str | None,
         ) -> CustomSkillView:
+            reject_in_demo_mode(svc, "Custom skill changes")
             scope = await get_scope(request, workspace_id)
             version = parse_skill_version(if_match, legacy=legacy)
             try:

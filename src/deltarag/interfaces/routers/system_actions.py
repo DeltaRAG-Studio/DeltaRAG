@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.public_samples import list_sample_datasets
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
@@ -17,6 +18,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         dependencies=[Depends(access.require_settings_access)],
     )
     async def activate_staged() -> dict[str, int]:
+        reject_in_demo_mode(svc, "Activating staged revisions")
         promoted = await svc.activate_due_staged()
         return {"promoted_chunks": promoted}
 

@@ -59,7 +59,7 @@ function readAvailableRelease(): UpdateCheckResult | null {
   }
 }
 
-/** Versions already surfaced as a toast in this tab, so a poll never nags twice. */
+/** Versions already surfaced in the update dialog during this tab, so a poll never nags twice. */
 const notifiedThisSession = new Set<string>();
 
 interface UpdateState {

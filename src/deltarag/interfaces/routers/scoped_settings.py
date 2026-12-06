@@ -9,6 +9,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from deltarag.engine.chat_engine import _build_chat_endpoint_url, suggested_models_for_config
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.extensions import probe_external_mcp_server
 from deltarag.engine.mcp_discovery import DISCOVERY_REVISION
 from deltarag.engine.public_transport import public_http_options
@@ -110,6 +111,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.post(prefix)
         async def create_resource(inputs: ResourceFields, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+            reject_in_demo_mode(service, "Scoped model and MCP configuration")
             scope = await owner(request, workspace_id, scope_type, kind)
             try:
                 fields = await _validated_fields(service, scope, kind, inputs, {})
@@ -123,6 +125,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             request: Request, workspace_id: str | None, resource_id: str, if_match: str | None,
             inputs: ResourceFields | None,
         ) -> dict[str, Any]:
+            reject_in_demo_mode(service, "Scoped model and MCP configuration")
             scope = await owner(request, workspace_id, scope_type, kind)
             store = ResourceStore(service, scope, kind)
             version = parse_skill_version(if_match, legacy=False)
@@ -157,6 +160,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.post(prefix + "/{resource_id}/test")
         async def test_resource(resource_id: str, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
+            reject_in_demo_mode(service, "External model and MCP testing")
             scope = await owner(request, workspace_id, scope_type, kind)
             store = ResourceStore(service, scope, kind)
             item = next((item for item in await store.list() if item["id"] == resource_id), None)
@@ -204,6 +208,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.put(prefix + "/policy")
         async def set_policy(policy: ScopePolicy, request: Request, workspace_id: str | None = None) -> ScopePolicy:
+            reject_in_demo_mode(service, "Policy configuration")
             scope = await owner(request, workspace_id, scope_type, "policy")
             if scope_type != "platform":
                 policy.mcp_hosts = []
@@ -220,6 +225,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.put(prefix + "/defaults")
         async def set_defaults(defaults: ScopeDefaults, request: Request, workspace_id: str | None = None) -> ScopeDefaults:
+            reject_in_demo_mode(service, "Default resource configuration")
             scope = await owner(request, workspace_id, scope_type, "defaults")
             tenant = (workspace_id or "") if scope_type != "platform" else ""
             user = scope.id.split(":", 1)[0] if scope_type == "personal" else ""

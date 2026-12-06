@@ -3,7 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { UsageSummary } from "@/api/types";
 import { Badge, Card } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
+import {
+  convertFromUsd,
+  formatMoney,
+  formatUnitPricePerM,
+  type CurrencyCode,
+} from "@/lib/currency";
 import { cn } from "@/lib/utils";
+import { ModelPricingCard, PriceSourceBadge } from "./ModelPricingCard";
 
 const SOURCE_LABEL: Record<string, MessageKey> = {
   "chat.followups": "usage.sourceChatFollowups",
@@ -49,6 +56,7 @@ interface DayPoint {
   day: string;
   total_tokens: number;
   events: number;
+  cost_usd: number;
 }
 
 function niceMax(rawMax: number): number {
@@ -74,7 +82,6 @@ function smoothPath(points: { x: number; y: number }[]): string {
     const cp1y = p1.y + (p2.y - p0.y) * tension;
     const cp2x = p2.x - (p3.x - p1.x) * tension;
     const cp2y = p2.y - (p3.y - p1.y) * tension;
-    // Clamp control point Y so curves never dip below the zero baseline or overshoot peaks
     const minY = Math.min(p1.y, p2.y);
     const maxY = Math.max(p1.y, p2.y);
     const c1y = Math.max(minY, Math.min(maxY, cp1y));
@@ -87,24 +94,28 @@ function smoothPath(points: { x: number; y: number }[]): string {
 function InteractiveTimelineChart({
   days,
   rangeDays,
+  currency,
+  fxRates,
 }: {
   days: DayPoint[];
   rangeDays: number;
+  currency: CurrencyCode;
+  fxRates?: Record<string, number>;
 }) {
   const { t, locale } = useI18n();
   const [chartType, setChartType] = useState<"bar" | "area">("bar");
-  const [metric, setMetric] = useState<"tokens" | "events">("tokens");
+  const [metric, setMetric] = useState<"cost" | "tokens" | "events">("cost");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [chartWidth, setChartWidth] = useState(720);
+  const [containerWidth, setContainerWidth] = useState(720);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
       const next = Math.max(300, Math.round(el.getBoundingClientRect().width));
-      setChartWidth(next);
+      setContainerWidth(next);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -118,18 +129,38 @@ function InteractiveTimelineChart({
   }, [days.length, rangeDays]);
 
   const values = useMemo(
-    () => days.map((d) => (metric === "tokens" ? d.total_tokens : d.events)),
+    () =>
+      days.map((d) =>
+        metric === "cost"
+          ? d.cost_usd
+          : metric === "tokens"
+            ? d.total_tokens
+            : d.events,
+      ),
     [days, metric],
   );
 
   const rawMax = Math.max(0, ...values);
-  const yMax = niceMax(rawMax);
+  const yMax = useMemo(() => {
+    if (metric === "cost") {
+      if (rawMax <= 0) return 0.01;
+      const converted = convertFromUsd(rawMax, currency, fxRates);
+      const niceConverted = niceMax(converted);
+      const rate = converted / rawMax;
+      return rate > 0 ? niceConverted / rate : niceMax(rawMax);
+    }
+    return niceMax(rawMax);
+  }, [metric, rawMax, currency, fxRates]);
+
   const totalVal = values.reduce((sum, v) => sum + v, 0);
   const activeDays = values.filter((v) => v > 0).length;
   const avgVal = days.length > 0 ? totalVal / days.length : 0;
 
+  // Enforce a minimum per-day pixel budget so 90-day plots scroll horizontally instead of collapsing.
+  const minReadableWidth = Math.max(360, days.length > 45 ? days.length * 10 + 70 : 360);
+  const chartWidth = Math.max(containerWidth, minReadableWidth);
   const height = 224;
-  const padLeft = 46;
+  const padLeft = metric === "cost" ? 58 : 46;
   const padRight = 14;
   const padTop = 16;
   const padBottom = 28;
@@ -146,7 +177,12 @@ function InteractiveTimelineChart({
   const points = useMemo(
     () =>
       days.map((row, idx) => {
-        const val = metric === "tokens" ? row.total_tokens : row.events;
+        const val =
+          metric === "cost"
+            ? row.cost_usd
+            : metric === "tokens"
+              ? row.total_tokens
+              : row.events;
         const x = padLeft + stepX * (idx + 0.5);
         const y = padTop + plotH - (yMax > 0 ? (val / yMax) * plotH : 0);
         return { x, y, val, row };
@@ -177,20 +213,28 @@ function InteractiveTimelineChart({
   const tooltipOnRight = activeX < chartWidth * 0.62;
   const vsAvgPct = avgVal > 0 ? Math.round(((activeValue - avgVal) / avgVal) * 100) : 0;
 
+  const formatMetricVal = (v: number) =>
+    metric === "cost"
+      ? formatMoney(v, currency, fxRates, { compact: true })
+      : formatTokens(v);
+
+  const isCostMode = metric === "cost";
+  const strokeColor = isCostMode ? "#10b981" : "#3b82f6";
+
   return (
-    <Card className="overflow-hidden rounded-xl border-hairline bg-card p-4 sm:p-5">
+    <Card className="flex max-h-[380px] min-w-0 flex-col overflow-hidden rounded-xl border-hairline bg-card p-4 sm:p-5">
       {/* Header row with summary stats & interactive controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold tracking-tight text-fg">
               {t("usage.timelineTitle")}
             </h2>
             {days.length > 0 && (
               <span className="rounded-full border border-hairline bg-sidebar px-2 py-0.5 font-mono text-[10px] text-fg-muted tabular-nums">
                 {locale === "zh"
-                  ? `峰值 ${formatTokens(rawMax)} · 日均 ${formatTokens(avgVal)} · ${activeDays}/${days.length} 天活跃`
-                  : `Peak ${formatTokens(rawMax)} · Avg ${formatTokens(avgVal)}/d · ${activeDays}/${days.length}d active`}
+                  ? `峰值 ${formatMetricVal(rawMax)} · 日均 ${formatMetricVal(avgVal)} · ${activeDays}/${days.length} 天活跃`
+                  : `Peak ${formatMetricVal(rawMax)} · Avg ${formatMetricVal(avgVal)}/d · ${activeDays}/${days.length}d active`}
               </span>
             )}
           </div>
@@ -200,30 +244,27 @@ function InteractiveTimelineChart({
         <div className="flex flex-wrap items-center gap-2">
           {/* Metric switcher */}
           <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
-            <button
-              type="button"
-              onClick={() => setMetric("tokens")}
-              className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all",
-                metric === "tokens"
-                  ? "bg-card text-fg shadow-2xs"
-                  : "text-fg-muted hover:text-fg",
-              )}
-            >
-              Tokens
-            </button>
-            <button
-              type="button"
-              onClick={() => setMetric("events")}
-              className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all",
-                metric === "events"
-                  ? "bg-card text-fg shadow-2xs"
-                  : "text-fg-muted hover:text-fg",
-              )}
-            >
-              {locale === "zh" ? "调用次数" : "Calls"}
-            </button>
+            {(
+              [
+                ["cost", t("usage.metricCost")],
+                ["tokens", t("usage.metricTokens")],
+                ["events", t("usage.metricCalls")],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setMetric(key)}
+                className={cn(
+                  "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all",
+                  metric === key
+                    ? "bg-card text-fg shadow-2xs"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {/* Chart type switcher */}
@@ -260,15 +301,18 @@ function InteractiveTimelineChart({
         </div>
       </div>
 
-      {/* Chart Canvas */}
-      <div ref={containerRef} className="relative mt-4 w-full select-none">
+      {/* Horizontally scrollable Chart Canvas */}
+      <div
+        ref={containerRef}
+        className="relative mt-4 min-h-0 flex-1 select-none overflow-x-auto overflow-y-hidden"
+      >
         {days.length === 0 ? (
           <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-hairline bg-sidebar/30 text-xs text-fg-muted">
             <BarChart3 className="h-5 w-5 opacity-45" />
             <span>{t("usage.empty")}</span>
           </div>
         ) : (
-          <>
+          <div className="relative" style={{ width: chartWidth }}>
             <svg
               width={chartWidth}
               height={height}
@@ -278,17 +322,17 @@ function InteractiveTimelineChart({
             >
               <defs>
                 <linearGradient id="usage-bar-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.92" />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0.45" />
+                  <stop offset="0%" stopColor={isCostMode ? "#10b981" : "#3b82f6"} stopOpacity="0.92" />
+                  <stop offset="100%" stopColor={isCostMode ? "#06b6d4" : "#6366f1"} stopOpacity="0.45" />
                 </linearGradient>
                 <linearGradient id="usage-bar-grad-active" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.72" />
+                  <stop offset="0%" stopColor={isCostMode ? "#059669" : "#2563eb"} stopOpacity="1" />
+                  <stop offset="100%" stopColor={isCostMode ? "#0891b2" : "#4f46e5"} stopOpacity="0.72" />
                 </linearGradient>
                 <linearGradient id="usage-area-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.32" />
-                  <stop offset="75%" stopColor="#6366f1" stopOpacity="0.06" />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+                  <stop offset="0%" stopColor={strokeColor} stopOpacity="0.32" />
+                  <stop offset="75%" stopColor={isCostMode ? "#06b6d4" : "#6366f1"} stopOpacity="0.06" />
+                  <stop offset="100%" stopColor={isCostMode ? "#06b6d4" : "#6366f1"} stopOpacity="0" />
                 </linearGradient>
               </defs>
 
@@ -313,7 +357,7 @@ function InteractiveTimelineChart({
                       textAnchor="end"
                       className="fill-fg-muted font-mono text-[10px]"
                     >
-                      {formatTokens(val)}
+                      {formatMetricVal(val)}
                     </text>
                   </g>
                 );
@@ -326,8 +370,8 @@ function InteractiveTimelineChart({
                   y1={padTop + plotH - (avgVal / yMax) * plotH}
                   x2={chartWidth - padRight}
                   y2={padTop + plotH - (avgVal / yMax) * plotH}
-                  stroke="#06b6d4"
-                  strokeOpacity="0.45"
+                  stroke="#f59e0b"
+                  strokeOpacity="0.5"
                   strokeWidth="1"
                   strokeDasharray="4 4"
                 />
@@ -399,7 +443,7 @@ function InteractiveTimelineChart({
                   <path
                     d={lineD}
                     fill="none"
-                    stroke="#3b82f6"
+                    stroke={strokeColor}
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -414,7 +458,7 @@ function InteractiveTimelineChart({
                             cx={pt.x}
                             cy={pt.y}
                             r={7}
-                            fill="#3b82f6"
+                            fill={strokeColor}
                             fillOpacity={0.18}
                           />
                         )}
@@ -422,7 +466,7 @@ function InteractiveTimelineChart({
                           cx={pt.x}
                           cy={pt.y}
                           r={isActive ? 4 : 2.5}
-                          fill="#3b82f6"
+                          fill={strokeColor}
                           stroke="var(--surface-card)"
                           strokeWidth="1.5"
                         />
@@ -468,11 +512,11 @@ function InteractiveTimelineChart({
             {/* Floating Interactive Tooltip */}
             {activePoint && activeIdx !== null && (
               <div
-                className="pointer-events-none absolute top-2 z-20 min-w-[176px] rounded-xl border border-hairline-strong bg-elevated/95 px-3 py-2.5 text-xs shadow-lg backdrop-blur-md transition-[left] duration-75"
+                className="pointer-events-none absolute top-2 z-20 min-w-[186px] rounded-xl border border-hairline-strong bg-elevated/95 px-3 py-2.5 text-xs shadow-lg backdrop-blur-md transition-[left] duration-75"
                 style={{
                   left: tooltipOnRight
-                    ? Math.min(chartWidth - 188, activeX + 12)
-                    : Math.max(padLeft, activeX - 188),
+                    ? Math.min(chartWidth - 198, activeX + 12)
+                    : Math.max(padLeft, activeX - 198),
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -486,6 +530,14 @@ function InteractiveTimelineChart({
                   )}
                 </div>
                 <div className="mt-1.5 space-y-1 tabular-nums">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11px] text-fg-muted">
+                      {t("usage.colCost")}
+                    </span>
+                    <span className="font-mono text-[11.5px] font-semibold text-delta-reused">
+                      {formatMoney(activePoint.cost_usd, currency, fxRates)}
+                    </span>
+                  </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] text-fg-muted">Tokens</span>
                     <span className="font-mono text-[11.5px] font-semibold text-fg">
@@ -518,23 +570,68 @@ function InteractiveTimelineChart({
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </Card>
   );
 }
 
-export function UsageBreakdown({ data }: { data?: UsageSummary }) {
+export function UsageBreakdown({
+  data,
+  currency,
+  fxRates,
+}: {
+  data?: UsageSummary;
+  currency: CurrencyCode;
+  fxRates?: Record<string, number>;
+}) {
   const { t, locale } = useI18n();
   const [activeSource, setActiveSource] = useState<string | null>(null);
+  const [sourceMode, setSourceMode] = useState<"cost" | "tokens">("cost");
+  const [modelMode, setModelMode] = useState<"cost" | "tokens">("cost");
 
   const bySource = data?.by_source || [];
   const byModel = data?.by_model || [];
   const byUser = data?.by_user || [];
   const totalTokens = Math.max(0, data?.totals.total_tokens ?? 0);
-  const maxSource = Math.max(1, ...bySource.map((row) => row.total_tokens));
-  const maxModel = Math.max(1, ...byModel.map((row) => row.total_tokens));
+  const totalCostUsd = Math.max(0, data?.totals.cost_usd ?? 0);
+
+  const effectiveSourceMode = sourceMode === "cost" && totalCostUsd <= 0 ? "tokens" : sourceMode;
+  const effectiveModelMode = modelMode === "cost" && totalCostUsd <= 0 ? "tokens" : modelMode;
+
+  const sortedSources = useMemo(
+    () =>
+      [...bySource].sort((a, b) =>
+        effectiveSourceMode === "cost"
+          ? (b.cost_usd ?? 0) - (a.cost_usd ?? 0) || b.total_tokens - a.total_tokens
+          : b.total_tokens - a.total_tokens,
+      ),
+    [bySource, effectiveSourceMode],
+  );
+
+  const sortedModels = useMemo(
+    () =>
+      [...byModel].sort((a, b) =>
+        effectiveModelMode === "cost"
+          ? (b.cost_usd ?? 0) - (a.cost_usd ?? 0) || b.total_tokens - a.total_tokens
+          : b.total_tokens - a.total_tokens,
+      ),
+    [byModel, effectiveModelMode],
+  );
+
+  const maxSourceVal = Math.max(
+    effectiveSourceMode === "cost" ? 0.000001 : 1,
+    ...sortedSources.map((row) =>
+      effectiveSourceMode === "cost" ? (row.cost_usd ?? 0) : row.total_tokens,
+    ),
+  );
+  const maxModelVal = Math.max(
+    effectiveModelMode === "cost" ? 0.000001 : 1,
+    ...sortedModels.map((row) =>
+      effectiveModelMode === "cost" ? (row.cost_usd ?? 0) : row.total_tokens,
+    ),
+  );
 
   const daysShown = useMemo<DayPoint[]>(() => {
     if (!data) return [];
@@ -545,19 +642,28 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
       day.setUTCDate(day.getUTCDate() - data.days + 1 + index);
       const key = day.toISOString().slice(0, 10);
       const hit = recorded.get(key);
-      return hit ?? { day: key, total_tokens: 0, events: 0 };
+      return hit
+        ? {
+            day: hit.day,
+            total_tokens: hit.total_tokens,
+            events: hit.events,
+            cost_usd: hit.cost_usd ?? 0,
+          }
+        : { day: key, total_tokens: 0, events: 0, cost_usd: 0 };
     });
   }, [data]);
 
-  // Donut segments for Source breakdown
+  const donutTotal = effectiveSourceMode === "cost" ? totalCostUsd : totalTokens;
+
   const donutSegments = useMemo(() => {
-    if (bySource.length === 0 || totalTokens <= 0) return [];
+    if (sortedSources.length === 0 || donutTotal <= 0) return [];
     const radius = 50;
     const circumference = 2 * Math.PI * radius;
     let offset = 0;
-    return bySource.map((row, index) => {
-      const share = row.total_tokens / totalTokens;
-      const length = Math.max(2, share * circumference);
+    return sortedSources.map((row, index) => {
+      const val = effectiveSourceMode === "cost" ? (row.cost_usd ?? 0) : row.total_tokens;
+      const share = val / donutTotal;
+      const length = val > 0 ? Math.max(2, share * circumference) : 0;
       const seg = {
         ...row,
         color: PALETTE[index % PALETTE.length],
@@ -568,187 +674,253 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
       offset += share * circumference;
       return seg;
     });
-  }, [bySource, totalTokens]);
+  }, [sortedSources, donutTotal, effectiveSourceMode]);
 
   const focusedSource = donutSegments.find((s) => s.source === activeSource) ?? null;
 
   return (
     <div className="space-y-4">
-      <InteractiveTimelineChart days={daysShown} rangeDays={data?.days ?? 30} />
+      <InteractiveTimelineChart
+        days={daysShown}
+        rangeDays={data?.days ?? 30}
+        currency={currency}
+        fxRates={fxRates}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Source Breakdown: Donut + Interactive Two-Tone Stacked Bars */}
-        <Card className="flex flex-col rounded-xl border-hairline bg-card p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
+        {/* Source Breakdown: Donut + Interactive Two-Tone Stacked Bars (bounded height & width) */}
+        <Card className="flex max-h-[460px] min-w-0 flex-col overflow-hidden rounded-xl border-hairline bg-card p-4 sm:p-5">
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-sm font-semibold tracking-tight text-fg">
+                <Layers className="h-4 w-4 shrink-0 text-fg-muted" />
+                <h2 className="truncate text-sm font-semibold tracking-tight text-fg">
                   {t("usage.bySource")}
                 </h2>
               </div>
               <p className="mt-1 text-[11.5px] text-fg-muted">{t("usage.bySourceHint")}</p>
             </div>
-            <div className="hidden items-center gap-2.5 text-[10.5px] text-fg-muted sm:flex">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-delta-shifted" />
-                {locale === "zh" ? "输入" : "Prompt"}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-delta-reused" />
-                {locale === "zh" ? "输出" : "Output"}
-              </span>
+            <div className="inline-flex shrink-0 items-center rounded-lg border border-hairline bg-sidebar p-0.5">
+              {(
+                [
+                  ["cost", t("usage.byCost")],
+                  ["tokens", t("usage.byTokens")],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSourceMode(key)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-2 py-0.5 text-[10.5px] font-medium transition-all",
+                    effectiveSourceMode === key
+                      ? "bg-card text-fg shadow-2xs"
+                      : "text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {bySource.length === 0 ? (
+          {sortedSources.length === 0 ? (
             <div className="mt-4 flex flex-1 items-center justify-center rounded-lg border border-dashed border-hairline bg-sidebar/30 py-10 text-xs text-fg-muted">
               {t("usage.empty")}
             </div>
           ) : (
-            <div className="mt-4 grid gap-5 sm:grid-cols-[140px_1fr] sm:items-center">
-              {/* Interactive SVG Donut */}
-              <div className="relative mx-auto h-[132px] w-[132px] shrink-0">
-                <svg viewBox="0 0 132 132" className="h-full w-full -rotate-90">
-                  <circle
-                    cx="66"
-                    cy="66"
-                    r="50"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.08"
-                    strokeWidth="14"
-                  />
-                  {donutSegments.map((seg) => {
-                    const isFocused = activeSource === seg.source;
-                    const dimmed = activeSource !== null && !isFocused;
-                    return (
-                      <circle
-                        key={seg.source}
-                        cx="66"
-                        cy="66"
-                        r="50"
-                        fill="none"
-                        stroke={seg.color}
-                        strokeWidth={isFocused ? 17 : 14}
-                        strokeDasharray={seg.dasharray}
-                        strokeDashoffset={seg.dashoffset}
-                        strokeLinecap="butt"
-                        opacity={dimmed ? 0.28 : 0.92}
-                        className="cursor-pointer transition-all duration-150"
-                        onMouseEnter={() => setActiveSource(seg.source)}
-                        onMouseLeave={() => setActiveSource(null)}
-                      />
-                    );
-                  })}
-                </svg>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-                  <span className="font-mono text-sm font-semibold text-fg tabular-nums">
-                    {focusedSource
-                      ? `${Math.round(focusedSource.share * 100)}%`
-                      : formatTokens(totalTokens)}
-                  </span>
-                  <span className="mt-0.5 max-w-[82px] truncate text-[10px] text-fg-muted">
-                    {focusedSource
-                      ? SOURCE_LABEL[focusedSource.source]
-                        ? t(SOURCE_LABEL[focusedSource.source])
-                        : focusedSource.source
-                      : "Total"}
-                  </span>
+            <div className="mt-4 min-h-0 flex-1 overflow-auto pr-1">
+              <div className="grid min-w-[300px] gap-5 sm:grid-cols-[140px_1fr] sm:items-start">
+                {/* Interactive SVG Donut */}
+                <div className="relative mx-auto h-[132px] w-[132px] shrink-0 sm:sticky sm:top-2">
+                  <svg viewBox="0 0 132 132" className="h-full w-full -rotate-90">
+                    <circle
+                      cx="66"
+                      cy="66"
+                      r="50"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.08"
+                      strokeWidth="14"
+                    />
+                    {donutSegments.map((seg) => {
+                      const isFocused = activeSource === seg.source;
+                      const dimmed = activeSource !== null && !isFocused;
+                      return (
+                        <circle
+                          key={seg.source}
+                          cx="66"
+                          cy="66"
+                          r="50"
+                          fill="none"
+                          stroke={seg.color}
+                          strokeWidth={isFocused ? 17 : 14}
+                          strokeDasharray={seg.dasharray}
+                          strokeDashoffset={seg.dashoffset}
+                          strokeLinecap="butt"
+                          opacity={dimmed ? 0.28 : 0.92}
+                          className="cursor-pointer transition-all duration-150"
+                          onMouseEnter={() => setActiveSource(seg.source)}
+                          onMouseLeave={() => setActiveSource(null)}
+                        />
+                      );
+                    })}
+                  </svg>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
+                    <span className="max-w-[84px] truncate font-mono text-xs font-semibold text-fg tabular-nums sm:text-sm">
+                      {focusedSource
+                        ? `${Math.round(focusedSource.share * 100)}%`
+                        : effectiveSourceMode === "cost"
+                          ? formatMoney(totalCostUsd, currency, fxRates, { compact: true })
+                          : formatTokens(totalTokens)}
+                    </span>
+                    <span className="mt-0.5 max-w-[82px] truncate text-[10px] text-fg-muted">
+                      {focusedSource
+                        ? SOURCE_LABEL[focusedSource.source]
+                          ? t(SOURCE_LABEL[focusedSource.source])
+                          : focusedSource.source
+                        : effectiveSourceMode === "cost"
+                          ? t("usage.metricCost")
+                          : "Total"}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Synchronized Source Rows */}
-              <div className="space-y-2">
-                {donutSegments.map((row) => {
-                  const isFocused = activeSource === row.source;
-                  const totalWidthPct = Math.max(
-                    3,
-                    Math.round((row.total_tokens / maxSource) * 100),
-                  );
-                  const promptShare =
-                    row.total_tokens > 0 ? (row.prompt_tokens / row.total_tokens) * 100 : 100;
-                  return (
-                    <div
-                      key={row.source}
-                      onMouseEnter={() => setActiveSource(row.source)}
-                      onMouseLeave={() => setActiveSource(null)}
-                      className={cn(
-                        "rounded-lg border px-2.5 py-2 transition-colors",
-                        isFocused
-                          ? "border-hairline-strong bg-sidebar/80"
-                          : "border-transparent hover:bg-sidebar/50",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-2 font-medium text-fg">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: row.color }}
-                          />
-                          <span className="truncate">
-                            {SOURCE_LABEL[row.source] ? t(SOURCE_LABEL[row.source]) : row.source}
+                {/* Synchronized Source Rows */}
+                <div className="min-w-0 space-y-2">
+                  {donutSegments.map((row) => {
+                    const isFocused = activeSource === row.source;
+                    const primaryVal =
+                      effectiveSourceMode === "cost" ? (row.cost_usd ?? 0) : row.total_tokens;
+                    const totalWidthPct =
+                      primaryVal > 0 ? Math.max(3, Math.round((primaryVal / maxSourceVal) * 100)) : 0;
+                    const inRatio =
+                      effectiveSourceMode === "cost"
+                        ? (row.cost_usd ?? 0) > 0
+                          ? ((row.input_cost_usd ?? 0) / (row.cost_usd ?? 1)) * 100
+                          : 100
+                        : row.total_tokens > 0
+                          ? (row.prompt_tokens / row.total_tokens) * 100
+                          : 100;
+                    return (
+                      <div
+                        key={row.source}
+                        onMouseEnter={() => setActiveSource(row.source)}
+                        onMouseLeave={() => setActiveSource(null)}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-2 transition-colors",
+                          isFocused
+                            ? "border-hairline-strong bg-sidebar/80"
+                            : "border-transparent hover:bg-sidebar/50",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-2 font-medium text-fg">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: row.color }}
+                            />
+                            <span className="truncate">
+                              {SOURCE_LABEL[row.source] ? t(SOURCE_LABEL[row.source]) : row.source}
+                            </span>
                           </span>
-                        </span>
-                        <span className="shrink-0 font-mono text-[11.5px] font-semibold text-fg tabular-nums">
-                          {formatTokens(row.total_tokens)}
-                          <span className="ml-1.5 font-normal text-fg-muted">
-                            {Math.round(row.share * 100)}%
+                          <span className="shrink-0 font-mono text-[11.5px] font-semibold text-fg tabular-nums">
+                            {effectiveSourceMode === "cost"
+                              ? formatMoney(row.cost_usd ?? 0, currency, fxRates)
+                              : formatTokens(row.total_tokens)}
+                            <span className="ml-1.5 font-normal text-fg-muted">
+                              {Math.round(row.share * 100)}%
+                            </span>
                           </span>
-                        </span>
-                      </div>
-                      {/* Two-tone Prompt vs Output proportional bar */}
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="flex h-full overflow-hidden rounded-full transition-all duration-300"
-                          style={{ width: `${totalWidthPct}%` }}
-                        >
-                          <div
-                            className="h-full bg-delta-shifted"
-                            style={{ width: `${promptShare}%` }}
-                          />
-                          <div className="h-full flex-1 bg-delta-reused" />
+                        </div>
+                        {/* Two-tone Prompt vs Output proportional bar */}
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          {totalWidthPct > 0 && (
+                            <div
+                              className="flex h-full overflow-hidden rounded-full transition-all duration-300"
+                              style={{ width: `${totalWidthPct}%` }}
+                            >
+                              <div
+                                className="h-full bg-delta-shifted"
+                                style={{ width: `${inRatio}%` }}
+                              />
+                              <div className="h-full flex-1 bg-delta-reused" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[10.5px] text-fg-muted tabular-nums">
+                          <span>
+                            {t("usage.eventsCount", { count: row.events })}
+                            {" · "}
+                            {effectiveSourceMode === "cost"
+                              ? `${formatTokens(row.total_tokens)} tok`
+                              : formatMoney(row.cost_usd ?? 0, currency, fxRates)}
+                          </span>
+                          <span className="font-mono">
+                            ↑{formatTokens(row.prompt_tokens)} · ↓{formatTokens(row.output_tokens)}
+                          </span>
                         </div>
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-[10.5px] text-fg-muted tabular-nums">
-                        <span>{t("usage.eventsCount", { count: row.events })}</span>
-                        <span className="font-mono">
-                          ↑{formatTokens(row.prompt_tokens)} · ↓{formatTokens(row.output_tokens)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
         </Card>
 
-        {/* Model Breakdown */}
-        <Card className="flex flex-col rounded-xl border-hairline bg-card p-4 sm:p-5">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-fg-muted" />
-            <h2 className="text-sm font-semibold tracking-tight text-fg">
-              {t("usage.byModel")}
-            </h2>
+        {/* Model Breakdown (bounded height & width) */}
+        <Card className="flex max-h-[460px] min-w-0 flex-col overflow-hidden rounded-xl border-hairline bg-card p-4 sm:p-5">
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Cpu className="h-4 w-4 shrink-0 text-fg-muted" />
+                <h2 className="truncate text-sm font-semibold tracking-tight text-fg">
+                  {t("usage.byModel")}
+                </h2>
+              </div>
+              <p className="mt-1 text-[11.5px] text-fg-muted">{t("usage.byModelHint")}</p>
+            </div>
+            <div className="inline-flex shrink-0 items-center rounded-lg border border-hairline bg-sidebar p-0.5">
+              {(
+                [
+                  ["cost", t("usage.byCost")],
+                  ["tokens", t("usage.byTokens")],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setModelMode(key)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-2 py-0.5 text-[10.5px] font-medium transition-all",
+                    effectiveModelMode === key
+                      ? "bg-card text-fg shadow-2xs"
+                      : "text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="mt-1 text-[11.5px] text-fg-muted">{t("usage.byModelHint")}</p>
 
-          {byModel.length === 0 ? (
+          {sortedModels.length === 0 ? (
             <div className="mt-4 flex flex-1 items-center justify-center rounded-lg border border-dashed border-hairline bg-sidebar/30 py-10 text-xs text-fg-muted">
               {t("usage.empty")}
             </div>
           ) : (
-            <div className="mt-4 space-y-2.5">
-              {byModel.map((row, index) => {
-                const sharePct =
-                  totalTokens > 0 ? Math.round((row.total_tokens / totalTokens) * 100) : 0;
-                const widthPct = Math.max(3, Math.round((row.total_tokens / maxModel) * 100));
+            <div className="mt-4 min-h-0 flex-1 space-y-2.5 overflow-auto pr-1">
+              {sortedModels.map((row, index) => {
+                const denom = effectiveModelMode === "cost" ? totalCostUsd : totalTokens;
+                const val = effectiveModelMode === "cost" ? (row.cost_usd ?? 0) : row.total_tokens;
+                const sharePct = denom > 0 ? Math.round((val / denom) * 100) : 0;
+                const widthPct = val > 0 ? Math.max(3, Math.round((val / maxModelVal) * 100)) : 0;
                 const accent = PALETTE[index % PALETTE.length];
                 return (
                   <div
                     key={row.model}
-                    className="rounded-xl border border-hairline bg-sidebar/25 px-3.5 py-2.5 transition-colors hover:border-hairline-strong hover:bg-sidebar/55"
+                    className="min-w-[260px] rounded-xl border border-hairline bg-sidebar/25 px-3.5 py-2.5 transition-colors hover:border-hairline-strong hover:bg-sidebar/55"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -763,29 +935,47 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
                           >
                             {row.model}
                           </span>
+                          <PriceSourceBadge source={row.price_source} priced={row.priced} />
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           {row.sources.map((source) => (
                             <Badge key={source} className="text-[10px]">
                               {SOURCE_LABEL[source] ? t(SOURCE_LABEL[source]) : source}
                             </Badge>
                           ))}
+                          {row.priced && (row.input_price_per_m ?? 0) > 0 && (
+                            <span className="ml-1 font-mono text-[10px] text-fg-muted tabular-nums">
+                              ↑{formatUnitPricePerM(row.input_price_per_m, currency, fxRates)}
+                              {(row.output_price_per_m ?? 0) > 0
+                                ? ` · ↓${formatUnitPricePerM(row.output_price_per_m, currency, fxRates)}`
+                                : ""}
+                              /1M
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
                         <div className="font-mono text-xs font-semibold text-fg">
-                          {formatTokens(row.total_tokens)}
+                          {effectiveModelMode === "cost"
+                            ? row.priced === false
+                              ? "—"
+                              : formatMoney(row.cost_usd ?? 0, currency, fxRates)
+                            : formatTokens(row.total_tokens)}
                         </div>
                         <div className="mt-0.5 text-[10.5px] text-fg-muted">
-                          {sharePct}% · {t("usage.eventsCount", { count: row.events })}
+                          {effectiveModelMode === "cost"
+                            ? `${formatTokens(row.total_tokens)} tok · ${sharePct}%`
+                            : `${row.priced === false ? "—" : formatMoney(row.cost_usd ?? 0, currency, fxRates)} · ${sharePct}%`}
                         </div>
                       </div>
                     </div>
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${widthPct}%`, backgroundColor: accent, opacity: 0.82 }}
-                      />
+                      {widthPct > 0 && (
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${widthPct}%`, backgroundColor: accent, opacity: 0.82 }}
+                        />
+                      )}
                     </div>
                   </div>
                 );
@@ -795,9 +985,17 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
         </Card>
       </div>
 
-      {/* User Attribution Table */}
-      <Card className="overflow-hidden rounded-xl border-hairline bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3.5 sm:px-5">
+      {/* Model Cost & Unit Pricing Matrix (bounded height & width) */}
+      <ModelPricingCard
+        models={byModel}
+        totalCostUsd={totalCostUsd}
+        currency={currency}
+        fxRates={fxRates}
+      />
+
+      {/* User Attribution Table (bounded height & width) */}
+      <Card className="flex max-h-[380px] min-w-0 flex-col overflow-hidden rounded-xl border-hairline bg-card">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-fg-muted" />
             <h2 className="text-sm font-semibold tracking-tight text-fg">
@@ -806,16 +1004,17 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
           </div>
           <span className="text-[11.5px] text-fg-muted">{t("usage.byUserHint")}</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-sidebar/40 text-[11px] uppercase tracking-wider text-fg-muted">
+        <div className="min-h-0 flex-1 overflow-auto">
+          <table className="w-full min-w-[620px] text-left text-xs">
+            <thead className="sticky top-0 z-10 bg-sidebar/95 text-[11px] uppercase tracking-wider text-fg-muted backdrop-blur-xs">
               <tr>
                 <th className="px-4 py-2.5 font-medium sm:px-5">{t("usage.colUser")}</th>
-                <th className="px-3 py-2.5 font-medium">{t("usage.colTotal")}</th>
-                <th className="hidden px-3 py-2.5 font-medium sm:table-cell">
+                <th className="px-3 py-2.5 font-medium text-right">{t("usage.colCost")}</th>
+                <th className="px-3 py-2.5 font-medium text-right">{t("usage.colTotal")}</th>
+                <th className="hidden px-3 py-2.5 font-medium text-right sm:table-cell">
                   {locale === "zh" ? "输入 / 输出" : "Prompt / Output"}
                 </th>
-                <th className="px-3 py-2.5 font-medium">{t("usage.colEvents")}</th>
+                <th className="px-3 py-2.5 font-medium text-right">{t("usage.colEvents")}</th>
                 <th className="px-4 py-2.5 font-medium sm:px-5">{t("usage.colShare")}</th>
               </tr>
             </thead>
@@ -825,22 +1024,30 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
                 const pct = Math.round((row.total_tokens / denom) * 100);
                 const actorName = row.username || row.user_id || t("usage.workspaceActor");
                 return (
-                  <tr key={row.user_id || "workspace"} className="transition-colors hover:bg-sidebar/35">
-                    <td className="px-4 py-2.5 sm:px-5">
+                  <tr
+                    key={row.user_id || "workspace"}
+                    className="transition-colors hover:bg-sidebar/35"
+                  >
+                    <td className="max-w-[200px] px-4 py-2.5 sm:px-5">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-hairline bg-sidebar font-mono text-[10px] font-semibold uppercase text-fg-secondary">
                           {actorName.slice(0, 2)}
                         </span>
-                        <span className="font-medium text-fg">{actorName}</span>
+                        <span className="truncate font-medium text-fg" title={actorName}>
+                          {actorName}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 font-mono font-semibold text-fg tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-semibold text-delta-reused tabular-nums">
+                      {formatMoney(row.cost_usd ?? 0, currency, fxRates)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-semibold text-fg tabular-nums">
                       {formatTokens(row.total_tokens)}
                     </td>
-                    <td className="hidden px-3 py-2.5 font-mono text-[11px] text-fg-muted tabular-nums sm:table-cell">
+                    <td className="hidden whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] text-fg-muted tabular-nums sm:table-cell">
                       ↑{formatTokens(row.prompt_tokens)} · ↓{formatTokens(row.output_tokens)}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-fg-secondary tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-fg-secondary tabular-nums">
                       {row.events.toLocaleString()}
                     </td>
                     <td className="px-4 py-2.5 sm:px-5">
@@ -861,7 +1068,7 @@ export function UsageBreakdown({ data }: { data?: UsageSummary }) {
               })}
               {byUser.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-xs text-fg-muted">
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-fg-muted">
                     {t("usage.empty")}
                   </td>
                 </tr>

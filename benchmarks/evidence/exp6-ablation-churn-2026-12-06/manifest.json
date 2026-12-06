@@ -1,0 +1,78 @@
+{
+  "experiment": "exp6-ablation-churn-2026-12-06",
+  "generated_at": "2026-12-06T16:39:10.985179+00:00",
+  "seed": 20261206,
+  "scripts": [
+    "benchmarks/run_exp6_ablation_engine.py",
+    "benchmarks/run_exp6_visual_dilution.py",
+    "benchmarks/run_exp6_churn_and_pg_scale.py",
+    "benchmarks/plot_exp6_figures.py"
+  ],
+  "artifacts": [
+    {
+      "file": "ablation_engine_speedup.pdf",
+      "bytes": 35480,
+      "sha256": "a96a3b0c96839a2efbfa9fa63bb6c76e0cfebb2fa620482c586a41f320c0f342"
+    },
+    {
+      "file": "churn_hnsw_degradation.pdf",
+      "bytes": 44493,
+      "sha256": "df5a8ca467e2a45113373860cf364c2cd9c32e3e13a7357157e6b60f045d42e8"
+    },
+    {
+      "file": "sub_a_engine_ablation.json",
+      "bytes": 80478,
+      "sha256": "16c264a830a0175016a09f96c804932a07a1c6fc99cfe86a8446416c6eebc5e1"
+    },
+    {
+      "file": "sub_a_raw.jsonl.gz",
+      "bytes": 5544,
+      "sha256": "3bbe718f580372e285a1a0545bda2f5aabb834cc8ba32a46ccca8214f16a1c55"
+    },
+    {
+      "file": "sub_b_billing.json",
+      "bytes": 1055366,
+      "sha256": "660ef976c1509552684357221baec920c2b1a513d80f2b220b5db16250616556"
+    },
+    {
+      "file": "sub_b_per_query.jsonl.gz",
+      "bytes": 531624,
+      "sha256": "1ea03e9019ead2b340d8abfe1549817cba32f06f40555359fb7b3cfe0aacf699"
+    },
+    {
+      "file": "sub_b_provider_requests.jsonl.gz",
+      "bytes": 116711,
+      "sha256": "35c889862bbf947a72a7748739fada60755f19a3021461cdfdf806dccafe3cd7"
+    },
+    {
+      "file": "sub_b_provider_requests_aborted_run1.jsonl.gz",
+      "bytes": 952388,
+      "sha256": "5dfc5096a4cc9451841d3a450c6969305171dd50557e0520bac8d56f62843c9f"
+    },
+    {
+      "file": "sub_b_visual_dilution.json",
+      "bytes": 80399,
+      "sha256": "e9c5c8aa03512e10e46510a3299e9d87dc52c5f6ba894d89111c5eb839d626eb"
+    },
+    {
+      "file": "sub_c_churn_and_pg_scale.json",
+      "bytes": 49735,
+      "sha256": "35b7969fa003b72265c7f089bf82d0d6ac624ab671fddf9bf1e6fc687c6786da"
+    },
+    {
+      "file": "sub_c_raw.jsonl.gz",
+      "bytes": 3239,
+      "sha256": "02c671197fe2b1a65a05038c695086b269501aeec051117aab93c9aa29f13118"
+    },
+    {
+      "file": "summary.json",
+      "bytes": 70309,
+      "sha256": "a36e15a350d88089aaa21454f7acad57f19709df5c7ea99c3b19737ee1e7b6ce"
+    },
+    {
+      "file": "visual_dilution_ablation.pdf",
+      "bytes": 36213,
+      "sha256": "7e2bdc0de01d46eee5809b48646761cc7ad89029d106c8ade1d55b84b6966f9e"
+    }
+  ]
+}

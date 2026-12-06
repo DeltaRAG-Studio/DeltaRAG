@@ -1,0 +1,586 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "pymupdf": "2.2",
+    "ocr": "off",
+    "repeat": 6
+  },
+  "workloads": {
+    "colpali": {
+      "trials": [
+        {
+          "arm": "full",
+          "elapsed_ms": 1770.945,
+          "fingerprint_ms_per_pass": [
+            605.745
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 2903.691,
+          "fingerprint_ms_per_pass": [
+            628.96,
+            602.879
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2273.611,
+          "fingerprint_ms_per_pass": [
+            617.602
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 2974.06,
+          "fingerprint_ms_per_pass": [
+            619.661,
+            635.795
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2346.941,
+          "fingerprint_ms_per_pass": [
+            645.722
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 1771.681,
+          "fingerprint_ms_per_pass": [
+            617.532
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2291.618,
+          "fingerprint_ms_per_pass": [
+            610.344
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 1759.34,
+          "fingerprint_ms_per_pass": [
+            601.365
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 2898.081,
+          "fingerprint_ms_per_pass": [
+            609.337,
+            626.24
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 1792.79,
+          "fingerprint_ms_per_pass": [
+            612.041
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 2971.017,
+          "fingerprint_ms_per_pass": [
+            631.382,
+            617.636
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2330.283,
+          "fingerprint_ms_per_pass": [
+            629.602
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 3133.168,
+          "fingerprint_ms_per_pass": [
+            624.255,
+            663.654
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2762.817,
+          "fingerprint_ms_per_pass": [
+            669.59
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 1973.075,
+          "fingerprint_ms_per_pass": [
+            723.868
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 2372.531,
+          "fingerprint_ms_per_pass": [
+            641.909
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 1908.546,
+          "fingerprint_ms_per_pass": [
+            649.912
+          ],
+          "layout_pages_per_pass": [
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 2973.554,
+          "fingerprint_ms_per_pass": [
+            625.898,
+            636.73
+          ],
+          "layout_pages_per_pass": [
+            8,
+            20
+          ],
+          "pages_skipped": 0,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        }
+      ],
+      "section_only_counterfactual": {
+        "pages_skipped": 12,
+        "missing_units_even_without_section": 19,
+        "unexpected_units_even_without_section": 19
+      }
+    },
+    "localized_numeric": {
+      "trials": [
+        {
+          "arm": "full",
+          "elapsed_ms": 109.462,
+          "fingerprint_ms_per_pass": [
+            27.162
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 50.259,
+          "fingerprint_ms_per_pass": [
+            27.155
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 49.56,
+          "fingerprint_ms_per_pass": [
+            26.836
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 1,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 50.323,
+          "fingerprint_ms_per_pass": [
+            26.941
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 49.108,
+          "fingerprint_ms_per_pass": [
+            26.375
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 103.998,
+          "fingerprint_ms_per_pass": [
+            26.177
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 2,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 48.735,
+          "fingerprint_ms_per_pass": [
+            26.239
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 101.894,
+          "fingerprint_ms_per_pass": [
+            25.967
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 49.02,
+          "fingerprint_ms_per_pass": [
+            25.822
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 3,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 102.349,
+          "fingerprint_ms_per_pass": [
+            26.2
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 47.859,
+          "fingerprint_ms_per_pass": [
+            25.832
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 46.593,
+          "fingerprint_ms_per_pass": [
+            25.25
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 4,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 48.948,
+          "fingerprint_ms_per_pass": [
+            25.796
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 50.129,
+          "fingerprint_ms_per_pass": [
+            26.791
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 107.647,
+          "fingerprint_ms_per_pass": [
+            26.915
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 5,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "reuse_fingerprints",
+          "elapsed_ms": 49.831,
+          "fingerprint_ms_per_pass": [
+            27.066
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "full",
+          "elapsed_ms": 104.366,
+          "fingerprint_ms_per_pass": [
+            26.242
+          ],
+          "layout_pages_per_pass": [
+            50
+          ],
+          "pages_skipped": 0,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        },
+        {
+          "arm": "rescan_on_retry",
+          "elapsed_ms": 50.332,
+          "fingerprint_ms_per_pass": [
+            26.497
+          ],
+          "layout_pages_per_pass": [
+            2
+          ],
+          "pages_skipped": 48,
+          "repeat": 6,
+          "indexed_units_equal": true,
+          "toc_equal": true,
+          "page_manifest_equal": true
+        }
+      ],
+      "section_only_counterfactual": {
+        "pages_skipped": 48,
+        "missing_units_even_without_section": 0,
+        "unexpected_units_even_without_section": 0
+      }
+    }
+  }
+}

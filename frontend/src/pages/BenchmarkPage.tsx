@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, Check, FlaskConical, Info, Loader2, Play } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { BenchmarkCustomDataset, BenchmarkQuery, BenchmarkRun } from "@/api/types";
 import { BenchmarkFilePicker, BenchmarkRerankPicker, BenchmarkRunPicker } from "@/components/benchmark/BenchmarkInputs";
 import { BenchmarkResults } from "@/components/benchmark/BenchmarkResults";
+import { RagPipelineVisualizer } from "@/components/benchmark/RagPipelineVisualizer";
 import { Badge, Button, Card } from "@/components/ui/primitives";
+import { useBenchmarkStream } from "@/hooks/useBenchmarkStream";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -36,6 +38,7 @@ function WorkspaceBenchmark({
   userId?: string;
 }) {
   const { t, locale } = useI18n();
+  const demoMode = useAuthStore((state) => state.demoMode);
   const collection = useWorkspaceStore((state) => state.activeCollection);
   const [selected, setSelected] = useState("deltarag_core");
   const [mode, setMode] = useState<"sample" | "full">("full");
@@ -44,6 +47,8 @@ function WorkspaceBenchmark({
   const [judgments, setJudgments] = useState<BenchmarkQuery[]>([]);
   const [fileName, setFileName] = useState("");
   const [runId, setRunId] = useState<string | null>(null);
+  const [inspectedQueryIndex, setInspectedQueryIndex] = useState<number | null>(null);
+  const pipelineRef = useRef<HTMLDivElement | null>(null);
 
   const datasets = useQuery({
     queryKey: ["benchmark-datasets", tenantId, userId],
@@ -58,16 +63,30 @@ function WorkspaceBenchmark({
     queryFn: () => api.listBenchmarkRuns(),
   });
   const activeRunId = runId || recent.data?.runs[0]?.run_id;
+  const runQueryKey = ["benchmark-run", tenantId, userId, activeRunId] as const;
 
   const run = useQuery<BenchmarkRun>({
-    queryKey: ["benchmark-run", tenantId, userId, activeRunId],
+    queryKey: runQueryKey,
     queryFn: () => api.getBenchmarkRun(activeRunId as string),
     enabled: Boolean(activeRunId),
     refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return query.state.error || status === "completed" || status === "failed" ? false : 1200;
+      const st = query.state.data?.status;
+      return query.state.error || st === "completed" || st === "failed" ? false : 2500;
     },
   });
+
+  const { connected: streamConnected } = useBenchmarkStream({
+    runId: activeRunId,
+    status: run.data?.status,
+    queryKey: runQueryKey,
+    onTerminal: () => {
+      void recent.refetch();
+    },
+  });
+
+  useEffect(() => {
+    setInspectedQueryIndex(null);
+  }, [activeRunId]);
 
   const start = useMutation({
     mutationFn: () =>
@@ -82,6 +101,7 @@ function WorkspaceBenchmark({
       }),
     onSuccess: (created) => {
       setRunId(created.run_id);
+      setInspectedQueryIndex(null);
       void recent.refetch();
       toast.success(t("benchmark.started"));
     },
@@ -90,13 +110,15 @@ function WorkspaceBenchmark({
 
   const result = run.data?.result;
   const status = run.data?.status;
-  const progress = run.data?.progress;
-  const progressPct =
-    progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
   const isBusy = start.isPending || status === "queued" || status === "running";
   const usesKnowledgeBase = selected === "knowledge_base";
   const canRun = usesKnowledgeBase ? Boolean(collection && judgments.length)
     : selected === "custom" ? Boolean(custom) : Boolean(dataset?.available);
+
+  const handleInspectQuery = (index: number) => {
+    setInspectedQueryIndex(index);
+    pipelineRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
@@ -135,6 +157,13 @@ function WorkspaceBenchmark({
         </Button>
       </div>
 
+      {demoMode && (
+        <Card className="flex items-start gap-2.5 rounded-xl border-delta-reused/30 bg-delta-reused/[0.06] px-4 py-3 text-xs text-fg-secondary">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-delta-reused" />
+          <span>{t("demo.benchmarkNotice")}</span>
+        </Card>
+      )}
+
       {(datasets.error || run.error) && (
         <Card className="rounded-xl border-delta-danger/30 bg-delta-danger/8 p-4 text-xs text-delta-danger">
           {(datasets.error || run.error)?.message}
@@ -156,6 +185,7 @@ function WorkspaceBenchmark({
         <p className="mt-1 text-xs text-fg-muted">{t("benchmark.datasetHint")}</p>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {!demoMode && (
           <button
             type="button"
             aria-pressed={usesKnowledgeBase}
@@ -170,6 +200,7 @@ function WorkspaceBenchmark({
               {t("benchmark.knowledgeBaseHint", { name: collection })}
             </span>
           </button>
+          )}
           {(datasets.data?.datasets || []).map((row) => {
             const active = row.id === selected;
             const label = locale === "zh" ? row.label_zh : row.label;
@@ -223,7 +254,7 @@ function WorkspaceBenchmark({
                   )}
                   {!row.available && (
                     <Badge className="border-delta-inserted/30 bg-delta-inserted/10 text-[10px] text-delta-inserted">
-                      {t("benchmark.unavailableBadge")}
+                      {row.demo_restricted ? t("demo.benchmarkLocked") : t("benchmark.unavailableBadge")}
                     </Badge>
                   )}
                 </div>
@@ -232,6 +263,7 @@ function WorkspaceBenchmark({
           })}
         </div>
 
+        {!demoMode && (
         <BenchmarkFilePicker
           fileName={(selected === "custom" && custom) || (usesKnowledgeBase && judgments.length) ? fileName : ""}
           onLoad={(data, name) => {
@@ -254,6 +286,7 @@ function WorkspaceBenchmark({
             setRunId(null);
           }}
         />
+        )}
         {usesKnowledgeBase && (
           <p className="mt-2 text-xs text-fg-muted">
             {t("benchmark.knowledgeBaseJudgments")}{" "}
@@ -301,32 +334,15 @@ function WorkspaceBenchmark({
         )}
       </Card>
 
-      {(status === "queued" || status === "running") && (
-        <Card className="space-y-2.5 rounded-xl border-hairline bg-card p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-2 font-medium text-fg">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-              {progress?.phase === "indexing"
-                ? t("benchmark.phaseIndexing", {
-                    done: progress?.done ?? 0,
-                    total: progress?.total ?? 0,
-                  })
-                : progress?.phase === "querying"
-                  ? t("benchmark.phaseQuerying", {
-                      done: progress?.done ?? 0,
-                      total: progress?.total ?? 0,
-                    })
-                  : t("benchmark.phaseQueued")}
-            </span>
-            <span className="font-mono text-fg-muted tabular-nums">{progressPct}%</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-accent transition-all duration-300"
-              style={{ width: `${Math.max(4, progressPct)}%` }}
-            />
-          </div>
-        </Card>
+      {run.data && (status === "queued" || status === "running" || Boolean(result)) && (
+        <div ref={pipelineRef} className="scroll-mt-4">
+          <RagPipelineVisualizer
+            run={run.data}
+            streamConnected={streamConnected}
+            inspectedQueryIndex={inspectedQueryIndex}
+            onSelectQueryIndex={setInspectedQueryIndex}
+          />
+        </div>
       )}
 
       {status === "failed" && (
@@ -335,7 +351,13 @@ function WorkspaceBenchmark({
         </Card>
       )}
 
-      {result && <BenchmarkResults result={result} />}
+      {result && (
+        <BenchmarkResults
+          result={result}
+          selectedQueryIndex={inspectedQueryIndex}
+          onInspectQuery={handleInspectQuery}
+        />
+      )}
     </div>
   );
 }

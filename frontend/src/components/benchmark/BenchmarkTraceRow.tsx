@@ -1,7 +1,7 @@
-import { Check, ChevronDown, X } from "lucide-react";
+import { Activity, Check, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
 import type { BenchmarkPerQuery } from "@/api/types";
-import { Badge, Collapsible } from "@/components/ui/primitives";
+import { Badge, Button, Collapsible } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,17 @@ function ChannelBars({ trace }: { trace: BenchmarkPerQuery }) {
   );
 }
 
-export function BenchmarkTraceRow({ trace, index }: { trace: BenchmarkPerQuery; index: number }) {
+export function BenchmarkTraceRow({
+  trace,
+  index,
+  selected = false,
+  onInspect,
+}: {
+  trace: BenchmarkPerQuery;
+  index: number;
+  selected?: boolean;
+  onInspect?: () => void;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const expected = new Set(trace.expected);
@@ -49,40 +59,79 @@ export function BenchmarkTraceRow({ trace, index }: { trace: BenchmarkPerQuery; 
     <div
       className={cn(
         "overflow-hidden rounded-xl border transition-colors",
-        open ? "border-hairline-strong bg-card" : "border-hairline bg-card/60 hover:border-hairline-strong",
+        selected
+          ? "border-accent/60 bg-accent/[0.03] ring-1 ring-accent/20"
+          : open
+            ? "border-hairline-strong bg-card"
+            : "border-hairline bg-card/60 hover:border-hairline-strong",
       )}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-sidebar/40"
-      >
-        <span className="w-6 shrink-0 font-mono text-[11px] text-fg-muted tabular-nums">
-          #{index + 1}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg">{trace.query}</span>
-        <Badge
-          className={cn(
-            "shrink-0 font-mono text-[10px] tabular-nums",
-            hit
-              ? "border-delta-reused/30 bg-delta-reused/10 text-delta-reused"
-              : "border-hairline bg-muted/60 text-fg-secondary",
-          )}
+      <div className="flex items-center gap-1 pr-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-sidebar/40"
         >
-          {hit ? <Check className="h-3 w-3" /> : <X className="h-3 w-3 opacity-70" />}
-          nDCG {trace["ndcg@10"].toFixed(2)}
-        </Badge>
-        <span className="hidden w-14 shrink-0 text-right font-mono text-[11px] text-fg-muted tabular-nums sm:inline">
-          {trace.latency_ms.toFixed(0)} ms
-        </span>
-        <ChevronDown
-          className={cn("h-4 w-4 shrink-0 text-fg-muted transition-transform duration-200", open && "rotate-180")}
-        />
-      </button>
+          <span className="w-6 shrink-0 font-mono text-[11px] text-fg-muted tabular-nums">
+            #{index + 1}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg">{trace.query}</span>
+          <Badge
+            className={cn(
+              "shrink-0 font-mono text-[10px] tabular-nums",
+              hit
+                ? "border-delta-reused/30 bg-delta-reused/10 text-delta-reused"
+                : "border-hairline bg-muted/60 text-fg-secondary",
+            )}
+          >
+            {hit ? <Check className="h-3 w-3" /> : <X className="h-3 w-3 opacity-70" />}
+            nDCG {trace["ndcg@10"].toFixed(2)}
+          </Badge>
+          <span className="hidden w-14 shrink-0 text-right font-mono text-[11px] text-fg-muted tabular-nums sm:inline">
+            {trace.latency_ms.toFixed(0)} ms
+          </span>
+          <ChevronDown
+            className={cn("h-4 w-4 shrink-0 text-fg-muted transition-transform duration-200", open && "rotate-180")}
+          />
+        </button>
+        {onInspect && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onInspect}
+            title={t("benchmark.inspectInPipeline")}
+            className="h-7 shrink-0 gap-1 rounded-lg px-2 text-[10.5px] text-fg-muted hover:text-accent"
+          >
+            <Activity className="h-3 w-3" />
+            <span className="hidden md:inline">{t("benchmark.inspectInPipeline")}</span>
+          </Button>
+        )}
+      </div>
 
       <Collapsible open={open}>
         <div className="space-y-3 border-t border-hairline bg-sidebar/20 px-3.5 py-3.5">
+          {trace.timings && (
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-fg-muted tabular-nums">
+              <Badge className="font-mono text-[10px]">
+                embed {trace.timings.embed_ms.toFixed(1)}ms
+              </Badge>
+              {trace.timings.tree_prior_ms > 0 && (
+                <Badge className="font-mono text-[10px]">
+                  outline {trace.timings.tree_prior_ms.toFixed(1)}ms
+                </Badge>
+              )}
+              <Badge className="font-mono text-[10px]">
+                recall {trace.timings.recall_ms.toFixed(1)}ms
+              </Badge>
+              {trace.timings.rerank_ms > 0 && (
+                <Badge className="font-mono text-[10px]">
+                  rerank {trace.timings.rerank_ms.toFixed(1)}ms
+                </Badge>
+              )}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-[1fr_1.25fr]">
             <div>
               <div className="mb-2 text-[11px] font-medium text-fg-secondary">

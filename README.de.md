@@ -142,16 +142,33 @@ sh scripts/deploy.sh
 
 Öffne `http://127.0.0.1:8080`. Für das erste Administratorkonto verwende `.bootstrap-token` aus dem Datenverzeichnis. Die vollständige Installation nutzt `--full` oder `-Full`.
 
-### Upgrade und Wechsel von Lite auf Full
+### Upgrade, Auto-Update und Wechsel von Lite auf Full
 
-Verwende den bisherigen Port und das bisherige Datenverzeichnis. Bei einem Upgrade einer bestehenden Full-Installation ergänze `--full`.
+`scripts/deploy.sh` gilt für **Lite (`--lite`), Full (`--full`), Demo (`--demo`) und Lite-to-Full**. Verwende denselben Port und dasselbe Datenverzeichnis (ergänze `--full` bzw. `--demo` für diese Modi):
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --upgrade --version latest
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# Automatische Updates alle 5 Min. via GitHub Releases (fordert vorab ausdrückliche Bestätigung)
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-Ohne `--version` wird das neueste stabile Image geladen. Ohne `--components` werden PostgreSQL, Qdrant, RustFS und Redis aktiviert. Optional sind `vllm` und `ollama`. Qdrant startet auch PostgreSQL. Lite wird kurz angehalten. SQLite-Snapshot und lokale Anhänge bleiben erhalten. `--plan` zeigt die Auswahl an.
+Ohne `--version` (oder mit `--latest`) wird `latest` geladen. Ohne `--components` werden PostgreSQL, Qdrant, RustFS und Redis aktiviert (optional `vllm` / `ollama`). Auto-Update nutzt je nach System macOS `launchd`, Linux `systemd --user` / `crontab` oder unter Windows PowerShell den Task Scheduler (`.\scripts\deploy.ps1 -AutoUpdate`). `--plan` zeigt die Auswahl vorab an.
+
+### Online-Demo-Modus (keine API-Kosten, 1-Klick-Sandbox)
+
+Startet eine schreibgeschützte Lite- + Mock-Sandbox (`DELTARAG_DEMO_MODE=true`) mit vorgeladenem 50-Seiten-PDF (5 Versionen), SLA-/Datenschutz-Diffs, Finanzdiagrammen samt geplanter Versionierung und BEIR-Benchmark-Bericht. Besucher starten per 1-Klick ohne Registrierung als `Viewer`; globale Modellkonfiguration, externes `stdio`-MCP, `web_fetch` und offene Registrierung bleiben gesperrt.
+
+```sh
+./scripts/deploy.sh --demo
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+```
+
+Geplante Snapshot-Resets erfolgen über `./scripts/demo_reset.sh --snapshot` und `--reset`. [Online-Demo-Dokumentation](docs/ONLINE_DEMO_MODE.md)
 
 
 v0.2.4 ergänzt die Nutzungsübersicht für Personen und Arbeitsbereiche, Retrieval-Benchmarks pro Anfrage, API-Schlüssel mit Berechtigungsumfang, Wissensimport und -export, Markdown-Bearbeitung und geteilte Unterhaltungen. Die Infoseite zeigt Hinweise zur verfügbaren Version. Wissensdatenbanken bündeln Eigenschaften und Zugriffsrechte in einem Einstellungsdialog. [Bereitstellung und API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

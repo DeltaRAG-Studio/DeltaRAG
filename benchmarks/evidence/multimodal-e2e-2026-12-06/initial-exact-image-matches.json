@@ -1,0 +1,38 @@
+[
+  {
+    "id": "treasury-pe-05",
+    "source_page": 31,
+    "indexed_locations": [
+      [
+        "treasury-pe",
+        32
+      ]
+    ],
+    "query_crop_fraction": 0.9995,
+    "embedded_raster_digest": "c65486ea19152e1a671c8e2facd8cf3f"
+  },
+  {
+    "id": "grantsolutions-05",
+    "source_page": 52,
+    "indexed_locations": [
+      [
+        "grantsolutions",
+        43
+      ]
+    ],
+    "query_crop_fraction": 1.0,
+    "embedded_raster_digest": "3c91956134e221f517b573bd3b300700"
+  },
+  {
+    "id": "grantsolutions-05",
+    "source_page": 52,
+    "indexed_locations": [
+      [
+        "grantsolutions",
+        44
+      ]
+    ],
+    "query_crop_fraction": 0.536,
+    "embedded_raster_digest": "00783ab5f87c217cf5192891fc847b52"
+  }
+]

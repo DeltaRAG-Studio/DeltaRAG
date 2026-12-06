@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES
@@ -39,7 +40,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/system/mcp-config")
     async def mcp_config() -> dict[str, Any]:
-        project_root = str(Path.cwd().resolve())
+        demo = svc.cfg.demo.enabled
+        project_root = "<path-to-DeltaRAG>" if demo else str(Path.cwd().resolve())
         settings_view = await svc.get_masked_settings()
         uses_ui_secrets = any(
             r.api_key_source == "ui"
@@ -70,7 +72,16 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         codex_cli = f'codex mcp add deltarag -- uv --directory "{project_root}" run deltarag-mcp'
 
-        paths = _resolve_harness_config_paths()
+        paths = (
+            {
+                "cursor": Path("~/.cursor/mcp.json"),
+                "claude_desktop": Path("~/.config/Claude/claude_desktop_config.json"),
+                "windsurf": Path("~/.codeium/windsurf/mcp_config.json"),
+                "cline": Path("~/.cline/mcp_settings.json"),
+            }
+            if demo
+            else _resolve_harness_config_paths()
+        )
         harnesses = [
             {
                 "id": "cursor",
@@ -78,14 +89,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "kind": "deeplink_and_local",
                 "deeplink": cursor_deeplink,
                 "config_path": str(paths["cursor"]),
-                "can_local_install": True,
+                "can_local_install": not demo,
             },
             {
                 "id": "claude_desktop",
                 "name": "Claude Desktop",
                 "kind": "local",
                 "config_path": str(paths["claude_desktop"]),
-                "can_local_install": True,
+                "can_local_install": not demo,
             },
             {
                 "id": "claude_code",
@@ -106,7 +117,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "name": "Windsurf",
                 "kind": "local",
                 "config_path": str(paths["windsurf"]),
-                "can_local_install": True,
+                "can_local_install": not demo,
             },
             {
                 "id": "codex",
@@ -196,6 +207,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         dependencies=[Depends(access.require_settings_access)],
     )
     async def install_mcp_to_harness(harness: str) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Host MCP harness installation")
         paths = _resolve_harness_config_paths()
         if harness not in paths:
             raise HTTPException(status_code=400, detail=f"Unsupported harness: {harness}")

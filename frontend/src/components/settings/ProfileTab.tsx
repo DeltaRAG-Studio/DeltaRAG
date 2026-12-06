@@ -27,6 +27,7 @@ export function ProfileTab() {
   const {
     currentUser,
     activeTenant,
+    demoMode,
     minPasswordLength,
     refresh: refreshAuth,
   } = useAuthStore();
@@ -149,8 +150,13 @@ export function ProfileTab() {
 
   return (
     <div className="flex flex-col gap-6 divide-y divide-hairline">
+      {demoMode && (
+        <div className="rounded-xl border border-delta-reused/30 bg-delta-reused/[0.06] px-4 py-3 text-xs text-fg-secondary">
+          {t("demo.profileReadOnly")}
+        </div>
+      )}
       {/* Section 1: Identity & Avatar */}
-      <section className="space-y-5">
+      <section className={demoMode ? "pointer-events-none select-none space-y-5 opacity-70" : "space-y-5"}>
         <div>
           <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
             <User className="h-4 w-4 text-fg-muted" />
@@ -292,7 +298,7 @@ export function ProfileTab() {
       </section>
 
       {/* Section 2: Password Security */}
-      <section className="pt-6 space-y-4">
+      <section className={demoMode ? "pointer-events-none select-none pt-6 space-y-4 opacity-55" : "pt-6 space-y-4"}>
         <div>
           <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
             <KeyRound className="h-4 w-4 text-fg-muted" />
@@ -395,7 +401,7 @@ export function ProfileTab() {
         </form>
       </section>
 
-      <section className="space-y-4 pt-6">
+      <section className={demoMode ? "pointer-events-none select-none space-y-4 pt-6 opacity-55" : "space-y-4 pt-6"}>
         <div>
           <h2 className="text-sm font-semibold text-fg flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-fg-muted" />

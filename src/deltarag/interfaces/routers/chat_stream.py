@@ -11,6 +11,10 @@ from fastapi.responses import StreamingResponse
 from deltarag.engine.chat_engine import (
     encode_image_data_uri,
 )
+from deltarag.engine.demo_mode import (
+    DEMO_SHOWCASE_CONV_ID,
+    enforce_demo_rate_limit,
+)
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
@@ -37,6 +41,40 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, active_tenant, user = await access.resolve_tenant_context(
             request, required_permission="chat:use"
         )
+        if svc.cfg.demo.enabled:
+            enforce_demo_rate_limit(
+                svc,
+                request,
+                bucket="chat_stream",
+                limit=min(20, svc.cfg.demo.rate_limit_rpm),
+                window_seconds=60,
+            )
+            if len(message) > svc.cfg.demo.max_chat_message_chars:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Demo messages are limited to {svc.cfg.demo.max_chat_message_chars} characters."
+                    ),
+                )
+            if files:
+                raise HTTPException(
+                    status_code=400,
+                    detail="File uploads in chat are disabled in online demo mode.",
+                )
+            if conversation_id == DEMO_SHOWCASE_CONV_ID:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Start a new chat to try custom queries — the showcase conversation is read-only.",
+                )
+            existing_msgs = await svc.storage.list_chat_messages(conversation_id)
+            if len(existing_msgs) >= svc.cfg.demo.max_chat_turns_per_session * 2:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Demo conversation turn limit ({svc.cfg.demo.max_chat_turns_per_session} turns) reached. "
+                        "Start a new chat to continue."
+                    ),
+                )
         if save_attachments_to_kb and rbac_active:
             await access.resolve_tenant_context(request, required_permission="docs:write")
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -24,6 +25,10 @@ import httpx
 from deltarag.models import ModelCatalogEntry, ModelCatalogResponse
 
 logger = logging.getLogger(__name__)
+
+
+def _is_demo_mode() -> bool:
+    return os.getenv("DELTARAG_DEMO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
 
 MODELS_DEV_URL = "https://models.dev/api.json"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
@@ -396,10 +401,67 @@ PROVIDER_BASE_URLS: dict[str, str] = {
 _EMBED_HINTS = ("embed", "bge", "gte", "e5-", "minilm", "jina-embeddings", "voyage-3")
 _RERANK_HINTS = ("rerank", "ranker")
 
+# Reference public list prices (USD per 1M tokens: (input, output)) for builtin catalog models.
+# Local/self-hosted providers (vllm, ollama, mock) always default to 0.0 / 0.0.
+_BUILTIN_MODEL_PRICES: dict[str, tuple[float, float]] = {
+    # Embeddings
+    "qwen3-vl-embedding": (0.07, 0.0),
+    "text-embedding-v4": (0.07, 0.0),
+    "text-embedding-v3": (0.07, 0.0),
+    "BAAI/bge-m3": (0.02, 0.0),
+    "jinaai/jina-embeddings-v3": (0.02, 0.0),
+    "text-embedding-3-large": (0.13, 0.0),
+    "text-embedding-3-small": (0.02, 0.0),
+    "text-embedding-ada-002": (0.10, 0.0),
+    "gemini-embedding-001": (0.15, 0.0),
+    "voyage-3-large": (0.18, 0.0),
+    "embed-english-v3.0": (0.10, 0.0),
+    # Rerankers
+    "qwen3-vl-rerank": (0.07, 0.0),
+    "gte-rerank-v2": (0.07, 0.0),
+    "jinaai/jina-reranker-v2-base-multilingual": (0.02, 0.0),
+    "rerank-v3.5": (0.20, 0.0),
+    "rerank-2.5": (0.05, 0.0),
+    # LLMs
+    "qwen3.5-plus": (0.11, 0.28),
+    "qwen3.5-flash": (0.04, 0.11),
+    "qwen3.8-max": (0.33, 1.32),
+    "deepseek-flash": (0.14, 0.55),
+    "deepseek-v4-pro": (0.55, 2.19),
+    "deepseek-chat": (0.27, 1.10),
+    "deepseek-reasoner": (0.55, 2.19),
+    "gpt-6.2-astra": (2.50, 10.0),
+    "claude-sonnet-4-6": (3.00, 15.0),
+    "gemini-3.8-flash": (0.15, 0.60),
+}
+_LOCAL_ZERO_COST_PROVIDERS = frozenset({"vllm", "ollama", "mock", "local", "lmstudio"})
+
+
+def _builtin_price(provider: str, model: str) -> tuple[float | None, float | None]:
+    if provider.lower() in _LOCAL_ZERO_COST_PROVIDERS:
+        return (0.0, 0.0)
+    hit = _BUILTIN_MODEL_PRICES.get(model)
+    if hit is not None:
+        return hit
+    return (None, None)
+
+
+def _parse_price_per_m(value: Any, *, scale: float = 1.0) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        parsed = float(value) * scale
+    except (TypeError, ValueError):
+        return None
+    if parsed < 0 or parsed > 10_000:
+        return None
+    return round(parsed, 6)
+
 
 def _builtin_entries() -> list[ModelCatalogEntry]:
     entries: list[ModelCatalogEntry] = []
     for spec in _EMBEDDING_SPECS:
+        in_p, out_p = _builtin_price(spec["provider"], spec["model"])
         entries.append(
             ModelCatalogEntry(
                 id=f"{spec['provider']}/{spec['model']}",
@@ -414,10 +476,13 @@ def _builtin_entries() -> list[ModelCatalogEntry]:
                 context_window=spec.get("context"),
                 input_modalities=["text", "image"] if spec["vision"] else ["text"],
                 output_modalities=["embedding"],
+                input_price_per_m=in_p,
+                output_price_per_m=out_p,
                 source="builtin",
             )
         )
     for spec in _RERANK_SPECS:
+        in_p, out_p = _builtin_price(spec["provider"], spec["model"])
         entries.append(
             ModelCatalogEntry(
                 id=f"{spec['provider']}/{spec['model']}",
@@ -431,10 +496,13 @@ def _builtin_entries() -> list[ModelCatalogEntry]:
                 context_window=spec.get("context"),
                 input_modalities=["text", "image"] if spec["vision"] else ["text"],
                 output_modalities=["score"],
+                input_price_per_m=in_p,
+                output_price_per_m=out_p,
                 source="builtin",
             )
         )
     for spec in _LLM_SPECS:
+        in_p, out_p = _builtin_price(spec["provider"], spec["model"])
         entries.append(
             ModelCatalogEntry(
                 id=f"{spec['provider']}/{spec['model']}",
@@ -449,6 +517,8 @@ def _builtin_entries() -> list[ModelCatalogEntry]:
                 context_window=spec.get("context"),
                 input_modalities=["text", "image"] if spec["vision"] else ["text"],
                 output_modalities=["text"],
+                input_price_per_m=in_p,
+                output_price_per_m=out_p,
                 source="builtin",
             )
         )
@@ -524,6 +594,9 @@ def _normalise_models_dev(payload: dict[str, Any]) -> list[ModelCatalogEntry]:
             limits = model.get("limit") or {}
             context = limits.get("context")
             max_output = limits.get("output")
+            cost = model.get("cost") if isinstance(model.get("cost"), dict) else {}
+            in_price = _parse_price_per_m(cost.get("input"))
+            out_price = _parse_price_per_m(cost.get("output"))
             role = _role_hint(model_id, name)
             dims = _dims_for(model_id) if role == "embedding" else None
             entries.append(
@@ -547,6 +620,8 @@ def _normalise_models_dev(payload: dict[str, Any]) -> list[ModelCatalogEntry]:
                     open_weights=bool(model.get("open_weights")),
                     release_date=str(model.get("release_date") or ""),
                     description=str(model.get("description") or "")[:280],
+                    input_price_per_m=in_price,
+                    output_price_per_m=out_price,
                     source="models.dev",
                 )
             )
@@ -566,6 +641,9 @@ def _normalise_openrouter(payload: dict[str, Any]) -> list[ModelCatalogEntry]:
         outputs = [str(m) for m in (architecture.get("output_modalities") or [])]
         role = _role_hint(model_id, str(model.get("name") or ""))
         context = model.get("context_length")
+        pricing = model.get("pricing") if isinstance(model.get("pricing"), dict) else {}
+        in_price = _parse_price_per_m(pricing.get("prompt"), scale=1_000_000.0)
+        out_price = _parse_price_per_m(pricing.get("completion"), scale=1_000_000.0)
         entries.append(
             ModelCatalogEntry(
                 id=f"openrouter/{model_id}",
@@ -588,6 +666,8 @@ def _normalise_openrouter(payload: dict[str, Any]) -> list[ModelCatalogEntry]:
                 input_modalities=inputs,
                 output_modalities=outputs,
                 description=str(model.get("description") or "")[:280],
+                input_price_per_m=in_price,
+                output_price_per_m=out_price,
                 source="openrouter",
             )
         )
@@ -621,6 +701,24 @@ def _dedupe(entries: list[ModelCatalogEntry]) -> list[ModelCatalogEntry]:
                 "description": current.description or entry.description,
                 "release_date": current.release_date or entry.release_date,
                 "base_url": current.base_url or entry.base_url,
+                "input_price_per_m": (
+                    entry.input_price_per_m
+                    if entry.source != "builtin" and entry.input_price_per_m is not None
+                    else (
+                        current.input_price_per_m
+                        if current.input_price_per_m is not None
+                        else entry.input_price_per_m
+                    )
+                ),
+                "output_price_per_m": (
+                    entry.output_price_per_m
+                    if entry.source != "builtin" and entry.output_price_per_m is not None
+                    else (
+                        current.output_price_per_m
+                        if current.output_price_per_m is not None
+                        else entry.output_price_per_m
+                    )
+                ),
             }
         )
         seen[key] = merged
@@ -650,8 +748,37 @@ class ModelCatalogService:
         self._sources: list[str] = []
         self._detail = ""
         self._lock = asyncio.Lock()
+        self._warmup_task: asyncio.Task[Any] | None = None
+
+    def cached_entries(self) -> tuple[list[ModelCatalogEntry], str]:
+        """Return currently cached entries immediately (or builtin baseline without blocking)."""
+        if self._entries:
+            source = "live" if self._sources else "builtin"
+            return self._entries, source
+        return _builtin_entries(), "builtin"
+
+    def trigger_background_refresh(self) -> None:
+        """Warm remote catalog pricing in the background without blocking latency-sensitive endpoints."""
+        if _is_demo_mode():
+            return
+        fresh = (
+            self._fetched_at is not None
+            and datetime.now(UTC) - self._fetched_at < CACHE_TTL
+            and bool(self._entries)
+        )
+        if fresh:
+            return
+        if self._warmup_task is not None and not self._warmup_task.done():
+            return
+        try:
+            loop = asyncio.get_running_loop()
+            self._warmup_task = loop.create_task(self.load(refresh=False))
+        except RuntimeError:
+            return
 
     async def _fetch_remote(self) -> tuple[list[ModelCatalogEntry], list[str], str]:
+        if _is_demo_mode():
+            return [], [], "demo_mode"
         entries: list[ModelCatalogEntry] = []
         sources: list[str] = []
         problems: list[str] = []

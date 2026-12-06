@@ -35,7 +35,6 @@ export function UpdateNotesDialog() {
 
   if (!result || result.status !== "ok" || !result.has_update) return null;
 
-  const version = `v${result.latest_version}`;
   const close = () => {
     dismissVersion(result.latest_version);
     setOpen(false);
@@ -47,7 +46,7 @@ export function UpdateNotesDialog() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-4 text-delta-shifted" />
-            {t("update.availableTitle", { version })}
+            {t("release.whatsNew", { version: result.latest_version })}
           </DialogTitle>
           <DialogDescription>
             {result.published_at

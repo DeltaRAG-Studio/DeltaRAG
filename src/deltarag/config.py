@@ -7,6 +7,10 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
+DEFAULT_RERANK_CANDIDATES = 8
+DEFAULT_QDRANT_DELETED_THRESHOLD = 0.1
+DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER = 256
+
 
 class StorageConfig(BaseModel):
     backend: Literal["postgres", "sqlite"] = "sqlite"
@@ -32,6 +36,8 @@ class StorageConfig(BaseModel):
     qdrant_api_key: str | None = None
     qdrant_api_key_env: str = "QDRANT_API_KEY"
     qdrant_collection_prefix: str = "deltarag_"
+    qdrant_deleted_threshold: float = Field(DEFAULT_QDRANT_DELETED_THRESHOLD, gt=0, le=1)
+    qdrant_vacuum_min_vector_number: int = Field(DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER, ge=1)
 
     # Pluggable Cache & Stream Event Bus (In-Memory vs Redis)
     cache_backend: Literal["memory", "redis"] = "memory"
@@ -97,7 +103,7 @@ class RerankerModelConfig(BaseModel):
     api_key: str | None = None
     api_key_env: str = "DASHSCOPE_API_KEY"
     supports_vision: bool = True
-    top_n_candidates: int = 12
+    top_n_candidates: int = DEFAULT_RERANK_CANDIDATES
     timeout_seconds: float = 60.0
 
     def resolved_api_key(self) -> str:
@@ -161,7 +167,7 @@ class ModelProfileConfig(BaseModel):
     supports_thinking: bool = False
     context_window: int | None = None
     batch_size: int = 8
-    top_n_candidates: int = 12
+    top_n_candidates: int = DEFAULT_RERANK_CANDIDATES
     timeout_seconds: float = 60.0
     source: str = "manual"
 
@@ -325,6 +331,21 @@ class ServerConfig(BaseModel):
         return os.getenv(self.admin_token_env, "").strip()
 
 
+class DemoConfig(BaseModel):
+    enabled: bool = False
+    workspace_name: str = "DeltaRAG Live Demo"
+    viewer_email: str = "demo@deltarag.local"
+    viewer_name: str = "Demo Visitor"
+    reset_interval_hours: int = 6
+    max_chat_turns_per_session: int = 30
+    max_chat_message_chars: int = 2000
+    max_upload_bytes: int = 2 * 1024 * 1024
+    rate_limit_rpm: int = 60
+    seed_50page_pdf: bool = True
+    seed_public_samples: bool = True
+    seed_benchmark: bool = True
+
+
 class DeltaRAGConfig(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     parser: ParserConfig = Field(default_factory=ParserConfig)
@@ -332,6 +353,77 @@ class DeltaRAGConfig(BaseModel):
     engine: EngineDefaultsConfig = Field(default_factory=EngineDefaultsConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
+    demo: DemoConfig = Field(default_factory=DemoConfig)
+
+
+def _env_truthy(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def enforce_demo_config(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
+    """Hard-pin model, tool, and auth settings when online demo mode is enabled.
+
+    Ensures zero upstream API spend, zero host command execution, and no open signup
+    regardless of environment variables or previously persisted runtime settings.
+    """
+    if not cfg.demo.enabled:
+        return cfg
+
+    cfg.models.embedding = EmbeddingModelConfig(
+        provider="mock",
+        model="mock-vl-1024",
+        base_url="",
+        api_key=None,
+        api_key_env="",
+        dimensions=1024,
+        supports_vision=True,
+        batch_size=8,
+        timeout_seconds=15.0,
+    )
+    cfg.models.reranker = RerankerModelConfig(
+        provider="mock",
+        model="mock-vl-rerank",
+        base_url="",
+        api_key=None,
+        api_key_env="",
+        supports_vision=True,
+        timeout_seconds=15.0,
+    )
+    cfg.models.llm = LLMModelConfig(
+        provider="none",
+        model="demo-retrieval",
+        default_model="",
+        purposes={},
+        inherit_env=False,
+        public_endpoint_only=True,
+        extra_models=[],
+        base_url="",
+        api_key=None,
+        api_key_env="",
+        timeout_seconds=15.0,
+    )
+    cfg.models.web_search = WebSearchConfig(
+        provider="none",
+        base_url="",
+        api_key=None,
+        api_key_env="",
+    )
+    cfg.models.web_fetch = WebFetchConfig(
+        provider="none",
+        fallback_to_builtin=False,
+        api_key=None,
+    )
+    cfg.models.profiles = []
+    cfg.storage.default_embedding_dim = cfg.models.embedding.dimensions
+
+    cfg.server.mcp_stdio_enabled = False
+    cfg.server.mcp_stdio_allowed_commands = []
+    cfg.server.mcp_stdio_allow_any_command = False
+    cfg.server.allow_local_provider_urls = False
+
+    cfg.auth.allow_open_signup = False
+    cfg.auth.default_signup_role = "viewer"
+    return cfg
 
 
 def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
@@ -354,6 +446,13 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.storage.vector_backend = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_QDRANT_URL"):
         cfg.storage.qdrant_url = v
+    qdrant_overrides = {
+        key: value
+        for key in ("qdrant_deleted_threshold", "qdrant_vacuum_min_vector_number")
+        if (value := os.getenv(f"DELTARAG_{key.upper()}"))
+    }
+    if qdrant_overrides:
+        cfg.storage = StorageConfig.model_validate(cfg.storage.model_dump() | qdrant_overrides)
     if v := os.getenv("DELTARAG_CACHE_BACKEND"):
         cfg.storage.cache_backend = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_REDIS_URL"):
@@ -385,7 +484,22 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.server.port = int(v)
 
     if v := os.getenv("DELTARAG_COOKIE_SECURE"):
-        cfg.server.cookie_secure = v.strip().lower() in {"1", "true", "yes"}
+        cfg.server.cookie_secure = _env_truthy(v)
+
+    if (v := os.getenv("DELTARAG_DEMO_MODE")) is not None and v.strip() != "":
+        cfg.demo.enabled = _env_truthy(v)
+    if v := os.getenv("DELTARAG_DEMO_WORKSPACE_NAME"):
+        cfg.demo.workspace_name = v.strip()[:60] or cfg.demo.workspace_name
+    if v := os.getenv("DELTARAG_DEMO_RESET_INTERVAL_HOURS"):
+        cfg.demo.reset_interval_hours = max(1, int(v))
+    if v := os.getenv("DELTARAG_DEMO_RATE_LIMIT_RPM"):
+        cfg.demo.rate_limit_rpm = max(5, int(v))
+    if (v := os.getenv("DELTARAG_DEMO_SEED_50PAGE_PDF")) is not None and v.strip() != "":
+        cfg.demo.seed_50page_pdf = _env_truthy(v)
+    if (v := os.getenv("DELTARAG_DEMO_SEED_PUBLIC_SAMPLES")) is not None and v.strip() != "":
+        cfg.demo.seed_public_samples = _env_truthy(v)
+    if (v := os.getenv("DELTARAG_DEMO_SEED_BENCHMARK")) is not None and v.strip() != "":
+        cfg.demo.seed_benchmark = _env_truthy(v)
 
     return cfg
 
@@ -420,4 +534,4 @@ def load_config(config_path: str | Path | None = None) -> DeltaRAGConfig:
 
     cfg = _apply_env_overrides(cfg)
     cfg.storage.default_embedding_dim = cfg.models.embedding.dimensions
-    return cfg
+    return enforce_demo_config(cfg)

@@ -142,16 +142,33 @@ sh scripts/deploy.sh
 
 Ouvrez `http://127.0.0.1:8080` et utilisez le fichier `.bootstrap-token` du dossier de données pour créer le premier compte administrateur. Utilisez `--full` ou `-Full` pour le déploiement complet.
 
-### Mettre à jour ou étendre une installation Lite
+### Mettre à jour, activer la mise à jour auto ou étendre un déploiement
 
-Gardez le port et le dossier de données de l’installation. Pour mettre à jour une installation Full, ajoutez `--full`.
+`scripts/deploy.sh` s’applique à tous les modes : **Lite (`--lite`), Full (`--full`), Demo (`--demo`) et Lite vers Full**. Gardez le même port et le même dossier de données (ajoutez `--full` ou `--demo` selon le mode) :
 
 ```bash
-sh scripts/deploy.sh --upgrade --version v0.2.4
+sh scripts/deploy.sh --upgrade --version latest
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
+
+# Mise à jour automatique toutes les 5 min via GitHub Releases (demande confirmation avant installation)
+sh scripts/deploy.sh --auto-update
+sh scripts/deploy.sh --auto-update-status
+sh scripts/deploy.sh --auto-update-disable
 ```
 
-Sans `--version`, le script récupère la dernière image stable. Sans `--components`, il active PostgreSQL, Qdrant, RustFS et Redis. Vous pouvez ajouter `vllm` ou `ollama`. Qdrant lance également PostgreSQL. La transition arrête Lite le temps de la copie et conserve un instantané SQLite et les pièces jointes locales. Utilisez `--plan` pour afficher la sélection.
+Sans `--version` (ou avec `--latest`), l’image `latest` est utilisée. Sans `--components`, PostgreSQL, Qdrant, RustFS et Redis sont activés (`vllm` / `ollama` en option). La mise à jour automatique s’adapte à l’OS — macOS (`launchd`), Linux (`systemd --user` / `crontab`) et Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler). Utilisez `--plan` pour prévisualiser.
+
+### Mode Démo en Ligne (coût API nul, bac à sable en 1 clic)
+
+Démarre un bac à sable public en lecture seule basé sur Lite + modèles multimodaux Mock (`DELTARAG_DEMO_MODE=true`), préchargé avec un PDF de 50 pages en 5 révisions, des diffs SLA/confidentialité, des graphiques financiers à activation planifiée et un rapport BEIR. Les visiteurs accèdent en 1 clic en tant que `Viewer` sans inscription, tandis que la configuration globale, le MCP `stdio`, `web_fetch` et l'inscription libre restent verrouillés.
+
+```sh
+./scripts/deploy.sh --demo
+./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
+./scripts/deploy.sh --demo --proxy nginx
+```
+
+Capturez un instantané de référence et planifiez les réinitialisations avec `./scripts/demo_reset.sh --snapshot` et `--reset`. [Guide du mode démo](docs/ONLINE_DEMO_MODE.md)
 
 
 La version v0.2.4 ajoute le suivi d’usage individuel et par espace de travail, les tests de recherche par requête, les clés API à permissions limitées, les échanges de connaissances, l’édition Markdown et le partage de conversations. La page À propos affiche les notes de la version disponible. Les paramètres et les droits d’accès d’une base de connaissances sont réunis dans une boîte de dialogue. [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

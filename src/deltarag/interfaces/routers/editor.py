@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.editor_assets import EDITOR_IMAGE, MAX_IMAGE_BYTES, normalize_editor_image
 from deltarag.engine.editor_assist import EditorAssistError, assist_text
 from deltarag.engine.resource_scopes import load_effective_settings
@@ -42,6 +43,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/editor/assist")
     async def editor_assist(req: EditorAssistRequest, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "AI writing assist")
         _, tenant_id, _, user = await access.resolve_tenant_context(
             request, required_permission="chat:use"
         )

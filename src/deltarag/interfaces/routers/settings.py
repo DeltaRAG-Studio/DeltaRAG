@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.usage import bind_usage_actor
 from deltarag.interfaces.deps import RequestAccess
@@ -44,6 +45,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         req: SystemSettingsUpdateRequest,
         request: Request,
     ) -> SystemSettingsResponse:
+        reject_in_demo_mode(svc, "Global model and engine configuration")
         try:
             return await svc.update_settings(req, warning_tenant_id=await warning_tenant_id(request))
         except ValueError as exc:
@@ -57,6 +59,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def test_provider_connection(
         req: TestConnectionRequest, request: Request,
     ) -> TestConnectionResponse:
+        reject_in_demo_mode(svc, "External model connection tests")
         status = await svc.rbac.get_status(access.extract_session_token(request))
         tenant_id = (status.get("active_tenant") or {}).get("tenant_id", "default")
         user_id = (status.get("current_user") or {}).get("user_id", "")
@@ -74,6 +77,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def fetch_provider_models(
         req: FetchModelsRequest,
     ) -> FetchModelsResponse:
+        reject_in_demo_mode(svc, "Fetching upstream provider models")
         try:
             return await svc.fetch_provider_models(req)
         except ValueError as exc:
@@ -93,7 +97,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     ) -> ModelCatalogResponse:
         try:
             return await svc.fetch_model_catalog(
-                query=q, role=role, provider=provider, limit=limit, refresh=refresh
+                query=q,
+                role=role,
+                provider=provider,
+                limit=limit,
+                refresh=False if svc.cfg.demo.enabled else refresh,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

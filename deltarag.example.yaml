@@ -9,6 +9,8 @@ storage:
   cas_dir: "./data/blobs"
   default_embedding_dim: 1024
   churn_reindex_threshold: 0.25
+  qdrant_deleted_threshold: 0.1
+  qdrant_vacuum_min_vector_number: 256
 
 parser:
   # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)
@@ -41,7 +43,7 @@ models:
     base_url: "https://dashscope.aliyuncs.com/api/v1"
     api_key_env: "DASHSCOPE_API_KEY"
     supports_vision: true
-    top_n_candidates: 12
+    top_n_candidates: 8
     timeout_seconds: 60
 
   llm:

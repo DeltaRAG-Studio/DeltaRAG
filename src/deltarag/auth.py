@@ -458,6 +458,134 @@ class RBACManager:
             if sessions.pop(_token_digest(raw_token), None) is not None:
                 await self._save(state)
 
+    async def ensure_demo_accounts(
+        self,
+        *,
+        workspace_name: str = "DeltaRAG Live Demo",
+        viewer_email: str = "demo@deltarag.local",
+        viewer_name: str = "Demo Visitor",
+    ) -> dict[str, Any]:
+        """Idempotently initialize RBAC for online demo mode with a locked admin and viewer."""
+        clean_email = viewer_email.strip().lower()
+        clean_name = viewer_name.strip()[:48] or "Demo Visitor"
+        async with self._lock:
+            state = await self._load()
+            now_iso = datetime.now(UTC).isoformat()
+
+            if state["tenants"]:
+                default_tenant = next(
+                    (t for t in state["tenants"] if t["tenant_id"] == "default"),
+                    state["tenants"][0],
+                )
+                default_tenant["name"] = workspace_name.strip()[:60] or "DeltaRAG Live Demo"
+
+            state["allow_open_signup"] = False
+            state["default_signup_role"] = "viewer"
+            state["allow_workspace_creation"] = False
+
+            if not any(u.get("role") == "admin" for u in state["users"]):
+                state["users"].append(
+                    {
+                        "user_id": "usr_demo_admin",
+                        "email": "admin@deltarag.local",
+                        "username": "Demo Admin",
+                        "password_hash": hash_password(secrets.token_urlsafe(48)),
+                        "role": "admin",
+                        "tenant_id": "default",
+                        "tenant_ids": ["default"],
+                        "tenant_roles": {},
+                        "avatar_color": "#18181b",
+                        "is_active": True,
+                        "created_at": now_iso,
+                        "email_verified": True,
+                        "oauth_links": [],
+                        "passkeys": [],
+                        "profile_visibility": "private",
+                        "people_enabled": False,
+                    }
+                )
+
+            viewer = next((u for u in state["users"] if u["email"] == clean_email), None)
+            if viewer is None:
+                viewer = {
+                    "user_id": "usr_demo_viewer",
+                    "email": clean_email,
+                    "username": clean_name,
+                    "password_hash": hash_password(secrets.token_urlsafe(48)),
+                    "role": "viewer",
+                    "tenant_id": "default",
+                    "tenant_ids": ["default"],
+                    "tenant_roles": {"default": "viewer"},
+                    "avatar_color": "#0f766e",
+                    "bio": "Read-only public sandbox visitor",
+                    "title": "Live Demo",
+                    "is_active": True,
+                    "created_at": now_iso,
+                    "email_verified": True,
+                    "oauth_links": [],
+                    "passkeys": [],
+                    "profile_visibility": "private",
+                    "people_enabled": False,
+                }
+                state["users"].append(viewer)
+            else:
+                viewer["role"] = "viewer"
+                viewer["tenant_id"] = "default"
+                viewer["tenant_ids"] = ["default"]
+                viewer["tenant_roles"] = {"default": "viewer"}
+                viewer["is_active"] = True
+                viewer["email_verified"] = True
+                viewer["people_enabled"] = False
+
+            await self._save(state)
+            return self._public_user(viewer, active_tenant_id="default")
+
+    async def issue_demo_session(
+        self,
+        viewer_email: str = "demo@deltarag.local",
+        *,
+        ttl_hours: int = 24,
+        max_active_sessions: int = 500,
+    ) -> tuple[dict[str, Any], str]:
+        """Issue a bounded viewer session token for one-click online demo entry."""
+        clean_email = viewer_email.strip().lower()
+        async with self._lock:
+            state = await self._load()
+            viewer = next((u for u in state["users"] if u["email"] == clean_email), None)
+            if viewer is None or not viewer.get("is_active", True):
+                raise ValueError("Demo viewer account is not initialized.")
+
+            now = datetime.now(UTC)
+            now_iso = now.isoformat()
+            sessions = {
+                digest: sess
+                for digest, sess in (state.get("sessions") or {}).items()
+                if sess.get("expires_at", "") > now_iso
+            }
+
+            demo_digests = [
+                (digest, sess.get("created_at", ""))
+                for digest, sess in sessions.items()
+                if sess.get("user_id") == viewer["user_id"]
+            ]
+            if len(demo_digests) >= max_active_sessions:
+                demo_digests.sort(key=lambda pair: pair[1])
+                excess = len(demo_digests) - max_active_sessions + 1
+                for digest, _ in demo_digests[:excess]:
+                    sessions.pop(digest, None)
+
+            raw_token = secrets.token_urlsafe(32)
+            sessions[_token_digest(raw_token)] = {
+                "user_id": viewer["user_id"],
+                "tenant_id": "default",
+                "created_at": now_iso,
+                "expires_at": (now + timedelta(hours=max(1, ttl_hours))).isoformat(),
+                "is_demo": True,
+            }
+            state["sessions"] = sessions
+            await self._save(state)
+            return self._public_user(viewer, active_tenant_id="default"), raw_token
+
     async def workspace_exists(self, workspace_id: str) -> bool:
         state = await self._load()
         return any(tenant["tenant_id"] == workspace_id for tenant in state["tenants"])

@@ -1,6 +1,7 @@
 import { RepositoryStarLink } from "@/components/ui/RepositoryStarLink";
 import {
   ArrowRight,
+  CheckCircle2,
   Eye,
   EyeOff,
   Globe,
@@ -8,6 +9,7 @@ import {
   Lock,
   Monitor,
   Moon,
+  Play,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -21,6 +23,7 @@ import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
 import { LandingBenchmarkStats } from "@/components/landing/LandingBenchmarkStats";
 import { OfflineBanner } from "@/components/layout/PwaManager";
+import { APP_VERSION } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -39,6 +42,8 @@ export function LandingPage() {
   const {
     loaded,
     initialized,
+    demoMode,
+    demoInfo,
     allowOpenSignup,
     defaultSignupRole,
     minPasswordLength,
@@ -46,7 +51,10 @@ export function LandingPage() {
     allowWorkspaceCreation,
     currentUser,
     refresh,
+    enterDemo,
   } = useAuthStore();
+
+  const [demoEntering, setDemoEntering] = useState(false);
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -164,10 +172,23 @@ export function LandingPage() {
   }, [goNext, refresh, searchParams, t]);
 
   // If workspace is not yet initialized, force admin bootstrap mode
-  const isBootstrap = loaded && !initialized;
-  const canRegister = allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken);
+  const isBootstrap = loaded && !initialized && !demoMode;
+  const canRegister = !demoMode && (allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken));
   const effectiveMode: AuthMode = isBootstrap ? "register" : canRegister ? mode : "login";
   const isRegister = effectiveMode === "register";
+
+  const handleEnterDemo = async () => {
+    setDemoEntering(true);
+    try {
+      await enterDemo();
+      toast.success(t("demo.welcomeToast"));
+      goNext();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDemoEntering(false);
+    }
+  };
 
   if (loaded && currentUser) {
     const dest = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/overview";
@@ -390,7 +411,7 @@ export function LandingPage() {
               DeltaRAG
             </span>
             <span className="rounded-full border border-hairline-strong bg-card/80 px-2 py-0.5 font-mono text-[10px] text-fg-muted dark:border-white/12 dark:bg-white/[0.05] dark:text-neutral-400">
-              v0.2
+              v{APP_VERSION}
             </span>
             <RepositoryStarLink />
           </div>
@@ -435,13 +456,12 @@ export function LandingPage() {
           )}
 
           {/* Footer Caption */}
-          <div className="relative z-10 flex items-center justify-between text-[11px] text-fg-muted dark:text-neutral-500">
-            <span>DeltaRAG Studio · Multi-Tenant RBAC</span>
+          <div className="relative z-10 flex items-center justify-center text-[11px] text-fg-muted dark:text-neutral-500">
             <a
               href="https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/benchmarks/BENCHMARK_REPORT.md"
               target="_blank"
               rel="noreferrer"
-              className="underline-offset-2 hover:text-fg hover:underline dark:hover:text-neutral-300"
+              className="underline-offset-2 transition-colors hover:text-fg hover:underline dark:hover:text-neutral-300"
             >
               {t("landing.benchmarkReport")}
             </a>
@@ -456,7 +476,7 @@ export function LandingPage() {
               <BrandLogo className="h-6 w-6" />
               <span className="text-sm font-semibold tracking-tight text-fg">DeltaRAG</span>
               <span className="rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
-                v0.2
+                v{APP_VERSION}
               </span>
               <RepositoryStarLink />
             </div>
@@ -533,6 +553,119 @@ export function LandingPage() {
                   )}
 
                   <div className="relative z-10 space-y-5">
+                    {demoMode ? (
+                      <>
+                        <div
+                          className={cn(
+                            "space-y-2.5",
+                            experimentalLoginPrism &&
+                              cn(
+                                "transition-[opacity,transform] duration-700 delay-75 ease-out motion-reduce:transition-none",
+                                authRevealed ? "translate-y-0 opacity-100" : "lg:translate-y-1.5 lg:opacity-0",
+                              ),
+                          )}
+                        >
+                          <div className="inline-flex items-center gap-1.5 rounded-full border border-delta-reused/35 bg-delta-reused/10 px-2.5 py-0.5 text-[11px] font-medium text-delta-reused">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{t("demo.badge")}</span>
+                          </div>
+                          <h1 className="text-2xl font-semibold tracking-tight text-fg">
+                            {t("demo.loginTitle")}
+                          </h1>
+                          <p className="text-[13px] leading-relaxed text-fg-muted">
+                            {t("demo.loginDesc")}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2 rounded-xl border border-hairline bg-sidebar/70 p-3.5 dark:bg-white/[0.03]">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                            {t("demo.highlightsTitle")}
+                          </div>
+                          <ul className="space-y-1.5 text-xs text-fg-secondary">
+                            {(
+                              [
+                                "demo.highlightPdf",
+                                "demo.highlightDiff",
+                                "demo.highlightMultimodal",
+                                "demo.highlightBench",
+                              ] as const
+                            ).map((key) => (
+                              <li key={key} className="flex items-start gap-2">
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-delta-reused" />
+                                <span>{t(key)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="lg"
+                          disabled={demoEntering}
+                          onClick={() => void handleEnterDemo()}
+                          className="h-11 w-full rounded-xl text-[13.5px] font-medium shadow-sm"
+                        >
+                          {demoEntering ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Play className="h-4 w-4 fill-current" />
+                          )}
+                          <span>{demoEntering ? t("demo.entering") : t("demo.enterBtn")}</span>
+                          {!demoEntering && <ArrowRight className="ml-0.5 h-4 w-4" />}
+                        </Button>
+
+                        <p className="text-center text-[11px] leading-relaxed text-fg-muted">
+                          {t("demo.resetNote", {
+                            hours: demoInfo?.reset_interval_hours ?? 6,
+                          })}
+                        </p>
+
+                        <details className="rounded-xl border border-hairline bg-card/50 px-3.5 py-2.5 text-xs">
+                          <summary className="cursor-pointer select-none font-medium text-fg-muted hover:text-fg">
+                            {t("demo.operatorSignIn")}
+                          </summary>
+                          <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+                            <div className="space-y-1">
+                              <label className="text-xs font-medium text-fg-secondary">{t("auth.email")}</label>
+                              <Input
+                                required
+                                type="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="name@company.com"
+                                className="h-9 bg-canvas/80 dark:bg-canvas/65"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-medium text-fg-secondary">{t("auth.passwordLabel")}</label>
+                              <Input
+                                required
+                                minLength={1}
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="••••••••"
+                                className="h-9 bg-canvas/80 dark:bg-canvas/65"
+                              />
+                            </div>
+                            <Button
+                              type="submit"
+                              variant="secondary"
+                              size="sm"
+                              disabled={submitting}
+                              className="h-9 w-full rounded-lg"
+                            >
+                              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
+                              <span>{t("auth.signIn")}</span>
+                            </Button>
+                          </form>
+                        </details>
+                      </>
+                    ) : (
+                      <>
                     <div
                       className={cn(
                         "space-y-2",
@@ -860,16 +993,16 @@ export function LandingPage() {
                         {t("auth.inviteOnlyHint")}
                       </p>
                     )}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Bottom Legal & Studio Footer */}
+          {/* Bottom Legal Links */}
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[11px] text-fg-muted">
-            <span>DeltaRAG · Incremental Multimodal RAG Studio</span>
-            <span aria-hidden="true" className="opacity-45">·</span>
             <Link to="/legal/terms" className="transition-colors hover:text-fg">
               {t("legal.termsTitle")}
             </Link>
@@ -877,8 +1010,6 @@ export function LandingPage() {
             <Link to="/legal/privacy" className="transition-colors hover:text-fg">
               {t("legal.privacyTitle")}
             </Link>
-            <span aria-hidden="true" className="opacity-45">·</span>
-            <span>Apache-2.0</span>
           </div>
         </main>
       </div>

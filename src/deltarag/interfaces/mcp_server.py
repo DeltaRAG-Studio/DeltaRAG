@@ -58,6 +58,11 @@ async def _get_service() -> DeltaRAGService:
 async def web_fetch(url: str, ctx: Context | None = None) -> str:
     """Fetch the readable text of a public HTTP(S) page with the configured provider."""
     svc = await _get_service()
+    if svc.cfg.demo.enabled:
+        return json.dumps(
+            {"ok": False, "error": "Web fetch is disabled in online demo mode."},
+            ensure_ascii=False,
+        )
     await authorize_mcp_tool(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["web_fetch"][0],

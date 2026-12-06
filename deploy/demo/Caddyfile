@@ -1,0 +1,53 @@
+# Caddy reverse proxy configuration for DeltaRAG Online Demo Mode.
+#
+# Set DEMO_DOMAIN=demo.yourdomain.com for automatic Let's Encrypt HTTPS,
+# or leave default :80 for local / upstream-TLS deployments.
+# Note: DeltaRAG Demo Mode also enforces per-IP sliding-window rate limits in-process
+# via DemoRateLimiter (auth, search, chat, benchmark). If you build Caddy with the
+# optional `caddy-ratelimit` plugin, uncomment the rate_limit block below for edge throttling.
+
+{$DEMO_DOMAIN::80} {
+	encode zstd gzip
+
+	# Reject oversized payloads at the edge
+	request_body {
+		max_size 4MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Optional edge rate limiting (requires caddy-ratelimit module):
+	# rate_limit {
+	#     zone demo_auth {
+	#         match { path /api/v1/auth/demo-login }
+	#         key {remote_host}
+	#         events 15
+	#         window 1m
+	#     }
+	#     zone demo_api {
+	#         match { path /api/v1/* }
+	#         key {remote_host}
+	#         events 90
+	#         window 1m
+	#     }
+	# }
+
+	# SSE chat streaming requires immediate flushing without buffering
+	@sse path /api/v1/chat/conversations/*/stream
+	reverse_proxy @sse app:8000 {
+		flush_interval -1
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	reverse_proxy app:8000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

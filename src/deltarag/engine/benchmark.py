@@ -49,7 +49,41 @@ class BenchmarkRunner:
     def __init__(self, service: DeltaRAGService) -> None:
         self.service = service
         self._runs: dict[str, dict[str, Any]] = {}
+        self._subscribers: dict[str, set[asyncio.Queue[dict[str, Any]]]] = {}
         self._task: asyncio.Task[None] | None = None
+
+    def subscribe(
+        self, run_id: str, tenant_id: str, user_id: str
+    ) -> tuple[dict[str, Any], asyncio.Queue[dict[str, Any]]] | None:
+        run = self.get(run_id, tenant_id, user_id)
+        if run is None:
+            return None
+        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=256)
+        self._subscribers.setdefault(run_id, set()).add(queue)
+        return self._public(run), queue
+
+    def unsubscribe(self, run_id: str, queue: asyncio.Queue[dict[str, Any]]) -> None:
+        subs = self._subscribers.get(run_id)
+        if not subs:
+            return
+        subs.discard(queue)
+        if not subs:
+            self._subscribers.pop(run_id, None)
+
+    def _publish(self, run: dict[str, Any], event_type: str, payload: dict[str, Any]) -> None:
+        subs = self._subscribers.get(run["run_id"])
+        if not subs:
+            return
+        message = {"type": event_type, "data": payload}
+        for queue in list(subs):
+            try:
+                queue.put_nowait(message)
+            except asyncio.QueueFull:
+                try:
+                    queue.get_nowait()
+                    queue.put_nowait(message)
+                except asyncio.QueueEmpty:
+                    pass
 
     def get(self, run_id: str, tenant_id: str, user_id: str) -> dict[str, Any] | None:
         run = self._runs.get(run_id)
@@ -69,7 +103,7 @@ class BenchmarkRunner:
             (run for run_id in self._runs if (run := self.get(run_id, tenant_id, user_id)) is not None),
             key=lambda run: run["created_at"], reverse=True,
         )
-        return [{**self._public(run), "result": None} for run in runs[:limit]]
+        return [{**self._public(run), "result": None, "live": None} for run in runs[:limit]]
 
     @staticmethod
     def public_view(run: dict[str, Any]) -> dict[str, Any]:
@@ -88,6 +122,7 @@ class BenchmarkRunner:
             "created_at": run["created_at"],
             "finished_at": run.get("finished_at"),
             "error": run.get("error", ""),
+            "live": run.get("live"),
             "result": run.get("result"),
         }
 
@@ -160,13 +195,84 @@ class BenchmarkRunner:
         ):
             await self._evaluate(run, custom_dataset, existing, queries)
 
+    @staticmethod
+    def _init_live(run: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "stage": "queued",
+            "active_item": "",
+            "active_index": 0,
+            "docs_total": 0,
+            "docs_done": 0,
+            "queries_total": 0,
+            "queries_done": 0,
+            "started_at": datetime.now(UTC).isoformat(),
+            "elapsed_ms": 0.0,
+            "indexing": {
+                "skipped": False,
+                "chunks_total": 0,
+                "chunks_reused": 0,
+                "chunks_inserted": 0,
+                "avg_parse_ms": 0.0,
+                "avg_diff_ms": 0.0,
+                "avg_embed_ms": 0.0,
+                "avg_commit_ms": 0.0,
+                "recent_docs": [],
+            },
+            "querying": {
+                "running_ndcg10": 0.0,
+                "running_mrr10": 0.0,
+                "running_recall5": 0.0,
+                "running_recall10": 0.0,
+                "avg_embed_ms": 0.0,
+                "avg_tree_prior_ms": 0.0,
+                "avg_recall_ms": 0.0,
+                "avg_rerank_ms": 0.0,
+                "avg_total_ms": 0.0,
+                "channel_totals": {
+                    "dense_text": 0,
+                    "dense_visual": 0,
+                    "lexical": 0,
+                    "tree": 0,
+                },
+                "latest_trace": None,
+                "recent_traces": [],
+            },
+            "retrieval_config": {
+                "top_k": run["top_k"],
+                "latency_mode": run["latency_mode"],
+                "fusion_mode": run["fusion_mode"],
+            },
+            "events": [],
+        }
+
+    @staticmethod
+    def _append_event(live: dict[str, Any], kind: str, message: str, meta: dict[str, Any] | None = None) -> dict[str, Any]:
+        evt = {
+            "ts": datetime.now(UTC).isoformat(),
+            "kind": kind,
+            "message": message,
+            "meta": meta or {},
+        }
+        events = live["events"]
+        events.append(evt)
+        if len(events) > 50:
+            del events[: len(events) - 50]
+        return evt
+
     async def _evaluate(
         self, run: dict[str, Any], custom_dataset: CustomBenchmarkDataset | None,
         existing: CollectionInfo | None, judgments: list[BenchmarkQuery] | None,
     ) -> None:
         run["status"] = "running"
         started = time.perf_counter()
+        live = self._init_live(run)
+        live["stage"] = "loading"
+        run["live"] = live
+        self._append_event(live, "stage", f"Loading dataset '{run['dataset']}' ({run['mode']})")
+        self._publish(run, "snapshot", self._public(run))
+
         collection = f"__bench_{run['run_id']}"
+        queries: list[dict[str, Any]] = []
         try:
             if existing is not None:
                 docs = await self.service.storage.list_lineages(existing.collection_id, include_deleted=False)
@@ -183,32 +289,143 @@ class BenchmarkRunner:
                 queries = [query.model_dump() for query in custom_dataset.queries]
             else:
                 docs, queries = await asyncio.to_thread(load_dataset, run["dataset"], run["mode"])
+
+            live["docs_total"] = len(docs)
+            live["queries_total"] = len(queries)
+
+            idx_parse_ms: list[float] = []
+            idx_diff_ms: list[float] = []
+            idx_embed_ms: list[float] = []
+            idx_commit_ms: list[float] = []
+
             if existing is None:
+                live["stage"] = "indexing"
                 run["progress"] = {"phase": "indexing", "done": 0, "total": len(docs)}
+                self._append_event(
+                    live,
+                    "stage",
+                    f"Indexing {len(docs)} documents into scratch collection",
+                    {"docs_total": len(docs)},
+                )
+                self._publish(run, "stage", {"progress": run["progress"], "live": live})
                 indexed = await self.service.ensure_collection(
                     collection, description=f"Benchmark run {run['run_id']}", tenant_id=BENCHMARK_TENANT
                 )
                 for idx, doc in enumerate(docs, start=1):
-                    await self.service.upsert_text(
+                    doc_title = str(doc.get("title") or doc["external_id"])
+                    live["active_item"] = doc_title
+                    live["active_index"] = idx
+                    receipt = await self.service.upsert_text(
                         collection_name=collection,
                         external_id=doc["external_id"],
-                        title=doc["title"],
+                        title=doc_title,
                         text_content=doc["content"],
                         source_format="md",
                     )
+                    summary = receipt.summary
+                    timings = summary.timings
+                    idx_parse_ms.append(float(timings.parse_ms))
+                    idx_diff_ms.append(float(timings.diff_ms))
+                    idx_embed_ms.append(float(timings.embed_ms))
+                    idx_commit_ms.append(float(timings.commit_ms))
+
+                    idx_stats = live["indexing"]
+                    idx_stats["chunks_total"] += int(summary.total_new_units)
+                    idx_stats["chunks_reused"] += int(summary.reused)
+                    idx_stats["chunks_inserted"] += int(summary.inserted)
+                    idx_stats["avg_parse_ms"] = round(statistics.fmean(idx_parse_ms), 2)
+                    idx_stats["avg_diff_ms"] = round(statistics.fmean(idx_diff_ms), 2)
+                    idx_stats["avg_embed_ms"] = round(statistics.fmean(idx_embed_ms), 2)
+                    idx_stats["avg_commit_ms"] = round(statistics.fmean(idx_commit_ms), 2)
+
+                    doc_event = {
+                        "index": idx,
+                        "external_id": doc["external_id"],
+                        "title": doc_title,
+                        "chunks": int(summary.total_new_units),
+                        "reused": int(summary.reused),
+                        "inserted": int(summary.inserted),
+                        "reuse_ratio": round(float(summary.reuse_ratio), 4),
+                        "timings": {
+                            "parse_ms": round(float(timings.parse_ms), 2),
+                            "diff_ms": round(float(timings.diff_ms), 2),
+                            "embed_ms": round(float(timings.embed_ms), 2),
+                            "commit_ms": round(float(timings.commit_ms), 2),
+                            "total_ms": round(float(timings.total_ms), 2),
+                        },
+                    }
+                    recent_docs = idx_stats["recent_docs"]
+                    recent_docs.append(doc_event)
+                    if len(recent_docs) > 15:
+                        del recent_docs[: len(recent_docs) - 15]
+
+                    live["docs_done"] = idx
+                    live["elapsed_ms"] = round((time.perf_counter() - started) * 1000.0, 2)
                     run["progress"] = {"phase": "indexing", "done": idx, "total": len(docs)}
+                    if idx <= 10 or idx % 5 == 0 or idx == len(docs):
+                        self._append_event(
+                            live,
+                            "doc_indexed",
+                            f"[{idx}/{len(docs)}] {doc_title}",
+                            {
+                                "chunks": doc_event["chunks"],
+                                "reused": doc_event["reused"],
+                                "total_ms": doc_event["timings"]["total_ms"],
+                            },
+                        )
+                    self._publish(run, "doc_indexed", {"progress": run["progress"], "live": live})
+            else:
+                live["indexing"]["skipped"] = True
+                live["docs_done"] = len(docs)
 
             engine = self.service.retrieval_for_collection(existing if existing is not None else indexed)
             rerank_enabled = run["latency_mode"] == "accurate" and engine.reranker.provider_name != "none"
+            retrieval_cfg = {
+                "top_k": run["top_k"],
+                "chunk_candidates": 50,
+                "latency_mode": run["latency_mode"],
+                "fusion_mode": run["fusion_mode"],
+                "embedding_model": engine.embedder.model_name,
+                "embedding_provider": engine.embedder.provider_name,
+                "rerank_enabled": rerank_enabled,
+                "reranker_provider": engine.reranker.provider_name,
+                "reranker": engine.reranker.model_name,
+            }
+            live["retrieval_config"] = retrieval_cfg
+            live["stage"] = "querying"
             degraded_queries = 0
             run["progress"] = {"phase": "querying", "done": 0, "total": len(queries)}
+            self._append_event(
+                live,
+                "stage",
+                f"Evaluating {len(queries)} queries ({retrieval_cfg['embedding_model']} · {run['fusion_mode'].upper()})",
+                {"queries_total": len(queries), "rerank_enabled": rerank_enabled},
+            )
+            self._publish(run, "stage", {"progress": run["progress"], "live": live})
+
             per_query: list[dict[str, Any]] = []
             ndcgs: list[float] = []
             mrrs: list[float] = []
             recalls_5: list[float] = []
             recalls_10: list[float] = []
             latencies: list[float] = []
+            q_embed_ms: list[float] = []
+            q_tree_ms: list[float] = []
+            q_recall_ms: list[float] = []
+            q_rerank_ms: list[float] = []
             for idx, item in enumerate(queries, start=1):
+                live["active_item"] = item["query"]
+                live["active_index"] = idx
+                self._publish(
+                    run,
+                    "query_started",
+                    {
+                        "index": idx,
+                        "total": len(queries),
+                        "query": item["query"],
+                        "progress": run["progress"],
+                    },
+                )
                 t0 = time.perf_counter()
                 options = {
                     "query": item["query"], "top_k": 50,
@@ -219,7 +436,7 @@ class BenchmarkRunner:
                 else:
                     res = await self.service.search(collection_name=collection, **options)
                 if res.result_status in {"degraded_empty", "not_ready"} or any(
-                    item.severity == "warning" for item in res.degradations
+                    d.severity == "warning" for d in res.degradations
                 ):
                     degraded_queries += 1
                 elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -233,37 +450,86 @@ class BenchmarkRunner:
                 recalls_5.append(recall_at_k(ranked, qrels, 5))
                 recalls_10.append(recall_at_k(ranked, qrels, 10))
                 latencies.append(elapsed)
-                per_query.append(
-                    {
-                        "query": item["query"],
-                        "expected": sorted(
-                            {doc for doc, rel in qrels.items() if rel > 0}
-                        ),
-                        "retrieved": ranked,
-                        "ndcg@10": round(ndcgs[-1], 4),
-                        "mrr@10": round(mrrs[-1], 4),
-                        "recall@5": round(recalls_5[-1], 4),
-                        "latency_ms": elapsed,
-                        "channels": res.channels.model_dump(),
-                        "degradations": [d.model_dump() for d in res.degradations],
-                        "hits": [
-                            {
-                                "external_id": hit.chunk.external_id,
-                                "title": hit.chunk.doc_title,
-                                "version": hit.chunk.version,
-                                "section": hit.chunk.section_path,
-                                "score": round(hit.final_score, 6),
-                                "vector": hit.vector_score,
-                                "lexical": hit.bm25_score,
-                                "rerank": hit.rerank_score,
-                                "tree_prior": hit.tree_prior_score,
-                                "modality": hit.chunk.modality,
-                            }
-                            for hit in (unique_hits[doc_id] for doc_id in ranked)
-                        ],
-                    }
-                )
+
+                timings_dump = res.timings.model_dump()
+                q_embed_ms.append(float(res.timings.embed_ms))
+                q_tree_ms.append(float(res.timings.tree_prior_ms))
+                q_recall_ms.append(float(res.timings.recall_ms))
+                q_rerank_ms.append(float(res.timings.rerank_ms))
+
+                trace = {
+                    "index": idx,
+                    "query": item["query"],
+                    "expected": sorted(
+                        {doc for doc, rel in qrels.items() if rel > 0}
+                    ),
+                    "retrieved": ranked,
+                    "ndcg@10": round(ndcgs[-1], 4),
+                    "mrr@10": round(mrrs[-1], 4),
+                    "recall@5": round(recalls_5[-1], 4),
+                    "latency_ms": elapsed,
+                    "timings": timings_dump,
+                    "fused_candidates": len(res.hits),
+                    "unique_docs": len(unique_hits),
+                    "channels": res.channels.model_dump(),
+                    "degradations": [d.model_dump() for d in res.degradations],
+                    "hits": [
+                        {
+                            "external_id": hit.chunk.external_id,
+                            "title": hit.chunk.doc_title,
+                            "version": hit.chunk.version,
+                            "section": hit.chunk.section_path,
+                            "score": round(hit.final_score, 6),
+                            "vector": hit.vector_score,
+                            "visual": hit.visual_score,
+                            "lexical": hit.bm25_score,
+                            "rrf": round(hit.rrf_score, 6),
+                            "rerank": hit.rerank_score,
+                            "tree_prior": hit.tree_prior_score,
+                            "modality": hit.chunk.modality,
+                            "snippet": (hit.chunk.text_content or "").strip()[:180],
+                        }
+                        for hit in (unique_hits[doc_id] for doc_id in ranked)
+                    ],
+                }
+                per_query.append(trace)
+
+                q_stats = live["querying"]
+                q_stats["running_ndcg10"] = round(statistics.fmean(ndcgs), 4)
+                q_stats["running_mrr10"] = round(statistics.fmean(mrrs), 4)
+                q_stats["running_recall5"] = round(statistics.fmean(recalls_5), 4)
+                q_stats["running_recall10"] = round(statistics.fmean(recalls_10), 4)
+                q_stats["avg_embed_ms"] = round(statistics.fmean(q_embed_ms), 2)
+                q_stats["avg_tree_prior_ms"] = round(statistics.fmean(q_tree_ms), 2)
+                q_stats["avg_recall_ms"] = round(statistics.fmean(q_recall_ms), 2)
+                q_stats["avg_rerank_ms"] = round(statistics.fmean(q_rerank_ms), 2)
+                q_stats["avg_total_ms"] = round(statistics.fmean(latencies), 2)
+                q_stats["channel_totals"]["dense_text"] += int(res.channels.dense_text)
+                q_stats["channel_totals"]["dense_visual"] += int(res.channels.dense_visual)
+                q_stats["channel_totals"]["lexical"] += int(res.channels.lexical)
+                q_stats["channel_totals"]["tree"] += int(res.channels.tree)
+                q_stats["latest_trace"] = trace
+                recent_traces = q_stats["recent_traces"]
+                recent_traces.append(trace)
+                if len(recent_traces) > 40:
+                    del recent_traces[: len(recent_traces) - 40]
+
+                live["queries_done"] = idx
+                live["elapsed_ms"] = round((time.perf_counter() - started) * 1000.0, 2)
                 run["progress"] = {"phase": "querying", "done": idx, "total": len(queries)}
+                self._append_event(
+                    live,
+                    "query_completed",
+                    f"Q#{idx} · nDCG {trace['ndcg@10']:.2f} · {elapsed:.0f}ms",
+                    {
+                        "index": idx,
+                        "ndcg10": trace["ndcg@10"],
+                        "mrr10": trace["mrr@10"],
+                        "latency_ms": elapsed,
+                        "channels": trace["channels"],
+                    },
+                )
+                self._publish(run, "query_completed", {"progress": run["progress"], "live": live})
 
             metrics = {
                 "ndcg@10": round(statistics.fmean(ndcgs), 4) if ndcgs else 0.0,
@@ -316,16 +582,16 @@ class BenchmarkRunner:
                 "comparison_blocker": comparison_blocker,
                 "degraded_queries": degraded_queries,
                 "duration_ms": round((time.perf_counter() - started) * 1000.0, 2),
-                "retrieval_config": {
-                    "top_k": run["top_k"],
-                    "chunk_candidates": 50,
-                    "latency_mode": run["latency_mode"],
-                    "fusion_mode": run["fusion_mode"],
-                    "embedding_model": engine.embedder.model_name,
-                    "embedding_provider": engine.embedder.provider_name,
-                    "rerank_enabled": rerank_enabled,
-                    "reranker_provider": engine.reranker.provider_name,
-                    "reranker": engine.reranker.model_name,
+                "retrieval_config": retrieval_cfg,
+                "indexing_summary": {
+                    "skipped": live["indexing"]["skipped"],
+                    "chunks_total": live["indexing"]["chunks_total"],
+                    "chunks_reused": live["indexing"]["chunks_reused"],
+                    "chunks_inserted": live["indexing"]["chunks_inserted"],
+                    "avg_parse_ms": live["indexing"]["avg_parse_ms"],
+                    "avg_diff_ms": live["indexing"]["avg_diff_ms"],
+                    "avg_embed_ms": live["indexing"]["avg_embed_ms"],
+                    "avg_commit_ms": live["indexing"]["avg_commit_ms"],
                 },
             }
 
@@ -339,8 +605,20 @@ class BenchmarkRunner:
                 except Exception as exc:  # scratch cleanup must not mask the result
                     logger.warning("Failed to drop benchmark collection %s: %s", collection, exc)
             run["finished_at"] = datetime.now(UTC).isoformat()
+            live["elapsed_ms"] = round((time.perf_counter() - started) * 1000.0, 2)
+            live["active_item"] = ""
             if run["result"] is not None:
                 run["status"] = "completed"
+                live["stage"] = "completed"
                 run["progress"] = {"phase": "completed", "done": len(queries), "total": len(queries)}
+                self._append_event(
+                    live,
+                    "completed",
+                    f"Completed · nDCG@10 {run['result']['metrics']['ndcg@10']:.4f}",
+                )
+                self._publish(run, "completed", self._public(run))
             else:
                 run["status"] = "failed"
+                live["stage"] = "failed"
+                self._append_event(live, "failed", run.get("error") or "Benchmark failed")
+                self._publish(run, "failed", self._public(run))

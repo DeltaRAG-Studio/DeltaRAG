@@ -1,0 +1,124 @@
+[
+  {
+    "id": "treasury-pe-05",
+    "passed": true,
+    "reason": "旧的重复下拉截图已经替换。目标 p24 Figure IV–2 是姓名、头衔、电话、邮箱和角色列组成的联系人表；个人值已在原发布的嵌入图里遮挡。独立 Treasury 操作指南 p12 查询框仅显示 POC 准确性确认控件，没有复用目标构图。图提供 POC 语义，联合文本明确需找的是被核验的表格。",
+    "concerns": [
+      "使用仅裁剪框作为查询输入。最新全截图索引图像摘要校验中，此题未发现精确复用。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "treasury-pe-05",
+      "passed": false,
+      "reason": "目标 p32 Figure IV–14 的框完整覆盖疫苗类别和批量模板下载上传入口。查询图 p98 Figure B–1 是真实的下一步批量上传窗口，视觉上与目标明显不同。",
+      "concerns": [
+        "查询图写明 Add Projects - Bulk Upload，但没有指向疫苗或 EC 1.1。图搜图仅能确定通用流程，不能唯一定位疫苗类别的入口。",
+        "联合文本提供疫苗类别，图给出上传窗口。可保留联合题，需替换纯图查询或重标相关候选。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  },
+  {
+    "id": "treasury-pe-01",
+    "passed": true,
+    "reason": "查询修订为另一份官方操作指南 p7 的独立导航条裁剪，箭头和边框都指向活跃 Recipient profile。目标 p24 上半区唯一匹配可编辑信息，点联系人表则是独立组件。查询未包含目标表单，联合提示仅指定可编辑详情。",
+    "concerns": [
+      "目标裁剪排除示例税务号、实体与地址。完整 p24 的相邻示例表明 Test State 占位实体；同页联系人截图个人值已在发布图里遮挡。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "treasury-pe-01",
+      "passed": false,
+      "reason": "目标 p24 Figure IV–1 的框覆盖 Recipient Information 表单。查询 p6 的页面展示不同界面，未见目标图近重复。",
+      "concerns": [
+        "查询图将 Introduction/bulk templates 标为当前导航，并用箭头指向同一项。Recipient profile 只是下方未选中项。纯图指向模糊，联合题的 this section 与高亮项矛盾。",
+        "目标表单有看似示例的实体名称、税务识别号和地址字段。公开源使用 Test State 等示例值，仍应只归档原始 PDF 的定位信息。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  },
+  {
+    "id": "nih-era-05",
+    "passed": true,
+    "reason": "修订后的旧版 p59 目标框落入物理页面，只覆盖可辨识的 Accounts Administrator 空表单。现代版 p61 裁剪只显示 Add an Account Administrator (Optional) 按钮，界面和状态不同，图提供角色，联合文字指定旧版已展开状态。",
+    "concerns": [
+      "旧版截图更右侧在 PDF 本身被截断，标题和表单字段保留，当前真值框没有越界。",
+      "现代原页另有示例联络字段，按钮裁剪已经排除。只有裁剪可用于外部模型。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "nih-era-05",
+      "passed": false,
+      "reason": "p185 目标图显示 Yes/No，右边缘在物理页外，归一化 xmax=1.1789。原文 p186 分别明确标注 SO View 与 PI View 的选择图，现有 p185 目标不足以确认是 Signing Official 专属画面。",
+      "concerns": [
+        "查询图确认无发明，属于同一工作流且无近重复，但图中没有角色信息，无法解决 SO 与 PI 竞争目标。",
+        "旧图含示例研究人员姓名及联系人姓名、邮件、电话等个人信息样字段。重新标注时应把目标区域限制在按钮和必要标题并检查库内其余可传输页面。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  },
+  {
+    "id": "nih-era-07",
+    "passed": true,
+    "reason": "修订为旧版 p60 提交成功后的 Online Registration 提示及 Return Home 控件。现代 p63 的绿色横幅同样指机构申请已提交到 Agency，而非邮件验证成功。查询裁剪仅保留成功横幅，和旧版截图不构成近重复。",
+    "concerns": [
+      "现代原页下面的邮件地址及验证链接没有进入查询裁剪。旧版 p60 下方另一 Email Verified 截图含演示用登录别名，未观察到邮箱、密码或私人联系方式；目标框排除了该别名。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "nih-era-07",
+      "passed": false,
+      "reason": "p196 正文证实该页描述 FRAM Update，但目标 xmax=1.2721。页内真实渲染截断右侧，所要求的 Update 行动入口不可见。",
+      "concerns": [
+        "查询裁剪从现代指南的下游附件框中间开始，只见通用拖放、文件限制和操作图标。缺少 FRAM 标题，无法用纯图唯一定位。",
+        "联合题中的 this additional-materials view 未在查询图里获得可核验的专属线索。旧目标显示示例联系人及电话样字段。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  },
+  {
+    "id": "grantsolutions-05",
+    "passed": true,
+    "reason": "修订后的 joint 文本（\"Find the final entry dialog reached two steps after selecting the link in the boxed required row shown here.\"）彻底移除了此前泄露目标界面元素的关键词，严格依赖 CDC p2 查询图识别蓝框标注的必填行（Grant Announcement / Application Upload 及其感叹号必填标记、Uploaded Files 入口与修订状态语境），再结合文本的“两步后进入最终录入弹窗”唯一区分 SBA p44 Figure 67 与同阶段清单 Figure 65、中间附件列表 Figure 66。目标框准确、无申请人 PII 且与查询图视觉独立，纯图补充标注（Figure 65、Figure 66）覆盖合理。",
+    "concerns": [
+      "非阻塞提示：查询图蓝框所在行同时列出 Uploaded Files 与 Mail-in Items 两个链接，但索引文档 SBA pp36–48 仅展示了 Uploaded Files -> Attachments（Figure 66）-> Attachment - Upload（Figure 67）两步弹窗路径，未包含 Mail-in 弹窗，因此在语料内无歧义。",
+      "非阻塞提示：仅就纯图表格外观而言，SBA p39 Figure 56、p41 Figure 59、p43 Figure 64、p45 Figure 69 也包含相似的清单行与 0 Uploaded Files 文本，按工作流阶段将同阶段入口 Figure 65 与中间页 Figure 66 纳入 image_additional_relevance 是合理且聚焦的做法。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "grantsolutions-05",
+      "passed": false,
+      "reason": "p44 Figure 67 目标框覆盖附件上传窗口，含描述和文件选择。p52 Figure 83 是另一个视图，二者无明显近重复。",
+      "concerns": [
+        "源裁剪显示续期申请的 Uploaded Files 链接。同一指南 p52–53 另有续期流程自己的上传窗口，证据无法用纯图独指修订流程的窗口。",
+        "联合文本的 amendment 限定可消歧，且图提供逐步跳转语境。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  },
+  {
+    "id": "grantsolutions-07",
+    "passed": true,
+    "reason": "修订后的 joint 文本（\"Find the next screen opened immediately after clicking the left action button shown here.\"）修正了此前不存在高亮框的视觉事实错误，也移除了泄露目标或来源按钮文案的词汇，消除了与 grantsolutions-08 的术语重叠。解题必须先读取 CDC p2 查询图中的 Amendment Package Status 语境与左侧灰色按钮 Verify Submission，再由文本限定点击后立即打开的下一屏，从而唯一指向 SBA p46 Figure 70。目标框准确、查询图无 PII 且与目标视觉独立，image_additional_relevance（p45 Figure 69、p39 Figure 57）准确覆盖同状态按钮条。",
+    "concerns": [
+      "非阻塞提示：p39 Figure 56 全页清单底部亦包含同一状态与按钮条，但其与已纳入补充标注的 Figure 57 同处 p39；p47 Figure 73 为 Submitted 状态且无 Verify Submission 按钮，排除合理。"
+    ],
+    "fixture_sha256": "c17f20341b889efa8a5805992d66ecafce6a3d945b6912c8a725addc2ca6cae7",
+    "initial_review": {
+      "id": "grantsolutions-07",
+      "passed": false,
+      "reason": "p46 Figure 70 目标框覆盖 Amendment Submission Verification 和 Final Submission 控件，和 p53 裁剪不是近重复。",
+      "concerns": [
+        "源图明确显示 Non Competing Application Package Status，属于续期流程。纯图会合理指向 p54 的续期验证页。联合题中的 amendment 才能消歧。",
+        "查询框跨越 Figure 86 的附件控件、正文和 Figure 87 的验证控件。若保留联合题，建议缩为 Verify Submission 所在的单个组件。"
+      ]
+    },
+    "image_leakage_check": "No query bitmap covering more than 20% of its crop exactly matched a bitmap in the 40 indexed screenshot pages. This is not a semantic near-duplicate guarantee.",
+    "privacy_review": "Independently spot-checked all 40 indexed page renders, re-rendered suspicious areas at higher resolution, verified all declared original-file SHA-256 values, and inspected the six paired crops at full resolution. No uploads."
+  }
+]

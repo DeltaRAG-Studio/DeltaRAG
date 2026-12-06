@@ -246,6 +246,12 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def get_lineage_chunks_at(
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+    ) -> list[ChunkRecord]:
+        """Return the visible chunk facts for one lineage at a bitemporal snapshot."""
+
+    @abstractmethod
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
         ...
 
@@ -472,6 +478,12 @@ class StorageBackend(ABC):
     @abstractmethod
     async def get_active_toc_vectors(self, collection_id: str) -> list[TocNodeVector]:
         """Return multi-prototype TOC node vectors for active lineages in this collection."""
+
+    @abstractmethod
+    async def get_toc_vectors_for_versions(
+        self, collection_id: str, versions: set[tuple[str, int]]
+    ) -> list[TocNodeVector]:
+        """Load outlines only for the requested lineage and version pairs."""
 
     @abstractmethod
     async def get_chunks_by_sections(

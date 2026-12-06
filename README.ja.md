@@ -89,6 +89,18 @@ flowchart LR
 
 ---
 
+## Studio の画面
+
+公開サンプル文書を使った、英語・ライトテーマの画面です。
+
+| 概要 | 履歴検索 |
+| --- | --- |
+| [![概要](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![履歴検索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目次のリング図** | **目次のツリーマップ** |
+| [![目次のリング図](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目次のツリーマップ](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[バージョン比較](docs/screenshots/version-comparison.png)
+
 ## クイックスタート
 
 ```bash

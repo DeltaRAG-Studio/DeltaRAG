@@ -137,6 +137,7 @@ export function AboutOverview() {
             ) : (
               t("about.updateRepoBound")
             )}
+            {result?.stale && <span className="ml-2">{t("about.cachedUpdateResult")}</span>}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-hairline/70 pt-2.5">

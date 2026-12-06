@@ -9,6 +9,8 @@ from typing import Any, Literal
 import numpy as np
 
 from deltarag.engine.field_rescue import form_field_lexical_bonus
+from deltarag.engine.historical_ranking import apply_historical_prior
+from deltarag.engine.historical_refs import historical_cross_refs
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
     ChunkRecord,
@@ -207,6 +209,7 @@ class TemporalRetrievalEngine:
         temporal_mode: SearchTemporalMode,
         fusion_mode: FusionMode,
         tree_boost_enabled: bool,
+        historical_tree_boost: bool = False,
         at_time: datetime | None,
         at_tx_time: datetime | None,
         top_k: int,
@@ -437,6 +440,13 @@ class TemporalRetrievalEngine:
                     boost_scale = 0.12 if fusion_mode == "potas" else 0.004
                     e["fused"] += boost_scale * prior
 
+        if temporal_mode == "point_in_time" and historical_tree_boost and eff_q_vec is not None:
+            t_historical = time.perf_counter()
+            await apply_historical_prior(
+                self.storage, collection.collection_id, eff_q_vec, merged, fusion_mode
+            )
+            tree_prior_ms += round((time.perf_counter() - t_historical) * 1000.0, 2)
+
         ranked = sorted(merged.values(), key=lambda x: x["fused"], reverse=True)
         return ranked, tree_prior_ms, recall_ms
 
@@ -492,7 +502,12 @@ class TemporalRetrievalEngine:
 
         # 6. Fetch Cross-Refs + Evolution Chains, then run FINAL per-collection Visibility Guard
         hit_ids = [ent["chunk"].chunk_id for ent in final_entries]
-        xref_map = await self.storage.get_cross_refs_for_chunks(hit_ids)
+        if temporal_mode == "point_in_time":
+            xref_map = await historical_cross_refs(
+                self.storage, [ent["chunk"] for ent in final_entries]
+            )
+        else:
+            xref_map = await self.storage.get_cross_refs_for_chunks(hit_ids)
         chains_by_id: dict[str, list[ChunkRecord]] = {}
         if temporal_mode == "timeline_diff":
             for ent in final_entries:
@@ -636,6 +651,7 @@ class TemporalRetrievalEngine:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
+        historical_tree_boost: bool = False,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -663,6 +679,7 @@ class TemporalRetrievalEngine:
             temporal_mode=recall_mode,
             fusion_mode=fusion_mode,
             tree_boost_enabled=tree_boost_enabled,
+            historical_tree_boost=historical_tree_boost and temporal_mode == "point_in_time",
             at_time=snapshot_valid if frozen else at_time,
             at_tx_time=snapshot_tx if frozen else at_tx_time,
             top_k=top_k,
@@ -697,6 +714,7 @@ class TemporalRetrievalEngine:
             latency_mode=latency_mode,
             fusion_mode=fusion_mode,
             tree_boost_enabled=tree_boost_enabled,
+            historical_tree_boost=historical_tree_boost and temporal_mode == "point_in_time",
             index_freshness="partial_pending" if has_pending else "ready",
             at_time=at_time,
             at_tx_time=at_tx_time,
@@ -716,6 +734,7 @@ class TemporalRetrievalEngine:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
+        historical_tree_boost: bool = False,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -743,6 +762,7 @@ class TemporalRetrievalEngine:
                 temporal_mode=temporal_mode,
                 fusion_mode=fusion_mode,
                 tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
                 at_time=at_time,
                 at_tx_time=at_tx_time,
                 top_k=per_col_budget,

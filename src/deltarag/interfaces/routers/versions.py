@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -54,6 +55,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request,
         version: int | None = Query(default=None),
         section_path: str = Query(default=""),
+        at_time: datetime | None = Query(default=None),
+        at_tx_time: datetime | None = Query(default=None),
     ) -> dict[str, Any]:
         await access.assert_collection_access(request, name, required_permission="docs:read")
         try:
@@ -62,7 +65,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 lineage_id=lineage_id,
                 version=version,
                 section_path=section_path,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
             )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

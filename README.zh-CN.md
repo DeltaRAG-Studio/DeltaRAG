@@ -96,6 +96,18 @@ flowchart LR
 
 ---
 
+## 界面展示
+
+以下为英文亮色界面，使用公开示例文档。
+
+| 工作台概览 | 历史检索 |
+| --- | --- |
+| [![工作台概览](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![历史检索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目录环形图** | **目录面积图** |
+| [![目录环形图](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目录面积图](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[版本对比](docs/screenshots/version-comparison.png)
+
 ## 快速开始
 
 ### 1. 本地零 Docker 启动

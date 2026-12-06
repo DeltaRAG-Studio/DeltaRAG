@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.2";
+export const APP_VERSION = "0.2.3";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,21 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.2",
+      version: "v0.2.3",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "历史目录浏览与检索共用同一快照：REST 目录接口与 MCP browse_doc_tree 支持 at_time / as_known_at，按可见修订重算章节引用。",
+        "检索新增可选 historical_tree_boost：只对快照内已可见候选加分并复用查询向量；FIPS 203 对照章节 Hit@5 由 26/40 提升到 27/40，MRR 0.480 → 0.514，错误修订命中为 0。",
+        "预约生效（staged）修订启用页级跳过：受控 52 页 PDF 复用 51 页，生效边界后仍召回新增证据。",
+        "目录图谱改为右栏详情与筛选，占比按可见权重显示（<0.1% 单独标注），环形图仅展开所选文档章节，图表支持键盘操作，新增拆分/合并状态。",
+        "模型设置把附加模型并入嵌入、重排、对话各自区块并校验重复；对话输入区在窄屏收起为图标；README 七种语言新增界面截图。",
+      ],
+    },
+    {
+      version: "v0.2.2",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "模型服务新增模型池：可从不同供应商添加多个嵌入、重排与对话模型，逐条配置端点、密钥、向量维度、多模态、思考能力与上下文长度，并支持测试、编辑、设为默认。",
         "新增模型大全：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文、模态与思考能力，一键加入模型池。",
@@ -56,9 +68,21 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.2",
+      version: "v0.2.3",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "历史目录浏览与检索共用同一快照：REST 目录接口与 MCP browse_doc_tree 支持 at_time / as_known_at，按可见修订重算章节引用。",
+        "检索新增可选 historical_tree_boost：只对快照内已可见候选加分并复用查询向量；FIPS 203 对照章节 Hit@5 由 26/40 提升到 27/40，MRR 0.480 → 0.514，错误修订命中为 0。",
+        "预约生效（staged）修订启用页级跳过：受控 52 页 PDF 复用 51 页，生效边界后仍召回新增证据。",
+        "目录图谱改为右栏详情与筛选，占比按可见权重显示（<0.1% 单独标注），环形图仅展开所选文档章节，图表支持键盘操作，新增拆分/合并状态。",
+        "模型设置把附加模型并入嵌入、重排、对话各自区块并校验重复；对话输入区在窄屏收起为图标；README 七种语言新增界面截图。",
+      ],
+    },
+    {
+      version: "v0.2.2",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "模型服务新增模型池：可从不同供应商添加多个嵌入、重排与对话模型，逐条配置端点、密钥、向量维度、多模态、思考能力与上下文长度，并支持测试、编辑、设为默认。",
         "新增模型大全：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文、模态与思考能力，一键加入模型池。",

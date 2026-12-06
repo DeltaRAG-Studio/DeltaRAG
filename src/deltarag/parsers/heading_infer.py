@@ -138,8 +138,11 @@ def judge_heading(
     if not short:
         return HeadingJudgement(False)
     numbered = _numbering_level(text)
-    if _ends_sentence(text) and numbered is None and ratio < 1.45:
-        return HeadingJudgement(False)
+    if _ends_sentence(text):
+        if numbered is None and ratio < 1.45:
+            return HeadingJudgement(False)
+        if _SECTION_RE.match(text) and ratio < 1.15 and block.bold_ratio < 0.45:
+            return HeadingJudgement(False)
 
     bold = block.bold_ratio >= 0.45 and ratio >= 1.05
     font_strong = ratio >= 1.40

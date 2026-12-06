@@ -1,6 +1,7 @@
 import { CheckCircle2, Eye, EyeOff, Loader2, Plus, Trash2, X, XCircle, Zap } from "lucide-react";
 import { ollamaRoleDefaults } from "./ollama";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import type { SystemSettingsResponse, TestConnectionResponse } from "@/api/types";
 import { AiModelIcon, ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
@@ -26,6 +27,8 @@ interface RoleConfigSectionProps {
   onTest: () => void;
   testing: boolean;
   testResult?: TestConnectionResponse;
+  independentModels?: string[];
+  renderAdditionalModels?: (sharedModels?: ReactNode) => ReactNode;
 }
 
 export function RoleConfigSection({
@@ -44,6 +47,8 @@ export function RoleConfigSection({
   onTest,
   testing,
   testResult,
+  independentModels = [],
+  renderAdditionalModels,
 }: RoleConfigSectionProps) {
   const { t } = useI18n();
   const [newExtraModel, setNewExtraModel] = useState("");
@@ -54,8 +59,8 @@ export function RoleConfigSection({
   const handleAddExtraModel = (modelToAdd?: string) => {
     const clean = (modelToAdd ?? newExtraModel).trim();
     if (!clean) return;
-    if (clean === draft.model || draft.extra_models.includes(clean)) {
-      setNewExtraModel("");
+    if (clean === draft.model || clean === draft.default_model || draft.extra_models.includes(clean) || independentModels.includes(clean)) {
+      toast.error(t("settings.poolDuplicate"));
       return;
     }
     onChange({ extra_models: [...draft.extra_models, clean] });
@@ -253,69 +258,7 @@ export function RoleConfigSection({
       </div>
 
       {role === "llm" && !isDisabled && (
-        <div className="space-y-2.5 pt-1">
-          <p className="text-[11px] text-fg-muted">{t("settings.defaultUtilityHint")}</p>
-
-          {/* Additional Selectable Chat Models */}
-          <div className="rounded-xl border border-hairline bg-sidebar/30 p-3.5 space-y-2.5">
-            <div>
-              <div className="text-xs font-medium text-fg">{t("settings.extraChatModelsTitle")}</div>
-              <p className="mt-0.5 text-[11px] text-fg-muted">{t("settings.extraChatModelsHint")}</p>
-            </div>
-
-            {draft.extra_models.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {draft.extra_models.map((m) => (
-                  <span
-                    key={m}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-2.5 py-1 font-mono text-[11.5px] text-fg"
-                  >
-                    <AiModelIcon model={m} size={13} />
-                    <span>{m}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${m}`}
-                      onClick={() =>
-                        onChange({
-                          extra_models: draft.extra_models.filter((item) => item !== m),
-                        })
-                      }
-                      className="rounded p-0.5 text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <ModelCombobox
-                role="llm"
-                provider={draft.provider}
-                baseUrl={draft.base_url}
-                apiKey={resolvedApiKey}
-                adminToken={adminToken}
-                value={newExtraModel}
-                fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS.llm}
-                placeholder={t("settings.addExtraModelPlaceholder")}
-                onChange={(val) => setNewExtraModel(val)}
-                onSelect={(val) => handleAddExtraModel(val)}
-                className="flex-1 sm:max-w-md"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={!newExtraModel.trim()}
-                onClick={() => handleAddExtraModel()}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t("settings.addExtraModelBtn")}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <p className="text-[11px] text-fg-muted">{t("settings.defaultUtilityHint")}</p>
       )}
 
       <Collapsible open={needsEndpoint}>
@@ -395,6 +338,66 @@ export function RoleConfigSection({
           )}
         </div>
       )}
+      {renderAdditionalModels?.(role === "llm" && draft.provider !== "none" ? (
+        <div className="rounded-xl border border-hairline bg-sidebar/30 p-3.5 space-y-2.5">
+          <div>
+            <div className="text-xs font-medium text-fg">{t("settings.extraChatModelsTitle")}</div>
+            <p className="mt-0.5 text-[11px] text-fg-muted">{t("settings.extraChatModelsHint")}</p>
+          </div>
+
+          {draft.extra_models.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {draft.extra_models.map((m) => (
+                <span
+                  key={m}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-hairline-strong bg-card px-2.5 py-1 font-mono text-[11.5px] text-fg"
+                >
+                  <AiModelIcon model={m} size={13} />
+                  <span>{m}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${m}`}
+                    onClick={() =>
+                      onChange({
+                        extra_models: draft.extra_models.filter((item) => item !== m),
+                      })
+                    }
+                    className="rounded p-0.5 text-fg-muted hover:bg-muted hover:text-delta-danger transition-colors cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <ModelCombobox
+              role="llm"
+              provider={draft.provider}
+              baseUrl={draft.base_url}
+              apiKey={resolvedApiKey}
+              adminToken={adminToken}
+              value={newExtraModel}
+              fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS.llm}
+              placeholder={t("settings.addExtraModelPlaceholder")}
+              onChange={(val) => setNewExtraModel(val)}
+              onSelect={(val) => handleAddExtraModel(val)}
+              className="flex-1 sm:max-w-md"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!newExtraModel.trim()}
+              onClick={() => handleAddExtraModel()}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("settings.addExtraModelBtn")}
+            </Button>
+          </div>
+        </div>
+      ) : undefined)}
     </section>
   );
 }

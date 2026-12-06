@@ -33,6 +33,7 @@ from deltarag.engine.extensions import (
     parse_uploaded_skill_file,
     probe_external_mcp_server,
 )
+from deltarag.engine.historical_refs import historical_cross_refs
 from deltarag.engine.multihop import (
     BridgeRewriter,
     BudgetedTwoHopRetriever,
@@ -2273,7 +2274,12 @@ class DeltaRAGService:
         lineage_id: str | None = None,
         version: int | None = None,
         section_path: str = "",
+        at_time: datetime | None = None,
+        at_tx_time: datetime | None = None,
     ) -> dict[str, Any]:
+        historical = at_time is not None or at_tx_time is not None
+        if historical and version is not None:
+            raise ValueError("Use either a version or snapshot timestamps.")
         lineage: DocLineage | None = None
         if lineage_id:
             col = await self.storage.get_collection(collection_name)
@@ -2285,17 +2291,44 @@ class DeltaRAGService:
         if not lineage:
             raise KeyError("Document lineage not found.")
 
-        if version is not None:
+        snapshot: dict[str, Any] = {}
+        if historical:
+            valid = at_time or datetime.now(UTC)
+            visible = await self.storage.get_lineage_chunks_at(
+                lineage.lineage_id, valid, at_tx_time
+            )
+            if not visible:
+                raise KeyError("No visible document content at the requested snapshot.")
+            ver_num = max(chunk.version for chunk in visible)
+            prefix = section_path.strip().casefold()
+            chunks = sorted(
+                (chunk for chunk in visible if chunk.section_path.casefold().startswith(prefix)),
+                key=lambda chunk: (chunk.page_num or 0, chunk.section_path, chunk.chunk_id),
+            )
+            refs = await historical_cross_refs(self.storage, chunks)
+            snapshot = {
+                "at_time": valid.isoformat(),
+                "at_tx_time": at_tx_time.isoformat() if at_tx_time else None,
+                "cross_refs": {
+                    key: [edge.model_dump(mode="json") for edge in edges]
+                    for key, edges in refs.items()
+                },
+            }
+        elif version is not None:
             ver_num = version
         else:
             active_ver = await self.storage.get_active_version_for_lineage(lineage.lineage_id)
             ver_num = active_ver if active_ver is not None else lineage.current_version
         doc_ver = await self.storage.get_version(lineage.lineage_id, ver_num)
         toc: list[TocNode] = doc_ver.toc_tree if doc_ver else lineage.active_toc
-        chunks = await self.storage.get_section_chunks(
-            lineage.lineage_id, ver_num, section_path_prefix=section_path
-        )
+        if historical and doc_ver is None:
+            raise KeyError("Document version not found for the requested snapshot.")
+        if not historical:
+            chunks = await self.storage.get_section_chunks(
+                lineage.lineage_id, ver_num, section_path_prefix=section_path
+            )
         return {
+            **snapshot,
             "collection": collection_name,
             "lineage_id": lineage.lineage_id,
             "external_id": lineage.external_id,
@@ -2318,6 +2351,7 @@ class DeltaRAGService:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
+        historical_tree_boost: bool = False,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -2337,6 +2371,7 @@ class DeltaRAGService:
             latency_mode=latency_mode,
             fusion_mode=fusion_mode,
             tree_boost_enabled=tree_boost_enabled,
+            historical_tree_boost=historical_tree_boost,
             at_time=at_time,
             at_tx_time=at_tx_time,
             top_k=top_k,
@@ -2391,6 +2426,7 @@ class DeltaRAGService:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
+        historical_tree_boost: bool = False,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -2429,6 +2465,7 @@ class DeltaRAGService:
                 latency_mode=latency_mode,
                 fusion_mode=fusion_mode,
                 tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
                 at_time=at_time,
                 at_tx_time=at_tx_time,
                 top_k=top_k,
@@ -2448,6 +2485,7 @@ class DeltaRAGService:
                 latency_mode=latency_mode,
                 fusion_mode=fusion_mode,
                 tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
                 at_time=at_time,
                 at_tx_time=at_tx_time,
                 top_k=max(top_k, self.rerank_candidates),

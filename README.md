@@ -94,6 +94,18 @@ Measured on official industry benchmarks using `qwen3-vl-embedding` (1024d) + `q
 
 ---
 
+## Studio showcase
+
+English interface in light mode, using public sample documents.
+
+| Overview | Historical search |
+| --- | --- |
+| [![Overview](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historical search](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Outline ring** | **Outline treemap** |
+| [![Outline ring](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Outline treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Version comparison](docs/screenshots/version-comparison.png)
+
 ## Quick Start
 
 ### 1. Local Development (Zero-Docker)

@@ -772,7 +772,7 @@ export function ChatPage() {
             </div>
           )}
 
-          <div className="mx-auto max-w-[780px]">
+          <div className="@container/composer mx-auto max-w-[780px]">
             <div
               onClick={(e) => {
                 if (e.target === e.currentTarget) textareaRef.current?.focus();
@@ -871,23 +871,25 @@ export function ChatPage() {
 
               {/* Bottom Pill Controls Row (Horizontally scrollable pills on mobile so Send stays pinned right) */}
               <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 pt-1 pb-2 sm:pt-1.5 sm:pb-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+                <div className="flex min-w-0 flex-1 items-center gap-1 @min-[650px]/composer:gap-1.5 flex-wrap">
                   {/* DeepThink Pill Switcher */}
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
+                        aria-label={t("chat.deepThinking")}
+                        title={t("chat.deepThinking")}
                         className={cn(
-                          "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
+                          "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border w-8 @min-[650px]/composer:w-auto @min-[650px]/composer:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                           deepThinkActive
                             ? "border-delta-shifted/40 bg-delta-shifted/10 text-delta-shifted hover:bg-delta-shifted/15"
                             : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
                         )}
                       >
                         <Brain className="h-3.5 w-3.5 shrink-0" />
-                        <span>{t("chat.deepThinking")}</span>
+                        <span className="hidden @min-[650px]/composer:inline">{t("chat.deepThinking")}</span>
                         {deepThinkActive && (
-                          <span className="hidden sm:inline text-[10.5px] opacity-80">
+                          <span className="hidden @min-[650px]/composer:inline text-[10.5px] opacity-80">
                             · {effortOptions.find((o) => o.id === reasoningEffort)?.label}
                           </span>
                         )}
@@ -920,18 +922,20 @@ export function ChatPage() {
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
-                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-transparent px-2.5 sm:px-3 text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
+                        aria-label={selectedModel || chatMeta?.models?.[0]?.id || t("chat.configuredModels")}
+                        title={selectedModel || chatMeta?.models?.[0]?.id || t("chat.configuredModels")}
+                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-hairline bg-transparent w-8 @min-[650px]/composer:w-auto @min-[650px]/composer:px-3 text-xs text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg transition-colors cursor-pointer"
                       >
                         <AiModelIcon
                           model={selectedModel || chatMeta?.models?.[0]?.id}
                           size={14}
                         />
-                        <span className="max-w-[105px] sm:max-w-[160px] truncate font-mono text-[11.5px]">
+                        <span className="hidden @min-[650px]/composer:inline max-w-[160px] truncate font-mono text-[11.5px]">
                           {selectedModel ||
                             chatMeta?.models?.[0]?.id ||
                             t("chat.modelUnconfigured")}
                         </span>
-                        <ChevronDown className="h-3 w-3 shrink-0 text-fg-muted" />
+                        <ChevronDown className="hidden @min-[650px]/composer:block h-3 w-3 shrink-0 text-fg-muted" />
                       </button>
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Portal>
@@ -983,31 +987,35 @@ export function ChatPage() {
                   <button
                     type="button"
                     onClick={() => setScopeModalOpen(true)}
+                    aria-label={scopeBadgeLabel}
+                    title={scopeBadgeLabel}
                     className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
+                      "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border w-8 @min-[650px]/composer:w-auto @min-[650px]/composer:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                       effectiveCollections.length > 1 || selectedLineageIds.length > 0
                         ? "border-delta-shifted/40 bg-delta-shifted/10 text-delta-shifted hover:bg-delta-shifted/15"
                         : "border-hairline bg-transparent text-fg-secondary hover:border-hairline-strong hover:bg-muted hover:text-fg",
                     )}
                   >
                     <Database className="h-3.5 w-3.5 shrink-0" />
-                    <span className="max-w-[96px] sm:max-w-[120px] truncate">{scopeBadgeLabel}</span>
+                    <span className="hidden @min-[650px]/composer:inline max-w-[120px] truncate">{scopeBadgeLabel}</span>
                   </button>
 
                   {/* Unified Tools & Skills Pill */}
                   <button
                     type="button"
                     onClick={() => setToolsModalOpen(true)}
+                    aria-label={t("chat.toolsSkills")}
+                    title={t("chat.toolsSkills")}
                     className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
+                      "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border w-8 @min-[650px]/composer:w-auto @min-[650px]/composer:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                       activeToolsAndSkillsCount > 0
                         ? "border-hairline bg-sidebar/80 text-fg hover:border-hairline-strong"
                         : "border-hairline bg-transparent text-fg-secondary hover:bg-muted hover:text-fg",
                     )}
                   >
                     <Wrench className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-                    <span>{t("chat.toolsSkills")}</span>
-                    <span className="rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-fg-secondary">
+                    <span className="hidden @min-[650px]/composer:inline">{t("chat.toolsSkills")}</span>
+                    <span className="hidden @min-[650px]/composer:inline rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-fg-secondary">
                       {activeToolsAndSkillsCount}
                     </span>
                   </button>

@@ -679,16 +679,20 @@ export function SettingsMcpPage() {
                 )}
               </section>
 
-              <ModelPoolSection
-                profiles={draft.model_profiles}
-                savedProfiles={settings.model_profiles}
-                adminToken={adminToken || undefined}
-                onChange={updateProfiles}
-                onDelete={deleteProfile}
-                onMakeDefault={makeProfileDefault}
-              />
-
               <RoleConfigSection
+                renderAdditionalModels={(sharedModels) => (
+                  <ModelPoolSection
+                    role="embedding"
+                    profiles={draft.model_profiles}
+                    savedProfiles={settings.model_profiles}
+                    adminToken={adminToken || undefined}
+                    onChange={updateProfiles}
+                    onDelete={deleteProfile}
+                    onMakeDefault={makeProfileDefault}
+                  >
+                    {sharedModels}
+                  </ModelPoolSection>
+                )}
                 role="embedding"
                 title={t("settings.roleEmbedding")}
                 subtitle={t("settings.roleEmbeddingSub")}
@@ -715,6 +719,19 @@ export function SettingsMcpPage() {
               />
 
               <RoleConfigSection
+                renderAdditionalModels={(sharedModels) => (
+                  <ModelPoolSection
+                    role="reranker"
+                    profiles={draft.model_profiles}
+                    savedProfiles={settings.model_profiles}
+                    adminToken={adminToken || undefined}
+                    onChange={updateProfiles}
+                    onDelete={deleteProfile}
+                    onMakeDefault={makeProfileDefault}
+                  >
+                    {sharedModels}
+                  </ModelPoolSection>
+                )}
                 role="reranker"
                 title={t("settings.roleReranker")}
                 subtitle={t("settings.roleRerankerSub")}
@@ -745,6 +762,21 @@ export function SettingsMcpPage() {
               />
 
               <RoleConfigSection
+                renderAdditionalModels={(sharedModels) => (
+                  <ModelPoolSection
+                    role="llm"
+                    sharedModelIds={[draft.llm.model, draft.llm.default_model, ...draft.llm.extra_models]}
+                    profiles={draft.model_profiles}
+                    savedProfiles={settings.model_profiles}
+                    adminToken={adminToken || undefined}
+                    onChange={updateProfiles}
+                    onDelete={deleteProfile}
+                    onMakeDefault={makeProfileDefault}
+                  >
+                    {sharedModels}
+                  </ModelPoolSection>
+                )}
+                independentModels={draft.model_profiles.filter((profile) => profile.role === "llm").map((profile) => profile.model)}
                 role="llm"
                 title={t("settings.roleLlm")}
                 subtitle={t("settings.roleLlmSub")}

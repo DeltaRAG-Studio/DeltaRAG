@@ -232,7 +232,7 @@ export function LandingPage() {
       <OfflineBanner />
       <div className="flex-1 w-full grid grid-cols-1 lg:grid-cols-[1.06fr_1fr]">
       {/* ==================== LEFT: Adaptive Light/Dark Prism Showcase ==================== */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-hairline bg-gradient-to-br from-[#f8fafd] via-[#f1f5fb] to-[#e9effa] p-10 text-fg dark:border-white/[0.08] dark:from-[#080a0f] dark:via-[#06070a] dark:to-[#0b0e16] dark:text-neutral-100">
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-hairline bg-gradient-to-br from-[#f8fafd] via-[#f1f5fb] to-[#e9effa] px-8 py-7 xl:px-10 text-fg dark:border-white/[0.08] dark:from-[#080a0f] dark:via-[#06070a] dark:to-[#0b0e16] dark:text-neutral-100">
         {/* Subtle Ambient Spectrum Glow */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -264,10 +264,10 @@ export function LandingPage() {
         </div>
 
         {/* Centerpiece: Live Interactive ASCII Optical Prism & Spectral Dispersion */}
-        <div className="relative z-10 mx-auto w-full max-w-[520px] space-y-6">
-          <AsciiPrismCanvas />
+        <div className="relative z-10 mx-auto flex w-full flex-1 flex-col justify-center gap-7 py-5">
+          <AsciiPrismCanvas className="self-center !w-[calc(100%+4rem)] max-w-[960px] xl:!w-[calc(100%+5rem)]" />
 
-          <div className="space-y-2.5 text-center">
+          <div className="mx-auto max-w-md space-y-2.5 text-center">
             <h2 className="text-xl font-semibold tracking-tight text-fg dark:text-white">
               {t("auth.showcaseTagline")}
             </h2>
@@ -276,7 +276,7 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 pt-1">
+          <div className="mx-auto grid w-full max-w-[460px] grid-cols-3 gap-2.5">
             {[
               { value: "89.71%", label: "BEIR SciFact" },
               { value: "89.52%", label: "ViDoRe Vision" },

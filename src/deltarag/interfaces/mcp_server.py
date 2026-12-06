@@ -242,11 +242,12 @@ async def time_travel_search(
     lineage_ids: list[str] | None = None,
     as_known_at: str | None = None,
     top_k: int = 5,
+    historical_tree_boost: bool = False,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
 
     Supports multi-collection search (`collections`) and file-scoped filtering (`lineage_ids`),
-    plus optional `as_known_at` transaction audit time.
+    plus optional `as_known_at` transaction audit time and `historical_tree_boost` ranking.
     """
     svc = await _get_service()
     ts_v = datetime.fromisoformat(at_time)
@@ -259,6 +260,7 @@ async def time_travel_search(
             latency_mode="accurate",
             at_time=ts_v,
             at_tx_time=ts_tx,
+            historical_tree_boost=historical_tree_boost,
             top_k=top_k,
             lineage_ids=lineage_ids,
         )
@@ -296,6 +298,7 @@ async def time_travel_search(
         latency_mode="accurate",
         at_time=ts_v,
         at_tx_time=ts_tx,
+        historical_tree_boost=historical_tree_boost,
         top_k=top_k,
         lineage_ids=lineage_ids,
     )
@@ -351,14 +354,18 @@ async def browse_doc_tree(
     collection: str = "default",
     version: int | None = None,
     section_path: str = "",
+    at_time: datetime | None = None,
+    as_known_at: datetime | None = None,
 ) -> str:
-    """PageIndex-style structured TOC tree navigation for a single document."""
+    """Browse a document tree by version or by the same timestamps used in time_travel_search."""
     svc = await _get_service()
     tree_data = await svc.browse_doc_tree(
         collection_name=collection,
         external_id=external_id,
         version=version,
         section_path=section_path,
+        at_time=at_time,
+        at_tx_time=as_known_at,
     )
     return json.dumps(tree_data, ensure_ascii=False, indent=2)
 

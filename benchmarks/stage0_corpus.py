@@ -25,23 +25,34 @@ class Revision:
     absent: tuple[str, ...] = ()
 
 
-def _source_page(doc: pymupdf.Document, key: int, version: int) -> None:
+def _source_page(
+    doc: pymupdf.Document, key: int, version: int, *, rename_sections: bool = False
+) -> None:
     page = doc.new_page()
-    page.insert_text((50, 72), f"{key}. Operations section {key}", fontsize=20)
+    title = f"{key}. Operations section {key}"
+    if rename_sections and key == 4 and version >= 3:
+        title = "4. Recovery and continuity"
+    offset = 55 if rename_sections else 0
+    page.insert_text((50, 72 + offset), title, fontsize=20)
     page.insert_text(
-        (50, 115), f"Section {key} contains a distinct maintenance procedure and checkpoint."
+        (50, 115 + offset),
+        f"Section {key} contains a distinct maintenance procedure and checkpoint.",
     )
     if key == 2:
         value = OLD if version == 1 else NEW
-        page.insert_text((50, 152), f"{value} for production access and retention.")
+        page.insert_text((50, 152 + offset), f"{value} for production access and retention.")
     if key == (4 if version >= 3 else 3):
-        page.insert_text((50, 152), f"{MOVED} identifies the immutable recovery checkpoint.")
+        page.insert_text(
+            (50, 152 + offset), f"{MOVED} identifies the immutable recovery checkpoint."
+        )
     if key == 6:
-        page.insert_text((50, 152), f"{DELETED} identifies the retired review procedure.")
+        page.insert_text((50, 152 + offset), f"{DELETED} identifies the retired review procedure.")
     if key == 51:
-        page.insert_text((50, 152), f"{INSERTED} records an additional approval checkpoint.")
+        page.insert_text(
+            (50, 152 + offset), f"{INSERTED} records an additional approval checkpoint."
+        )
     if key == 52:
-        page.insert_text((50, 152), f"{FUTURE} records the upcoming approval checkpoint.")
+        page.insert_text((50, 152 + offset), f"{FUTURE} records the upcoming approval checkpoint.")
     if key in {8, 9}:
         # The second half of the table moves when a page is inserted between its halves.
         for row in range(5):
@@ -49,8 +60,8 @@ def _source_page(doc: pymupdf.Document, key: int, version: int) -> None:
             page.draw_line((50, y), (330, y))
         for x in (50, 180, 330):
             page.draw_line((x, 210), (x, 290))
-        page.insert_text((56, 227), "Allocation")
-        page.insert_text((56, 247), TABLE if key == 9 else "Primary row 210")
+        page.insert_text((56, 227 + offset), "Allocation")
+        page.insert_text((56, 247 + offset), TABLE if key == 9 else "Primary row 210")
     if key == 10:
         # The figure has the same text caption. Only a vector bar changes.
         for bar in range(6):
@@ -59,7 +70,7 @@ def _source_page(doc: pymupdf.Document, key: int, version: int) -> None:
             page.draw_rect((x, 290 - height, x + 15, 290), fill=(0.2, 0.4, 0.8))
 
 
-def controlled_revisions(directory: Path) -> list[Revision]:
+def controlled_revisions(directory: Path, *, rename_sections: bool = False) -> list[Revision]:
     directory.mkdir()
     specs = [
         ("initial", ((OLD, 2), (MOVED, 3), (DELETED, 6), (TABLE, 9)), (NEW,)),
@@ -81,7 +92,7 @@ def controlled_revisions(directory: Path) -> list[Revision]:
         path = directory / f"v{version}.pdf"
         with pymupdf.open() as doc:
             for key in keys:
-                _source_page(doc, key, version)
+                _source_page(doc, key, version, rename_sections=rename_sections)
             doc.save(path, no_new_id=True)
         revisions.append(Revision(name, path, anchors, absent))
     return revisions

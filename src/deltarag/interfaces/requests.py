@@ -217,6 +217,7 @@ class SearchRequest(BaseModel):
     latency_mode: SearchLatencyMode = "accurate"
     fusion_mode: FusionMode = "rrf"
     tree_boost_enabled: bool = True
+    historical_tree_boost: bool = False
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     top_k: int = Field(default=5, ge=1, le=30)

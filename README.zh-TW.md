@@ -89,6 +89,18 @@ flowchart LR
 
 ---
 
+## 介面展示
+
+以下為英文淺色介面，使用公開範例文件。
+
+| 工作臺總覽 | 歷史檢索 |
+| --- | --- |
+| [![工作臺總覽](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![歷史檢索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目錄環形圖** | **目錄矩形樹圖** |
+| [![目錄環形圖](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目錄矩形樹圖](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[版本比對](docs/screenshots/version-comparison.png)
+
 ## 快速開始
 
 ### 1. 本機零 Docker 啟動

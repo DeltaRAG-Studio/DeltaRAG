@@ -2239,8 +2239,30 @@ class SqliteStorage(StorageBackend):
             """,
             (collection_id, collection_id),
         )
+        return self._decode_toc_vectors(await cur.fetchall())
+
+    async def get_toc_vectors_for_versions(
+        self, collection_id: str, versions: set[tuple[str, int]]
+    ) -> list[TocNodeVector]:
+        if not versions:
+            return []
+        cur = await self.conn.execute(
+            """
+            SELECT tv.*
+            FROM toc_node_vectors tv
+            JOIN json_each(?) requested
+              ON tv.lineage_id = json_extract(requested.value, '$[0]')
+             AND tv.version = json_extract(requested.value, '$[1]')
+            WHERE tv.collection_id = ?
+            """,
+            (json.dumps(sorted(versions)), collection_id),
+        )
+        return self._decode_toc_vectors(await cur.fetchall())
+
+    @staticmethod
+    def _decode_toc_vectors(rows: list[aiosqlite.Row]) -> list[TocNodeVector]:
         out: list[TocNodeVector] = []
-        for r in await cur.fetchall():
+        for r in rows:
             out.append(
                 TocNodeVector(
                     lineage_id=r["lineage_id"],
@@ -2365,6 +2387,29 @@ class SqliteStorage(StorageBackend):
             out.extend(self._row_to_chunk(r, status=status) for r in await cur.fetchall())
         out.sort(key=lambda c: (c.version, c.valid_from))
         return out
+
+    async def get_lineage_chunks_at(
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+    ) -> list[ChunkRecord]:
+        valid = _to_iso(at_time)
+        tx = _to_iso(at_tx_time) if at_tx_time is not None else None
+        predicate = "c.tx_from <= ? AND c.tx_to > ?" if tx else "c.tx_to = ?"
+        args = [lineage_id, valid, valid, *([tx, tx] if tx else [_INF_ISO])]
+        queries = [
+            f"""
+            SELECT c.*, '{status}' AS snapshot_status,
+                   l.title AS doc_title, l.external_id AS external_id
+            FROM {table} c JOIN doc_lineages l ON l.lineage_id = c.lineage_id
+            WHERE c.lineage_id = ? AND c.valid_from <= ? AND c.valid_to > ? AND {predicate}
+            """
+            for table, status in (
+                ("chunks_active", "CURRENT"),
+                ("chunks_staged", "STAGED"),
+                ("chunks_history", "SUPERSEDED"),
+            )
+        ]
+        cursor = await self.conn.execute(" UNION ALL ".join(queries), args * len(queries))
+        return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
 
     async def get_section_chunks(
         self, lineage_id: str, version: int, section_path_prefix: str = ""

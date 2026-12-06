@@ -91,6 +91,18 @@ Gemessen auf offiziellen Industrie-Benchmarks mit `qwen3-vl-embedding` (1024d) +
 
 ---
 
+## Studio-Ansichten
+
+Englische Oberfläche im hellen Design mit öffentlichen Beispieldokumenten.
+
+| Übersicht | Historische Suche |
+| --- | --- |
+| [![Übersicht](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historische Suche](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Gliederung als Ringdiagramm** | **Gliederung als Treemap** |
+| [![Gliederung als Ringdiagramm](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Gliederung als Treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Versionsvergleich](docs/screenshots/version-comparison.png)
+
 ## Schnellstart
 
 ### 1. Lokale Entwicklung (ohne Docker)

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-06
+
+### Added
+- **Historical navigation at a snapshot**. `browse_doc_tree` on REST (`GET /api/v1/collections/{name}/lineages/{lineage_id}/tree`), the service layer, and MCP now accept `at_time` / `at_tx_time` as an alternative to `version`. The tree resolves the visible revision across the active, staged, and history partitions and recomputes section cross-references from that revision's outline, so historical navigation and `time_travel_search` answer from the same `(valid_time, tx_time)` facts. Storage gained `get_lineage_chunks_at` for SQLite and PostgreSQL plus version-scoped TOC vector loading.
+- **Opt-in historical tree boost**. REST search and MCP `time_travel_search` accept `historical_tree_boost`. It applies the existing TOC soft-scoping prior only to candidates already visible in the snapshot and reuses the query embedding, so no extra embedding call is made. Off by default. On the FIPS 203 draft→final pair, section Hit@5 moved from 26/40 to 27/40, MRR from 0.480 to 0.514, wrong-revision hits stayed at 0, and local P95 went from 92.54 ms to 89.51 ms.
+- **Staged revision page reuse**. Page-level skipping now also covers revisions that target the staged partition, so scheduled revisions reuse unchanged pages instead of re-parsing the whole document. A controlled 52-page PDF reused 51 pages and still surfaced the new evidence after the validity boundary.
+- **Studio showcase**. README files in all seven languages gained a screenshot section: overview, historical search, outline ring, outline treemap, and version comparison. A new five-panel revision-navigation benchmark and a historical TOC evaluation document the measurements, with replay scripts `benchmarks/run_revision_navigation.py` and `benchmarks/run_historical_toc.py`.
+
+### Changed
+- **Tree explorer**. Removed the leader-line callout: focus details now live in the right-hand panel with its own filter box, shares are computed from visible weight and render `<0.1%` for tiny slices, the sunburst expands sections only for the selected document, and chart targets are keyboard-activatable with `aria-pressed` and accessible labels. Delta badges add `split` and `merged`.
+- **Model settings**. The additional-model pool now sits inside each role section (embedding, rerank, chat) and is labelled "Additional models". Adding a model rejects duplicates against the default, utility, and extra chat models and against siblings on the same endpoint; the catalogue inherits the section's role instead of showing a role switcher.
+- **Chat composer**. Pill controls collapse to icon-only below a 650px container so they stay on one row on narrow screens, with tooltips carrying the full labels.
+- **Landing page**. The ASCII prism canvas is larger and vertically centred, and the tagline and benchmark tiles are constrained for wider layouts.
+- **Release checks**. Moved into `ReleaseChecker`: a 30-minute success cache, concurrent-call dedupe, GitHub 429 fallback to the public `/releases/latest` redirect, stale-result marking, and an About note when cached metadata is shown.
+
+### Fixed
+- **Numbered sentences misread as headings**. A numbered line ending in a period is no longer promoted to a heading unless it is bold or clearly larger, which fixes section boundaries in revision navigation.
+- Consolidated PostgreSQL TOC vector decoding into a single helper (no behaviour change).
+
 ### Validation
 
 - **Retrieval freeze.** Ordinary search defaults to one hop. In the 360-question FullWiki check, opt-in adaptive retrieval recovered the same 149 complete evidence chains as fixed two-hop retrieval with 654 searches versus 720. Single-hop retrieval recovered 125. The three previously missed chains passed their separate regression check. [Benchmark and fixtures](docs/FULLWIKI_BRIDGE_RELEASE_CHECK.md)

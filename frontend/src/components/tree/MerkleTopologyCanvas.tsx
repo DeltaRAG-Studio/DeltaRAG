@@ -11,9 +11,9 @@ import {
 import { useMemo, useState } from "react";
 import type { DocLineage, TocDiffNode, TocDiffStatus, TocNode } from "@/api/types";
 import { Badge, DeltaBadge } from "@/components/ui/primitives";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n } from "@/i18n";
 import { cn, formatPercent, shortHash } from "@/lib/utils";
+import { activateChartTarget, formatChartShare, TreemapLabel } from "./chartTargets";
 import { useSunburstRotation } from "./useSunburstRotation";
 
 interface RectBox {
@@ -154,12 +154,6 @@ interface FocusItem {
   hash?: string | null;
   status?: TocDiffStatus;
   color: string;
-  /** Sunburst midpoint angle in degrees (0 = 12 o'clock, 90 = 3 o'clock) & outer radius */
-  midDeg?: number;
-  outerR?: number;
-  /** Treemap anchor point in SVG viewBox coordinates */
-  anchorX?: number;
-  anchorY?: number;
   selected: boolean;
   onClick: () => void;
 }
@@ -177,18 +171,16 @@ interface MerkleTopologyCanvasProps {
   onSelectNode: (payload: { lineageId?: string; sectionPath?: string }) => void;
 }
 
-const SB_W = 540;
+const SB_W = 424;
 const SB_H = 400;
 const SB_CX = 212;
 const SB_CY = 200;
-const SB_TARGET_Y = 92; // Aligns cleanly with the top Focus Callout card in Right 50%
 
-const TM_W = 540;
+const TM_W = 480;
 const TM_H = 384;
 const TM_PAD = 14;
-const TM_PLOT_W = 426;
+const TM_PLOT_W = TM_W - TM_PAD * 2;
 const TM_PLOT_H = TM_H - TM_PAD * 2;
-const TM_TARGET_Y = 92;
 
 /** Complementary sunburst and treemap views with a shared detail panel. */
 export function MerkleTopologyCanvas({
@@ -204,9 +196,9 @@ export function MerkleTopologyCanvas({
   onSelectNode,
 }: MerkleTopologyCanvasProps) {
   const { t } = useI18n();
-  const isWideSplit = useMediaQuery("(min-width: 1024px)", true);
   const [visualMode, setVisualMode] = useState<"sunburst" | "treemap">("sunburst");
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
   const { rotation: rotationDeg, rotate, reset, events: rotationEvents } =
     useSunburstRotation(SB_CX, SB_CY);
 
@@ -262,6 +254,7 @@ export function MerkleTopologyCanvas({
         value: Math.max(1, (doc.active_text_chunks ?? 0) + (doc.active_visual_chunks ?? 0)),
         data: { doc, palIdx: idx },
       }));
+      const totalWeight = docWeighted.reduce((sum, item) => sum + item.value, 0) || 1;
       const boxes = layoutTreemap(docWeighted, {
         x: TM_PAD,
         y: TM_PAD,
@@ -272,7 +265,7 @@ export function MerkleTopologyCanvas({
       for (const box of boxes) {
         const { doc, palIdx } = box.data;
         const color = DOC_PALETTE[palIdx % DOC_PALETTE.length];
-        const sharePct = Math.max(1, Math.round((box.value / collectionStats.total) * 100));
+        const sharePct = (box.value / totalWeight) * 100;
         const key = doc.lineage_id;
         const selected = doc.lineage_id === selectedLineageId;
         const onClick = () => onSelectNode({ lineageId: doc.lineage_id, sectionPath: "" });
@@ -293,8 +286,6 @@ export function MerkleTopologyCanvas({
             chunks: doc.active_text_chunks,
             visuals: doc.active_visual_chunks,
             color,
-            anchorX: box.x + box.w * 0.72,
-            anchorY: box.y + box.h / 2,
             selected,
             onClick,
           },
@@ -329,13 +320,11 @@ export function MerkleTopologyCanvas({
             key,
             title: node.title || node.section_path,
             subtitle: node.section_path,
-            sharePct: Math.max(1, Math.round((1 / diffStats.total) * 100)),
+            sharePct: (1 / diffStats.total) * 100,
             page: node.page_b ?? node.page_a,
             hash: node.hash_b ?? node.hash_a,
             status: node.status,
             color,
-            anchorX: box.x + box.w * 0.72,
-            anchorY: box.y + box.h / 2,
             selected,
             onClick,
           },
@@ -372,7 +361,7 @@ export function MerkleTopologyCanvas({
     const outer: SectorItem[] = [];
 
     if (scope === "collection") {
-      const total = collectionStats.total;
+      const total = activeDocs.reduce((sum, doc) => sum + Math.max(1, (doc.active_text_chunks ?? 0) + (doc.active_visual_chunks ?? 0)), 0) || 1;
       let cursor = 0;
       activeDocs.forEach((doc, idx) => {
         const docVal = Math.max(1, (doc.active_text_chunks ?? 0) + (doc.active_visual_chunks ?? 0));
@@ -381,8 +370,7 @@ export function MerkleTopologyCanvas({
         const end = cursor + span;
         cursor = end;
         const color = DOC_PALETTE[idx % DOC_PALETTE.length];
-        const sharePct = Math.max(1, Math.round((docVal / total) * 100));
-        const midDeg = (((start + end) / 2) * 180) / Math.PI;
+        const sharePct = (docVal / total) * 100;
         const leaves = flattenTocLeaves(doc.active_toc ?? []);
         const selected = doc.lineage_id === selectedLineageId && !selectedSectionPath;
         const onClick = () => onSelectNode({ lineageId: doc.lineage_id, sectionPath: "" });
@@ -394,8 +382,8 @@ export function MerkleTopologyCanvas({
             SB_CY,
             66,
             118,
-            start + 0.008,
-            Math.max(start + 0.02, end - 0.008),
+            start + Math.min(0.008, span / 5),
+            end - Math.min(0.008, span / 5),
           ),
           color,
           selected,
@@ -408,15 +396,13 @@ export function MerkleTopologyCanvas({
             chunks: doc.active_text_chunks,
             visuals: doc.active_visual_chunks,
             color,
-            midDeg,
-            outerR: leaves.length > 0 ? 164 : 118,
             selected: doc.lineage_id === selectedLineageId,
             onClick,
           },
           onClick,
         });
 
-        if (leaves.length > 0) {
+        if (doc.lineage_id === selectedLineageId && leaves.length > 0) {
           const leafSum = leaves.reduce((s, l) => s + Math.max(1, l.chunk_count ?? 1), 0) || 1;
           let sCursor = start;
           leaves.forEach((sec, sIdx) => {
@@ -425,7 +411,6 @@ export function MerkleTopologyCanvas({
             const sStart = sCursor;
             const sEnd = sCursor + sSpan;
             sCursor = sEnd;
-            const sMidDeg = (((sStart + sEnd) / 2) * 180) / Math.PI;
             const sKey = `${doc.lineage_id}::${sec.section_path}::${sIdx}`;
             const sSelected =
               doc.lineage_id === selectedLineageId && selectedSectionPath === sec.section_path;
@@ -438,8 +423,8 @@ export function MerkleTopologyCanvas({
                 SB_CY,
                 124,
                 164,
-                sStart + 0.005,
-                Math.max(sStart + 0.014, sEnd - 0.005),
+                sStart + Math.min(0.005, sSpan / 5),
+                sEnd - Math.min(0.005, sSpan / 5),
               ),
               color,
               selected: sSelected,
@@ -448,13 +433,11 @@ export function MerkleTopologyCanvas({
                 key: sKey,
                 title: sec.title || sec.section_path,
                 subtitle: `${doc.title} · p.${sec.page_num ?? 1}`,
-                sharePct: Math.max(1, Math.round((w / total) * 100)),
+                sharePct: (w / leafSum) * sharePct,
                 chunks: sec.chunk_count ?? 1,
                 visuals: sec.visual_count ?? 0,
                 page: sec.page_num,
                 color,
-                midDeg: sMidDeg,
-                outerR: 164,
                 selected: sSelected,
                 onClick: sClick,
               },
@@ -472,7 +455,6 @@ export function MerkleTopologyCanvas({
         const end = cursor + span;
         cursor = end;
         const color = DIFF_SVG_COLOR[item.node.status];
-        const midDeg = (((start + end) / 2) * 180) / Math.PI;
         const key = `${item.node.section_path}::${idx}`;
         const selected = selectedSectionPath === item.node.section_path;
         const onClick = () =>
@@ -487,8 +469,8 @@ export function MerkleTopologyCanvas({
             SB_CY,
             72,
             158,
-            start + 0.008,
-            Math.max(start + 0.02, end - 0.008),
+            start + Math.min(0.008, span / 5),
+            end - Math.min(0.008, span / 5),
           ),
           color,
           selected,
@@ -496,13 +478,11 @@ export function MerkleTopologyCanvas({
             key,
             title: item.node.title || item.node.section_path,
             subtitle: item.node.section_path,
-            sharePct: Math.max(1, Math.round((1 / total) * 100)),
+            sharePct: (1 / total) * 100,
             page: item.node.page_b ?? item.node.page_a,
             hash: item.node.hash_b ?? item.node.hash_a,
             status: item.node.status,
             color,
-            midDeg,
-            outerR: 158,
             selected,
             onClick,
           },
@@ -555,75 +535,10 @@ export function MerkleTopologyCanvas({
   }, [treemapTiles, hoveredKey]);
 
   const activeFocus = visualMode === "sunburst" ? activeSunburstFocus : activeTreemapFocus;
-
-  // Non-crossing Sunburst leader line: smoothly exits slice rim -> routes cleanly to Right 50% card
-  const sunburstLeader = useMemo(() => {
-    if (!activeSunburstFocus || activeSunburstFocus.midDeg === undefined) return null;
-    const rad = ((activeSunburstFocus.midDeg + rotationDeg - 90) * Math.PI) / 180;
-    const cosA = Math.cos(rad);
-    const sinA = Math.sin(rad);
-    const rOuter = (activeSunburstFocus.outerR ?? 164) + 3;
-    const x0 = SB_CX + rOuter * cosA;
-    const y0 = SB_CY + rOuter * sinA;
-    const endX = SB_W - 2;
-    const targetY = SB_TARGET_Y;
-
-    let path: string;
-    if (cosA >= 0.12) {
-      // Right hemisphere (1 o'clock -> 5 o'clock): crisp angled elbow right into the callout card
-      const rStep = rOuter + 24;
-      const ex = Math.max(SB_CX + 188, SB_CX + rStep * cosA);
-      const ey = Math.max(36, Math.min(SB_H - 36, SB_CY + rStep * sinA));
-      const midX = Math.min(endX - 46, ex + 26);
-      path = `M ${x0.toFixed(1)} ${y0.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)} L ${midX.toFixed(1)} ${targetY.toFixed(1)} L ${endX.toFixed(1)} ${targetY.toFixed(1)}`;
-    } else {
-      // Left hemisphere during free orbital spin: hug outer perimeter arc (never cross donut!)
-      const rOrbit = 179;
-      const ox = SB_CX + rOrbit * cosA;
-      const oy = SB_CY + rOrbit * sinA;
-      const goTop = sinA <= 0;
-      const exitAngle = goTop ? -Math.PI * 0.28 : Math.PI * 0.28;
-      const ax = SB_CX + rOrbit * Math.cos(exitAngle);
-      const ay = SB_CY + rOrbit * Math.sin(exitAngle);
-      const sweep = goTop ? 1 : 0;
-      const midX = SB_CX + 218;
-      path = `M ${x0.toFixed(1)} ${y0.toFixed(1)} L ${ox.toFixed(1)} ${oy.toFixed(1)} A ${rOrbit} ${rOrbit} 0 0 ${sweep} ${ax.toFixed(1)} ${ay.toFixed(1)} L ${midX.toFixed(1)} ${targetY.toFixed(1)} L ${endX.toFixed(1)} ${targetY.toFixed(1)}`;
-    }
-
-    return {
-      x0,
-      y0,
-      endX,
-      endY: targetY,
-      path,
-      color: activeSunburstFocus.color,
-    };
-  }, [activeSunburstFocus, rotationDeg]);
-
-  // Halo-cased Treemap leader line connecting focused tile cleanly to Right 50% card
-  const treemapLeader = useMemo(() => {
-    if (
-      !activeTreemapFocus ||
-      activeTreemapFocus.anchorX === undefined ||
-      activeTreemapFocus.anchorY === undefined
-    ) {
-      return null;
-    }
-    const x0 = activeTreemapFocus.anchorX;
-    const y0 = activeTreemapFocus.anchorY;
-    const channelX = TM_PAD + TM_PLOT_W + 28;
-    const elbowX = channelX + 26;
-    const endX = TM_W - 2;
-    const targetY = TM_TARGET_Y;
-    return {
-      x0,
-      y0,
-      endX,
-      endY: targetY,
-      path: `M ${x0.toFixed(1)} ${y0.toFixed(1)} L ${channelX.toFixed(1)} ${y0.toFixed(1)} L ${elbowX.toFixed(1)} ${targetY.toFixed(1)} L ${endX.toFixed(1)} ${targetY.toFixed(1)}`,
-      color: activeTreemapFocus.color,
-    };
-  }, [activeTreemapFocus]);
+  const query = filter.trim().toLocaleLowerCase();
+  const visibleItems = breakdownItems.filter((item) =>
+    `${item.title} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(query),
+  );
 
   const isEmpty =
     (scope === "collection" && activeDocs.length === 0) ||
@@ -682,6 +597,7 @@ export function MerkleTopologyCanvas({
           <div className="inline-flex rounded-md border border-hairline bg-canvas p-0.5 text-[11px]">
             <button
               type="button"
+              aria-pressed={visualMode === "sunburst"}
               onClick={() => {
                 setVisualMode("sunburst");
                 setHoveredKey(null);
@@ -698,6 +614,7 @@ export function MerkleTopologyCanvas({
             </button>
             <button
               type="button"
+              aria-pressed={visualMode === "treemap"}
               onClick={() => {
                 setVisualMode("treemap");
                 setHoveredKey(null);
@@ -765,10 +682,10 @@ export function MerkleTopologyCanvas({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch">
           {/* LEFT 50%: Chart (Centered on stacked mobile/tablet; 50/50 leader-lined on lg+) */}
-          <div className="relative flex items-center justify-center bg-canvas/35 px-3 py-3 sm:py-4 lg:pr-0 select-none min-h-[260px] sm:min-h-[330px] lg:min-h-[380px]">
+          <div className="relative flex items-center justify-center bg-canvas/35 px-3 py-3 sm:py-4 select-none min-h-[260px] sm:min-h-[330px] lg:min-h-[380px]">
             {visualMode === "sunburst" ? (
               <svg
-                viewBox={isWideSplit ? `0 0 ${SB_W} ${SB_H}` : "16 8 392 384"}
+                viewBox={`0 0 ${SB_W} ${SB_H}`}
                 className="h-[250px] sm:h-[310px] lg:h-[360px] w-full max-w-[360px] lg:max-w-[540px]"
                 aria-label={t("atlas.viewSunburst")}
                 {...rotationEvents}
@@ -805,12 +722,22 @@ export function MerkleTopologyCanvas({
                         stroke="var(--bg-card)"
                         strokeWidth={isFocused ? 2.2 : 1.1}
                         className="cursor-pointer transition-[fill-opacity] duration-150"
-                        onMouseEnter={() => setHoveredKey(s.key)}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={s.selected}
+                        aria-label={`${s.focus.title} · ${formatChartShare(s.focus.sharePct)}`}
+                        onPointerEnter={() => setHoveredKey(s.key)}
+                        onPointerLeave={() => setHoveredKey(null)}
+                        onFocus={() => setHoveredKey(s.key)}
+                        onBlur={() => setHoveredKey(null)}
+                        onKeyDown={(event) => activateChartTarget(event, s.onClick)}
                         onClick={() => {
                           setHoveredKey(s.key);
                           s.onClick();
                         }}
-                      />
+                      >
+                        <title>{`${s.focus.title} · ${formatChartShare(s.focus.sharePct)}`}</title>
+                      </path>
                     );
                   })}
 
@@ -825,12 +752,22 @@ export function MerkleTopologyCanvas({
                         stroke="var(--bg-card)"
                         strokeWidth={isFocused ? 2.5 : 1.5}
                         className="cursor-pointer transition-[fill-opacity] duration-150"
-                        onMouseEnter={() => setHoveredKey(s.key)}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={s.selected}
+                        aria-label={`${s.focus.title} · ${formatChartShare(s.focus.sharePct)}`}
+                        onPointerEnter={() => setHoveredKey(s.key)}
+                        onPointerLeave={() => setHoveredKey(null)}
+                        onFocus={() => setHoveredKey(s.key)}
+                        onBlur={() => setHoveredKey(null)}
+                        onKeyDown={(event) => activateChartTarget(event, s.onClick)}
                         onClick={() => {
                           setHoveredKey(s.key);
                           s.onClick();
                         }}
-                      />
+                      >
+                        <title>{`${s.focus.title} · ${formatChartShare(s.focus.sharePct)}`}</title>
+                      </path>
                     );
                   })}
                 </g>
@@ -843,7 +780,7 @@ export function MerkleTopologyCanvas({
                   textAnchor="middle"
                   className="fill-fg font-mono text-[22px] font-semibold"
                 >
-                  {activeSunburstFocus ? `${activeSunburstFocus.sharePct}%` : `${activeDocs.length}`}
+                  {activeSunburstFocus ? formatChartShare(activeSunburstFocus.sharePct) : `${activeDocs.length}`}
                 </text>
                 <text
                   x={SB_CX}
@@ -851,59 +788,13 @@ export function MerkleTopologyCanvas({
                   textAnchor="middle"
                   className="fill-fg-muted font-mono text-[9.5px] uppercase tracking-wider"
                 >
-                  {scope === "collection"
-                    ? t("atlas.shareLabel")
-                    : formatPercent(diffStats.reuseRatio)}
+                  {t("atlas.shareLabel")}
                 </text>
 
-                {/* Crisp Non-Crossing SVG Leader Line -> Right 50% Detail Card (Desktop 50/50 only) */}
-                {isWideSplit && sunburstLeader && (
-                  <g className="pointer-events-none">
-                    <path
-                      d={sunburstLeader.path}
-                      fill="none"
-                      stroke="var(--bg-card)"
-                      strokeWidth={4.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeOpacity={0.85}
-                    />
-                    <path
-                      d={sunburstLeader.path}
-                      fill="none"
-                      stroke={sunburstLeader.color}
-                      strokeWidth={1.85}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeOpacity={0.92}
-                    />
-                    <circle
-                      cx={sunburstLeader.x0}
-                      cy={sunburstLeader.y0}
-                      r={4.2}
-                      fill={sunburstLeader.color}
-                      stroke="var(--bg-card)"
-                      strokeWidth={1.6}
-                    />
-                    <circle
-                      cx={sunburstLeader.endX}
-                      cy={sunburstLeader.endY}
-                      r={4.5}
-                      fill={sunburstLeader.color}
-                    />
-                    <circle
-                      cx={sunburstLeader.endX}
-                      cy={sunburstLeader.endY}
-                      r={9}
-                      fill={sunburstLeader.color}
-                      fillOpacity={0.22}
-                    />
-                  </g>
-                )}
               </svg>
             ) : (
               <svg
-                viewBox={isWideSplit ? `0 0 ${TM_W} ${TM_H}` : "4 4 446 376"}
+                viewBox={`0 0 ${TM_W} ${TM_H}`}
                 className="h-[250px] sm:h-[310px] lg:h-[360px] w-full max-w-[440px] lg:max-w-[540px]"
                 aria-label={t("atlas.viewTreemap")}
               >
@@ -914,12 +805,21 @@ export function MerkleTopologyCanvas({
                     <g
                       key={tile.key}
                       className="cursor-pointer"
-                      onMouseEnter={() => setHoveredKey(tile.key)}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={tile.selected}
+                      aria-label={`${tile.focus.title} · ${formatChartShare(tile.focus.sharePct)}`}
+                      onPointerEnter={() => setHoveredKey(tile.key)}
+                      onPointerLeave={() => setHoveredKey(null)}
+                      onFocus={() => setHoveredKey(tile.key)}
+                      onBlur={() => setHoveredKey(null)}
+                      onKeyDown={(event) => activateChartTarget(event, tile.onClick)}
                       onClick={() => {
                         setHoveredKey(tile.key);
                         tile.onClick();
                       }}
                     >
+                      <title>{`${tile.focus.title} · ${formatChartShare(tile.focus.sharePct)}`}</title>
                       <rect
                         x={tile.x}
                         y={tile.y}
@@ -928,11 +828,12 @@ export function MerkleTopologyCanvas({
                         rx={7}
                         ry={7}
                         fill={tile.color}
-                        fillOpacity={isFocused ? 0.88 : tile.selected ? 0.7 : 0.34}
-                        stroke={isFocused ? tile.color : "var(--bg-card)"}
+                        fillOpacity={isFocused ? 0.44 : tile.selected ? 0.34 : 0.16}
+                        stroke={isFocused || tile.selected ? tile.color : "var(--bg-card)"}
                         strokeWidth={isFocused ? 2.4 : 1.5}
                         className="transition-all duration-150"
                       />
+                      <TreemapLabel x={tile.x} y={tile.y} width={tile.w} height={tile.h} title={tile.focus.title} share={tile.focus.sharePct} />
                       {tile.hasVisual && tile.w > 20 && tile.h > 20 && (
                         <circle
                           cx={tile.x + tile.w - 10}
@@ -947,50 +848,6 @@ export function MerkleTopologyCanvas({
                   );
                 })}
 
-                {/* Halo-Cased SVG Leader Line -> Right 50% Detail Card (Desktop 50/50 only) */}
-                {isWideSplit && treemapLeader && (
-                  <g className="pointer-events-none">
-                    <path
-                      d={treemapLeader.path}
-                      fill="none"
-                      stroke="var(--bg-card)"
-                      strokeWidth={4.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeOpacity={0.9}
-                    />
-                    <path
-                      d={treemapLeader.path}
-                      fill="none"
-                      stroke={treemapLeader.color}
-                      strokeWidth={1.9}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeOpacity={0.95}
-                    />
-                    <circle
-                      cx={treemapLeader.x0}
-                      cy={treemapLeader.y0}
-                      r={4.5}
-                      fill={treemapLeader.color}
-                      stroke="var(--bg-card)"
-                      strokeWidth={1.8}
-                    />
-                    <circle
-                      cx={treemapLeader.endX}
-                      cy={treemapLeader.endY}
-                      r={4.5}
-                      fill={treemapLeader.color}
-                    />
-                    <circle
-                      cx={treemapLeader.endX}
-                      cy={treemapLeader.endY}
-                      r={9}
-                      fill={treemapLeader.color}
-                      fillOpacity={0.22}
-                    />
-                  </g>
-                )}
               </svg>
             )}
           </div>
@@ -1030,7 +887,7 @@ export function MerkleTopologyCanvas({
                   </div>
                   <div className="shrink-0 text-right font-mono tabular-nums">
                     <div className="text-xl font-semibold text-fg leading-none">
-                      {activeFocus.sharePct}%
+                      {formatChartShare(activeFocus.sharePct)}
                     </div>
                     <div className="mt-1 text-[10px] text-fg-muted uppercase">
                       {t("atlas.shareLabel")}
@@ -1070,14 +927,29 @@ export function MerkleTopologyCanvas({
                 <span>{t("atlas.breakdownList")}</span>
                 <span className="font-mono tabular-nums">{breakdownItems.length}</span>
               </div>
+              {breakdownItems.length > 8 && (
+                <input
+                  type="search"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  placeholder={t("atlas.filterItems")}
+                  aria-label={t("atlas.filterItems")}
+                  className="w-full rounded-md border border-hairline bg-card px-2.5 py-1.5 text-xs text-fg"
+                />
+              )}
               <div className="max-h-[216px] space-y-1 overflow-y-auto pr-1">
-                {breakdownItems.map((item) => {
+                {visibleItems.length === 0 && <p className="px-2 py-3 text-xs text-fg-muted">{t("atlas.noMatchingItems")}</p>}
+                {visibleItems.map((item) => {
                   const isFocused = activeFocus?.key === item.key;
                   return (
                     <button
                       key={item.key}
                       type="button"
-                      onMouseEnter={() => setHoveredKey(item.key)}
+                      aria-pressed={item.selected}
+                      onPointerEnter={() => setHoveredKey(item.key)}
+                      onPointerLeave={() => setHoveredKey(null)}
+                      onFocus={() => setHoveredKey(item.key)}
+                      onBlur={() => setHoveredKey(null)}
                       onClick={item.onClick}
                       className={cn(
                         "group flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer",
@@ -1099,14 +971,14 @@ export function MerkleTopologyCanvas({
                             {item.title}
                           </span>
                           <span className="shrink-0 font-mono text-[11px] font-semibold text-fg-secondary tabular-nums">
-                            {item.sharePct}%
+                            {formatChartShare(item.sharePct)}
                           </span>
                         </div>
                         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted/80">
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{
-                              width: `${Math.max(4, Math.min(100, item.sharePct))}%`,
+                              width: `${Math.min(100, item.sharePct)}%`,
                               backgroundColor: item.color,
                               opacity: isFocused ? 0.95 : 0.6,
                             }}

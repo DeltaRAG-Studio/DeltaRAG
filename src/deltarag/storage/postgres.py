@@ -2097,22 +2097,47 @@ class PostgresStorage(StorageBackend):
                     (collection_id, collection_id),
                 )
             ).fetchall()
-            return [
-                TocNodeVector(
-                    lineage_id=str(r["lineage_id"]),
-                    collection_id=str(r["collection_id"]),
-                    version=int(r["version"]),
-                    section_path=r["section_path"],
-                    title=r["title"],
-                    level=int(r["level"]),
-                    keyphrases=r["keyphrases"] or [],
-                    anchor_embedding=parse_vector(r["anchor_embedding"], r["embedding_dim"]),
-                    text_medoids=r["text_medoids"] or [],
-                    visual_medoids=r["visual_medoids"] or [],
-                    structure_confidence=float(r.get("structure_confidence") if r.get("structure_confidence") is not None else 1.0),
-                )
-                for r in rows
-            ]
+        return self._decode_toc_vectors(rows)
+
+    async def get_toc_vectors_for_versions(
+        self, collection_id: str, versions: set[tuple[str, int]]
+    ) -> list[TocNodeVector]:
+        if not versions:
+            return []
+        lineages, revisions = zip(*sorted(versions), strict=True)
+        async with self.pool.connection() as conn:
+            cur = await conn.execute(
+                """
+                SELECT tv.*, tv.anchor_embedding::text AS anchor_embedding, k.embedding_dim
+                FROM toc_node_vectors tv
+                JOIN collections k ON tv.collection_id = k.collection_id
+                JOIN unnest(%s::uuid[], %s::integer[]) requested(lineage_id, version)
+                  ON tv.lineage_id = requested.lineage_id AND tv.version = requested.version
+                WHERE tv.collection_id = %s::uuid
+                """,
+                (list(lineages), list(revisions), collection_id),
+            )
+            rows = await cur.fetchall()
+        return self._decode_toc_vectors(rows)
+
+    @staticmethod
+    def _decode_toc_vectors(rows: list[dict[str, Any]]) -> list[TocNodeVector]:
+        return [
+            TocNodeVector(
+                lineage_id=str(r["lineage_id"]),
+                collection_id=str(r["collection_id"]),
+                version=int(r["version"]),
+                section_path=r["section_path"],
+                title=r["title"],
+                level=int(r["level"]),
+                keyphrases=r["keyphrases"] or [],
+                anchor_embedding=parse_vector(r["anchor_embedding"], r["embedding_dim"]),
+                text_medoids=r["text_medoids"] or [],
+                visual_medoids=r["visual_medoids"] or [],
+                structure_confidence=float(r.get("structure_confidence") if r.get("structure_confidence") is not None else 1.0),
+            )
+            for r in rows
+        ]
 
     async def get_chunks_by_sections(
         self,
@@ -2224,6 +2249,30 @@ class PostgresStorage(StorageBackend):
                 )
             ).fetchall()
             return [self._row_to_chunk(r, status=r["status"]) for r in rows]
+
+    async def get_lineage_chunks_at(
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+    ) -> list[ChunkRecord]:
+        valid = ensure_utc(at_time)
+        tx = ensure_utc(at_tx_time) if at_tx_time is not None else None
+        predicate = "c.tx_period @> %s::timestamptz" if tx else "upper_inf(c.tx_period)"
+        args = [lineage_id, valid, *([tx] if tx else [])]
+        queries = [
+            f"""
+            SELECT c.*, '{status}' AS snapshot_status,
+                   l.title AS doc_title, l.external_id AS external_id
+            FROM {table} c JOIN doc_lineages l ON l.lineage_id = c.lineage_id
+            WHERE c.lineage_id = %s::uuid AND c.valid_period @> %s::timestamptz AND {predicate}
+            """
+            for table, status in (
+                ("chunks_active", "CURRENT"),
+                ("chunks_staged", "STAGED"),
+                ("chunks_history", "SUPERSEDED"),
+            )
+        ]
+        async with self.pool.connection() as conn:
+            cursor = await conn.execute(" UNION ALL ".join(queries), args * len(queries))
+            return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
 
     async def get_section_chunks(
         self, lineage_id: str, version: int, section_path_prefix: str = ""

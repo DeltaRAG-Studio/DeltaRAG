@@ -16,7 +16,7 @@ import type { ModelCatalogEntry } from "@/api/types";
 import type { ModelProfileDraft, RoleKey } from "@/components/settings/types";
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { OptionSelect } from "@/components/ui/OptionSelect";
-import { useI18n, type MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n";
 
 interface ModelCatalogPanelProps {
   open: boolean;
@@ -25,12 +25,6 @@ interface ModelCatalogPanelProps {
   adminToken?: string;
   onAdd: (draft: ModelProfileDraft) => void;
 }
-
-const ROLE_LABEL: Record<RoleKey, MessageKey> = {
-  embedding: "settings.poolRoleEmbedding",
-  reranker: "settings.poolRoleReranker",
-  llm: "settings.poolRoleLlm",
-};
 
 function toProfile(entry: ModelCatalogEntry, fallbackRole: RoleKey): ModelProfileDraft {
   const role: RoleKey =
@@ -71,14 +65,10 @@ export function ModelCatalogPanel({
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [role, setRole] = useState<RoleKey | "all">(initialRole);
+  const role = initialRole;
   const [provider, setProvider] = useState("all");
   const [nonce, setNonce] = useState(0);
   const refreshRef = useRef(false);
-
-  useEffect(() => {
-    if (open) setRole(initialRole);
-  }, [open, initialRole]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 300);
@@ -93,7 +83,7 @@ export function ModelCatalogPanel({
       return api.fetchModelCatalog(
         {
           q: debounced,
-          role: role === "all" ? undefined : role,
+          role: role,
           provider: provider === "all" ? undefined : provider,
           limit: 120,
           refresh: shouldRefresh || undefined,
@@ -142,18 +132,6 @@ export function ModelCatalogPanel({
                 className="pl-8 text-xs"
               />
             </div>
-            <OptionSelect
-              className="w-36 shrink-0"
-              size="sm"
-              value={role}
-              onValueChange={(next) => setRole(next as RoleKey | "all")}
-              options={[
-                { value: "all", label: t("settings.catalogAllRoles") },
-                { value: "embedding", label: t(ROLE_LABEL.embedding) },
-                { value: "reranker", label: t(ROLE_LABEL.reranker) },
-                { value: "llm", label: t(ROLE_LABEL.llm) },
-              ]}
-            />
             <OptionSelect
               className="w-40 shrink-0"
               size="sm"

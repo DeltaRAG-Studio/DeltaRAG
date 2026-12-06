@@ -355,6 +355,7 @@ class SearchResponse(BaseModel):
     latency_mode: SearchLatencyMode
     fusion_mode: FusionMode = "rrf"
     tree_boost_enabled: bool = True
+    historical_tree_boost: bool = False
     index_freshness: Literal["ready", "partial_pending"] = "ready"
     at_time: datetime | None = None
     at_tx_time: datetime | None = None

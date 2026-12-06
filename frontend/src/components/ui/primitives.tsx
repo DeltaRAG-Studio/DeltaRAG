@@ -116,8 +116,10 @@ export function Badge({
   );
 }
 
+type DeltaState = DiffAction | TocDiffStatus | "split" | "merged";
+
 const DELTA_STYLES: Record<
-  DiffAction | TocDiffStatus,
+  DeltaState,
   { key: MessageKey; cls: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   reused: {
@@ -132,6 +134,16 @@ const DELTA_STYLES: Record<
   },
   shifted: {
     key: "delta.shifted",
+    cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
+    icon: ArrowUpDown,
+  },
+  split: {
+    key: "delta.split",
+    cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
+    icon: ArrowUpDown,
+  },
+  merged: {
+    key: "delta.merged",
     cls: "border-delta-shifted/25 bg-delta-shifted/10 text-delta-shifted",
     icon: ArrowUpDown,
   },
@@ -166,7 +178,7 @@ export function DeltaBadge({
   state,
   compact = false,
 }: {
-  state: DiffAction | TocDiffStatus;
+  state: DeltaState;
   compact?: boolean;
 }) {
   const { t } = useI18n();

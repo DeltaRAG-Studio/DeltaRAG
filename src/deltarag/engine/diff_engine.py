@@ -835,9 +835,18 @@ class DeltaDiffEngine:
             for ch in all_live_facts
             if intersect_valid(ch.valid_from, ch.valid_to, eff_valid_from, eff_valid_to) is not None
         ]
-        prev_active_for_skip = [
-            ch for ch in all_live_facts if ch.status == "CURRENT"
-        ] if (prev_lineage and not prev_lineage.is_deleted and target_partition == "chunks_active") else []
+        # Parsing may reuse unchanged pages from the active document even when
+        # the new revision is staged. The interval diff still decides what to write.
+        can_skip_pages = (
+            prev_lineage is not None
+            and not prev_lineage.is_deleted
+            and not model_changed
+            and target_partition in {"chunks_active", "chunks_staged"}
+        )
+        prev_active_for_skip = (
+            [chunk for chunk in all_live_facts if chunk.status == "CURRENT"]
+            if can_skip_pages else []
+        )
 
         # Stage 0 & 1: Layout-Aware Parse (Tall-Box XY-Cut + Sound Page Skip)
         t_parse = time.perf_counter()
@@ -848,16 +857,9 @@ class DeltaDiffEngine:
                 file_path,
                 title=title,
                 prev_page_fingerprints=(
-                    prev_lineage.page_fingerprints
-                    if (
-                        prev_lineage
-                        and not prev_lineage.is_deleted
-                        and target_partition == "chunks_active"
-                        and not model_changed
-                    )
-                    else None
+                    prev_lineage.page_fingerprints if can_skip_pages and prev_lineage else None
                 ),
-                prev_active_chunks=prev_active_for_skip if not model_changed else [],
+                prev_active_chunks=prev_active_for_skip,
             )
         elif text_content is not None:
             parsed = self.parser.parse_text(text_content, title=title, source_format=source_format)

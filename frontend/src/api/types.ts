@@ -256,7 +256,7 @@ export interface AnchorEvolutionPair {
   anchor_id: string;
   modality: Modality;
   section_path: string;
-  change_type: "modified" | "added" | "removed" | "shifted";
+  change_type: "modified" | "added" | "removed" | "shifted" | "split" | "merged";
   before: ChunkRecord | null;
   after: ChunkRecord | null;
 }
@@ -672,6 +672,7 @@ export interface RemoteModelItem {
 }
 
 export interface UpdateCheckResult {
+  stale?: boolean;
   status: "ok" | "no_releases" | "error";
   current_version: string;
   latest_version: string;

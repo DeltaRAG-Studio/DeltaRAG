@@ -91,6 +91,18 @@ Mesurés sur des benchmarks officiels avec `qwen3-vl-embedding` (1024d) + `qwen3
 
 ---
 
+## Aperçu de Studio
+
+Interface en anglais avec thème clair et documents d’exemple publics.
+
+| Vue d’ensemble | Recherche historique |
+| --- | --- |
+| [![Vue d’ensemble](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Recherche historique](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Plan en anneaux** | **Plan en carte arborescente** |
+| [![Plan en anneaux](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Plan en carte arborescente](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Comparaison de versions](docs/screenshots/version-comparison.png)
+
 ## Démarrage rapide
 
 ### 1. Développement local (sans Docker)

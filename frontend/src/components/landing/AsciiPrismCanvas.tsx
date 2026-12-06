@@ -52,8 +52,8 @@ export function AsciiPrismCanvas({ className }: AsciiPrismCanvasProps) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let isDark = document.documentElement.classList.contains("dark");
 
-    const cols = 64;
-    const rows = 28;
+    const cols = 90;
+    const rows = 38;
     const cellW = 8.4;
     const cellH = 12.2;
     const logicalW = Math.ceil(cols * cellW);
@@ -65,10 +65,10 @@ export function AsciiPrismCanvas({ className }: AsciiPrismCanvasProps) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const apexX = 0.48;
-    const apexY = 0.14;
+    const apexY = 0.10;
     const leftX = 0.27;
     const rightX = 0.69;
-    const baseY = 0.82;
+    const baseY = 0.86;
 
     const pointToSegDist = (
       px: number,
@@ -153,7 +153,7 @@ export function AsciiPrismCanvas({ className }: AsciiPrismCanvasProps) {
           if (nx > apexX + 0.05 && !inside) {
             const t = Math.max(0, (nx - 0.57) / 0.43);
             const fanCenter = 0.56 + tiltY * 1.4;
-            const halfSpread = 0.03 + t * 0.23;
+            const halfSpread = 0.025 + t * 0.34;
             const rel = (ny - (fanCenter - halfSpread)) / (2 * halfSpread);
 
             if (rel >= 0 && rel <= 1) {
@@ -167,7 +167,7 @@ export function AsciiPrismCanvas({ className }: AsciiPrismCanvasProps) {
                   Math.floor((1 - t * 0.45 + wave * 0.22) * (RAINBOW_GLYPHS.length - 1)),
                 ),
               );
-              const edgeFade = 1 - Math.abs(rel - 0.5) * 0.35;
+              const edgeFade = (1 - Math.abs(rel - 0.5) * 0.45) * (1 - 0.30 * t);
               const alpha = Math.max(0.32, Math.min(0.96, (0.72 + wave * 0.2) * edgeFade));
               ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${alpha.toFixed(2)})`;
               ctx.fillText(RAINBOW_GLYPHS[RAINBOW_GLYPHS.length - 1 - glyphIdx], px, py);

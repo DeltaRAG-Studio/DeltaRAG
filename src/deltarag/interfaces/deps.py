@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import secrets
-from typing import Any
+from typing import Any, ClassVar
 
 from fastapi import HTTPException, Request
 
 from deltarag.auth import SESSION_COOKIE_NAME, has_permission
+from deltarag.engine.api_keys import looks_like_api_key
+from deltarag.engine.benchmark import BENCHMARK_TENANT
 from deltarag.engine.service import DeltaRAGService
+from deltarag.engine.usage import bind_usage_actor
 from deltarag.models import (
     CollectionInfo,
 )
@@ -106,7 +109,103 @@ class RequestAccess:
                 detail=f"Insufficient permissions: requires '{required_permission}'.",
             )
         active_tenant = status.get("active_tenant") or {"tenant_id": "default", "slug": "default"}
+        bind_usage_actor(str(active_tenant["tenant_id"]), user["user_id"])
         return True, str(active_tenant["tenant_id"]), active_tenant, user
+
+    # Scope -> session permission. A scoped API key needs no mapping: its grant *is* the scope.
+    SCOPE_PERMISSIONS: ClassVar[dict[str, str]] = {
+        "search:read": "docs:read",
+        "docs:read": "docs:read",
+        "tree:read": "docs:read",
+        "time_travel:read": "docs:read",
+        "usage:read": "docs:read",
+        "benchmark:run": "docs:write",
+        "ingest:write": "docs:write",
+        "docs:delete": "docs:write",
+        "docs:purge": "settings:write",
+        "web:fetch": "chat:use",
+    }
+
+    async def authorize_programmatic(
+        self,
+        request: Request,
+        *,
+        scope: str | None,
+        collection: str | None = None,
+        require_workspace_admin: bool = False,
+        allow_new_collection: bool = False,
+    ) -> dict[str, Any]:
+        """Accept a scoped API key or a signed-in member session for the same tool call.
+
+        API keys are strictly narrower than sessions: the key must carry the scope and
+        the requested collection must belong to the key's workspace. Signed-in users go
+        through the existing RBAC path, so Studio "try it" and third-party clients share
+        one implementation.
+        """
+        token = self.extract_session_token(request)
+        if token and looks_like_api_key(token):
+            key = await self.service.authenticate_api_key(token)
+            if key is None:
+                raise HTTPException(status_code=401, detail="Invalid or revoked API key.")
+            if scope is not None and not self.service.api_key_can(key, scope):
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"This API key lacks the '{scope}' scope.",
+                )
+            if require_workspace_admin:
+                raise HTTPException(
+                    status_code=403,
+                    detail="This operation requires a workspace administrator session, not an API key.",
+                )
+            if collection is not None:
+                col = await self.service.get_collection(collection)
+                if col is None and not allow_new_collection:
+                    raise HTTPException(
+                        status_code=404, detail=f"Collection '{collection}' not found."
+                    )
+                if col is not None and col.tenant_id != key["tenant_id"]:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="The API key belongs to a different workspace.",
+                    )
+            bind_usage_actor(key["tenant_id"], f"api_key:{key['key_id']}")
+            return {
+                "tenant_id": key["tenant_id"],
+                "actor": f"api_key:{key['prefix']}",
+                "user": None,
+                "scopes": list(key.get("scopes") or []),
+                "api_key_id": key["key_id"],
+            }
+
+        permission = self.SCOPE_PERMISSIONS[scope] if scope else "docs:read"
+        _, tenant_id, _, user = await self.resolve_tenant_context(
+            request, required_permission="docs:read"
+        )
+        if user is None:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        col = await self.service.get_collection(collection) if collection is not None else None
+        if collection is not None and col is None and not allow_new_collection:
+            raise HTTPException(status_code=404, detail=f"Collection '{collection}' not found.")
+        if col is not None:
+            collection_tenant = await self.assert_collection_access(
+                request, col.name,
+                required_permission="docs:write" if scope == "docs:purge" else permission,
+            )
+            if collection_tenant != tenant_id:
+                raise HTTPException(status_code=409, detail="The active workspace changed. Retry the request.")
+            if permission == "docs:write":
+                permission = "docs:read"  # Collection write grants have already been checked.
+        if require_workspace_admin:
+            permission = "settings:write"
+        if not has_permission(user.get("effective_role") or user["role"], permission):
+            raise HTTPException(status_code=403, detail=f"Insufficient permissions: requires '{permission}'.")
+        return {
+            "tenant_id": tenant_id,
+            "actor": f"user:{(user or {}).get('user_id', 'anonymous')}",
+            "user": user,
+            "scopes": [],
+            "api_key_id": "",
+        }
 
     async def ensure_tenant_starter_collection(self, tenant: dict[str, Any]) -> CollectionInfo:
         tid = str(tenant["tenant_id"])
@@ -150,8 +249,10 @@ class RequestAccess:
         rbac_active, active_tid, _, user = await self.resolve_tenant_context(
             request, required_permission=role_permission
         )
+        owner = await self.get_collection_owner_tid(collection_name)
+        if owner == BENCHMARK_TENANT:
+            raise HTTPException(status_code=404, detail="Knowledge base not found.")
         if rbac_active:
-            owner = await self.get_collection_owner_tid(collection_name)
             if owner != active_tid:
                 raise HTTPException(
                     status_code=403,

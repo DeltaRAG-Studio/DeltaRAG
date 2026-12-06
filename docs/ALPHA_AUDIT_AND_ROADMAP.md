@@ -33,7 +33,7 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 | --- | --- | --- |
 | 增删改无需重构整个知识库 | 按文档谱系计算增量，模型感知的嵌入缓存、页级预过滤、片段移动复用、归档与清除路径齐备；跨版本演化对齐已重构为分块 `int32` SciPy CSR + 单次 BLAS 批量余弦 + 连通分量匈牙利匹配（NIST FIPS 203 草案→终稿对齐 `12,696 ms → 272 ms`，提速 **46.6×**，总墙钟 `14.95 s → 2.63 s`）。SQLite 与真实 Docker PostgreSQL/ParadeDB 均已跑通增量复用与双时态回归。 | SQLite 单文档固定修订已覆盖 0、1,000、10,000 份背景文档。PyMuPDF 已验证预约版本跳页，Docling/MinerU 完整版面管线和 PostgreSQL 并发改删与故障重启仍待压测。 |
 | 快速响应并降低模型成本 | 同步写入跳过未变化片段嵌入；异步模式已落地事务性持久化队列 `embedding_jobs`（SQLite + PostgreSQL `FOR UPDATE SKIP LOCKED`）、指数退避重试、`PENDING/READY/FAILED` 状态跟踪、启动恢复 worker、世代 CAS 校验与版本级 TOC 回填；Stage-0 故障恢复探针与 `--strict` 已 **100% 通过**。多库联邦检索 `search_multi` 已升级为两阶段（单次查询嵌入 + 单次全局预算受控精排）。已补齐 `deltarag-setup` 与 NVIDIA vLLM / Apple `vllm-metal` 部署链路。 | 异步模式仍在提交前执行同步文件解析，长 PDF 首次解析耗时仍计入提交延迟。真实在线模型（DashScope / vLLM）的端到端延迟预算、HTTP 请求数与账单用量尚待实测采集。 |
-| 原生多模态嵌入、召回与重排 | 核心链路支持文本／视觉候选、BM25、RRF/PoTAS 融合及跨模态重排；已修复 `lineage_ids` 限定检索中对无向量/`PENDING` 片段误赋 `vector_score = 0.0` 的评分失真。仓库 ViDoRe TAT-DQA 实测 `89.52% NDCG@5`。 | ViDoRe 实验仍绕过真实 PDF 解析器，缺少真实 PDF 入库后的图搜图、图文组合查询、整页 vs 区域裁剪、跨页表与数字微变消融基准。纯图片在向量 `PENDING/FAILED` 期缺乏可依赖的关键词兜底，超时或无视觉能力时的显式降级状态需统一口径。 |
+| 原生多模态嵌入、召回与重排 | 核心链路支持文本／视觉候选、BM25、RRF/PoTAS 融合及跨模态重排；已修复 `lineage_ids` 限定检索中对无向量/`PENDING` 片段误赋 `vector_score = 0.0` 的评分失真。仓库 ViDoRe TAT-DQA 实测 `89.52% NDCG@5`。 | ViDoRe 实验仍绕过真实 PDF 解析器，缺少真实 PDF 入库后的图搜图、图文组合查询、整页 vs 区域裁剪、跨页表与数字微变消融基准。纯图片在向量 `PENDING/FAILED` 期缺乏可依赖的关键词兜底。超时、无视觉能力与未就绪的统一降级口径已落地（`result_status` / `vector_readiness` / `degradations`）。 |
 | 目录树、向量检索与时序版本控制 | 现行查询已有目录补召回与软加权，支持目录对比、双时态（Valid × Tx）查询与历史原文页码保留；前端已上线 `/tree` 50/50 视觉图谱、`/diff` 快速文档切换与 AI 对话多库/单文件限定检索。 | 历史目录与检索已按同一 `(valid_time, tx_time)` 对齐，目录加权支持显式启用。受控长 PDF 与 FIPS 203 两版已有章节级对照，其他语料上的稳定增益仍待验证。 |
 
 代码入口见 [增量引擎](../src/deltarag/engine/diff_engine.py)、[PDF 解析](../src/deltarag/parsers/docling_parser.py)、[检索引擎](../src/deltarag/engine/retrieval.py)、[联邦检索](../src/deltarag/engine/service.py)、[vLLM 适配](../src/deltarag/providers/vllm.py)、[安装工具](../src/deltarag/setup_cli.py)、[核心不变量回归](../tests/test_algorithm_invariants.py)、[阶段 1 加固回归](../tests/test_stage1_hardening_and_algorithms.py)、[企业栈集成测试](../tests/test_docker_enterprise_stack.py) 与 [Stage-0 基准脚本](../benchmarks/run_stage0.py)。
@@ -70,11 +70,15 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 补齐本地自托管部署链路（`deltarag-setup`、Docker Compose `vllm` GPU Profile 与 `chat-embeddings` 协议适配）。
 - [ ] 用真实视觉模型（DashScope `qwen3-vl-*` 与本地 NVIDIA vLLM）跑通真实 PDF 解析入库、文本搜图、图搜图、图文联合查询与跨模态重排的端到端基准，补齐目前 ViDoRe 绕过 PDF 解析器的缺口。
 - [ ] 对照整页视觉 vs 区域视觉、纯文本 vs 分模态召回、精排开 vs 关；对金融表格、流程图、含文字截图分别记录 Recall@K、nDCG@K、引用准确率、P95 延迟与每查询模型用量。
-- [ ] 明确视觉模型超时、无视觉能力或纯图切片处于 `PENDING/FAILED` 状态时的降级行为与接口返回标识，确保调用方能区分“模型不可用/未就绪”与“确实无命中”。
+- [x] 明确视觉模型超时、无视觉能力或纯图切片处于 `PENDING/FAILED` 状态时的降级行为与接口返回标识。`SearchResponse` 新增 `result_status`、`vector_readiness`、`channels`、`degradations` 与 `chunk_counts`，MCP 工具输出 `retrieval_health`；`degraded_empty` 与 `not_ready` 作为重试信号，与真正的无命中区分。见[检索降级与就绪状态](RETRIEVAL_DEGRADATION_2026-12-06.md)。
+
+- [x] 提供可复跑的检索基准页面：按 BEIR 协议计算 nDCG@10 / MRR@10 / Recall@5,10 与 P50/P95，逐题保留召回通道、降级事件与排序来源；内置离线样例，公开数据集仅在下载到本地且为全量运行时才给出与公开基线的对比。见[用量、基准、工具 API 与一键部署](USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)。
 
 通过条件为真实 PDF 链路能稳定检索视觉证据，能够量化各模块的质量收益与模型成本，并清晰暴露降级状态。
 
 ### 3. 证明目录与历史检索的联合价值
+
+本轮算法取舍和验收停止条件见 [DeltaRAG 检索方案与验收决策](RAG_SOLUTION_DECISION.md)。
 
 - [x] 前端交互入口已初步就位：跨库/多文件检索范围选择器（AI 对话 `SearchScopeModal`）、`/tree` 目录视觉图谱与 `/diff` 跨版本对比切换。
 - [x] 修复 PyMuPDF 双栏页的阅读顺序和增量页复用，使用 ACL 论文和两版 NIST FIPS 203 回归阅读顺序及标题识别。见[公开数据复测](PUBLIC_DATA_RETRIEVAL_AUDIT_2026-12-05.md#双栏修复后的同批复测)。
@@ -100,10 +104,12 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 完成服务端物理租户归属（`collections.tenant_id`、`chat_conversations.(tenant_id, owner_user_id)`）与多对多 `blob_acl` 鉴权（SQLite & PostgreSQL），封堵跨库 `lineage_id` IDOR、MCP 工具越权放宽、`blobs/*` 未授权访问与路径穿越风险。
 - [x] 上线 CI/CD（`ci.yml` 含实时 Docker PostgreSQL/Redis/Qdrant/RustFS 集成测试 + `release.yml`）、GitHub Releases 版本检查与首次注册交互导览。
 - [ ] 推进 PostgreSQL **Row-Level Security (RLS)** 物理行级租户隔离与连接池租户上下文绑定（生产多租户深化项）。
+- [x] 提供工作区级 API Key 与工具级作用域，使 REST 与 MCP 的内置能力对齐（检索、目录、时间旅行、入库、基准），密钥永不继承管理员权限。
+- [x] 支持知识库互操作：OKF v0.3 bundle 导入/导出、NLWeb `/ask` 形状、OpenAI vector store 检索形状，并用能力清单暴露给外部平台。见[知识库互操作协议调研与适配](KNOWLEDGE_BASE_INTEROP_2026-12-06.md)。
 - [ ] 补齐外部数据源增量连接器（Webhook / S3 / Confluence / Notion / Git 同步）及 HNSW 高频删改下的 Churn-Aware 自动压缩验证。
 
 ## 发布边界与当前验证
 
-- **自动化测试**：离线后端测试已增至 **62 项全部通过**（`uv run pytest --ignore=tests/test_docker_enterprise_stack.py`），另含 **4 项实时 Docker 企业栈集成测试**（PostgreSQL/ParadeDB、Redis、Qdrant、RustFS，已在 GitHub Actions CI 自动执行），共 **66 项**；Stage-0 严格模式基准现已 **100% 通过**。
+- **自动化测试**：离线后端测试 **180 项全部通过**（含 10 项需实时服务的用例在离线环境跳过），Docker 企业栈集成测试（PostgreSQL/ParadeDB、Redis、Qdrant、RustFS）在 GitHub Actions CI 自动执行；Stage-0 严格模式基准 **100% 通过**。
 - **多租户安全状态**：此前审计指出的“服务端数据路径未绑定租户身份”已由应用层 + 物理列 + `blob_acl` 闭环修复并通过安全回归测试，已具备内测/团队试点条件；面向严格多租户 SaaS 生产部署仍建议完成 PostgreSQL RLS 物理行级隔离。
 - **尚未覆盖的实测边界**包括真实 Docling/MinerU 完整版面解析、千/万级背景语料下的跨后端并发改删与恢复、真实 PDF 端到端在线多模态检索基准与生产 P95 压测。

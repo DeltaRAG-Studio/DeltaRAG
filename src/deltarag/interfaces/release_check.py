@@ -13,6 +13,7 @@ REPO = "DeltaRAG-Studio/DeltaRAG"
 REPO_URL = f"https://github.com/{REPO}"
 RELEASES_URL = f"{REPO_URL}/releases"
 LATEST_API = f"https://api.github.com/repos/{REPO}/releases/latest"
+RAW_CHANGELOG = f"https://raw.githubusercontent.com/{REPO}"
 _VERSION = re.compile(r"[vV]?(\d+)\.(\d+)\.(\d+)")
 
 
@@ -43,6 +44,23 @@ def _result(
     }
 
 
+async def _fill_release_notes(client: httpx.AsyncClient, result: dict[str, Any]) -> dict[str, Any]:
+    if not result["has_update"] or result["release_body"].strip():
+        return result
+    tag = result["release_tag"]
+    try:
+        response = await client.get(f"{RAW_CHANGELOG}/{tag}/CHANGELOG.md")
+        response.raise_for_status()
+    except httpx.HTTPError:
+        return result
+    version = re.escape(result["latest_version"])
+    heading = re.search(rf"(?m)^##\s+\[?v?{version}(?:\]|(?=\s|$))[^\n]*$", response.text)
+    if heading is None:
+        return result
+    body = re.split(r"(?m)^##\s+", response.text[heading.end():], maxsplit=1)[0]
+    return {**result, "release_body": body.strip()[:8000]}
+
+
 async def _fetch_latest() -> dict[str, Any]:
     async with httpx.AsyncClient(
         timeout=4.0, headers={"User-Agent": f"DeltaRAG/{__version__}"}
@@ -54,7 +72,7 @@ async def _fetch_latest() -> dict[str, Any]:
             response.raise_for_status()
             info = response.json()
             if isinstance(info, dict) and _VERSION.fullmatch(str(info.get("tag_name", ""))):
-                return _result("ok", info)
+                return await _fill_release_notes(client, _result("ok", info))
         except (httpx.HTTPError, ValueError):
             pass
 
@@ -65,7 +83,7 @@ async def _fetch_latest() -> dict[str, Any]:
             if url.scheme == "https" and url.host == "github.com" and url.path.startswith(prefix):
                 tag = url.path.removeprefix(prefix)
                 if _VERSION.fullmatch(tag):
-                    return _result("ok", {"tag_name": tag})
+                    return await _fill_release_notes(client, _result("ok", {"tag_name": tag}))
         if response.status_code == 404:
             return _result("no_releases")
         raise ValueError("Latest release link did not return a stable version")

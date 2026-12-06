@@ -25,6 +25,7 @@ const SPECTRUM_RGB_LIGHT: [number, number, number][] = [
 const BEAM_GLYPHS = ["─", "═", "━", "›", "»", "·"];
 const RAINBOW_GLYPHS = ["@", "#", "%", "=", "+", "*", "~", "·"];
 const MATRIX_GLYPHS = [".", "·", ":", "-", "0", "1", "a", "f", "Δ", "░"];
+const PRISM_SCALE = 0.7;
 
 interface AsciiPrismCanvasProps {
   className?: string;
@@ -64,11 +65,14 @@ export function AsciiPrismCanvas({ className }: AsciiPrismCanvasProps) {
     canvas.height = Math.round(logicalH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const apexX = 0.48;
-    const apexY = 0.10;
-    const leftX = 0.27;
-    const rightX = 0.69;
-    const baseY = 0.86;
+    const apexX = 0.5;
+    const centerY = 0.48;
+    const halfWidth = 0.21 * PRISM_SCALE;
+    const halfHeight = 0.38 * PRISM_SCALE;
+    const apexY = centerY - halfHeight;
+    const leftX = apexX - halfWidth;
+    const rightX = apexX + halfWidth;
+    const baseY = centerY + halfHeight;
 
     const pointToSegDist = (
       px: number,

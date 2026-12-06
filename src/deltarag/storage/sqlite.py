@@ -397,6 +397,54 @@ class SqliteStorage(StorageBackend):
 
             CREATE INDEX IF NOT EXISTS idx_chat_msg_conv ON chat_messages(conversation_id, created_at);
 
+            CREATE TABLE IF NOT EXISTS conversation_shares (
+                token           TEXT PRIMARY KEY,
+                conversation_id TEXT UNIQUE NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
+                tenant_id       TEXT NOT NULL DEFAULT 'default',
+                scope           TEXT NOT NULL DEFAULT 'workspace',
+                tenant_ids_json TEXT NOT NULL DEFAULT '[]',
+                allow_clone     INTEGER NOT NULL DEFAULT 1,
+                created_by      TEXT NOT NULL DEFAULT '',
+                created_at      TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS api_keys (
+                key_id      TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                key_hash    TEXT UNIQUE NOT NULL,
+                prefix      TEXT NOT NULL,
+                tenant_id   TEXT NOT NULL DEFAULT 'default',
+                created_by  TEXT NOT NULL DEFAULT '',
+                scopes_json TEXT NOT NULL DEFAULT '[]',
+                last_used_at TEXT,
+                created_at  TEXT NOT NULL,
+                revoked_at  TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_api_keys_tenant ON api_keys(tenant_id);
+
+            CREATE TABLE IF NOT EXISTS usage_events (
+                event_id       TEXT PRIMARY KEY,
+                tenant_id      TEXT NOT NULL DEFAULT 'default',
+                user_id        TEXT NOT NULL DEFAULT '',
+                source         TEXT NOT NULL,
+                provider       TEXT NOT NULL DEFAULT '',
+                model          TEXT NOT NULL DEFAULT '',
+                operation      TEXT NOT NULL DEFAULT '',
+                prompt_tokens  INTEGER NOT NULL DEFAULT 0,
+                output_tokens  INTEGER NOT NULL DEFAULT 0,
+                total_tokens   INTEGER NOT NULL DEFAULT 0,
+                estimated      INTEGER NOT NULL DEFAULT 1,
+                ref_id         TEXT NOT NULL DEFAULT '',
+                collection     TEXT NOT NULL DEFAULT '',
+                metadata_json  TEXT NOT NULL DEFAULT '{}',
+                created_at     TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_usage_tenant_time ON usage_events(tenant_id, created_at);
+            CREATE INDEX IF NOT EXISTS idx_usage_user_time ON usage_events(user_id, created_at);
+            CREATE INDEX IF NOT EXISTS idx_usage_source ON usage_events(source, created_at);
+
             CREATE TABLE IF NOT EXISTS doc_version_chunks (
                 id              INTEGER PRIMARY KEY AUTOINCREMENT,
                 lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
@@ -480,6 +528,11 @@ class SqliteStorage(StorageBackend):
             """
         )
         # Non-destructive schema migration for existing SQLite databases
+        job_columns = await (await self._conn.execute("PRAGMA table_info(embedding_jobs)")).fetchall()
+        if not any(column[1] == "usage_user_id" for column in job_columns):
+            await self._conn.execute(
+                "ALTER TABLE embedding_jobs ADD COLUMN usage_user_id TEXT NOT NULL DEFAULT ''"
+            )
         cols_cur = await self._conn.execute("PRAGMA table_info(doc_versions)")
         dv_cols = {r["name"] for r in await cols_cur.fetchall()}
         if "page_fingerprints" not in dv_cols:
@@ -1716,8 +1769,8 @@ class SqliteStorage(StorageBackend):
                                 anchor_id, chunk_id, generation, exact_hash, embedding_spec,
                                 modality, text_content, blob_uri, cache_key, is_staged,
                                 status, attempts, max_attempts, next_retry_at,
-                                lease_token, lease_until, last_error, created_at, updated_at
-                            ) VALUES (?, ?, 'chunk', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, NULL, NULL, '', ?, ?)
+                                lease_token, lease_until, last_error, created_at, updated_at, usage_user_id
+                            ) VALUES (?, ?, 'chunk', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, NULL, NULL, '', ?, ?, ?)
                             ON CONFLICT(dedup_key) DO NOTHING
                             """,
                             (
@@ -1740,6 +1793,7 @@ class SqliteStorage(StorageBackend):
                                 ts_tx,
                                 ts_tx,
                                 ts_tx,
+                                str(job.get("usage_user_id", "")),
                             ),
                         )
 
@@ -1753,8 +1807,8 @@ class SqliteStorage(StorageBackend):
                             anchor_id, chunk_id, generation, exact_hash, embedding_spec,
                             modality, text_content, blob_uri, cache_key, is_staged,
                             status, attempts, max_attempts, next_retry_at,
-                            lease_token, lease_until, last_error, created_at, updated_at
-                        ) VALUES (?, ?, 'toc', ?, ?, ?, '', '', ?, '', ?, 'text', ?, NULL, '', 0, 'PENDING', 0, ?, ?, NULL, NULL, '', ?, ?)
+                            lease_token, lease_until, last_error, created_at, updated_at, usage_user_id
+                        ) VALUES (?, ?, 'toc', ?, ?, ?, '', '', ?, '', ?, 'text', ?, NULL, '', 0, 'PENDING', 0, ?, ?, NULL, NULL, '', ?, ?, ?)
                         ON CONFLICT(dedup_key) DO NOTHING
                         """,
                         (
@@ -1770,6 +1824,7 @@ class SqliteStorage(StorageBackend):
                             ts_tx,
                             ts_tx,
                             ts_tx,
+                            str(toc_backfill_spec.get("usage_user_id", "")),
                         ),
                     )
 
@@ -2368,6 +2423,23 @@ class SqliteStorage(StorageBackend):
         ).fetchone()
         return row is not None
 
+    async def embedding_readiness(self, collection_id: str) -> dict[str, int]:
+        cur = await self.conn.execute(
+            """
+            SELECT embed_status, modality, COUNT(*) AS n
+            FROM chunks_active
+            WHERE collection_id = ?
+            GROUP BY embed_status, modality
+            """,
+            (collection_id,),
+        )
+        counts: dict[str, int] = {}
+        for row in await cur.fetchall():
+            status = (row["embed_status"] or "").lower() or "unknown"
+            modality = row["modality"] or "text"
+            counts[f"{status}_{modality}"] = int(row["n"])
+        return counts
+
     async def get_anchor_chain(self, collection_id: str, anchor_id: str) -> list[ChunkRecord]:
         out: list[ChunkRecord] = []
         for table, status in [
@@ -2677,10 +2749,243 @@ class SqliteStorage(StorageBackend):
             "updated_at": now,
         }
 
-    async def delete_conversation(self, conversation_id: str) -> bool:
+    async def create_api_key(
+        self,
+        *,
+        key_id: str,
+        name: str,
+        key_hash: str,
+        prefix: str,
+        tenant_id: str,
+        created_by: str,
+        scopes: list[str],
+    ) -> dict[str, Any]:
+        now = _to_iso(datetime.now(UTC))
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO api_keys (
+                    key_id, name, key_hash, prefix, tenant_id, created_by,
+                    scopes_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    key_id,
+                    name,
+                    key_hash,
+                    prefix,
+                    tenant_id,
+                    created_by,
+                    json.dumps(sorted(set(scopes))),
+                    now,
+                ),
+            )
+            await self.conn.commit()
+        return {
+            "key_id": key_id,
+            "name": name,
+            "prefix": prefix,
+            "tenant_id": tenant_id,
+            "created_by": created_by,
+            "scopes": sorted(set(scopes)),
+            "last_used_at": None,
+            "created_at": now,
+            "revoked_at": None,
+        }
+
+    @staticmethod
+    def _row_to_api_key(row: Any) -> dict[str, Any]:
+        return {
+            "key_id": row["key_id"],
+            "name": row["name"],
+            "key_hash": row["key_hash"],
+            "prefix": row["prefix"],
+            "tenant_id": row["tenant_id"],
+            "created_by": row["created_by"],
+            "scopes": json.loads(row["scopes_json"] or "[]"),
+            "last_used_at": row["last_used_at"],
+            "created_at": row["created_at"],
+            "revoked_at": row["revoked_at"],
+        }
+
+    async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
+        cur = await self.conn.execute(
+            "SELECT * FROM api_keys WHERE tenant_id = ? ORDER BY created_at DESC",
+            (tenant_id,),
+        )
+        return [self._row_to_api_key(row) for row in await cur.fetchall()]
+
+    async def get_api_key_by_hash(self, key_hash: str) -> dict[str, Any] | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM api_keys WHERE key_hash = ?",
+            (key_hash,),
+        )
+        row = await cur.fetchone()
+        return self._row_to_api_key(row) if row else None
+
+    async def touch_api_key(self, key_id: str) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE api_keys SET last_used_at = ? WHERE key_id = ?",
+                (_to_iso(datetime.now(UTC)), key_id),
+            )
+            await self.conn.commit()
+
+    async def revoke_api_key(self, key_id: str, tenant_id: str) -> bool:
         async with self._write_lock:
             cur = await self.conn.execute(
+                "UPDATE api_keys SET revoked_at = ? WHERE key_id = ? AND tenant_id = ? "
+                "AND revoked_at IS NULL",
+                (_to_iso(datetime.now(UTC)), key_id, tenant_id),
+            )
+            await self.conn.commit()
+            return cur.rowcount > 0
+
+    async def record_usage(self, events: list[dict[str, Any]]) -> None:
+        if not events:
+            return
+        async with self._write_lock:
+            await self.conn.executemany(
+                """
+                INSERT INTO usage_events (
+                    event_id, tenant_id, user_id, source, provider, model, operation,
+                    prompt_tokens, output_tokens, total_tokens, estimated, ref_id,
+                    collection, metadata_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        event["event_id"],
+                        event.get("tenant_id") or "default",
+                        event.get("user_id") or "",
+                        event["source"],
+                        event.get("provider") or "",
+                        event.get("model") or "",
+                        event.get("operation") or "",
+                        int(event.get("prompt_tokens") or 0),
+                        int(event.get("output_tokens") or 0),
+                        int(event.get("total_tokens") or event.get("prompt_tokens", 0) + event.get("output_tokens", 0)),
+                        1 if event.get("estimated", True) else 0,
+                        event.get("ref_id") or "",
+                        event.get("collection") or "",
+                        json.dumps(event.get("metadata") or {}),
+                        event.get("created_at") or _to_iso(datetime.now(UTC)),
+                    )
+                    for event in events
+                ],
+            )
+            await self.conn.commit()
+
+    async def usage_rows(
+        self, tenant_id: str, *, since: str, user_id: str = ""
+    ) -> list[dict[str, Any]]:
+        sql = (
+            "SELECT substr(created_at, 1, 10) AS day, source, provider, model, user_id, "
+            "SUM(prompt_tokens) AS prompt_tokens, SUM(output_tokens) AS output_tokens, "
+            "SUM(total_tokens) AS total_tokens, SUM(estimated) AS estimated_events, "
+            "COUNT(*) AS events FROM usage_events WHERE tenant_id = ? AND created_at >= ?"
+        )
+        params: list[Any] = [tenant_id, since]
+        if user_id:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        sql += " GROUP BY day, source, provider, model, user_id ORDER BY day DESC"
+        cur = await self.conn.execute(sql, tuple(params))
+        return [dict(row) for row in await cur.fetchall()]
+
+    async def delete_conversation(self, conversation_id: str) -> bool:
+        async with self._write_lock:
+            await self.conn.execute(
+                "DELETE FROM conversation_shares WHERE conversation_id = ?",
+                (conversation_id,),
+            )
+            cur = await self.conn.execute(
                 "DELETE FROM chat_conversations WHERE conversation_id = ?",
+                (conversation_id,),
+            )
+            await self.conn.commit()
+            return cur.rowcount > 0
+
+    @staticmethod
+    def _row_to_share(row: Any) -> dict[str, Any]:
+        return {
+            "token": row["token"],
+            "conversation_id": row["conversation_id"],
+            "tenant_id": row["tenant_id"],
+            "scope": row["scope"],
+            "tenant_ids": json.loads(row["tenant_ids_json"] or "[]"),
+            "allow_clone": bool(row["allow_clone"]),
+            "created_by": row["created_by"],
+            "created_at": row["created_at"],
+        }
+
+    async def upsert_conversation_share(
+        self,
+        *,
+        conversation_id: str,
+        tenant_id: str,
+        scope: str,
+        tenant_ids: list[str],
+        allow_clone: bool,
+        created_by: str = "",
+    ) -> dict[str, Any]:
+        token = uuid.uuid4().hex
+        now = _to_iso(datetime.now(UTC))
+        async with self._write_lock:
+            await self.conn.execute(
+                "DELETE FROM conversation_shares WHERE conversation_id = ?",
+                (conversation_id,),
+            )
+            await self.conn.execute(
+                """
+                INSERT INTO conversation_shares (
+                    token, conversation_id, tenant_id, scope, tenant_ids_json,
+                    allow_clone, created_by, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    token,
+                    conversation_id,
+                    tenant_id,
+                    scope,
+                    json.dumps(sorted({tid for tid in tenant_ids if tid})),
+                    1 if allow_clone else 0,
+                    created_by,
+                    now,
+                ),
+            )
+            await self.conn.commit()
+        return {
+            "token": token,
+            "conversation_id": conversation_id,
+            "tenant_id": tenant_id,
+            "scope": scope,
+            "tenant_ids": sorted({tid for tid in tenant_ids if tid}),
+            "allow_clone": allow_clone,
+            "created_by": created_by,
+            "created_at": now,
+        }
+
+    async def get_conversation_share(self, conversation_id: str) -> dict[str, Any] | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM conversation_shares WHERE conversation_id = ?",
+            (conversation_id,),
+        )
+        row = await cur.fetchone()
+        return self._row_to_share(row) if row else None
+
+    async def get_share_by_token(self, token: str) -> dict[str, Any] | None:
+        cur = await self.conn.execute(
+            "SELECT * FROM conversation_shares WHERE token = ?",
+            (token,),
+        )
+        row = await cur.fetchone()
+        return self._row_to_share(row) if row else None
+
+    async def delete_conversation_share(self, conversation_id: str) -> bool:
+        async with self._write_lock:
+            cur = await self.conn.execute(
+                "DELETE FROM conversation_shares WHERE conversation_id = ?",
                 (conversation_id,),
             )
             await self.conn.commit()
@@ -2947,7 +3252,10 @@ class SqliteStorage(StorageBackend):
             params.append(limit)
             cur = await self.conn.execute(
                 f"""
-                SELECT * FROM embedding_jobs
+                SELECT j.*,
+                    (SELECT c.tenant_id FROM collections c WHERE c.collection_id = j.collection_id) AS usage_tenant_id,
+                    (SELECT c.name FROM collections c WHERE c.collection_id = j.collection_id) AS usage_collection
+                FROM embedding_jobs j
                 WHERE embedding_spec = ?
                   AND job_kind = ?
                   AND (
@@ -2978,6 +3286,9 @@ class SqliteStorage(StorageBackend):
                 {
                     "job_id": r["job_id"],
                     "job_kind": r["job_kind"],
+                    "usage_tenant_id": r["usage_tenant_id"],
+                    "usage_collection": r["usage_collection"],
+                    "usage_user_id": r["usage_user_id"],
                     "collection_id": r["collection_id"],
                     "lineage_id": r["lineage_id"],
                     "version": int(r["version"]),

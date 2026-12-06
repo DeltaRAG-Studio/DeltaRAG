@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 from math import isfinite
 
-from deltarag.models import FusionMode, SearchHit
+from deltarag.models import FusionMode, SearchHealth, SearchHit
 
 SCORE_NOTE = (
     "Scores rank chunks for this query and configuration. "
@@ -16,6 +16,21 @@ SCORE_NOTE = (
 
 def score_kind(hit: SearchHit, fusion_mode: FusionMode) -> str:
     return "rerank_plus_tree_prior" if hit.rerank_score is not None else fusion_mode
+
+
+DEGRADED_HINT = (
+    "An empty result here does not prove the knowledge base lacks this content: the index or a "
+    "model was unavailable during the query. Retry once embeddings finish, or surface the "
+    "degradation instead of concluding the content is absent."
+)
+
+
+def retrieval_health_payload(health: SearchHealth) -> dict:
+    """Serialize readiness for tool callers, flagging when an empty answer is unreliable."""
+    payload = health.model_dump()
+    if health.result_status in {"degraded_empty", "not_ready"}:
+        payload["hint"] = DEGRADED_HINT
+    return payload
 
 
 @dataclass(frozen=True)

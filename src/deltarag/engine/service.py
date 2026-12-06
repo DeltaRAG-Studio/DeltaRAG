@@ -25,7 +25,17 @@ from deltarag.config import (
     WebSearchConfig,
     load_config,
 )
+from deltarag.engine.api_keys import (
+    generate_key,
+    hash_key,
+    key_can,
+    normalise_scopes,
+    public_key_view,
+)
+from deltarag.engine.benchmark import BENCHMARK_TENANT, BenchmarkRunner
+from deltarag.engine.benchmark_datasets import list_datasets
 from deltarag.engine.chat_engine import ChatStreamBroker
+from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.extensions import (
@@ -34,14 +44,16 @@ from deltarag.engine.extensions import (
     probe_external_mcp_server,
 )
 from deltarag.engine.historical_refs import historical_cross_refs
+from deltarag.engine.model_usage import measure_model_call, model_usage_scope
 from deltarag.engine.multihop import (
     BridgeRewriter,
     BudgetedTwoHopRetriever,
     HopBudget,
     TwoHopResult,
 )
-from deltarag.engine.retrieval import TemporalRetrievalEngine
+from deltarag.engine.retrieval import TemporalRetrievalEngine, classify_result_status
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
+from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.model_catalog import catalog_service
 from deltarag.models import (
@@ -66,6 +78,9 @@ from deltarag.models import (
     ModelProfileView,
     ParserSettingsView,
     ProviderRoleSettingsView,
+    SearchChannelReport,
+    SearchDegradation,
+    SearchHealth,
     SearchLatencyMode,
     SearchResponse,
     SearchTemporalMode,
@@ -102,6 +117,8 @@ from deltarag.storage.postgres_vectors import POSTGRES_VECTOR_DIMENSIONS
 
 logger = logging.getLogger(__name__)
 
+EDITABLE_TEXT_FORMATS = frozenset({"md", "markdown", "txt", "text", "plain"})
+
 RUNTIME_SETTINGS_KEY = "runtime_config"
 EXTERNAL_MCP_SETTINGS_KEY = "external_mcp_servers"
 CUSTOM_SKILLS_SETTINGS_KEY = "custom_skills"
@@ -122,6 +139,8 @@ class DeltaRAGService:
         self.rbac = RBACManager(
             self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
         )
+        self.usage = UsageRecorder(self.storage)
+        self._benchmark_runner: Any | None = None
         self.event_bus: InMemoryEventBus = (
             RedisEventBus(self.cfg.storage.redis_url, prefix=self.cfg.storage.redis_prefix)
             if self.cfg.storage.cache_backend == "redis"
@@ -226,10 +245,15 @@ class DeltaRAGService:
             await self._load_persisted_settings()
             await self.ensure_collection("default", description="Default DeltaRAG workspace")
             await self._sync_legacy_rbac_ownership_columns()
+            for collection in await self.storage.list_collections():
+                if collection.tenant_id == BENCHMARK_TENANT:
+                    await self.delete_collection(collection.name)
             self._start_backfill_worker()
             self._initialized = True
 
     async def stop(self) -> None:
+        if self._benchmark_runner is not None:
+            await self._benchmark_runner.stop()
         await self._stop_backfill_worker()
         # Cancel any lingering background async embedding tasks cleanly
         for t in list(self.diff_engine._bg_tasks):
@@ -1151,7 +1175,7 @@ class DeltaRAGService:
         ]
 
     async def test_provider_connection(
-        self, req: TestConnectionRequest
+        self, req: TestConnectionRequest, *, usage_tenant_id: str = "default",
     ) -> TestConnectionResponse:
         allow_local = self.cfg.server.allow_local_provider_urls
         base_url = req.base_url.strip()
@@ -1204,7 +1228,11 @@ class DeltaRAGService:
             )
             embedder = create_embedder(tmp_cfg)
             try:
-                vec = await embedder.embed_query(ModalInput(text="DeltaRAG connection verification"))
+                probe = ModalInput(text="DeltaRAG connection verification")
+                with model_usage_scope(self.usage, usage_tenant_id):
+                    vec = await measure_model_call(
+                        embedder.embed_query(probe), embedder, "settings.embed", [probe],
+                    )
                 ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 return TestConnectionResponse(
                     ok=True,
@@ -1256,14 +1284,16 @@ class DeltaRAGService:
             )
             reranker = create_reranker(tmp_cfg)
             try:
-                ranked = await reranker.rerank(
-                    ModalInput(text="DeltaRAG incremental RAG"),
-                    [
-                        ModalInput(text="DeltaRAG uses BLAKE3 chunk diffing and bi-temporal isolation."),
-                        ModalInput(text="Today's weather forecast is sunny with light breeze."),
-                    ],
-                    top_n=2,
-                )
+                probe = ModalInput(text="DeltaRAG incremental RAG")
+                documents = [
+                    ModalInput(text="DeltaRAG uses BLAKE3 chunk diffing and bi-temporal isolation."),
+                    ModalInput(text="Today's weather forecast is sunny with light breeze."),
+                ]
+                with model_usage_scope(self.usage, usage_tenant_id):
+                    ranked = await measure_model_call(
+                        reranker.rerank(probe, documents, top_n=2),
+                        reranker, "settings.rerank", [probe, *documents],
+                    )
                 ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 top_score = ranked[0].score if ranked else 0.0
                 return TestConnectionResponse(
@@ -1377,16 +1407,21 @@ class DeltaRAGService:
         )
         async with httpx.AsyncClient(timeout=req.timeout_seconds) as client:
             try:
-                resp = await client.post(
-                    endpoint_url,
-                    headers=headers,
-                    json={
-                        "model": req.model.strip(),
-                        "messages": [{"role": "user", "content": "Reply with OK"}],
-                        "max_tokens": 4,
-                    },
-                )
+                payload = {
+                    "model": req.model.strip(),
+                    "messages": [{"role": "user", "content": "Reply with OK"}],
+                    "max_tokens": 4,
+                }
+                resp = await client.post(endpoint_url, headers=headers, json=payload)
                 resp.raise_for_status()
+                with contextlib.suppress(ValueError, AttributeError):
+                    data = resp.json()
+                    choices = data.get("choices") or []
+                    output = (choices[0].get("message") or {}).get("content", "") if choices else ""
+                    await record_chat_usage(
+                        self.usage, payload=payload, reported=data, provider=req.provider,
+                        source="settings.chat", tenant_id=usage_tenant_id, output=str(output or ""),
+                    )
                 ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 return TestConnectionResponse(
                     ok=True,
@@ -1884,6 +1919,62 @@ class DeltaRAGService:
                 )
         return emb_cfg, rr_cfg
 
+    # --- API keys -----------------------------------------------------------
+
+    async def create_api_key(
+        self, *, name: str, scopes: list[str], tenant_id: str, created_by: str
+    ) -> tuple[dict[str, Any], str]:
+        """Create a key and return its public view plus the one-time plaintext."""
+        cleaned = normalise_scopes(scopes)
+        plaintext, digest, prefix = generate_key()
+        key = await self.storage.create_api_key(
+            key_id=uuid.uuid4().hex,
+            name=(name.strip() or "Untitled key")[:80],
+            key_hash=digest,
+            prefix=prefix,
+            tenant_id=tenant_id or "default",
+            created_by=created_by,
+            scopes=cleaned,
+        )
+        return public_key_view(key), plaintext
+
+    async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
+        keys = await self.storage.list_api_keys(tenant_id or "default")
+        return [public_key_view(key) for key in keys]
+
+    async def revoke_api_key(self, key_id: str, tenant_id: str) -> bool:
+        return await self.storage.revoke_api_key(key_id, tenant_id or "default")
+
+    async def authenticate_api_key(self, token: str) -> dict[str, Any] | None:
+        key = await self.storage.get_api_key_by_hash(hash_key(token))
+        if not key or key.get("revoked_at"):
+            return None
+        with contextlib.suppress(Exception):
+            await self.storage.touch_api_key(key["key_id"])
+        return key
+
+    @staticmethod
+    def api_key_can(key: dict[str, Any], scope: str) -> bool:
+        return key_can(key, scope)
+
+    # --- Usage --------------------------------------------------------------
+
+    async def usage_summary(
+        self, tenant_id: str, *, days: int = 30, user_id: str = ""
+    ) -> dict[str, Any]:
+        return await self.usage.summary(tenant_id, days=days, user_id=user_id)
+
+    # --- Benchmarks ---------------------------------------------------------
+
+    def benchmark_runner(self) -> BenchmarkRunner:
+        if self._benchmark_runner is None:
+            self._benchmark_runner = BenchmarkRunner(self)
+        return self._benchmark_runner
+
+    @staticmethod
+    def benchmark_datasets() -> list[dict[str, Any]]:
+        return list_datasets()
+
     async def ensure_collection(
         self,
         name: str,
@@ -1921,7 +2012,7 @@ class DeltaRAGService:
         )
 
     async def list_collections(self) -> list[CollectionInfo]:
-        return await self.storage.list_collections()
+        return [col for col in await self.storage.list_collections() if col.tenant_id != BENCHMARK_TENANT]
 
     async def get_collection(self, name: str) -> CollectionInfo | None:
         return await self.storage.get_collection(name)
@@ -2087,15 +2178,16 @@ class DeltaRAGService:
         path = Path(file_path)
         if not path.exists():
             raise FileNotFoundError(f"File not found: {path}")
-        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
-            collection=col,
-            external_id=external_id,
-            title=title or path.stem,
-            file_path=path,
-            valid_from=valid_from,
-            valid_to=valid_to,
-            async_embed=async_embed,
-        )
+        with model_usage_scope(self.usage, col.tenant_id, col.name):
+            return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+                collection=col,
+                external_id=external_id,
+                title=title or path.stem,
+                file_path=path,
+                valid_from=valid_from,
+                valid_to=valid_to,
+                async_embed=async_embed,
+            )
 
     async def upsert_text(
         self,
@@ -2111,16 +2203,17 @@ class DeltaRAGService:
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
         self._assert_vision_capable(col)
-        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
-            collection=col,
-            external_id=external_id,
-            title=title or external_id,
-            text_content=text_content,
-            source_format=source_format,
-            valid_from=valid_from,
-            valid_to=valid_to,
-            async_embed=async_embed,
-        )
+        with model_usage_scope(self.usage, col.tenant_id, col.name):
+            return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+                collection=col,
+                external_id=external_id,
+                title=title or external_id,
+                text_content=text_content,
+                source_format=source_format,
+                valid_from=valid_from,
+                valid_to=valid_to,
+                async_embed=async_embed,
+            )
 
     async def upsert_parsed(
         self,
@@ -2135,15 +2228,16 @@ class DeltaRAGService:
     ) -> DiffReceipt:
         col = await self.ensure_collection(collection_name)
         self._assert_vision_capable(col)
-        return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
-            collection=col,
-            external_id=external_id,
-            title=title,
-            parsed_override=parsed,
-            valid_from=valid_from,
-            valid_to=valid_to,
-            async_embed=async_embed,
-        )
+        with model_usage_scope(self.usage, col.tenant_id, col.name):
+            return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+                collection=col,
+                external_id=external_id,
+                title=title,
+                parsed_override=parsed,
+                valid_from=valid_from,
+                valid_to=valid_to,
+                async_embed=async_embed,
+            )
 
     async def activate_due_staged(self, now: datetime | None = None) -> int:
         return await self.storage.activate_due_staged(now or datetime.now(UTC))
@@ -2182,6 +2276,46 @@ class DeltaRAGService:
         if not col:
             return None
         return await self.storage.get_lineage_by_external_id(col.collection_id, external_id)
+
+    async def document_editor_content(
+        self, collection_name: str, external_id: str
+    ) -> dict[str, Any]:
+        """Reconstruct editable Markdown from the active version's text chunks."""
+        lineage = await self.get_document_by_external_id(collection_name, external_id)
+        if lineage is None:
+            raise KeyError(f"Document '{external_id}' not found.")
+        version = await self.storage.get_active_version_for_lineage(lineage.lineage_id)
+        if version is None:
+            version = lineage.current_version
+        chunks = await self.storage.get_chunks_for_version(lineage.lineage_id, version)
+        text_chunks = [
+            chunk
+            for chunk in chunks
+            if chunk.modality == "text" and (chunk.text_content or "").strip()
+        ]
+        blocks: list[str] = []
+        current_section = ""
+        for chunk in text_chunks:
+            section = (chunk.section_path or lineage.title or "Document").strip()
+            if section != current_section:
+                current_section = section
+                parts = [part.strip() for part in section.split(" > ") if part.strip()]
+                level = min(6, max(1, len(parts)))
+                blocks.append(f"{'#' * level} {parts[-1] if parts else section}")
+            blocks.append(chunk.text_content.strip())
+        fmt = (lineage.source_format or "md").lower()
+        return {
+            "external_id": lineage.external_id,
+            "title": lineage.title,
+            "source_format": fmt,
+            "version": version,
+            "editable": fmt in EDITABLE_TEXT_FORMATS and bool(text_chunks),
+            "content": "\n\n".join(blocks),
+            "chunk_count": len(text_chunks),
+            "reason": ""
+            if fmt in EDITABLE_TEXT_FORMATS
+            else "Only Markdown and plain-text documents can be edited in Studio.",
+        }
 
     async def list_versions(
         self, lineage_id: str, *, collection_name: str | None = None
@@ -2363,23 +2497,25 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
-        return await self.retrieval_for_collection(col).search(
-            collection=col,
-            query=query,
-            image_bytes=image_bytes,
-            temporal_mode=temporal_mode,
-            latency_mode=latency_mode,
-            fusion_mode=fusion_mode,
-            tree_boost_enabled=tree_boost_enabled,
-            historical_tree_boost=historical_tree_boost,
-            at_time=at_time,
-            at_tx_time=at_tx_time,
-            top_k=top_k,
-            lineage_ids=lineage_ids,
-            frozen_now=frozen_now,
-            structural_hop=structural_hop,
-            max_hop2_chunks=max_hop2_chunks,
-        )
+        engine = self.retrieval_for_collection(col)
+        with model_usage_scope(self.usage, col.tenant_id, col.name):
+            return await engine.search(
+                collection=col,
+                query=query,
+                image_bytes=image_bytes,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
+                frozen_now=frozen_now,
+                structural_hop=structural_hop,
+                max_hop2_chunks=max_hop2_chunks,
+            )
 
     async def search_two_hop(
         self,
@@ -2431,9 +2567,14 @@ class DeltaRAGService:
         at_tx_time: datetime | None = None,
         top_k: int = 5,
         lineage_ids: list[str] | None = None,
+        health: SearchHealth | None = None,
     ) -> tuple[list[tuple[str, Any]], float, list[str]]:
-        """Federated search across multiple collections, optionally filtered to specific lineage_ids."""
-        all_cols = await self.storage.list_collections()
+        """Federated search across multiple collections, optionally filtered to specific lineage_ids.
+
+        Pass ``health`` to receive the aggregated readiness report (status, channels,
+        degradations) for the searched knowledge bases.
+        """
+        all_cols = await self.list_collections()
         existing_map = {c.name: c for c in all_cols}
         if not collection_names or "*" in collection_names:
             targets = list(existing_map.keys())
@@ -2446,6 +2587,16 @@ class DeltaRAGService:
                     seen.add(n)
                     targets.append(n)
         if not targets:
+            if health is not None:
+                health.result_status = "empty"
+                health.vector_readiness = "unknown"
+                health.degradations = [
+                    SearchDegradation(
+                        code="index_empty",
+                        severity="info",
+                        detail="No knowledge base matched the requested scope.",
+                    )
+                ]
             return [], 0.0, []
 
         target_cols = [existing_map[col_name] for col_name in targets]
@@ -2457,8 +2608,8 @@ class DeltaRAGService:
 
         if len(groups) == 1:
             engine, group_cols = next(iter(groups.values()))
-            merged_hits, elapsed_ms = await engine.search_multi(
-                collections=group_cols,
+            merged_hits, elapsed_ms = await self._search_group(
+                engine, group_cols,
                 query=query,
                 image_bytes=image_bytes,
                 temporal_mode=temporal_mode,
@@ -2470,29 +2621,35 @@ class DeltaRAGService:
                 at_tx_time=at_tx_time,
                 top_k=top_k,
                 lineage_ids=lineage_ids,
+                health=health,
             )
             return merged_hits, elapsed_ms, targets
 
         # Heterogeneous knowledge bases: each group embeds the query with its own model,
         # then results are fused by rank so scores from different vector spaces never mix.
         started = time.perf_counter()
-        tasks = [
-            engine.search_multi(
-                collections=group_cols,
-                query=query,
-                image_bytes=image_bytes,
-                temporal_mode=temporal_mode,
-                latency_mode=latency_mode,
-                fusion_mode=fusion_mode,
-                tree_boost_enabled=tree_boost_enabled,
-                historical_tree_boost=historical_tree_boost,
-                at_time=at_time,
-                at_tx_time=at_tx_time,
-                top_k=max(top_k, self.rerank_candidates),
-                lineage_ids=lineage_ids,
+        group_healths: list[SearchHealth] = []
+        tasks = []
+        for engine, group_cols in groups.values():
+            group_health = SearchHealth()
+            group_healths.append(group_health)
+            tasks.append(
+                self._search_group(
+                    engine, group_cols,
+                    query=query,
+                    image_bytes=image_bytes,
+                    temporal_mode=temporal_mode,
+                    latency_mode=latency_mode,
+                    fusion_mode=fusion_mode,
+                    tree_boost_enabled=tree_boost_enabled,
+                    historical_tree_boost=historical_tree_boost,
+                    at_time=at_time,
+                    at_tx_time=at_tx_time,
+                    top_k=max(top_k, self.rerank_candidates),
+                    lineage_ids=lineage_ids,
+                    health=group_health,
+                )
             )
-            for engine, group_cols in groups.values()
-        ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
         fused: list[tuple[float, str, Any]] = []
         seen: set[str] = set()
@@ -2509,7 +2666,59 @@ class DeltaRAGService:
         fused.sort(key=lambda item: item[0], reverse=True)
         merged = [(col_name, hit) for _, col_name, hit in fused[:top_k]]
         elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        if health is not None:
+            self._merge_group_health(health, group_healths, len(merged))
         return merged, elapsed_ms, targets
+
+    async def _search_group(
+        self, engine: TemporalRetrievalEngine, collections: list[CollectionInfo], **options: Any
+    ) -> tuple[list[tuple[str, Any]], float]:
+        first = collections[0]
+        with model_usage_scope(self.usage, first.tenant_id, first.name if len(collections) == 1 else ""):
+            return await engine.search_multi(collections=collections, **options)
+
+    @staticmethod
+    def _merge_group_health(
+        health: SearchHealth, groups: list[SearchHealth], hit_count: int
+    ) -> None:
+        """Combine per-embedding-model health reports without mixing their vector spaces."""
+        counts: dict[str, int] = {}
+        channels = SearchChannelReport()
+        degradations: list[SearchDegradation] = []
+        seen: set[tuple[str, str]] = set()
+        for group in groups:
+            for key, value in group.counts.items():
+                counts[key] = counts.get(key, 0) + int(value)
+            channels.dense_text += group.channels.dense_text
+            channels.dense_visual += group.channels.dense_visual
+            channels.lexical += group.channels.lexical
+            channels.tree += group.channels.tree
+            for note in group.degradations:
+                key_pair = (note.code, note.detail)
+                if key_pair in seen:
+                    continue
+                seen.add(key_pair)
+                degradations.append(note)
+        ready_chunks = counts.get("ready_text", 0) + counts.get("ready_visual_region", 0)
+        total_chunks = sum(counts.values())
+        health.result_status = classify_result_status(
+            hit_count=hit_count,
+            ready_chunks=ready_chunks,
+            total_chunks=total_chunks,
+            degradations=degradations,
+        )
+        readiness = {group.vector_readiness for group in groups} - {"unknown"}
+        if not readiness:
+            health.vector_readiness = "unknown"
+        elif len(readiness) == 1:
+            health.vector_readiness = readiness.pop()  # type: ignore[assignment]
+        elif "partial_pending" in readiness or "mixed" in readiness:
+            health.vector_readiness = "mixed"
+        else:
+            health.vector_readiness = "failed_chunks"
+        health.channels = channels
+        health.degradations = degradations
+        health.counts = counts
 
     # --- Maintenance, Demo Seed & Health ---
 

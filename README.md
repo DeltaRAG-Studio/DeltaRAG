@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
@@ -21,12 +21,24 @@
   <a href="README.es.md">Español</a>
 </p>
 
+---
+**DeltaRAG** is a production-oriented incremental multimodal retrieval engine and workbench built for rapidly evolving, visually rich document corpora (PDFs, financial reports, technical specs, policies, and runbooks). Unlike static RAG pipelines or token-heavy graph-ingestion frameworks (GraphRAG / LightRAG), DeltaRAG requires **zero LLM tokens during indexing** while delivering exact chunk-level reuse, strict version isolation, and zero-OCR visual document retrieval.
+
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
----
-**DeltaRAG** is a production-oriented incremental multimodal retrieval engine and workbench built for rapidly evolving, visually rich document corpora (PDFs, financial reports, technical specs, policies, and runbooks). Unlike static RAG pipelines or token-heavy graph-ingestion frameworks (GraphRAG / LightRAG), DeltaRAG requires **zero LLM tokens during indexing** while delivering exact chunk-level reuse, strict version isolation, and zero-OCR visual document retrieval.
+## Studio showcase
+
+English interface in light mode, using public sample documents.
+
+| Overview | Historical search |
+| --- | --- |
+| [![Overview](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historical search](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Outline ring** | **Outline treemap** |
+| [![Outline ring](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Outline treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Version comparison](docs/screenshots/version-comparison.png)
 
 ## Why DeltaRAG?
 
@@ -80,6 +92,9 @@ Measured on official industry benchmarks using `qwen3-vl-embedding` (1024d) + `q
 
 - **Exact Incremental Delta Diff**: Stage-0 PDF page-stream fast skip combined with BLAKE3 exact content hashing, perceptual visual hashing, and cross-version anchor alignment (`reused`, `shifted`, `inserted`, `expired`).
 - **Three-Partition Bi-Temporal Isolation**: Strict separation between `chunks_active` (live), `chunks_staged` (scheduled future effective dates), and `chunks_history` (archived versions) supporting `latest`, `point_in_time`, and `timeline_diff` retrieval modes.
+- **Knowledge-base interoperability**: export a knowledge base as an OKF v0.3 bundle (Markdown + YAML frontmatter, Git-native) and import one back, plus NLWeb `/ask` and OpenAI vector-store search shapes for compatible clients.
+- **Usage and benchmarks**: `/usage` attributes token spend to source, model and member (exact when the provider reports it, otherwise explicitly estimated); `/benchmark` runs BEIR-protocol evaluation on built-in and public datasets, replays each query, and compares full runs with LlamaIndex, Haystack or published BEIR baselines.
+- **HTTP tool API**: `/settings/api` issues scoped workspace keys for retrieval, outlines, time travel, ingestion and benchmarks — with authentication and collection-level authorization.
 - **Model pool and per-KB bindings**: configure several embedding, rerank, and chat models from different vendors, then bind each knowledge base to its own models and vector width. Bases that already hold vectors lock their embedding model, and multimodal bases require vision-capable models.
 - **Model catalogue**: a curated baseline with embedding widths and vision support, enriched live from models.dev and OpenRouter (context, modalities, reasoning), importable into the pool in one click.
 - **Native Multimodal & Multi-Provider**: First-class support for **Alibaba Cloud Bailian (DashScope)**, **Local vLLM**, and **OpenAI-compatible APIs** (with multi-chat-model selection and encrypted API key storage).
@@ -94,19 +109,36 @@ Measured on official industry benchmarks using `qwen3-vl-embedding` (1024d) + `q
 
 ---
 
-## Studio showcase
-
-English interface in light mode, using public sample documents.
-
-| Overview | Historical search |
-| --- | --- |
-| [![Overview](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historical search](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **Outline ring** | **Outline treemap** |
-| [![Outline ring](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Outline treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Version comparison](docs/screenshots/version-comparison.png)
+In v0.2.4, About shows release notes before upgrading and credits open-source projects. Knowledge-base settings bring editing and access control into one dialog. Studio also supports shared conversations and browser-based Markdown editing.
 
 ## Quick Start
+
+### One command (lightweight)
+
+With Docker only: one container serves Studio and the API with SQLite and local blobs under `./data/lite`.
+
+On Linux, install Docker Engine and the Docker Compose plugin, then run from the repository root. [Docker installation guide](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
 
 ### 1. Local Development (Zero-Docker)
 

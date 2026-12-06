@@ -224,6 +224,179 @@ export interface SearchHit {
   needs_visual_verification?: boolean;
 }
 
+export type SearchResultStatus = "ok" | "empty" | "degraded_empty" | "not_ready";
+export type VectorReadiness =
+  | "ready"
+  | "partial_pending"
+  | "failed_chunks"
+  | "mixed"
+  | "unknown";
+
+export interface UsageTotals {
+  prompt_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  events: number;
+}
+
+export interface UsageBySource extends UsageTotals {
+  source: string;
+}
+
+export interface UsageByModel {
+  model: string;
+  total_tokens: number;
+  events: number;
+  sources: string[];
+}
+
+export interface UsageByUser extends UsageTotals {
+  username?: string;
+  user_id: string;
+}
+
+export interface UsageByDay {
+  day: string;
+  total_tokens: number;
+  events: number;
+}
+
+export interface UsageSummary {
+  tenant_id: string;
+  days: number;
+  scope: "workspace" | "me";
+  actor?: string;
+  totals: UsageTotals;
+  estimated_events: number;
+  estimated_share: number;
+  by_source: UsageBySource[];
+  by_model: UsageByModel[];
+  by_user: UsageByUser[];
+  by_day: UsageByDay[];
+}
+
+export interface ApiKeyScope {
+  scope: string;
+  description: string;
+}
+
+export interface ApiKeyView {
+  key_id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  created_by: string;
+  created_at: string | null;
+  last_used_at: string | null;
+  revoked: boolean;
+}
+
+export interface BenchmarkCustomDataset {
+  documents: { external_id: string; title?: string; content: string }[];
+  queries: BenchmarkQuery[];
+}
+
+export interface BenchmarkQuery {
+  query: string;
+  qrels: Record<string, number>;
+}
+
+export interface BenchmarkBaseline {
+  system: string;
+  metric: string;
+  value: number;
+  source: string;
+  url: string;
+  delta?: number;
+}
+
+export interface BenchmarkDataset {
+  id: string;
+  label: string;
+  label_zh: string;
+  description: string;
+  description_zh: string;
+  documents: number;
+  queries: number;
+  available: boolean;
+  comparable: boolean;
+  source: string;
+  baselines: BenchmarkBaseline[];
+}
+
+export interface BenchmarkTraceHit {
+  external_id: string;
+  title: string;
+  version: number;
+  section: string;
+  score: number;
+  vector: number | null;
+  lexical: number | null;
+  rerank: number | null;
+  tree_prior: number | null;
+  modality: string;
+}
+
+export interface BenchmarkPerQuery {
+  query: string;
+  expected: string[];
+  retrieved: string[];
+  "ndcg@10": number;
+  "mrr@10": number;
+  "recall@5": number;
+  latency_ms: number;
+  channels: SearchChannelReport;
+  degradations: SearchDegradation[];
+  hits: BenchmarkTraceHit[];
+}
+
+export interface BenchmarkResult {
+  dataset: string;
+  mode: "sample" | "full";
+  documents: number;
+  queries: number;
+  metrics: {
+    "ndcg@10": number;
+    "mrr@10": number;
+    "recall@5": number;
+    "recall@10": number;
+    p50_latency_ms: number;
+    p95_latency_ms: number;
+  };
+  per_query: BenchmarkPerQuery[];
+  comparisons: BenchmarkBaseline[];
+  comparable: boolean;
+  comparison_note: string;
+  duration_ms: number;
+  retrieval_config: Record<string, unknown>;
+}
+
+export interface BenchmarkRun {
+  run_id: string;
+  dataset: string;
+  collection?: string | null;
+  mode: "sample" | "full";
+  status: "queued" | "running" | "completed" | "failed";
+  progress: { phase: string; done: number; total: number };
+  created_at: string;
+  finished_at: string | null;
+  error: string;
+  result: BenchmarkResult | null;
+}
+
+export interface SearchDegradation {
+  code: string;
+  severity: "info" | "warning";
+  detail: string;
+}
+
+export interface SearchChannelReport {
+  dense_text: number;
+  dense_visual: number;
+  lexical: number;
+  tree: number;
+}
+
 export interface SearchResponse {
   collection: string;
   query: string;
@@ -232,6 +405,11 @@ export interface SearchResponse {
   fusion_mode?: FusionMode;
   tree_boost_enabled?: boolean;
   index_freshness?: "ready" | "partial_pending";
+  result_status?: SearchResultStatus;
+  vector_readiness?: VectorReadiness;
+  channels?: SearchChannelReport;
+  degradations?: SearchDegradation[];
+  chunk_counts?: Record<string, number>;
   at_time: string | null;
   at_tx_time?: string | null;
   snapshot_valid_time?: string | null;
@@ -438,6 +616,68 @@ export interface ChatMessage {
   model: string;
   reasoning_effort: ReasoningEffort;
   created_at: string;
+}
+
+export type ConversationShareScope = "workspace" | "tenants" | "public";
+
+export interface ConversationShare {
+  token: string;
+  scope: ConversationShareScope;
+  tenant_ids: string[];
+  allow_clone: boolean;
+  created_at: string;
+  url_path: string;
+}
+
+export interface SharedConversationMessage {
+  message_id: string;
+  role: "user" | "assistant";
+  content: string;
+  thinking: string;
+  tool_calls: ChatToolCallRecord[];
+  model: string;
+  reasoning_effort: string;
+  created_at: string;
+}
+
+export interface SharedConversation extends ConversationShare {
+  can_clone: boolean;
+  requires_login: boolean;
+  conversation: {
+    title: string;
+    model: string;
+    collection_name: string;
+    created_at: string;
+    message_count: number;
+  };
+  messages: SharedConversationMessage[];
+}
+
+export interface EditorDocumentContent {
+  external_id: string;
+  title: string;
+  source_format: string;
+  version: number;
+  editable: boolean;
+  content: string;
+  chunk_count: number;
+  reason: string;
+}
+
+export interface EditorAssistPayload {
+  action:
+    | "improve"
+    | "expand"
+    | "shorten"
+    | "continue"
+    | "outline"
+    | "summarize"
+    | "translate"
+    | "tone"
+    | "custom";
+  text: string;
+  instruction?: string;
+  locale?: string;
 }
 
 export interface ProviderRoleSettingsView {

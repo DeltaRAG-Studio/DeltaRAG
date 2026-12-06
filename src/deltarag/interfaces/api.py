@@ -14,22 +14,29 @@ from deltarag.config import load_config
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.routers import (
+    api_keys,
     auth,
+    benchmark,
     blobs,
     chat,
     chat_stream,
     collections,
     documents,
+    editor,
     external_mcp,
     identity,
     im,
+    interop,
     mcp_config,
     retrieval,
     settings,
+    shares,
     skills,
     system,
     system_actions,
     team,
+    tools,
+    usage,
     versions,
 )
 
@@ -74,8 +81,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     app.include_router(mcp_config.create_router(svc, access))
     app.include_router(chat.create_router(svc, access))
     app.include_router(chat_stream.create_router(svc, access))
+    app.include_router(shares.create_router(svc, access))
     app.include_router(collections.create_router(svc, access))
     app.include_router(documents.create_router(svc, access))
+    app.include_router(editor.create_router(svc, access))
+    app.include_router(api_keys.create_router(svc, access))
+    app.include_router(benchmark.create_router(svc, access))
+    app.include_router(interop.create_router(svc, access))
+    app.include_router(usage.create_router(svc, access))
+    app.include_router(tools.create_router(svc, access))
     app.include_router(versions.create_router(svc, access))
     app.include_router(retrieval.create_router(svc, access))
     app.include_router(blobs.create_router(svc, access))
@@ -107,7 +121,10 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                             return JSONResponse(status_code=404, content={"detail": "Not Found"})
                     accept = request.headers.get("accept", "")
                     if "text/html" in accept or "*/*" in accept or not accept:
-                        return FileResponse(dist_dir / "index.html")
+                        return FileResponse(
+                            dist_dir / "index.html",
+                            headers={"Cache-Control": "no-cache"},
+                        )
             return JSONResponse(
                 status_code=exc.status_code,
                 content={"detail": exc.detail},

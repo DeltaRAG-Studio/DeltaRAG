@@ -8,10 +8,6 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<p align="center">
-  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG カバー" width="680" />
-</p>
-
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
@@ -19,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP 対応" />
@@ -29,6 +25,22 @@
 ---
 
 **DeltaRAG** は、頻繁に改訂される図表・PDF 中心のドキュメント群（財務報告書、技術仕様書、コンプライアンス規定、運用手順書など）に向けて設計されたインクリメンタル・マルチモーダル検索エンジン兼スタジオです。静的 RAG や大量の LLM トークンを消費するグラフ型フレームワーク（GraphRAG / LightRAG）とは異なり、**インデックス構築時の LLM トークン消費ゼロ**で正確なチャンク再利用、厳格なバージョン隔離、OCR 不要のビジュアル文書検索を実現します。
+
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG カバー" width="680" />
+</p>
+
+## Studio の画面
+
+公開サンプル文書を使った、英語・ライトテーマの画面です。
+
+| 概要 | 履歴検索 |
+| --- | --- |
+| [![概要](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![履歴検索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目次のリング図** | **目次のツリーマップ** |
+| [![目次のリング図](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目次のツリーマップ](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[バージョン比較](docs/screenshots/version-comparison.png)
 
 ## DeltaRAG を選ぶ理由
 
@@ -89,19 +101,35 @@ flowchart LR
 
 ---
 
-## Studio の画面
-
-公開サンプル文書を使った、英語・ライトテーマの画面です。
-
-| 概要 | 履歴検索 |
-| --- | --- |
-| [![概要](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![履歴検索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **目次のリング図** | **目次のツリーマップ** |
-| [![目次のリング図](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目次のツリーマップ](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[バージョン比較](docs/screenshots/version-comparison.png)
-
 ## クイックスタート
+
+### 軽量モードで起動
+
+単一の Docker コンテナが Studio と API を提供します。SQLite と添付ファイルの既定の保存先は `./data/lite` です。
+
+Linux では Docker Engine と Docker Compose プラグインをインストールし、リポジトリのルートで実行します。 [Docker のインストールガイド](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+`http://127.0.0.1:8080` を開き、データディレクトリの `.bootstrap-token` を使って最初の管理者を登録します。完全な構成で起動するには `--full` または `-Full` を指定します。
+
+v0.2.4 では、個人とワークスペースの使用量、クエリごとの検索ベンチマーク、権限を指定できる API キー、知識データの交換、Markdown 編集、会話の共有が利用できます。「概要」には利用可能な更新のリリースノートが表示され、ナレッジベースの基本設定とアクセス権限は同じダイアログで管理できます。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ```bash
 # 1. バックエンド依存関係をインストール (Python 3.12 + uv)

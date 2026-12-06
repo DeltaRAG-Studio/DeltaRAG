@@ -170,7 +170,17 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         return {"ok": True, "cooldown": 60}
 
     @router.get("/api/v1/auth/oauth/{provider}/start")
-    async def oauth_start(provider: str, request: Request, mode: str = "login") -> RedirectResponse:
+    async def oauth_start(
+        provider: str,
+        request: Request,
+        mode: str = "login",
+        terms: bool = False,
+        terms_version: str = "",
+    ) -> RedirectResponse:
+        if not svc.cfg.server.is_loopback_bound() and not (
+            await svc.rbac.get_status(access.extract_session_token(request))
+        )["initialized"]:
+            raise HTTPException(status_code=401, detail="Create the first administrator before using OAuth.")
         config = await load_identity(svc.storage)
         if not config.get("state_secret"):
             config = apply_identity_update(config, {})
@@ -201,6 +211,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             {
                 "provider": provider,
                 "mode": "bind" if mode == "bind" else "login",
+                "terms": terms_version if terms else "",
                 "uid": bind_user,
                 "nonce": secrets.token_hex(8),
                 "exp": (datetime.now(UTC) + timedelta(minutes=10)).timestamp(),
@@ -254,6 +265,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 bind_user_id=str(payload.get("uid") or "") or None,
                 invite_token=str(payload.get("invite") or ""),
                 join_token=str(payload.get("join") or ""),
+                terms_version=str(payload.get("terms") or ""),
             )
         except Exception as exc:
             return RedirectResponse(url=f"/login?oauth_error={quote(str(exc))}", status_code=302)

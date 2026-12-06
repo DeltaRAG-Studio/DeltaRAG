@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
@@ -21,12 +21,24 @@
   <a href="README.es.md">Español</a>
 </p>
 
+---
+**DeltaRAG** ist eine produktionsorientierte inkrementelle multimodale Retrieval-Engine samt Workbench für sich schnell ändernde, visuell komplexe Dokumentbestände (PDFs, Finanzberichte, technische Spezifikationen, Richtlinien und Runbooks). Im Gegensatz zu statischen RAG-Pipelines oder token-intensiven Graph-Frameworks (GraphRAG / LightRAG) benötigt DeltaRAG **null LLM-Tokens bei der Indexierung** und bietet dennoch exakte Chunk-Wiederverwendung, strikte Versionsisolation sowie Zero-OCR-Bildretrieval.
+
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
----
-**DeltaRAG** ist eine produktionsorientierte inkrementelle multimodale Retrieval-Engine samt Workbench für sich schnell ändernde, visuell komplexe Dokumentbestände (PDFs, Finanzberichte, technische Spezifikationen, Richtlinien und Runbooks). Im Gegensatz zu statischen RAG-Pipelines oder token-intensiven Graph-Frameworks (GraphRAG / LightRAG) benötigt DeltaRAG **null LLM-Tokens bei der Indexierung** und bietet dennoch exakte Chunk-Wiederverwendung, strikte Versionsisolation sowie Zero-OCR-Bildretrieval.
+## Studio-Ansichten
+
+Englische Oberfläche im hellen Design mit öffentlichen Beispieldokumenten.
+
+| Übersicht | Historische Suche |
+| --- | --- |
+| [![Übersicht](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historische Suche](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Gliederung als Ringdiagramm** | **Gliederung als Treemap** |
+| [![Gliederung als Ringdiagramm](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Gliederung als Treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Versionsvergleich](docs/screenshots/version-comparison.png)
 
 ## Warum DeltaRAG?
 
@@ -91,19 +103,35 @@ Gemessen auf offiziellen Industrie-Benchmarks mit `qwen3-vl-embedding` (1024d) +
 
 ---
 
-## Studio-Ansichten
-
-Englische Oberfläche im hellen Design mit öffentlichen Beispieldokumenten.
-
-| Übersicht | Historische Suche |
-| --- | --- |
-| [![Übersicht](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historische Suche](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **Gliederung als Ringdiagramm** | **Gliederung als Treemap** |
-| [![Gliederung als Ringdiagramm](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Gliederung als Treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Versionsvergleich](docs/screenshots/version-comparison.png)
-
 ## Schnellstart
+
+### Start im schlanken Modus
+
+Ein Docker-Container stellt Studio und API bereit. SQLite und Anhänge liegen standardmäßig unter `./data/lite`.
+
+Unter Linux Docker Engine und das Docker-Compose-Plug-in installieren und den Befehl im Hauptverzeichnis des Repositorys ausführen. [Docker-Installationsanleitung](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+Öffne `http://127.0.0.1:8080`. Für das erste Administratorkonto verwende `.bootstrap-token` aus dem Datenverzeichnis. Die vollständige Installation nutzt `--full` oder `-Full`.
+
+v0.2.4 ergänzt die Nutzungsübersicht für Personen und Arbeitsbereiche, Retrieval-Benchmarks pro Anfrage, API-Schlüssel mit Berechtigungsumfang, Wissensimport und -export, Markdown-Bearbeitung und geteilte Unterhaltungen. Die Infoseite zeigt Hinweise zur verfügbaren Version. Wissensdatenbanken bündeln Eigenschaften und Zugriffsrechte in einem Einstellungsdialog. [Bereitstellung und API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Lokale Entwicklung (ohne Docker)
 

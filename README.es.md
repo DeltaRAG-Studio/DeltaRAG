@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="Version 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
@@ -21,12 +21,24 @@
   <strong>Español</strong>
 </p>
 
+---
+**DeltaRAG** es un motor de recuperación multimodal incremental y banco de trabajo orientado a producción, diseñado para corpus documentales visualmente complejos y en rápida evolución (PDFs, informes financieros, especificaciones técnicas, políticas y manuales operativos). A diferencia de los pipelines RAG estáticos o los frameworks de ingesta basados en grafos con alto consumo de tokens (GraphRAG / LightRAG), DeltaRAG requiere **cero tokens de LLM durante la indexación**, ofreciendo reutilización exacta a nivel de fragmento, aislamiento estricto de versiones y recuperación visual sin OCR.
+
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
----
-**DeltaRAG** es un motor de recuperación multimodal incremental y banco de trabajo orientado a producción, diseñado para corpus documentales visualmente complejos y en rápida evolución (PDFs, informes financieros, especificaciones técnicas, políticas y manuales operativos). A diferencia de los pipelines RAG estáticos o los frameworks de ingesta basados en grafos con alto consumo de tokens (GraphRAG / LightRAG), DeltaRAG requiere **cero tokens de LLM durante la indexación**, ofreciendo reutilización exacta a nivel de fragmento, aislamiento estricto de versiones y recuperación visual sin OCR.
+## Vistas de Studio
+
+Interfaz en inglés con tema claro y documentos de ejemplo públicos.
+
+| Vista general | Búsqueda histórica |
+| --- | --- |
+| [![Vista general](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Búsqueda histórica](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **Esquema en anillos** | **Esquema en mapa de rectángulos** |
+| [![Esquema en anillos](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Esquema en mapa de rectángulos](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[Comparación de versiones](docs/screenshots/version-comparison.png)
 
 ## ¿Por qué DeltaRAG?
 
@@ -91,19 +103,35 @@ Medidos en benchmarks oficiales del sector usando `qwen3-vl-embedding` (1024d) +
 
 ---
 
-## Vistas de Studio
-
-Interfaz en inglés con tema claro y documentos de ejemplo públicos.
-
-| Vista general | Búsqueda histórica |
-| --- | --- |
-| [![Vista general](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Búsqueda histórica](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **Esquema en anillos** | **Esquema en mapa de rectángulos** |
-| [![Esquema en anillos](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Esquema en mapa de rectángulos](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Comparación de versiones](docs/screenshots/version-comparison.png)
-
 ## Inicio rápido
+
+### Arranque en modo ligero
+
+Un solo contenedor Docker ofrece Studio y la API. SQLite y los archivos adjuntos se guardan en `./data/lite` por defecto.
+
+En Linux, instala Docker Engine y el complemento de Docker Compose, y ejecuta el comando desde la raíz del repositorio. [Guía de instalación de Docker](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+Abre `http://127.0.0.1:8080` y usa el archivo `.bootstrap-token` del directorio de datos para crear la primera cuenta administradora. Usa `--full` o `-Full` para el despliegue completo.
+
+v0.2.4 añade métricas de uso por persona y espacio de trabajo, pruebas de recuperación por consulta, claves API con permisos específicos, intercambio de conocimiento, edición Markdown y conversaciones compartidas. La página de información muestra las notas de la actualización disponible. La configuración y los permisos de cada base de conocimiento comparten un diálogo. [Documentación de despliegue y API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Desarrollo local (sin Docker)
 

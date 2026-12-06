@@ -9,6 +9,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
 import { applyLocaleToDom, useI18n } from "@/i18n";
+import { PageTitleManager } from "@/components/layout/PageTitleManager";
 import { useAuthStore } from "@/stores/authStore";
 import { registerGlobalNavigate } from "@/stores/chatStreamStore";
 import { applyThemeToDom, useWorkspaceStore } from "@/stores/workspaceStore";
@@ -19,6 +20,15 @@ const AppShell = lazy(() =>
 );
 const LandingPage = lazy(() =>
   import("@/pages/LandingPage").then((m) => ({ default: m.LandingPage })),
+);
+const LegalPage = lazy(() =>
+  import("@/pages/LegalPage").then((m) => ({ default: m.LegalPage })),
+);
+const SharedConversationPage = lazy(() =>
+  import("@/pages/SharedConversationPage").then((m) => ({ default: m.SharedConversationPage })),
+);
+const EditorPage = lazy(() =>
+  import("@/pages/EditorPage").then((m) => ({ default: m.EditorPage })),
 );
 const OverviewPage = lazy(() =>
   import("@/pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
@@ -40,6 +50,12 @@ const DiffWorkbenchPage = lazy(() =>
 );
 const SearchPlaygroundPage = lazy(() =>
   import("@/pages/SearchPlaygroundPage").then((m) => ({ default: m.SearchPlaygroundPage })),
+);
+const UsagePage = lazy(() =>
+  import("@/pages/UsagePage").then((m) => ({ default: m.UsagePage })),
+);
+const BenchmarkPage = lazy(() =>
+  import("@/pages/BenchmarkPage").then((m) => ({ default: m.BenchmarkPage })),
 );
 const TreeExplorerPage = lazy(() =>
   import("@/pages/TreeExplorerPage").then((m) => ({ default: m.TreeExplorerPage })),
@@ -166,10 +182,14 @@ export function App() {
       <ErrorBoundary>
         <BrowserRouter>
           <GlobalNavBridge />
+          <PageTitleManager />
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LandingPage />} />
+              <Route path="/legal/terms" element={<LegalPage kind="terms" />} />
+              <Route path="/legal/privacy" element={<LegalPage kind="privacy" />} />
+              <Route path="/share/:token" element={<SharedConversationPage />} />
               <Route
                 element={
                   <RequireAuth>
@@ -185,7 +205,10 @@ export function App() {
                 <Route path="/diff/:lineageId" element={<DiffWorkbenchPage />} />
                 <Route path="/playground" element={<SearchPlaygroundPage />} />
                 <Route path="/tree" element={<TreeExplorerPage />} />
+                <Route path="/usage" element={<UsagePage />} />
+                <Route path="/benchmark" element={<BenchmarkPage />} />
                 <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
+                <Route path="/editor" element={<EditorPage />} />
                 <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
                 <Route path="/settings/:tab" element={<SettingsMcpPage />} />
               </Route>

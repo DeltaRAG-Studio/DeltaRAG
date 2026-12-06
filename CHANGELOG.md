@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-06
+
+### Added
+
+- **Conversation sharing.** Share a read-only transcript publicly or with selected workspaces. Workspace shares can optionally allow cloning into the visitor’s own account. Public links are read-only. Revocation takes effect immediately, and deleting a conversation removes its shares.
+- **Tiptap editor.** Open Markdown or plain-text documents from the document list. Edit the current revision with formatting and AI assistance, save a local draft, or submit as a new document version. Drafts are scoped to the person, workspace, and document.
+- **Bilingual terms and privacy pages.** Studio records the accepted terms version and time when users create accounts.
+- **Workspace API keys and tool endpoints.** Create and revoke keys with explicit scopes for search, time travel, outlines, document listing, version comparison, ingestion, archive or purge, web fetch, and benchmarks. The API settings page can copy an AI-ready calling guide with the instance URL, authorization, request examples, and degradation handling. Copied text contains no plaintext key.
+- **Knowledge-base interoperability.** Discover OKF import and JSON/ZIP export, NLWeb synchronous list queries, and OpenAI-shaped vector-store search through the integration manifest. See [interoperability](docs/KNOWLEDGE_BASE_INTEROP_2026-12-06.md).
+- **Token usage and retrieval benchmarks.** Usage reports model, source, member, and date. Provider-reported counts and estimates are distinguished and async ingestion retains its initiator. Benchmarks support DeltaRAG Core, BEIR, uploaded datasets, and read-only runs against the knowledge base selected in the header. The latter use a query and relevance-label JSON file against the existing index. Runs show document-level rankings, latency, per-query traces, and compatible baseline scores. See [usage and benchmarks](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md).
+- **Single-container Docker launchers.** Linux, macOS and Windows launchers start Studio and the API together with SQLite, local attachments, and bootstrap protection for the first administrator.
+- **Release information and credits.** About shows release notes for an available update, preserves the last known update after a failed check, and credits upstream projects. Browser tab titles follow the current page, settings tab, and language.
+
+### Changed
+
+- **Navigation and settings context.** The sidebar orders Overview, People, Documents, Usage, Settings, Knowledge Bases, Outline, Search, Benchmarks, then Chat. The tour follows that sequence before introducing header upload, including in short windows. People uses the workspace switcher. Benchmarks use the knowledge-base switcher. Settings displays workspace context for team and API settings, the user’s avatar and name for Profile and IM, and DeltaRAG for platform settings.
+- **Login and profile layout.** The desktop sign-in page keeps the split optical showcase with a roughly 30% smaller, centered ASCII prism. Its description and metric cards sit closer to the animation. Profile separates avatar actions, file guidance, and color selection so controls wrap on narrow displays.
+- **Knowledge-base management.** General settings and access controls share one Manage dialog. New bases respect the resolved model’s visual capabilities when selecting defaults. Model and option menus stay usable inside dialogs.
+- **Retrieval health.** REST, MCP and Studio expose vector readiness, per-channel counts and degradation reasons, distinguishing an empty search from unavailable or unfinished retrieval. Model usage is recorded for retrieval and chat, including provider-reported counts when available. See [retrieval health](docs/RETRIEVAL_DEGRADATION_2026-12-06.md).
+- **Documentation.** Seven localized READMEs place Studio screenshots below the cover and explain deployment. Added the RAG decision and reproducible weak-layout diagnostic and acceptance reports.
+
+### Fixed
+
+- **Sign-in and registration.** Incorrect credentials stay on the sign-in form. Existing password and OAuth accounts can sign in without accepting registration terms again. New accounts require explicit consent, and configured email verification still applies.
+- **Release celebration.** Installed-version confetti launches inward and upward from both viewport bottom corners, runs for three seconds, and respects reduced-motion preferences.
+- **Document editing and data boundaries.** The Edit label remains visible in narrower desktop layouts. Refetches preserve drafts in progress, viewers cannot edit protected documents, and pending accounts cannot read workspace-only shares.
+- **Update-check fallback.** If an upstream result contains a tag without release notes, the matching tagged changelog section supplies the notes.
+
+### Evaluation
+
+- **Weak-structure retrieval stays on the stable implementation.** In [the frozen acceptance run](docs/WEAK_RETRIEVAL_CLOSEOUT_2026-12-06.md), a targeted reranker improved mixed-layout Recall@5 from 4/27 to 10/27 and the public holdout from 11/36 to 18/36. It reduced form Recall@5 from 28/40 to 26/40 and displaced SS-4 line 12 from first place, so the candidate remains offline. Ordinary retrieval still defaults to one hop.
+
 ## [0.2.3] - 2026-12-06
 
 ### Added
@@ -159,7 +191,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.3...v0.2.4
+[0.2.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.2.0
 [0.1.0]: https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.1.0

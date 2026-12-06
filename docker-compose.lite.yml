@@ -1,0 +1,63 @@
+# Lightweight DeltaRAG: one container, SQLite + local blob store.
+#
+#   docker compose -f docker-compose.lite.yml up -d --build
+#
+# This profile runs the API and the Studio frontend from a single image and keeps all
+# state in ./data. PostgreSQL/ParadeDB, Qdrant, RustFS and Redis are intentionally not
+# included; switch to docker-compose.yml when you need the enterprise stack.
+name: deltarag-lite
+services:
+  app:
+    build: .
+    image: ${DELTARAG_IMAGE:-deltarag-lite:local}
+    restart: unless-stopped
+    environment:
+      DELTARAG_HOST: 0.0.0.0
+      DELTARAG_PORT: 8000
+      DELTARAG_SAMPLE_DATASETS_DIR: /app/benchmarks/datasets
+      DELTARAG_STORAGE_BACKEND: sqlite
+      DELTARAG_SQLITE_PATH: /app/data/deltarag.db
+      DELTARAG_CAS_DIR: /app/data/blobs
+      DELTARAG_VECTOR_BACKEND: embedded
+      DELTARAG_OBJECT_STORE: local
+      DELTARAG_CACHE_BACKEND: memory
+      DELTARAG_MASTER_KEY: ${DELTARAG_MASTER_KEY:-}
+      DELTARAG_ADMIN_TOKEN: ${DELTARAG_ADMIN_TOKEN:-}
+      DELTARAG_BOOTSTRAP_TOKEN: ${DELTARAG_BOOTSTRAP_TOKEN:-}
+      DELTARAG_EMBED_PROVIDER: ${DELTARAG_EMBED_PROVIDER:-}
+      DELTARAG_RERANK_PROVIDER: ${DELTARAG_RERANK_PROVIDER:-}
+      DELTARAG_COOKIE_SECURE: ${DELTARAG_COOKIE_SECURE:-false}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      EXA_API_KEY: ${EXA_API_KEY:-}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$${DELTARAG_BOOTSTRAP_TOKEN}" ]; then
+          token_path=/app/data/.bootstrap-token
+          if [ ! -s "$$token_path" ]; then
+            umask 077
+            python -c 'import secrets; print(secrets.token_urlsafe(32))' > "$$token_path"
+          fi
+          export DELTARAG_BOOTSTRAP_TOKEN="$$(cat "$$token_path")"
+        fi
+        exec deltarag-api
+    ports:
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-8080}:8000"
+    volumes:
+      - "${DELTARAG_DATA_DIR:-./data/lite}:/app/data"
+      - ./benchmarks/datasets:/app/benchmarks/datasets:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health')",
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 20s

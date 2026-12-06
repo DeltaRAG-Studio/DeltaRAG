@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Badge, Collapsible } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { AboutAvailableRelease } from "./AboutAvailableRelease";
+import { OpenSourceCredits } from "./OpenSourceCredits";
 import { AboutOverview } from "./AboutOverview";
 import { GITHUB_REPO_URL, RELEASE_NOTES } from "./aboutContent";
 
@@ -23,6 +25,7 @@ export function AboutTab() {
   return (
     <div className="min-w-0 space-y-6 pb-6">
       <AboutOverview />
+      <AboutAvailableRelease />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
         {features.map(({ icon: Icon, title, description }) => (
           <div key={title} className="min-w-0 rounded-xl border border-hairline bg-card p-4">
@@ -88,6 +91,7 @@ export function AboutTab() {
           })}
         </div>
       </section>
+      <OpenSourceCredits />
     </div>
   );
 }

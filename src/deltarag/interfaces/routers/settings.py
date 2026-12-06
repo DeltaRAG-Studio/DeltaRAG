@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from deltarag.engine.service import DeltaRAGService
+from deltarag.engine.usage import bind_usage_actor
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.models import (
     FetchModelsRequest,
@@ -54,10 +55,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         dependencies=[Depends(access.require_settings_access)],
     )
     async def test_provider_connection(
-        req: TestConnectionRequest,
+        req: TestConnectionRequest, request: Request,
     ) -> TestConnectionResponse:
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        tenant_id = (status.get("active_tenant") or {}).get("tenant_id", "default")
+        user_id = (status.get("current_user") or {}).get("user_id", "")
+        bind_usage_actor(tenant_id, user_id)
         try:
-            return await svc.test_provider_connection(req)
+            return await svc.test_provider_connection(req, usage_tenant_id=tenant_id)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

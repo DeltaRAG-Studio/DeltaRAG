@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Database,
   Download,
+  Share2,
   ExternalLink,
   FileText,
   ListTree,
@@ -26,6 +27,7 @@ import type { ReasoningEffort } from "@/api/types";
 import { ChatMessageItem } from "@/components/chat/ChatMessageItem";
 import { CHAT_PROMPT_PAGE, CHAT_PROMPTS } from "@/components/chat/chatPrompts";
 import { ExportConversationDialog } from "@/components/chat/ExportConversationDialog";
+import { ShareConversationDialog } from "@/components/chat/ShareConversationDialog";
 import type { KbDocumentCitation } from "@/components/chat/MarkdownRenderer";
 import { SearchScopeModal } from "@/components/chat/SearchScopeModal";
 import { ToolsSkillsModal } from "@/components/chat/ToolsSkillsModal";
@@ -63,6 +65,7 @@ export function ChatPage() {
   );
   const [mobileJumpOpen, setMobileJumpOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [promptBatch, setPromptBatch] = useState(0);
 
   // Fine-grained store subscriptions so token updates in other conversations don't re-render ChatPage
@@ -652,6 +655,16 @@ export function ChatPage() {
           >
             <Download className="h-4 w-4" />
           </button>
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            disabled={!activeConvId || localMessages.length === 0}
+            aria-label={t("share.button")}
+            title={t("share.button")}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-fg-secondary shadow-sm ring-1 ring-hairline backdrop-blur-sm hover:bg-muted hover:text-fg disabled:opacity-45"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
         </div>
         {userTurns.length > 0 && (
           <div className="pointer-events-none absolute right-2 top-2 z-20 opacity-0 transition-opacity duration-150 group-hover/chat:pointer-events-auto group-hover/chat:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 xl:hidden">
@@ -669,7 +682,7 @@ export function ChatPage() {
 
         {/* Top subtle notice if chat LLM not configured */}
         {chatMeta && !chatMeta.llm_configured && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/60 px-3.5 sm:px-4 py-1.5 text-xs text-fg-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-sidebar/60 py-1.5 pl-28 pr-3.5 text-xs text-fg-secondary sm:pl-32 sm:pr-4">
             <span>{t("chat.noLlmNotice")}</span>
             <Button variant="secondary" size="sm" onClick={() => navigate("/settings/models")}>
               {t("chat.goSettings")}
@@ -1282,6 +1295,12 @@ export function ChatPage() {
         }}
         onToggleLineageId={toggleLineageId}
         onClearLineageIds={() => setSelectedLineageIds([])}
+      />
+      <ShareConversationDialog
+        conversationId={activeConvId}
+        title={activeConvTitle}
+        open={shareOpen}
+        onOpenChange={setShareOpen}
       />
       <ExportConversationDialog
         open={exportOpen}

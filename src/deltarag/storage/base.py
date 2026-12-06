@@ -198,6 +198,71 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def upsert_conversation_share(
+        self,
+        *,
+        conversation_id: str,
+        tenant_id: str,
+        scope: str,
+        tenant_ids: list[str],
+        allow_clone: bool,
+        created_by: str = "",
+    ) -> dict[str, Any]:
+        """Create or replace the read-only share for a conversation."""
+
+    @abstractmethod
+    async def get_conversation_share(self, conversation_id: str) -> dict[str, Any] | None:
+        ...
+
+    @abstractmethod
+    async def get_share_by_token(self, token: str) -> dict[str, Any] | None:
+        ...
+
+    @abstractmethod
+    async def delete_conversation_share(self, conversation_id: str) -> bool:
+        ...
+
+    @abstractmethod
+    async def create_api_key(
+        self,
+        *,
+        key_id: str,
+        name: str,
+        key_hash: str,
+        prefix: str,
+        tenant_id: str,
+        created_by: str,
+        scopes: list[str],
+    ) -> dict[str, Any]:
+        ...
+
+    @abstractmethod
+    async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
+    async def get_api_key_by_hash(self, key_hash: str) -> dict[str, Any] | None:
+        ...
+
+    @abstractmethod
+    async def touch_api_key(self, key_id: str) -> None:
+        ...
+
+    @abstractmethod
+    async def revoke_api_key(self, key_id: str, tenant_id: str) -> bool:
+        ...
+
+    @abstractmethod
+    async def record_usage(self, events: list[dict[str, Any]]) -> None:
+        ...
+
+    @abstractmethod
+    async def usage_rows(
+        self, tenant_id: str, *, since: str, user_id: str = ""
+    ) -> list[dict[str, Any]]:
+        ...
+
+    @abstractmethod
     async def append_chat_message(
         self,
         *,
@@ -510,6 +575,15 @@ class StorageBackend(ABC):
     @abstractmethod
     async def has_pending_embeddings(self, collection_id: str) -> bool:
         ...
+
+    @abstractmethod
+    async def embedding_readiness(self, collection_id: str) -> dict[str, int]:
+        """Count active chunks by embed status and modality.
+
+        Keys are ``<status>_<modality>`` (``ready_text``, ``pending_visual_region``, ...).
+        Retrieval surfaces these so callers can tell "not indexed yet" from "no match".
+        """
+
 
     @abstractmethod
     async def get_anchor_chain(

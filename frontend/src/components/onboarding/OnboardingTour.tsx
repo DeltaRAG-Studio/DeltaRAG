@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Compass, Sparkles, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { STUDIO_NAV_ITEMS } from "@/components/layout/studioNavigation";
 import { Button } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -32,68 +33,19 @@ const TOUR_STEPS: TourStep[] = [
     descKey: "tour.stepWorkspaceDesc",
     placement: "right",
   },
-  {
-    id: "overview",
-    target: "nav-overview",
-    titleKey: "tour.stepOverviewTitle",
-    descKey: "tour.stepOverviewDesc",
+  ...STUDIO_NAV_ITEMS.map(({ tourId, tourTitle, tourDescription }): TourStep => ({
+    id: tourId,
+    target: tourId,
+    titleKey: tourTitle,
+    descKey: tourDescription,
     placement: "right",
-  },
-  {
-    id: "kb",
-    target: "nav-kb",
-    titleKey: "tour.stepKbTitle",
-    descKey: "tour.stepKbDesc",
-    placement: "right",
-  },
-  {
-    id: "people",
-    target: "nav-people",
-    titleKey: "tour.stepPeopleTitle",
-    descKey: "tour.stepPeopleDesc",
-    placement: "right",
-  },
-  {
-    id: "documents",
-    target: "nav-documents",
-    titleKey: "tour.stepDocsTitle",
-    descKey: "tour.stepDocsDesc",
-    placement: "right",
-  },
-  {
-    id: "playground",
-    target: "nav-playground",
-    titleKey: "tour.stepPlaygroundTitle",
-    descKey: "tour.stepPlaygroundDesc",
-    placement: "right",
-  },
-  {
-    id: "tree",
-    target: "nav-tree",
-    titleKey: "tour.stepTreeTitle",
-    descKey: "tour.stepTreeDesc",
-    placement: "right",
-  },
+  })),
   {
     id: "upload",
     target: "header-upload",
     titleKey: "tour.stepUploadTitle",
     descKey: "tour.stepUploadDesc",
     placement: "bottom",
-  },
-  {
-    id: "settings",
-    target: "nav-settings",
-    titleKey: "tour.stepSettingsTitle",
-    descKey: "tour.stepSettingsDesc",
-    placement: "right",
-  },
-  {
-    id: "chat",
-    target: "nav-chat",
-    titleKey: "tour.stepChatTitle",
-    descKey: "tour.stepChatDesc",
-    placement: "right",
   },
 ];
 
@@ -104,20 +56,16 @@ interface RectBox {
   height: number;
 }
 
-function findVisibleTourTarget(target: string, vw: number, vh: number): Element | null {
+function findTourTarget(target: string, vw: number, vh: number): Element | null {
   const candidates = document.querySelectorAll(`[data-tour="${target}"]`);
   for (const el of candidates) {
-    const r = el.getBoundingClientRect();
-    if (
-      r.width > 0 &&
-      r.height > 0 &&
-      r.right > 0 &&
-      r.left < vw &&
-      r.bottom > 0 &&
-      r.top < vh
-    ) {
-      return el;
-    }
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.right <= 0 || rect.left >= vw) continue;
+    // The link may sit below the fold of a short, scrollable sidebar.
+    const nav = el.closest("nav");
+    const scrollable = nav && nav.scrollHeight > nav.clientHeight;
+    const bounds = scrollable ? nav.getBoundingClientRect() : rect;
+    if (bounds.bottom > 0 && bounds.top < vh) return el;
   }
   return null;
 }
@@ -129,6 +77,8 @@ export function OnboardingTour() {
 
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<RectBox | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(0);
   const [measureTick, setMeasureTick] = useState(0);
   const [vw, setVw] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
   const [vh, setVh] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 800));
@@ -167,17 +117,27 @@ export function OnboardingTour() {
     return () => window.clearTimeout(t1);
   }, [tourOpen, sidebarCollapsed, toggleSidebar]);
 
-  // Filter to steps that are centered OR whose target DOM node is mounted & visible in viewport
+  // Keep scrollable sidebar steps, but skip controls absent in this layout.
   const activeSteps = useMemo(() => {
     if (!tourOpen) return TOUR_STEPS;
     return TOUR_STEPS.filter((st) => {
       if (!st.target) return true;
-      return Boolean(findVisibleTourTarget(st.target, vw, vh));
+      return Boolean(findTourTarget(st.target, vw, vh));
     });
   }, [tourOpen, sidebarCollapsed, vw, vh, measureTick]);
 
   const safeIdx = Math.min(stepIdx, Math.max(0, activeSteps.length - 1));
   const currentStep = activeSteps[safeIdx] ?? null;
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!tourOpen || !currentStep || !card) return;
+    const measure = () => setCardHeight(card.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [tourOpen, currentStep]);
 
   // Reset to step 0 when opened
   useEffect(() => {
@@ -206,24 +166,23 @@ export function OnboardingTour() {
       return;
     }
 
-    if (!currentStep.target) {
+    const { target } = currentStep;
+    if (!target) {
       setVw(window.innerWidth);
       setVh(window.innerHeight);
       setRect(null);
       return;
     }
 
-    const el = findVisibleTourTarget(currentStep.target, window.innerWidth, window.innerHeight);
-    if (el && "scrollIntoView" in el) {
-      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    const el = findTourTarget(target, window.innerWidth, window.innerHeight);
+    el?.scrollIntoView({ block: "nearest" });
 
     const measure = () => {
       const nextVw = window.innerWidth;
       const nextVh = window.innerHeight;
       setVw(nextVw);
       setVh(nextVh);
-      const targetEl = findVisibleTourTarget(currentStep.target!, nextVw, nextVh);
+      const targetEl = findTourTarget(target, nextVw, nextVh);
       if (!targetEl) {
         setRect(null);
         return;
@@ -283,10 +242,10 @@ export function OnboardingTour() {
 
   const isCentered = !currentStep.target || !rect;
   const cardW = isCentered ? Math.min(420, vw - 32) : Math.min(348, vw - 24);
-  const cardEstH = isCentered ? 228 : 206;
+  const height = cardHeight || (isCentered ? 228 : 206);
   const gap = 14;
 
-  let cardTop = Math.max(16, (vh - cardEstH) / 2);
+  let cardTop = (vh - height) / 2;
   let cardLeft = Math.max(16, (vw - cardW) / 2);
 
   if (!isCentered && rect) {
@@ -296,13 +255,14 @@ export function OnboardingTour() {
     if (currentStep.placement === "bottom" || cardLeft + cardW > vw - 16) {
       cardTop = rect.top + rect.height + gap;
       cardLeft = Math.min(Math.max(12, rect.left + rect.width - cardW), vw - cardW - 12);
-      if (cardTop + cardEstH > vh - 12) {
-        cardTop = Math.max(12, rect.top - cardEstH - gap);
+      if (cardTop + height > vh - 12) {
+        cardTop = rect.top - height - gap;
       }
     } else {
-      cardTop = Math.min(Math.max(12, rect.top - 8), vh - cardEstH - 12);
+      cardTop = rect.top - 8;
     }
   }
+  cardTop = Math.max(12, Math.min(cardTop, vh - height - 12));
 
   const isFirst = safeIdx === 0;
   const isLast = safeIdx >= activeSteps.length - 1;
@@ -363,11 +323,13 @@ export function OnboardingTour() {
 
       {/* Floating Tour Popover Card */}
       <div
-        className="fixed pointer-events-auto rounded-2xl border border-hairline-strong bg-elevated p-4 sm:p-5 shadow-2xl"
+        ref={cardRef}
+        className="fixed pointer-events-auto overflow-y-auto rounded-2xl border border-hairline-strong bg-elevated p-4 sm:p-5 shadow-2xl"
         style={{
           top: cardTop,
           left: cardLeft,
           width: cardW,
+          maxHeight: vh - 24,
           transition: "all 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >

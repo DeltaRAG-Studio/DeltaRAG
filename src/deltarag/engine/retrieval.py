@@ -11,17 +11,23 @@ import numpy as np
 from deltarag.engine.field_rescue import form_field_lexical_bonus
 from deltarag.engine.historical_ranking import apply_historical_prior
 from deltarag.engine.historical_refs import historical_cross_refs
+from deltarag.engine.model_usage import measure_model_call
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
     FusionMode,
+    SearchChannelReport,
+    SearchDegradation,
+    SearchHealth,
     SearchHit,
     SearchLatencyMode,
     SearchResponse,
+    SearchResultStatus,
     SearchTemporalMode,
     SearchTimings,
     TocNodeVector,
+    VectorReadiness,
 )
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput
 from deltarag.storage.base import StorageBackend
@@ -57,6 +63,116 @@ def blend_rerank_with_tree_prior(rerank_score: float, tree_prior_score: float | 
     """
     tp = float(tree_prior_score or 0.0)
     return round(0.92 * float(rerank_score) + 0.08 * tp, 6)
+
+
+def summarize_embedding_readiness(
+    counts: dict[str, int],
+) -> tuple[VectorReadiness, list[SearchDegradation]]:
+    """Turn per-status chunk counts into a readiness verdict plus explicit notes.
+
+    The split between text and visual matters: a base whose text is fully embedded but
+    whose figure crops are still queued cannot answer an image query, while text search
+    keeps working.
+    """
+    ready = counts.get("ready_text", 0) + counts.get("ready_visual_region", 0)
+    pending_text = counts.get("pending_text", 0)
+    pending_visual = counts.get("pending_visual_region", 0)
+    failed_text = counts.get("failed_text", 0)
+    failed_visual = counts.get("failed_visual_region", 0)
+    total = ready + pending_text + pending_visual + failed_text + failed_visual
+
+    notes: list[SearchDegradation] = []
+    if total == 0:
+        return "unknown", [
+            SearchDegradation(
+                code="index_empty",
+                severity="info",
+                detail="No active chunks are indexed in this knowledge base yet.",
+            )
+        ]
+    if pending_visual:
+        notes.append(
+            SearchDegradation(
+                code="visual_vectors_pending",
+                severity="warning",
+                detail=(
+                    f"{pending_visual} visual chunk(s) are still being embedded; "
+                    "figure-only content cannot be recalled until they are ready."
+                ),
+            )
+        )
+    if failed_visual:
+        notes.append(
+            SearchDegradation(
+                code="visual_vectors_failed",
+                severity="warning",
+                detail=(
+                    f"{failed_visual} visual chunk(s) failed to embed; they are reachable "
+                    "only through lexical matches such as captions."
+                ),
+            )
+        )
+    if pending_text:
+        notes.append(
+            SearchDegradation(
+                code="text_vectors_pending",
+                severity="info",
+                detail=f"{pending_text} text chunk(s) are still being embedded.",
+            )
+        )
+    if failed_text:
+        notes.append(
+            SearchDegradation(
+                code="text_vectors_failed",
+                severity="warning",
+                detail=(
+                    f"{failed_text} text chunk(s) failed to embed; they are recalled "
+                    "lexically only."
+                ),
+            )
+        )
+
+    pending = pending_text + pending_visual
+    failed = failed_text + failed_visual
+    if ready == 0 and pending:
+        readiness: VectorReadiness = "partial_pending"
+    elif pending and failed:
+        readiness = "mixed"
+    elif pending:
+        readiness = "partial_pending"
+    elif failed:
+        readiness = "failed_chunks"
+    elif ready:
+        readiness = "ready"
+    else:
+        readiness = "unknown"
+    return readiness, notes
+
+
+_DEGRADED_CHANNEL_CODES = {
+    "query_embedding_failed",
+    "query_embedding_dimension_mismatch",
+    "query_image_unsupported",
+}
+
+
+def classify_result_status(
+    *,
+    hit_count: int,
+    ready_chunks: int,
+    total_chunks: int,
+    degradations: list[SearchDegradation],
+) -> SearchResultStatus:
+    """Separate "nothing matched" from "the index or a model was not available"."""
+    if hit_count > 0:
+        return "ok"
+    if total_chunks == 0:
+        return "empty"
+    if ready_chunks == 0:
+        return "not_ready"
+    if any(d.code in _DEGRADED_CHANNEL_CODES and d.severity == "warning" for d in degradations):
+        return "degraded_empty"
+    return "empty"
 
 
 def format_context_envelope(chunk: ChunkRecord) -> str:
@@ -163,14 +279,20 @@ class TemporalRetrievalEngine:
         self.reranker = reranker
         self.rerank_candidates = rerank_candidates
 
-    async def _embed_query_safe(self, modal_query: ModalInput) -> tuple[list[float] | None, float]:
+    async def _embed_query_safe(
+        self, modal_query: ModalInput
+    ) -> tuple[list[float] | None, float, str]:
+        """Embed the query, reporting the failure reason instead of swallowing it."""
         t_emb = time.perf_counter()
         q_vec: list[float] | None = None
+        error = ""
         try:
-            q_vec = await self.embedder.embed_query(modal_query)
-        except Exception:
-            q_vec = None
-        return q_vec, round((time.perf_counter() - t_emb) * 1000.0, 2)
+            q_vec = await measure_model_call(
+                self.embedder.embed_query(modal_query), self.embedder, "search.embed", [modal_query]
+            )
+        except Exception as exc:  # dense recall degrades to lexical recall
+            error = f"{type(exc).__name__}: {exc}"[:240]
+        return q_vec, round((time.perf_counter() - t_emb) * 1000.0, 2), error
 
     @staticmethod
     def _reserve_visual_candidates(ranked: list[dict[str, Any]], budget: int) -> list[dict[str, Any]]:
@@ -216,11 +338,24 @@ class TemporalRetrievalEngine:
         lineage_ids: list[str] | None,
         now: datetime,
         skip_staged_activation: bool = False,
+        degradations: list[SearchDegradation] | None = None,
+        channels: SearchChannelReport | None = None,
     ) -> tuple[list[dict[str, Any]], float, float]:
         # Guard against embedding dimension mismatch between collection and active embedder
         eff_q_vec = q_vec
         if eff_q_vec is not None and len(eff_q_vec) != collection.embedding_dim:
             eff_q_vec = None
+            if degradations is not None:
+                degradations.append(
+                    SearchDegradation(
+                        code="query_embedding_dimension_mismatch",
+                        detail=(
+                            f"Query vector has {len(q_vec)} dimensions but "
+                            f"'{collection.name}' stores {collection.embedding_dim}; "
+                            "dense recall was skipped and only lexical recall ran."
+                        ),
+                    )
+                )
 
         # 2. Auto-refresh due staged partitions (fast no-op when nothing is due) + TOC Soft Scoping
         t_tree = time.perf_counter()
@@ -231,6 +366,17 @@ class TemporalRetrievalEngine:
         if tree_boost_enabled and temporal_mode != "point_in_time" and eff_q_vec is not None:
             toc_vecs = await self.storage.get_active_toc_vectors(collection.collection_id)
             toc_priors = score_toc_soft_scoping(eff_q_vec, toc_vecs)
+        elif tree_boost_enabled and temporal_mode != "point_in_time" and degradations is not None:
+            degradations.append(
+                SearchDegradation(
+                    code="tree_boost_unavailable",
+                    severity="info",
+                    detail=(
+                        "Outline-scoped recall needs a query vector; it was skipped because "
+                        "the query could not be embedded for this knowledge base."
+                    ),
+                )
+            )
         tree_prior_ms = round((time.perf_counter() - t_tree) * 1000.0, 2)
 
         # 3. 3-Way Modality-Stratified Recall + Bounded TOC Supplementary Recall
@@ -366,6 +512,12 @@ class TemporalRetrievalEngine:
                 vis_vec_hits.sort(key=lambda pair: pair[1], reverse=True)
                 lex_hits.sort(key=lambda pair: pair[1], reverse=True)
 
+        if channels is not None:
+            channels.dense_text = len(text_vec_hits)
+            channels.dense_visual = len(vis_vec_hits)
+            channels.lexical = len(lex_hits)
+            channels.tree = len(toc_recall_chunks)
+
         recall_ms = round((time.perf_counter() - t_rec) * 1000.0, 2)
 
         # 4. Merge & Fuse Channels (RRF with PENDING/FAILED compensation OR Quality-Gated PoTAS)
@@ -458,24 +610,55 @@ class TemporalRetrievalEngine:
         temporal_mode: SearchTemporalMode,
         latency_mode: SearchLatencyMode,
         top_k: int,
+        degradations: list[SearchDegradation] | None = None,
     ) -> tuple[list[tuple[str, SearchHit]], float]:
         budget = max(top_k, self.rerank_candidates)
         candidates = self._reserve_visual_candidates(ranked, budget)
+        if modal_query.image_bytes and not self.reranker.supports_vision:
+            # The reranker cannot look at the query image, so rank on text alone rather
+            # than sending bytes it would silently ignore (or reject).
+            modal_query = ModalInput(text=modal_query.text)
+            if degradations is not None and self.reranker.provider_name != "none":
+                degradations.append(
+                    SearchDegradation(
+                        code="rerank_image_unsupported",
+                        detail=(
+                            f"'{self.reranker.model_name}' cannot rerank images, so the "
+                            "query image was ignored and text ranking was used."
+                        ),
+                    )
+                )
 
         # 5. Budgeted Cross-Modal Rerank (`accurate` mode) — ONE uniform call so score scales never mix!
         t_rr = time.perf_counter()
         if latency_mode == "accurate" and candidates and self.reranker.provider_name != "none":
             doc_inputs: list[ModalInput] = []
+            unranked_visuals = 0
             for item in candidates:
                 ch = item["chunk"]
                 img_data = None
-                if ch.modality == "visual_region" and ch.blob_uri and self.reranker.supports_vision:
-                    img_data = await asyncio.to_thread(self.cas.read_bytes, ch.blob_uri)
+                if ch.modality == "visual_region" and ch.blob_uri:
+                    if self.reranker.supports_vision:
+                        img_data = await asyncio.to_thread(self.cas.read_bytes, ch.blob_uri)
+                    else:
+                        unranked_visuals += 1
                 doc_inputs.append(ModalInput(text=ch.text_content, image_bytes=img_data))
+            if unranked_visuals and degradations is not None:
+                degradations.append(
+                    SearchDegradation(
+                        code="visual_candidates_unranked",
+                        severity="info",
+                        detail=(
+                            f"{unranked_visuals} visual candidate(s) were ranked on text only "
+                            "because the active reranker has no vision support."
+                        ),
+                    )
+                )
 
             try:
-                rr_res = await self.reranker.rerank(
-                    modal_query, doc_inputs, top_n=min(top_k, len(candidates))
+                rr_res = await measure_model_call(
+                    self.reranker.rerank(modal_query, doc_inputs, top_n=min(top_k, len(candidates))),
+                    self.reranker, "search.rerank", [modal_query, *doc_inputs],
                 )
                 final_entries = []
                 for r in rr_res:
@@ -487,12 +670,22 @@ class TemporalRetrievalEngine:
                         )
                         final_entries.append(ent)
                 final_entries.sort(key=lambda x: x["final_score"], reverse=True)
-            except Exception:
-                # Graceful uniform fallback to fused order if external reranker errors
+            except Exception as exc:  # external reranker failed: fall back to fused order
                 final_entries = candidates[:top_k]
                 for ent in final_entries:
                     ent["rerank_score"] = None
                     ent["final_score"] = round(ent["fused"], 6)
+                if degradations is not None:
+                    degradations.append(
+                        SearchDegradation(
+                            code="rerank_failed",
+                            detail=(
+                                f"'{self.reranker.model_name}' failed ({type(exc).__name__}: "
+                                f"{exc}"[:200]
+                            )
+                            + "; results fall back to fused recall order.",
+                        )
+                    )
         else:
             final_entries = candidates[:top_k]
             for ent in final_entries:
@@ -662,8 +855,31 @@ class TemporalRetrievalEngine:
     ) -> SearchResponse:
         t_start = time.perf_counter()
         timings = SearchTimings()
+        degradations: list[SearchDegradation] = []
+        channels = SearchChannelReport()
+        if image_bytes and not self.embedder.supports_vision:
+            degradations.append(
+                SearchDegradation(
+                    code="query_image_unsupported",
+                    detail=(
+                        f"'{self.embedder.model_name}' cannot embed images, so the query image "
+                        "was dropped and only its text was embedded."
+                    ),
+                )
+            )
+            image_bytes = None
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
-        q_vec, timings.embed_ms = await self._embed_query_safe(modal_query)
+        q_vec, timings.embed_ms, embed_error = await self._embed_query_safe(modal_query)
+        if q_vec is None and embed_error:
+            degradations.append(
+                SearchDegradation(
+                    code="query_embedding_failed",
+                    detail=(
+                        f"Query embedding failed ({embed_error}); dense and outline channels were "
+                        "skipped and only lexical recall ran."
+                    ),
+                )
+            )
         now = frozen_now or datetime.now(UTC)
         snapshot_valid = (at_time or now) if temporal_mode == "point_in_time" else now
         snapshot_tx = (at_tx_time or now) if temporal_mode == "point_in_time" else now
@@ -686,6 +902,8 @@ class TemporalRetrievalEngine:
             lineage_ids=lineage_ids,
             now=now,
             skip_staged_activation=frozen_now is not None,
+            degradations=degradations,
+            channels=channels,
         )
         final_pairs, timings.rerank_ms = await self._rerank_and_finalize(
             ranked=ranked,
@@ -693,6 +911,7 @@ class TemporalRetrievalEngine:
             temporal_mode=recall_mode,
             latency_mode=latency_mode,
             top_k=top_k,
+            degradations=degradations,
         )
         hits = [hit for _, hit in final_pairs]
         if structural_hop:
@@ -705,7 +924,23 @@ class TemporalRetrievalEngine:
                 lineage_ids=lineage_ids,
                 max_hop2_chunks=max_hop2_chunks,
             )
-        has_pending = await self.storage.has_pending_embeddings(collection.collection_id)
+        counts = await self.storage.embedding_readiness(collection.collection_id)
+        readiness, readiness_notes = summarize_embedding_readiness(counts)
+        degradations.extend(readiness_notes)
+        ready_chunks = counts.get("ready_text", 0) + counts.get("ready_visual_region", 0)
+        pending_chunks = counts.get("pending_text", 0) + counts.get("pending_visual_region", 0)
+        total_chunks = (
+            ready_chunks
+            + pending_chunks
+            + counts.get("failed_text", 0)
+            + counts.get("failed_visual_region", 0)
+        )
+        result_status = classify_result_status(
+            hit_count=len(hits),
+            ready_chunks=ready_chunks,
+            total_chunks=total_chunks,
+            degradations=degradations,
+        )
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         return SearchResponse(
             collection=collection.name,
@@ -715,7 +950,12 @@ class TemporalRetrievalEngine:
             fusion_mode=fusion_mode,
             tree_boost_enabled=tree_boost_enabled,
             historical_tree_boost=historical_tree_boost and temporal_mode == "point_in_time",
-            index_freshness="partial_pending" if has_pending else "ready",
+            index_freshness="partial_pending" if pending_chunks else "ready",
+            result_status=result_status,
+            vector_readiness=readiness,
+            channels=channels,
+            degradations=degradations,
+            chunk_counts=counts,
             at_time=at_time,
             at_tx_time=at_tx_time,
             snapshot_valid_time=snapshot_valid,
@@ -740,8 +980,12 @@ class TemporalRetrievalEngine:
         top_k: int = 5,
         lineage_ids: list[str] | None = None,
         frozen_now: datetime | None = None,
+        health: SearchHealth | None = None,
     ) -> tuple[list[tuple[str, SearchHit]], float]:
-        """Two-phase federated search: 1 shared query embedding + per-collection recall + 1 global rerank."""
+        """Two-phase federated search: 1 shared query embedding + per-collection recall + 1 global rerank.
+
+        Pass ``health`` to receive the aggregated readiness report for the searched bases.
+        """
         t0 = time.perf_counter()
         if not collections:
             return [], 0.0
@@ -750,8 +994,31 @@ class TemporalRetrievalEngine:
         if frozen_now is None and temporal_mode != "point_in_time":
             await self.storage.activate_due_staged(now)
 
+        degradations: list[SearchDegradation] = []
+        channels = SearchChannelReport()
+        if image_bytes and not self.embedder.supports_vision:
+            degradations.append(
+                SearchDegradation(
+                    code="query_image_unsupported",
+                    detail=(
+                        f"'{self.embedder.model_name}' cannot embed images, so the query image "
+                        "was dropped and only its text was embedded."
+                    ),
+                )
+            )
+            image_bytes = None
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
-        q_vec, _ = await self._embed_query_safe(modal_query)
+        q_vec, _, embed_error = await self._embed_query_safe(modal_query)
+        if q_vec is None and embed_error:
+            degradations.append(
+                SearchDegradation(
+                    code="query_embedding_failed",
+                    detail=(
+                        f"Query embedding failed ({embed_error}); dense and outline channels were "
+                        "skipped and only lexical recall ran."
+                    ),
+                )
+            )
 
         per_col_budget = max(top_k * 2, self.rerank_candidates)
         tasks = [
@@ -769,6 +1036,8 @@ class TemporalRetrievalEngine:
                 lineage_ids=lineage_ids,
                 now=now,
                 skip_staged_activation=True,
+                degradations=degradations,
+                channels=channels,
             )
             for col in collections
         ]
@@ -798,6 +1067,51 @@ class TemporalRetrievalEngine:
             temporal_mode=temporal_mode,
             latency_mode=latency_mode,
             top_k=top_k,
+            degradations=degradations,
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if health is not None:
+            await self._fill_federated_health(
+                health, collections, degradations, channels, len(final_pairs)
+            )
         return final_pairs, elapsed_ms
+
+    async def _fill_federated_health(
+        self,
+        health: SearchHealth,
+        collections: list[CollectionInfo],
+        degradations: list[SearchDegradation],
+        channels: SearchChannelReport,
+        hit_count: int,
+    ) -> None:
+        reports = await asyncio.gather(
+            *(self.storage.embedding_readiness(col.collection_id) for col in collections),
+            return_exceptions=True,
+        )
+        counts: dict[str, int] = {}
+        for report in reports:
+            if isinstance(report, BaseException):
+                continue
+            for key, value in report.items():
+                counts[key] = counts.get(key, 0) + int(value)
+        readiness, readiness_notes = summarize_embedding_readiness(counts)
+        deduped: list[SearchDegradation] = []
+        seen: set[tuple[str, str]] = set()
+        for note in [*degradations, *readiness_notes]:
+            key = (note.code, note.detail)
+            if key in seen:
+                continue
+            seen.add(key)
+            deduped.append(note)
+        ready_chunks = counts.get("ready_text", 0) + counts.get("ready_visual_region", 0)
+        total_chunks = sum(counts.values())
+        health.result_status = classify_result_status(
+            hit_count=hit_count,
+            ready_chunks=ready_chunks,
+            total_chunks=total_chunks,
+            degradations=deduped,
+        )
+        health.vector_readiness = readiness
+        health.channels = channels
+        health.degradations = deduped
+        health.counts = counts

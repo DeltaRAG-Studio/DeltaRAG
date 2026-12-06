@@ -348,6 +348,58 @@ class SearchHit(BaseModel):
         return self
 
 
+SearchDegradationCode = Literal[
+    "query_embedding_failed",
+    "query_embedding_dimension_mismatch",
+    "query_image_unsupported",
+    "visual_vectors_pending",
+    "visual_vectors_failed",
+    "text_vectors_pending",
+    "text_vectors_failed",
+    "tree_boost_unavailable",
+    "rerank_failed",
+    "rerank_image_unsupported",
+    "visual_candidates_unranked",
+    "index_empty",
+]
+SearchResultStatus = Literal["ok", "empty", "degraded_empty", "not_ready"]
+VectorReadiness = Literal["ready", "partial_pending", "failed_chunks", "mixed", "unknown"]
+
+
+class SearchDegradation(BaseModel):
+    """One explicit reason a recall path ran in a degraded mode.
+
+    Callers can distinguish "the knowledge base has nothing on this" from "a model or
+    index was unavailable when the query ran" without inspecting logs.
+    """
+
+    code: SearchDegradationCode
+    severity: Literal["info", "warning"] = "warning"
+    detail: str = ""
+
+
+class SearchChannelReport(BaseModel):
+    """How many candidates each recall channel contributed before fusion."""
+
+    dense_text: int = 0
+    dense_visual: int = 0
+    lexical: int = 0
+    tree: int = 0
+
+
+class SearchHealth(BaseModel):
+    """Retrieval readiness snapshot attached to a response or a federated search."""
+
+    result_status: SearchResultStatus = "ok"
+    vector_readiness: VectorReadiness = "ready"
+    channels: SearchChannelReport = Field(default_factory=SearchChannelReport)
+    degradations: list[SearchDegradation] = Field(default_factory=list)
+    counts: dict[str, int] = Field(default_factory=dict)
+
+    def warning_codes(self) -> set[str]:
+        return {item.code for item in self.degradations if item.severity == "warning"}
+
+
 class SearchResponse(BaseModel):
     collection: str
     query: str
@@ -357,6 +409,11 @@ class SearchResponse(BaseModel):
     tree_boost_enabled: bool = True
     historical_tree_boost: bool = False
     index_freshness: Literal["ready", "partial_pending"] = "ready"
+    result_status: SearchResultStatus = "ok"
+    vector_readiness: VectorReadiness = "ready"
+    channels: SearchChannelReport = Field(default_factory=SearchChannelReport)
+    degradations: list[SearchDegradation] = Field(default_factory=list)
+    chunk_counts: dict[str, int] = Field(default_factory=dict)
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     snapshot_valid_time: datetime | None = None

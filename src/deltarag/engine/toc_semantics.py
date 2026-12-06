@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from deltarag.engine.hasher import compute_blake3_bytes, compute_embed_cache_key
+from deltarag.engine.model_usage import measure_model_call
 from deltarag.models import ChunkRecord, TocNode, TocNodeVector
 from deltarag.providers.base import BaseEmbedder, ModalInput
 
@@ -187,7 +188,9 @@ async def build_toc_node_vectors(
     if miss_key_to_text:
         miss_keys = list(miss_key_to_text.keys())
         miss_inputs = [ModalInput(text=miss_key_to_text[k]) for k in miss_keys]
-        new_vecs = await embedder.embed_items(miss_inputs)
+        new_vecs = await measure_model_call(
+            embedder.embed_items(miss_inputs), embedder, "ingest.outline", miss_inputs,
+        )
         to_store: list[tuple[str, str, int, list[float]]] = []
         for k, vec in zip(miss_keys, new_vecs, strict=False):
             cached_map[k] = vec

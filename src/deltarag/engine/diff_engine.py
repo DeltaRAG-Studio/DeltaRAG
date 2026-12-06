@@ -22,7 +22,13 @@ from deltarag.engine.hasher import (
     compute_visual_exact_hash,
     phash_hamming_distance,
 )
+from deltarag.engine.model_usage import (
+    current_model_usage,
+    measure_model_call,
+    model_usage_scope,
+)
 from deltarag.engine.toc_semantics import build_toc_node_vectors
+from deltarag.engine.usage import UsageRecorder
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -616,7 +622,7 @@ class DeltaDiffEngine:
             new_cache_entries: list[tuple[str, str, int, list[float]]] = []
             if miss_jobs:
                 try:
-                    vectors = await self.embedder.embed_items(miss_inputs)
+                    vectors = await self._embed_pending_jobs(miss_jobs, miss_inputs)
                     if len(vectors) != len(miss_jobs):
                         raise RuntimeError(
                             f"Embedder returned {len(vectors)} vectors for {len(miss_jobs)} items."
@@ -670,6 +676,27 @@ class DeltaDiffEngine:
 
         return processed
 
+    async def _embed_pending_jobs(
+        self, jobs: list[dict[str, Any]], inputs: list[ModalInput]
+    ) -> list[list[float]]:
+        by_actor: dict[tuple[str, str, str], list[int]] = {}
+        for index, job in enumerate(jobs):
+            scope = (
+                job["usage_tenant_id"] or "default", job["usage_collection"] or "",
+                job["usage_user_id"],
+            )
+            by_actor.setdefault(scope, []).append(index)
+        vectors: list[list[float]] = [[] for _ in jobs]
+        for (tenant_id, collection, user_id), indices in by_actor.items():
+            batch = [inputs[index] for index in indices]
+            with model_usage_scope(UsageRecorder(self.storage), tenant_id, collection, user_id=user_id):
+                returned = await measure_model_call(
+                    self.embedder.embed_items(batch), self.embedder, "ingest.embed", batch
+                )
+            for index, vector in zip(indices, returned, strict=True):
+                vectors[index] = vector
+        return vectors
+
     async def _process_toc_backfill_jobs(self, model_fp: str) -> int:
         processed = 0
         # Process due TOC backfill jobs whose chunk dependencies have all landed
@@ -709,17 +736,21 @@ class DeltaDiffEngine:
                 enriched = await self.storage.get_version_chunks_with_embeddings(
                     tjob["lineage_id"], tjob["version"]
                 )
-                toc_vecs = await build_toc_node_vectors(
-                    collection_id=tjob["collection_id"],
-                    lineage_id=tjob["lineage_id"],
-                    version=tjob["version"],
-                    doc_title=tjob.get("text_content", ""),
-                    toc_tree=doc_ver.toc_tree,
-                    chunks_with_vecs=enriched,
-                    embedder=self.embedder,
-                    storage=self.storage,
-                    model_fingerprint=model_fp,
-                )
+                with model_usage_scope(
+                    UsageRecorder(self.storage), tjob["usage_tenant_id"] or "default",
+                    tjob["usage_collection"] or "", user_id=tjob["usage_user_id"],
+                ):
+                    toc_vecs = await build_toc_node_vectors(
+                        collection_id=tjob["collection_id"],
+                        lineage_id=tjob["lineage_id"],
+                        version=tjob["version"],
+                        doc_title=tjob.get("text_content", ""),
+                        toc_tree=doc_ver.toc_tree,
+                        chunks_with_vecs=enriched,
+                        embedder=self.embedder,
+                        storage=self.storage,
+                        model_fingerprint=model_fp,
+                    )
                 if toc_vecs:
                     await self.storage.upsert_toc_vectors_for_version(
                         collection_id=tjob["collection_id"],
@@ -1006,7 +1037,10 @@ class DeltaDiffEngine:
                     unique_miss_keys.append(ck)
                     unique_miss_inputs.append(modal_inputs[idx])
 
-            fresh_vecs = list(await self.embedder.embed_items(unique_miss_inputs))
+            fresh_vecs = list(await measure_model_call(
+                self.embedder.embed_items(unique_miss_inputs), self.embedder,
+                "ingest.embed", unique_miss_inputs,
+            ))
             fresh_map = dict(zip(unique_miss_keys, fresh_vecs, strict=False))
             await self.storage.put_cached_embeddings(
                 [(ck, model_fp, dim, vec) for ck, vec in fresh_map.items()]
@@ -1410,6 +1444,8 @@ class DeltaDiffEngine:
         reuse_ratio = round(skipped_embed / total_new, 4) if total_new > 0 else 0.0
 
         # Prepare transactional persistent embedding_jobs + TOC backfill marker
+        metering = current_model_usage()
+        usage_user_id = metering.user_id if metering else ""
         pending_job_specs: list[dict[str, Any]] = [
             {
                 "chunk_id": rec.chunk_id,
@@ -1422,11 +1458,15 @@ class DeltaDiffEngine:
                 "blob_uri": rec.blob_uri,
                 "cache_key": ck,
                 "is_staged": is_staged,
+                "usage_user_id": usage_user_id,
             }
             for rec, ck in zip(pending_records, pending_keys, strict=True)
         ]
         toc_backfill_spec: dict[str, Any] | None = (
-            {"embedding_spec": model_fp, "doc_title": title}
+            {
+                "embedding_spec": model_fp, "doc_title": title,
+                "usage_user_id": usage_user_id,
+            }
             if has_any_pending and parsed.toc_tree
             else None
         )

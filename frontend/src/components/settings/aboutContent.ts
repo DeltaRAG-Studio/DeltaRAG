@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.3";
+export const APP_VERSION = "0.2.4";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,21 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.3",
+      version: "v0.2.4",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "关于页直接展示待更新版本的发布说明，并新增开源项目致谢。",
+        "知识库设置统一基本设置和访问权限的入口。侧栏与向导同步排序，设置页按个人、工作区或平台展示范围。",
+        "新增用量、基准测试和带作用域的 API Key。可评测所选知识库或复制 AI 调用提示词，并支持 OKF、NLWeb 和 OpenAI 形状的检索接口。",
+        "新增对话分享、Markdown 文档编辑与双语服务条款。已有账号直接登录，注册单独确认协议。",
+        "Linux、macOS 和 Windows 可用轻量脚本启动单容器。检索接口会报告各通道的就绪状态和降级原因。",
+      ],
+    },
+    {
+      version: "v0.2.3",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "历史目录浏览与检索共用同一快照：REST 目录接口与 MCP browse_doc_tree 支持 at_time / as_known_at，按可见修订重算章节引用。",
         "检索新增可选 historical_tree_boost：只对快照内已可见候选加分并复用查询向量；FIPS 203 对照章节 Hit@5 由 26/40 提升到 27/40，MRR 0.480 → 0.514，错误修订命中为 0。",
@@ -68,9 +80,21 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.3",
+      version: "v0.2.4",
       date: "2026-12-06",
       tag: "Current",
+      items: [
+        "About shows release notes for the available update and adds open-source acknowledgements.",
+        "Knowledge-base settings combine general and access controls. The sidebar and tour share an order, and settings show personal, workspace or platform context.",
+        "Added usage tracking, selected-base benchmarks, scoped keys and a copyable AI API guide. Integration endpoints support OKF, NLWeb and OpenAI-shaped search.",
+        "Added conversation sharing, Markdown editing and bilingual legal pages. Existing users can sign in without accepting registration terms again.",
+        "Linux, macOS and Windows launchers support single-container deployment. Search reports channel readiness and degradation.",
+      ],
+    },
+    {
+      version: "v0.2.3",
+      date: "2026-12-06",
+      tag: "",
       items: [
         "历史目录浏览与检索共用同一快照：REST 目录接口与 MCP browse_doc_tree 支持 at_time / as_known_at，按可见修订重算章节引用。",
         "检索新增可选 historical_tree_boost：只对快照内已可见候选加分并复用查询向量；FIPS 203 对照章节 Hit@5 由 26/40 提升到 27/40，MRR 0.480 → 0.514，错误修订命中为 0。",

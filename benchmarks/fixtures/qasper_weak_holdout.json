@@ -1,0 +1,270 @@
+{
+  "documents": {
+    "1907.00937.pdf": "Semantic Product Search",
+    "2001.05540.pdf": "Insertion-Deletion Transformer",
+    "1802.02614.pdf": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus",
+    "2004.02214.pdf": "Prototype-to-Style: Dialogue Generation with Style-Aware Editing on Retrieval Memory",
+    "1910.10762.pdf": "Analyzing ASR pretraining for low-resource speech-to-text translation",
+    "1909.02855.pdf": "Don't Forget the Long Tail! A Comprehensive Analysis of Morphological Generalization in Bilingual Lexicon Induction",
+    "2003.08437.pdf": "A Corpus of Adpositional Supersenses for Mandarin Chinese",
+    "1912.03010.pdf": "Semantic Mask for Transformer based End-to-End Speech Recognition",
+    "1912.07076.pdf": "Multilingual is not enough: BERT for Finnish",
+    "1910.03355.pdf": "An Interactive Machine Translation Framework for Modernizing Historical Documents",
+    "1612.05202.pdf": "Building a robust sentiment lexicon with (almost) no resource",
+    "1703.05320.pdf": "Legal Question Answering using Ranking SVM and Deep Convolutional Neural Network"
+  },
+  "cases": [
+    [
+      "1907.00937.pdf",
+      7,
+      "Results",
+      "What were the baseline methods?",
+      "we compare the results of our model to four baselines"
+    ],
+    [
+      "1907.00937.pdf",
+      5,
+      "Data",
+      "What dataset is used for training?",
+      "we use 11 months of search logs as training data"
+    ],
+    [
+      "2001.05540.pdf",
+      3,
+      "Learning Caesar's Cipher",
+      "Is this model trained in unsuperized manner?",
+      "the shifted alphabetic sequence task should be trivial to solve"
+    ],
+    [
+      "2001.05540.pdf",
+      3,
+      "Learning Caesar's Cipher",
+      "How much is BELU score difference between proposed approach and insertion-only method?",
+      "we generate 100k examples to train on and evaluate on"
+    ],
+    [
+      "1802.02614.pdf",
+      9,
+      "The roles of utterance and turn tags",
+      "how does end of utterance and token tags affect the performance",
+      "it can be observed that the performance is significantly degraded"
+    ],
+    [
+      "1802.02614.pdf",
+      1,
+      "Introduction",
+      "what are the baselines?",
+      "in this paper we generate word embedding vectors on the"
+    ],
+    [
+      "1802.02614.pdf",
+      5,
+      "Dataset",
+      "what kind of conversations are in the douban conversation corpus?",
+      "social networking service in china is also used in experiments"
+    ],
+    [
+      "1802.02614.pdf",
+      6,
+      "Implementation details",
+      "what pretrained word embeddings are used?",
+      "word embedding matrix was initialized with pre trained 300 dimensional"
+    ],
+    [
+      "2004.02214.pdf",
+      6,
+      "Style Expression:",
+      "Is there a metric that also rewards good stylistic response?",
+      "this metric measures how well the generated responses express the"
+    ],
+    [
+      "2004.02214.pdf",
+      5,
+      "Model Comparison",
+      "What are existing baseline models on these benchmark datasets?",
+      "we compare the proposed approach with several competitive baselines that"
+    ],
+    [
+      "2004.02214.pdf",
+      4,
+      "Datasets",
+      "On what two languages is experimented on?",
+      "datasets gender specific chinese dataset emotion specific chinese dataset and"
+    ],
+    [
+      "2004.02214.pdf",
+      4,
+      "Datasets",
+      "What three benchmark datasets are used?",
+      "datasets gender specific chinese dataset emotion specific chinese dataset and"
+    ],
+    [
+      "1910.10762.pdf",
+      1,
+      "Introduction",
+      "What sizes were their datasets?",
+      "to answer these questions we use the same ast architecture"
+    ],
+    [
+      "1910.10762.pdf",
+      2,
+      "Model architecture and training",
+      "How many layers does their model have?",
+      "input speech features are fed into a stack of two"
+    ],
+    [
+      "1910.10762.pdf",
+      1,
+      "Methodology",
+      "What is their model's architecture?",
+      "for both asr and ast tasks we use the same"
+    ],
+    [
+      "1910.10762.pdf",
+      2,
+      "Pretraining data",
+      "What languages did they use?",
+      "to look at a range of languages with similar amounts"
+    ],
+    [
+      "1909.02855.pdf",
+      2,
+      "Introduction",
+      "What are the three SOTA models evaluated?",
+      "we use our dictionaries to train and evaluate three of"
+    ],
+    [
+      "1909.02855.pdf",
+      8,
+      "Adding a Morphological Constraint",
+      "What is the morphological constraint added?",
+      "morphological generalization has the potential to improve bli results we"
+    ],
+    [
+      "2003.08437.pdf",
+      3,
+      "Reliability of Annotation",
+      "What inter-annotator agreement did they obtain?",
+      "shows raw agreement and cohen s kappa across three annotators"
+    ],
+    [
+      "2003.08437.pdf",
+      3,
+      "Reliability of Annotation",
+      "How did they annotate the corpus?",
+      "speakers all of whom have received advanced training in theoretical"
+    ],
+    [
+      "2003.08437.pdf",
+      4,
+      "Corpus Analysis",
+      "What is the size of the corpus?",
+      "our corpus contains 933 manually identified adpositions of these 70"
+    ],
+    [
+      "1912.03010.pdf",
+      1,
+      "Introduction",
+      "How do they define their tokens (words, word-piece)?",
+      "while an external language model may be used to mitigate"
+    ],
+    [
+      "1912.03010.pdf",
+      4,
+      "Librispeech 960h",
+      "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+      "as far as we know our model is the best"
+    ],
+    [
+      "1912.07076.pdf",
+      5,
+      "Results",
+      "By how much did the new model outperform multilingual BERT?",
+      "summarizes the results for pos tagging we find that neither"
+    ],
+    [
+      "1912.07076.pdf",
+      2,
+      "Related Work",
+      "What previous proposed methods did they explore?",
+      "the current transfer learning methods have evolved from word embedding"
+    ],
+    [
+      "1912.07076.pdf",
+      2,
+      "News",
+      "What was the new Finnish model trained on?",
+      "we combine two major sources of finnish news the yle"
+    ],
+    [
+      "1910.03355.pdf",
+      6,
+      "Results",
+      "What previous approaches are presented for comparison?",
+      "presents the quality of the modernization both smt and nmt"
+    ],
+    [
+      "1910.03355.pdf",
+      5,
+      "Corpora",
+      "What kind of data is used to train the model?",
+      "the first corpus used in our experimental session was the"
+    ],
+    [
+      "1910.03355.pdf",
+      4,
+      "MT Systems",
+      "Does proposed approach use neural networks?",
+      "with all model dimensions set to 512 we trained the"
+    ],
+    [
+      "1910.03355.pdf",
+      4,
+      "MT Systems",
+      "What machine learning techniques are used in the model architecture?",
+      "following the standard procedure we estimated a 5 gram language"
+    ],
+    [
+      "1910.03355.pdf",
+      5,
+      "Corpora",
+      "What language(s) is the model tested on?",
+      "the first corpus used in our experimental session was the"
+    ],
+    [
+      "1612.05202.pdf",
+      4,
+      "Results",
+      "Do they compare against manually-created lexicons?",
+      "in a last experiment we look into the gains that"
+    ],
+    [
+      "1612.05202.pdf",
+      3,
+      "Results",
+      "Do they compare to non-lexicon methods?",
+      "the no sentiment lexicon system does not have any lexicon"
+    ],
+    [
+      "1612.05202.pdf",
+      1,
+      "Introduction",
+      "What language pairs are considered?",
+      "in tweets and report results on four different languages french"
+    ],
+    [
+      "1703.05320.pdf",
+      8,
+      "Information Retrieval",
+      "what is the baseline model",
+      "we ran svm rank with different combinations of features listed"
+    ],
+    [
+      "1703.05320.pdf",
+      4,
+      "Legal Information Retrieval",
+      "What contribute to improve the accuracy on legal question answering task?",
+      "in order to build a legal ir traditional models such"
+    ]
+  ]
+}

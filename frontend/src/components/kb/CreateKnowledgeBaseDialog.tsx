@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { CollectionInfo } from "@/api/types";
@@ -40,6 +40,7 @@ export function CreateKnowledgeBaseDialog({
   const [rerankProfileId, setRerankProfileId] = useState("");
   const [embeddingDim, setEmbeddingDim] = useState<number | null>(null);
   const [requiresVision, setRequiresVision] = useState(false);
+  const visionTouchedRef = useRef(false);
 
   const { data: profiles = [] } = useQuery({
     queryKey: ["collection-model-options"],
@@ -48,15 +49,39 @@ export function CreateKnowledgeBaseDialog({
     staleTime: 60_000,
   });
 
+  const { data: health } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: () => api.getHealth(false),
+    enabled: open && canSelectModels,
+    staleTime: 60_000,
+  });
+
+  const globalEmbed = health?.providers.find((p) => p.role === "embedding");
+  const globalRerank = health?.providers.find((p) => p.role === "reranker");
+  const globalEmbedSupportsVision = Boolean(globalEmbed?.supports_vision);
+  const globalRerankVisionOk =
+    !globalRerank ||
+    globalRerank.provider === "none" ||
+    !globalRerank.configured ||
+    globalRerank.supports_vision;
+
   useEffect(() => {
     if (!open) return;
+    visionTouchedRef.current = false;
     setName("");
     setDescription("");
     setEmbeddingProfileId("");
     setRerankProfileId("");
     setEmbeddingDim(null);
-    setRequiresVision(false);
-  }, [open]);
+    setRequiresVision(globalEmbedSupportsVision && globalRerankVisionOk);
+  }, [open, globalEmbedSupportsVision, globalRerankVisionOk]);
+
+  useEffect(() => {
+    if (!open || visionTouchedRef.current || embeddingProfileId) return;
+    if (globalEmbedSupportsVision && globalRerankVisionOk) {
+      setRequiresVision(true);
+    }
+  }, [open, embeddingProfileId, globalEmbedSupportsVision, globalRerankVisionOk]);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -115,10 +140,15 @@ export function CreateKnowledgeBaseDialog({
               rerankProfileId={rerankProfileId}
               embeddingDim={embeddingDim}
               requiresVision={requiresVision}
+              globalEmbedSupportsVision={globalEmbedSupportsVision}
+              globalRerankVisionOk={globalRerankVisionOk}
               onEmbeddingChange={setEmbeddingProfileId}
               onRerankChange={setRerankProfileId}
               onDimChange={setEmbeddingDim}
-              onVisionChange={setRequiresVision}
+              onVisionChange={(next, userInitiated) => {
+                if (userInitiated) visionTouchedRef.current = true;
+                setRequiresVision(next);
+              }}
             />
           )}
 

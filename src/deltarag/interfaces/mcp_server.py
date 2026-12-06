@@ -11,9 +11,14 @@ except ImportError:
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
 
 from deltarag.config import load_config
-from deltarag.engine.search_evidence import SearchEvidence, score_kind
+from deltarag.engine.search_evidence import (
+    SearchEvidence,
+    retrieval_health_payload,
+    score_kind,
+)
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.models import SearchHealth
 
 mcp = _MCPServer(
     "DeltaRAG",
@@ -142,6 +147,7 @@ async def search_latest(
     evidence = SearchEvidence(max(1, top_k), min_score=min_score, max_per_doc=max_per_doc)
 
     if collections:
+        health = SearchHealth()
         merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
             collection_names=collections,
             query=query,
@@ -152,6 +158,7 @@ async def search_latest(
             tree_boost_enabled=tree_boost,
             top_k=evidence.candidate_limit,
             lineage_ids=lineage_ids,
+            health=health,
         )
         merged_hits, report = evidence.select(merged_hits)
         return json.dumps(
@@ -162,6 +169,7 @@ async def search_latest(
                 "fusion_mode": f_mode,
                 "filtered_files": len(lineage_ids or []),
                 "elapsed_ms": elapsed_ms,
+                "retrieval_health": retrieval_health_payload(health),
                 "results": [
                     {
                         "collection": col_name,
@@ -206,6 +214,13 @@ async def search_latest(
             "temporal_mode": res.temporal_mode,
             "fusion_mode": res.fusion_mode,
             "index_freshness": res.index_freshness,
+            "retrieval_health": {
+                "result_status": res.result_status,
+                "vector_readiness": res.vector_readiness,
+                "channels": res.channels.model_dump(),
+                "degradations": [d.model_dump() for d in res.degradations],
+                "counts": res.chunk_counts,
+            },
             "timings_ms": res.timings.model_dump(),
             "results": [
                 {
@@ -253,6 +268,7 @@ async def time_travel_search(
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
     if collections and len(collections) > 0:
+        health = SearchHealth()
         merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
             collection_names=collections,
             query=query,
@@ -263,6 +279,7 @@ async def time_travel_search(
             historical_tree_boost=historical_tree_boost,
             top_k=top_k,
             lineage_ids=lineage_ids,
+            health=health,
         )
         return json.dumps(
             {
@@ -270,6 +287,7 @@ async def time_travel_search(
                 "at_time": ts_v.isoformat(),
                 "as_known_at": ts_tx.isoformat() if ts_tx else None,
                 "elapsed_ms": elapsed_ms,
+                "retrieval_health": retrieval_health_payload(health),
                 "results": [
                     {
                         "collection": col_name,

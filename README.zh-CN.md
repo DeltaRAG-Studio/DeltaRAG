@@ -8,10 +8,6 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<p align="center">
-  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
-</p>
-
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
@@ -19,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="版本 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支持 MCP" />
@@ -29,6 +25,22 @@
 ---
 
 **DeltaRAG** 是面向高频演进、图文混排知识库（PDF、财报、技术规范、合规政策与运维手册）的增量多模态检索引擎与工作台。区别于静态全量重建 RAG 或高 Token 消耗的知识图谱框架（GraphRAG / LightRAG），DeltaRAG 在索引构建阶段**零 LLM Token 消耗**，同时实现精确分块复用、严格双时态版本隔离与零 OCR 视觉文档检索。
+
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
+</p>
+
+## 界面展示
+
+以下为英文亮色界面，使用公开示例文档。
+
+| 工作台概览 | 历史检索 |
+| --- | --- |
+| [![工作台概览](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![历史检索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目录环形图** | **目录面积图** |
+| [![目录环形图](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目录面积图](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[版本对比](docs/screenshots/version-comparison.png)
 
 ## 为什么选择 DeltaRAG？
 
@@ -82,6 +94,9 @@ flowchart LR
 
 - **精确增量差分**：Stage-0 PDF 页流预跳过结合 BLAKE3 精确哈希、感知图像哈希与跨版本锚点对齐（`reused` / `shifted` / `inserted` / `expired`）。
 - **三分区双时态隔离**：`chunks_active`（现行热表）、`chunks_staged`（预约未来生效）、`chunks_history`（历史归档）原子隔离，原生支持 `latest`、`point_in_time` 与 `timeline_diff` 检索模式。
+- **知识库互操作**：可导出为 OKF v0.3 bundle（Markdown + YAML frontmatter，可直接进 Git），导入同样格式；提供 NLWeb `/ask` 形状与 OpenAI vector store 检索形状，外部平台可按支持范围配置接入。
+- **用量与基准**：`/usage` 按来源、模型与成员统计 token 消耗（真实值或带标记的估算值）；`/benchmark` 用 BEIR 协议跑内置与公开数据集，逐题还原检索过程，内置样例可对比 LlamaIndex 与 Haystack，全量 BEIR 可对比论文基线。
+- **HTTP 工具 API**：`/settings/api` 管理工作区 API Key，按作用域调用检索、目录、时间旅行、入库与基准测试，服务端逐项校验作用域与知识库归属。
 - **模型池与按库绑定**：模型服务支持来自不同供应商的多个嵌入、重排与对话模型，可按知识库绑定独立模型与向量维度；已有向量的知识库会锁定嵌入模型，多模态知识库强制使用多模态模型。
 - **模型大全**：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文长度、模态与思考能力，一键加入模型池。
 - **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**本地 vLLM** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
@@ -96,17 +111,7 @@ flowchart LR
 
 ---
 
-## 界面展示
-
-以下为英文亮色界面，使用公开示例文档。
-
-| 工作台概览 | 历史检索 |
-| --- | --- |
-| [![工作台概览](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![历史检索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **目录环形图** | **目录面积图** |
-| [![目录环形图](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目录面积图](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[版本对比](docs/screenshots/version-comparison.png)
+v0.2.4 的关于页会直接展示可用更新的说明，并提供开源致谢。知识库的基本设置和访问权限共用一个弹窗。Studio 还支持对话分享和浏览器内的 Markdown 编辑。
 
 ## 快速开始
 
@@ -133,7 +138,33 @@ pnpm --dir frontend dev
 
 运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
-### 2. 生产环境栈（Docker Compose）
+### 2. 一键启动（轻量模式）
+
+只有 Docker 时也能跑起来：单容器同时提供 Studio 与 API，SQLite 落盘在 `./data/lite`，不附带 PostgreSQL / Qdrant / RustFS / Redis。
+
+Linux 上安装 Docker Engine 和 Docker Compose 插件后，在仓库根目录运行。 [Docker 安装文档](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+默认地址 `http://127.0.0.1:8080`。首次注册使用数据目录下的 `.bootstrap-token`。需要完整企业栈时用 `--full`（PowerShell 为 `-Full`）。[部署和 API 说明](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
+### 3. 生产环境栈（Docker Compose）
 
 **部署限制**：启用 RBAC 时，每个数据库仅运行一个 DeltaRAG API worker 和一个副本。用户、工作区与会话共用一条设置记录，写锁仅在进程内生效。多个 worker 或副本共享数据库时，并发写入可能丢失更新。
 
@@ -176,7 +207,7 @@ docker compose exec ollama ollama pull all-minilm
 
 Ollama 适配器连接本地服务，无需 API 密钥。视觉嵌入和重排可分别配置其他供应商。
 
-### 3. 启动 MCP Server
+### 4. 启动 MCP Server
 
 ```bash
 # Stdio 传输（适用于 Grok Build、Claude Desktop、Windsurf、Cline）

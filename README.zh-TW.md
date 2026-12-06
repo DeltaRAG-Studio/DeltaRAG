@@ -8,10 +8,6 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<p align="center">
-  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面圖" width="680" />
-</p>
-
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
@@ -19,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.1-111827?style=flat-square" alt="版本 0.2.1" />
+  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支援 MCP" />
@@ -29,6 +25,22 @@
 ---
 
 **DeltaRAG** 是專為高頻演進、圖文混排知識庫（PDF、財報、技術規範、合規政策與維運手冊）打造的增量多模態檢索引擎與工作台。不同於靜態全量重建 RAG 或高 Token 消耗的知識圖譜框架（GraphRAG / LightRAG），DeltaRAG 在索引建置階段**零 LLM Token 消耗**，同時達成精確分塊複用、嚴格雙時態版本隔離與零 OCR 視覺文件檢索。
+
+<p align="center">
+  <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面圖" width="680" />
+</p>
+
+## 介面展示
+
+以下為英文淺色介面，使用公開範例文件。
+
+| 工作臺總覽 | 歷史檢索 |
+| --- | --- |
+| [![工作臺總覽](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![歷史檢索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| **目錄環形圖** | **目錄矩形樹圖** |
+| [![目錄環形圖](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目錄矩形樹圖](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
+
+[版本比對](docs/screenshots/version-comparison.png)
 
 ## 為何選擇 DeltaRAG？
 
@@ -89,19 +101,35 @@ flowchart LR
 
 ---
 
-## 介面展示
-
-以下為英文淺色介面，使用公開範例文件。
-
-| 工作臺總覽 | 歷史檢索 |
-| --- | --- |
-| [![工作臺總覽](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![歷史檢索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
-| **目錄環形圖** | **目錄矩形樹圖** |
-| [![目錄環形圖](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目錄矩形樹圖](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[版本比對](docs/screenshots/version-comparison.png)
-
 ## 快速開始
+
+### 一鍵啟動（輕量模式）
+
+輕量模式透過單一 Docker 容器提供 Studio 與 API。SQLite 和附件預設儲存在 `./data/lite`。
+
+在 Linux 安裝 Docker Engine 和 Docker Compose 外掛後，從儲存庫根目錄執行。 [Docker 安裝文件](https://docs.docker.com/compose/install/)
+
+**Linux**
+
+```sh
+sh scripts/deploy.sh
+```
+
+**macOS / Git Bash / WSL**
+
+```sh
+./scripts/deploy.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+開啟 `http://127.0.0.1:8080`，用資料目錄中的 `.bootstrap-token` 建立首位管理員。完整部署使用 `--full` 或 `-Full`。
+
+v0.2.4 新增個人與工作區用量、可逐題檢視的檢索評測、具作用域的 API 金鑰、知識庫互通、Markdown 編輯與對話分享。「關於」可查看待更新版本的說明，知識庫的基本設定與權限共用一個視窗。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. 本機零 Docker 啟動
 

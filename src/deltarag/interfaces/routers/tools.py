@@ -1,0 +1,241 @@
+"""HTTP equivalents of the built-in MCP tools, callable with a workspace API key.
+
+Every endpoint here mirrors a tool the chat agent already has, so the same retrieval,
+outline and time-travel behaviour is available to external platforms without an MCP
+client. Authorization is either a scoped API key or a signed-in workspace member.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+from pydantic import BaseModel, Field
+
+from deltarag.auth import has_permission
+from deltarag.engine.service import DeltaRAGService
+from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.requests import UpsertTextRequest
+from deltarag.interfaces.routers.benchmark import BenchmarkRequest, start_benchmark
+from deltarag.interfaces.routers.documents import ingest_upload
+from deltarag.interfaces.routers.tool_search import ToolSearch, ToolTimeTravel, run_tool_search
+
+TOOL_CATALOG: list[dict[str, str]] = [
+    {
+        "name": "search",
+        "method": "POST",
+        "path": "/api/v1/tools/search",
+        "scope": "search:read",
+        "description": "Hybrid retrieval over one or more knowledge bases, with explicit degradation reporting.",
+    },
+    {
+        "name": "time_travel",
+        "method": "POST",
+        "path": "/api/v1/tools/time-travel",
+        "scope": "time_travel:read",
+        "description": "Bi-temporal retrieval: what the knowledge base said at a past business time.",
+    },
+    {
+        "name": "documents",
+        "method": "GET",
+        "path": "/api/v1/tools/documents",
+        "scope": "docs:read",
+        "description": "List document lineages with version, format and chunk counts.",
+    },
+    {
+        "name": "tree",
+        "method": "GET",
+        "path": "/api/v1/tools/tree",
+        "scope": "tree:read",
+        "description": "Browse a document outline, optionally at a historical snapshot.",
+    },
+    {
+        "name": "ingest_text",
+        "method": "POST",
+        "path": "/api/v1/tools/ingest-text",
+        "scope": "ingest:write",
+        "description": "Commit a new revision from Markdown or plain text.",
+    },
+    {"name": "ingest_file", "method": "POST", "path": "/api/v1/tools/ingest-file",
+     "scope": "ingest:write", "description": "Commit a new revision from a multipart file upload."},
+    {"name": "compare_versions", "method": "GET", "path": "/api/v1/tools/compare-versions",
+     "scope": "docs:read", "description": "Compare two versions of a document."},
+    {"name": "archive_document", "method": "DELETE", "path": "/api/v1/tools/documents",
+     "scope": "docs:delete", "description": "Archive a document and retain version history."},
+    {"name": "purge_document", "method": "DELETE", "path": "/api/v1/tools/documents?hard_delete=true",
+     "scope": "docs:purge", "description": "Permanently purge a document and its history."},
+    {"name": "web_fetch", "method": "POST", "path": "/api/v1/tools/web-fetch",
+     "scope": "web:fetch", "description": "Fetch a public URL using the configured web fetch provider."},
+    {
+        "name": "benchmark",
+        "method": "POST",
+        "path": "/api/v1/tools/benchmark",
+        "scope": "benchmark:run",
+        "description": "Start a retrieval benchmark run on a built-in dataset.",
+    },
+]
+
+class ToolIngestText(UpsertTextRequest):
+    collection: str = Field(min_length=1)
+
+
+class FetchRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=4096)
+
+
+def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/api/v1/tools")
+    async def tool_catalog(request: Request) -> dict[str, Any]:
+        ctx = await access.authorize_programmatic(request, scope=None)
+        catalog = []
+        for tool in TOOL_CATALOG:
+            if ctx.get("api_key_id"):
+                allowed = svc.api_key_can({"scopes": ctx["scopes"]}, tool["scope"])
+            else:
+                user = ctx.get("user") or {}
+                allowed = bool(user) and has_permission(
+                    user.get("effective_role") or user.get("role"),
+                    access.SCOPE_PERMISSIONS[tool["scope"]],
+                )
+            catalog.append({**tool, "allowed": allowed})
+        return {"tools": catalog, "actor": ctx.get("actor", "")}
+
+    @router.post("/api/v1/tools/search")
+    async def tool_search(body: ToolSearch, request: Request) -> dict[str, Any]:
+        return await run_tool_search(svc, access, request, body, scope="search:read")
+
+    @router.post("/api/v1/tools/time-travel")
+    async def tool_time_travel(body: ToolTimeTravel, request: Request) -> dict[str, Any]:
+        result = await run_tool_search(svc, access, request, body, scope="time_travel:read")
+        return {
+            **result, "at_time": body.at_time.isoformat(),
+            "as_known_at": body.at_tx_time.isoformat() if body.at_tx_time else None,
+        }
+
+    @router.get("/api/v1/tools/documents")
+    async def tool_documents(
+        request: Request,
+        collection: str = Query(...),
+        include_deleted: bool = Query(default=False),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        docs = await svc.list_documents(collection, include_deleted=include_deleted)
+        return {
+            "collection": collection,
+            "documents": [
+                {
+                    "lineage_id": doc.lineage_id,
+                    "external_id": doc.external_id,
+                    "title": doc.title,
+                    "version": doc.current_version,
+                    "format": doc.source_format,
+                    "deleted": doc.is_deleted,
+                    "updated_at": doc.updated_at.isoformat()
+                    if getattr(doc, "updated_at", None)
+                    else None,
+                }
+                for doc in docs
+            ],
+        }
+
+    @router.get("/api/v1/tools/tree")
+    async def tool_tree(
+        request: Request,
+        collection: str = Query(...),
+        external_id: str | None = Query(default=None),
+        version: int | None = Query(default=None),
+        section_path: str = Query(default=""),
+        at_time: str | None = Query(default=None),
+        as_known_at: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="tree:read", collection=collection)
+        try:
+            parsed_at = datetime.fromisoformat(at_time) if at_time else None
+            parsed_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid ISO-8601 timestamp.") from exc
+        try:
+            return await svc.browse_doc_tree(
+                collection_name=collection,
+                external_id=external_id,
+                version=version,
+                section_path=section_path,
+                at_time=parsed_at,
+                at_tx_time=parsed_tx,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.post("/api/v1/tools/ingest-text")
+    async def tool_ingest_text(body: ToolIngestText, request: Request) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="ingest:write", collection=body.collection)
+        receipt = await svc.upsert_text(
+            collection_name=body.collection, external_id=body.external_id,
+            title=body.title, text_content=body.content, source_format=body.source_format,
+            valid_from=body.valid_from, valid_to=body.valid_to, async_embed=body.async_embed,
+        )
+        return receipt.model_dump(mode="json")
+
+    @router.post("/api/v1/tools/ingest-file")
+    async def tool_ingest_file(
+        request: Request, collection: str = Form(...), file: UploadFile = File(...),
+        external_id: str | None = Form(default=None), title: str | None = Form(default=None),
+        valid_from: datetime | None = Form(default=None), valid_to: datetime | None = Form(default=None),
+        async_embed: bool = Form(default=False),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="ingest:write", collection=collection)
+        receipt = await ingest_upload(svc, collection, file, external_id, title, valid_from, valid_to, async_embed)
+        return receipt.model_dump(mode="json")
+
+    @router.get("/api/v1/tools/compare-versions")
+    async def compare_versions(
+        request: Request, collection: str, external_id: str,
+        version_a: int | None = Query(default=None, ge=1),
+        version_b: int | None = Query(default=None, ge=1),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        try:
+            result = await svc.compare_versions(
+                collection_name=collection, external_id=external_id,
+                version_a=version_a, version_b=version_b,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return result.model_dump(mode="json")
+
+    @router.delete("/api/v1/tools/documents")
+    async def archive_document(
+        request: Request, collection: str, external_id: str,
+        hard_delete: bool = False,
+    ) -> dict[str, Any]:
+        scope = "docs:purge" if hard_delete else "docs:delete"
+        await access.authorize_programmatic(request, scope=scope, collection=collection)
+        try:
+            result = await svc.delete_document(
+                collection_name=collection, external_id=external_id, hard_delete=hard_delete,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return result.model_dump(mode="json")
+
+    @router.post("/api/v1/tools/web-fetch")
+    async def web_fetch(body: FetchRequest, request: Request) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="web:fetch")
+        return await execute_web_fetch(svc.cfg.models.web_fetch, body.url)
+
+    @router.post("/api/v1/tools/benchmark")
+    async def tool_benchmark(body: BenchmarkRequest, request: Request) -> dict[str, Any]:
+        run = await start_benchmark(svc, access, request, body)
+        return {
+            "run": run,
+            "poll": f"/api/v1/benchmark/runs/{run['run_id']}",
+            "hint": "Poll the run endpoint until status is completed, then read result.metrics.",
+        }
+
+    return router

@@ -6,6 +6,7 @@ import httpx
 
 from deltarag.config import EmbeddingModelConfig
 from deltarag.providers.base import BaseEmbedder, ModalInput
+from deltarag.token_counts import capture_provider_usage
 
 
 def ollama_base_url(base_url: str) -> str:
@@ -43,7 +44,7 @@ class OllamaEmbedder(BaseEmbedder):
                 json={"model": self.model_name, "input": texts, "dimensions": self.dimensions},
             )
             response.raise_for_status()
-            rows = response.json().get("embeddings")
+            rows = capture_provider_usage(response.json()).get("embeddings")
             if not isinstance(rows, list) or len(rows) != len(texts):
                 raise ValueError("Ollama returned a different number of embeddings than inputs")
             for row in rows:

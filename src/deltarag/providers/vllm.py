@@ -12,6 +12,7 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.token_counts import capture_provider_usage
 
 
 class VLLMMultimodalEmbedder(BaseEmbedder):
@@ -93,7 +94,7 @@ class VLLMMultimodalEmbedder(BaseEmbedder):
                 url, headers=headers, json=self._text_input_payload(item)
             )
         resp.raise_for_status()
-        data = resp.json()
+        data = capture_provider_usage(resp.json())
         raw_vec = data["data"][0]["embedding"]
         return mrl_truncate_and_normalize(raw_vec, self.dimensions)
 
@@ -161,7 +162,7 @@ class VLLMMultimodalReranker(BaseReranker):
                 self._endpoint_url("/score"), headers=self._headers(), json=payload
             )
             resp.raise_for_status()
-            rows = resp.json().get("data", [])
+            rows = capture_provider_usage(resp.json()).get("data", [])
             scored = [
                 RankedItem(index=int(r.get("index", idx)), score=float(r["score"]))
                 for idx, r in enumerate(rows)
@@ -179,7 +180,7 @@ class VLLMMultimodalReranker(BaseReranker):
             self._endpoint_url("/rerank"), headers=self._headers(), json=payload
         )
         resp.raise_for_status()
-        rows = resp.json().get("results", [])
+        rows = capture_provider_usage(resp.json()).get("results", [])
         return [
             RankedItem(index=int(r["index"]), score=float(r["relevance_score"]))
             for r in rows

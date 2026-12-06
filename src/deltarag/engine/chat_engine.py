@@ -7,15 +7,23 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 import httpx
 
+from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
-from deltarag.engine.search_evidence import SearchEvidence, score_kind
+from deltarag.engine.search_evidence import (
+    SearchEvidence,
+    retrieval_health_payload,
+    score_kind,
+)
+from deltarag.engine.usage import bind_usage_actor, usage_actor
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.models import SearchHealth
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.storage.adapters import InMemoryEventBus
 
@@ -590,6 +598,7 @@ async def execute_mcp_tool(
                     "hits": [],
                 }
             fusion_mode = service.cfg.engine.default_fusion_mode
+            health = SearchHealth()
             merged_hits, elapsed_ms, searched_cols = await service.search_multi(
                 collection_names=target_cols,
                 query=query,
@@ -600,6 +609,7 @@ async def execute_mcp_tool(
                 tree_boost_enabled=service.cfg.engine.default_tree_boost,
                 top_k=evidence.candidate_limit,
                 lineage_ids=target_lids,
+                health=health,
             )
             merged_hits, report = evidence.select(merged_hits)
 
@@ -649,6 +659,7 @@ async def execute_mcp_tool(
                 "searched_collections": searched_cols,
                 "filtered_files": len(target_lids) if target_lids else 0,
                 "summary": f"{len(hits_compact)} hits{scope_note} in {elapsed_ms:.0f}ms",
+                "retrieval_health": retrieval_health_payload(health),
                 "hits": hits_compact,
             }
 
@@ -699,6 +710,7 @@ async def execute_mcp_tool(
                     "summary": "0 historical hits (no authorized collections matched scope)",
                     "hits": [],
                 }
+            health = SearchHealth()
             merged_hits, _elapsed_ms, searched_cols = await service.search_multi(
                 collection_names=target_cols,
                 query=query,
@@ -706,6 +718,7 @@ async def execute_mcp_tool(
                 at_time=at_dt,
                 top_k=top_k,
                 lineage_ids=target_lids,
+                health=health,
             )
             hits_compact = [
                 {
@@ -874,6 +887,9 @@ async def stream_chat_turn(
 
     # Auto-title new conversations from the first user prompt (immediate placeholder, refined by default_model after reply)
     conv = await service.storage.get_conversation(conversation_id)
+    turn_tenant = (conv or {}).get("tenant_id") or "default"
+    turn_actor = usage_actor(turn_tenant) or (conv or {}).get("owner_user_id") or ""
+    bind_usage_actor(turn_tenant, turn_actor)
     needs_smart_title = bool(conv and conv["title"] in {"New Chat", "新对话", ""})
     if needs_smart_title:
         short_title = user_content.strip().splitlines()[0][:36] or "New Chat"
@@ -1032,6 +1048,7 @@ async def stream_chat_turn(
                 "model": active_model,
                 "messages": openai_messages,
                 "stream": True,
+                "stream_options": {"include_usage": True},
             }
             if active_tool_defs:
                 payload["tools"] = active_tool_defs
@@ -1053,50 +1070,22 @@ async def stream_chat_turn(
             round_content = ""
             round_reasoning = ""
             round_tool_calls: dict[int, dict[str, str]] = {}
+            reported_usage: dict[str, Any] = {}
+            content_start = len(full_content)
+            thinking_start = len(full_thinking)
             in_think_tag = False
             tag_buf = ""
 
-            async def _open_stream(req_payload: dict[str, Any]):
-                return client.stream("POST", endpoint_url, headers=headers, json=req_payload)
-
-            stream_cm = await _open_stream(payload)
-            async with stream_cm as resp:
-                if resp.status_code == 400 and (
-                    "enable_thinking" in payload or "reasoning_effort" in payload
-                ):
-                    # Retry seamlessly without provider-specific reasoning params
-                    await resp.aread()
-                    payload.pop("enable_thinking", None)
-                    payload.pop("thinking_budget", None)
-                    payload.pop("reasoning_effort", None)
-                    retry_cm = await _open_stream(payload)
-                    async with retry_cm as resp2:
-                        if resp2.status_code >= 400:
-                            err_body = (await resp2.aread()).decode("utf-8", errors="ignore")[:300]
-                            yield {
-                                "type": "error",
-                                "message": f"HTTP {resp2.status_code}: {err_body}",
-                            }
-                            return
-                        async for raw_line in resp2.aiter_lines():
-                            async for ev in _parse_sse_line(
-                                raw_line, round_tool_calls
-                            ):
-                                if ev["kind"] == "thinking":
-                                    round_reasoning += ev["text"]
-                                    full_thinking += ev["text"]
-                                    yield {"type": "thinking", "delta": ev["text"]}
-                                elif ev["kind"] == "content":
-                                    round_content += ev["text"]
-                                    full_content += ev["text"]
-                                    yield {"type": "content", "delta": ev["text"]}
-                elif resp.status_code >= 400:
-                    err_body = (await resp.aread()).decode("utf-8", errors="ignore")[:300]
-                    yield {"type": "error", "message": f"HTTP {resp.status_code}: {err_body}"}
-                    return
-                else:
+            accepted = False
+            try:
+                async with _chat_response(client, endpoint_url, headers, payload) as resp:
+                    if resp.status_code >= 400:
+                        err_body = (await resp.aread()).decode("utf-8", errors="ignore")[:300]
+                        yield {"type": "error", "message": f"HTTP {resp.status_code}: {err_body}"}
+                        return
+                    accepted = True
                     async for raw_line in resp.aiter_lines():
-                        async for ev in _parse_sse_line(raw_line, round_tool_calls):
+                        async for ev in _parse_sse_line(raw_line, round_tool_calls, reported_usage):
                             if ev["kind"] == "thinking":
                                 round_reasoning += ev["text"]
                                 full_thinking += ev["text"]
@@ -1146,6 +1135,16 @@ async def stream_chat_turn(
                             round_content += tag_buf
                             full_content += tag_buf
                             yield {"type": "content", "delta": tag_buf}
+
+            finally:
+                if accepted:
+                    await record_chat_usage(
+                        service.usage, payload=payload, reported=reported_usage,
+                        provider=llm_cfg.provider, source="chat", tenant_id=turn_tenant,
+                        user_id=turn_actor, ref_id=conversation_id,
+                        output=full_content[content_start:] + full_thinking[thinking_start:]
+                        + "".join(call["arguments"] for call in round_tool_calls.values()),
+                    )
 
             if not round_tool_calls:
                 break
@@ -1229,10 +1228,22 @@ async def stream_chat_turn(
     # Utility model pass: smart title (on first turn) + 3 clickable follow-up questions
     utility_model = llm_cfg.resolved_default_model()
     if utility_model and full_content.strip():
+        utility_cfg = service.resolve_chat_llm_config(utility_model)
+        utility_is_ollama = utility_cfg.provider == "ollama"
+        utility_base = ollama_base_url(utility_cfg.base_url) if utility_is_ollama else utility_cfg.base_url
+        utility_headers = {"Content-Type": "application/json"}
+        if (utility_key := utility_cfg.resolved_api_key()) and not utility_is_ollama:
+            utility_headers["Authorization"] = f"Bearer {utility_key}"
+
         smart_title, follow_ups = await _generate_title_and_followups(
-            endpoint_url=endpoint_url,
-            headers=headers,
+            service=service,
+            endpoint_url=_build_chat_endpoint_url(utility_base),
+            headers=utility_headers,
             model=utility_model,
+            provider=utility_cfg.provider,
+            tenant_id=turn_tenant,
+            user_id=turn_actor,
+            conversation_id=conversation_id,
             user_content=user_content,
             assistant_content=full_content,
             need_title=needs_smart_title,
@@ -1248,8 +1259,36 @@ async def stream_chat_turn(
     yield {"type": "done", "message": saved}
 
 
+@asynccontextmanager
+async def _chat_response(
+    client: httpx.AsyncClient, url: str, headers: dict[str, str], payload: dict[str, Any]
+) -> AsyncIterator[httpx.Response]:
+    reasoning_fields = ("enable_thinking", "thinking_budget", "reasoning_effort")
+    for attempt in range(3):
+        async with client.stream("POST", url, headers=headers, json=payload) as response:
+            if response.status_code != 400 or attempt == 2:
+                yield response
+                return
+            reason = (await response.aread()).decode("utf-8", errors="replace").lower()
+            if ("stream_options" in reason or "include_usage" in reason) and "stream_options" in payload:
+                payload.pop("stream_options")
+            elif any(field in payload for field in reasoning_fields):
+                for field in reasoning_fields:
+                    payload.pop(field, None)
+            elif "stream_options" in payload:
+                payload.pop("stream_options")
+            else:
+                yield response
+                return
+
+
 async def _generate_title_and_followups(
     *,
+    service: DeltaRAGService,
+    provider: str,
+    tenant_id: str,
+    user_id: str,
+    conversation_id: str,
     endpoint_url: str,
     headers: dict[str, str],
     model: str,
@@ -1271,27 +1310,29 @@ async def _generate_title_and_followups(
         f"User question:\n{user_content[:600]}\n\n"
         f"Assistant reply:\n{assistant_content[:1200]}"
     )
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": instruction},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": 220,
+        "temperature": 0.4,
+    }
     try:
         async with httpx.AsyncClient(timeout=18.0) as client:
-            resp = await client.post(
-                endpoint_url,
-                headers=headers,
-                json={
-                    "model": model,
-                    "messages": [
-                        {"role": "system", "content": instruction},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "max_tokens": 220,
-                    "temperature": 0.4,
-                },
-            )
+            resp = await client.post(endpoint_url, headers=headers, json=payload)
             if resp.status_code >= 400:
                 return None, []
             data = resp.json()
             raw = str(
                 (((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
             ).strip()
+            await record_chat_usage(
+                service.usage, payload=payload, reported=data, provider=provider,
+                source="chat.followups", tenant_id=tenant_id, user_id=user_id,
+                ref_id=conversation_id, output=raw,
+            )
             # Strip optional markdown code fences or <think> tags
             raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
@@ -1319,6 +1360,7 @@ async def _generate_title_and_followups(
 async def _parse_sse_line(
     raw_line: str,
     tool_calls_acc: dict[int, dict[str, str]],
+    reported_usage: dict[str, Any] | None = None,
 ) -> AsyncIterator[dict[str, str]]:
     line = raw_line.strip()
     if not line:
@@ -1329,6 +1371,8 @@ async def _parse_sse_line(
             body = json.loads(line)
         except json.JSONDecodeError:
             return
+        if reported_usage is not None and "usage" in body:
+            reported_usage["usage"] = body["usage"]
         text = _assistant_text_from_chat_json(body)
         if text:
             yield {"kind": "content", "text": text}
@@ -1343,6 +1387,8 @@ async def _parse_sse_line(
     except json.JSONDecodeError:
         return
 
+    if reported_usage is not None and isinstance(chunk.get("usage"), dict):
+        reported_usage["usage"] = chunk["usage"]
     choices = chunk.get("choices") or []
     if not choices:
         return

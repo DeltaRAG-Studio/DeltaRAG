@@ -1,8 +1,10 @@
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { OptionSelectList } from "./OptionSelectList";
+import { menuPosition, type MenuPosition } from "./optionSelectPosition";
 
 export interface SelectOption {
   value: string;
@@ -22,27 +24,6 @@ interface OptionSelectProps {
   id?: string;
   ariaLabel?: string;
   size?: "sm" | "md";
-}
-
-interface MenuPosition {
-  top: number;
-  left: number;
-  width: number;
-  maxHeight: number;
-}
-
-function menuPosition(rect: DOMRect): MenuPosition {
-  const margin = 8;
-  const width = Math.min(Math.max(rect.width, 240), window.innerWidth - margin * 2);
-  let left = rect.left;
-  if (left + width > window.innerWidth - margin) left = window.innerWidth - margin - width;
-  if (left < margin) left = margin;
-  const below = window.innerHeight - rect.bottom - margin;
-  const above = rect.top - margin;
-  const openUp = below < 220 && above > below;
-  const maxHeight = Math.max(160, Math.min(320, (openUp ? above : below) - 4));
-  const top = openUp ? Math.max(margin, rect.top - maxHeight - 4) : rect.bottom + 4;
-  return { top, left, width, maxHeight };
 }
 
 export function OptionSelect({
@@ -79,8 +60,7 @@ export function OptionSelect({
   }, [options, query]);
 
   const place = () => {
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) setPosition(menuPosition(rect));
+    if (triggerRef.current) setPosition(menuPosition(triggerRef.current));
   };
 
   useLayoutEffect(() => {
@@ -172,12 +152,13 @@ export function OptionSelect({
         ? createPortal(
             <div
               ref={menuRef}
-              className="fixed z-[80] flex flex-col overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-xl"
+              className={cn("z-[80] flex flex-col overflow-hidden rounded-xl border border-hairline-strong bg-elevated shadow-xl", position.dialog ? "absolute" : "fixed")}
               style={{
                 top: position.top,
                 left: position.left,
                 width: position.width,
                 maxHeight: position.maxHeight,
+                transform: position.openUp ? "translateY(-100%)" : undefined,
               }}
             >
               <div className="shrink-0 border-b border-hairline p-2">
@@ -206,43 +187,17 @@ export function OptionSelect({
                   ) : null}
                 </div>
               </div>
-              <div id={listId} role="listbox" className="min-h-0 flex-1 overflow-y-auto p-1">
-                {filtered.length === 0 ? (
-                  <p className="px-2.5 py-3 text-xs text-fg-muted">{t("select.empty")}</p>
-                ) : (
-                  filtered.map((option, index) => {
-                    const isSelected = option.value === value;
-                    return (
-                      <button
-                        key={`${option.value}-${index}`}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        disabled={option.disabled}
-                        onMouseEnter={() => setHighlighted(index)}
-                        onClick={() => choose(option)}
-                        className={cn(
-                          "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                          index === highlighted ? "bg-muted text-fg" : "text-fg-secondary hover:bg-muted/70",
-                        )}
-                      >
-                        {option.icon ? <span className="mt-0.5 shrink-0">{option.icon}</span> : null}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] text-fg">{option.label}</span>
-                          {option.description ? (
-                            <span className="mt-0.5 block text-[11px] leading-snug text-fg-muted">
-                              {option.description}
-                            </span>
-                          ) : null}
-                        </span>
-                        {isSelected ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-delta-reused" /> : null}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+              <OptionSelectList
+                listId={listId}
+                value={value}
+                filtered={filtered}
+                highlighted={highlighted}
+                setHighlighted={setHighlighted}
+                choose={choose}
+                emptyLabel={t("select.empty")}
+              />
             </div>,
-            document.body,
+            position.dialog ?? document.body,
           )
         : null}
     </div>

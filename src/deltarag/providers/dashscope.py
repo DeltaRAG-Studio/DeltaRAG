@@ -50,6 +50,7 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.token_counts import capture_provider_usage
 
 
 class DashScopeMultimodalEmbedder(BaseEmbedder):
@@ -110,7 +111,7 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
             headers=self._headers(),
             json_payload=payload,
         )
-        data = resp.json()
+        data = capture_provider_usage(resp.json())
         embeddings = data.get("output", {}).get("embeddings", [])
         if not embeddings:
             raise RuntimeError(f"DashScope returned empty embeddings: {data}")
@@ -210,7 +211,7 @@ class DashScopeMultimodalReranker(BaseReranker):
             headers=self._headers(),
             json_payload=payload,
         )
-        data = resp.json()
+        data = capture_provider_usage(resp.json())
         results = data.get("output", {}).get("results", [])
         return [
             RankedItem(index=int(r["index"]), score=float(r["relevance_score"]))

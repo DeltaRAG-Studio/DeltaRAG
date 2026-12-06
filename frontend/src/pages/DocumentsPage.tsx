@@ -16,6 +16,7 @@ import {
   FileText,
   GitBranch,
   Image as ImageIcon,
+  Pencil,
   Search,
   Trash2,
   Type,
@@ -37,6 +38,10 @@ import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 const colHelper = createColumnHelper<DocLineage>();
+const EDITABLE_FORMATS = new Set(["md", "markdown", "txt", "text", "plain"]);
+const isEditableDoc = (doc: DocLineage) => EDITABLE_FORMATS.has((doc.source_format || "").toLowerCase());
+const editorPath = (collection: string, externalId: string) =>
+  `/editor?collection=${encodeURIComponent(collection)}&doc=${encodeURIComponent(externalId)}`;
 type DocStatusFilter = "all" | "active" | "archived";
 
 export function DocumentsPage() {
@@ -226,6 +231,19 @@ export function DocumentsPage() {
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>{t("reader.open")}</span>
               </Button>
+              {canWrite && isEditableDoc(row) && !row.is_deleted && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={t("docs.actionEdit")}
+                  title={t("docs.actionEdit")}
+                  onClick={() => navigate(editorPath(activeCollection, row.external_id))}
+                  className="h-7 px-2 text-[11.5px]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>{t("docs.actionEdit")}</span>
+                </Button>
+              )}
               {canWrite && (
                 <Button
                   variant="ghost"
@@ -487,6 +505,17 @@ export function DocumentsPage() {
                       <BookOpen className="h-3.5 w-3.5" />
                       <span>{t("reader.open")}</span>
                     </Button>
+                    {canWrite && isEditableDoc(row) && !row.is_deleted && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(editorPath(activeCollection, row.external_id))}
+                        className="h-8 px-2.5 text-xs"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>{t("docs.actionEdit")}</span>
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"

@@ -12,6 +12,7 @@ from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
     ChangePasswordRequest,
     LoginRequest,
+    MergedLoginRequest,
     RegisterRequest,
     SwitchTenantRequest,
     UpdateProfileRequest,
@@ -20,6 +21,24 @@ from deltarag.interfaces.requests import (
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+
+    async def registration_requires_verification() -> bool:
+        from deltarag.identity import load_identity
+
+        config = await load_identity(svc.storage)
+        return bool(config["smtp"]["enabled"] and config["smtp"]["require_verification"])
+
+    async def unverified_signup(request: Request, user: dict[str, Any]) -> dict[str, Any]:
+        from deltarag.interfaces.routers.identity import maybe_send_verification
+
+        try:
+            await maybe_send_verification(svc, request, user)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="Account was created but the verification email could not be sent.",
+            ) from exc
+        return {"user": user, "token": "", "verification_required": True}
 
     @router.get("/api/v1/auth/status")
     async def auth_status(request: Request) -> dict[str, Any]:
@@ -50,37 +69,23 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     status_code=401,
                     detail="A valid X-DeltaRAG-Bootstrap-Token header is required.",
                 )
-        from deltarag.identity import load_identity
-
-        config = await load_identity(svc.storage)
-        require_verification = bool(
-            config["smtp"]["enabled"] and config["smtp"]["require_verification"]
-        )
         try:
             user, token = await svc.rbac.register(
                 email=req.email,
                 username=req.username,
                 password=req.password,
                 tenant_name=req.tenant_name,
-                email_verified=not require_verification,
+                email_verified=not await registration_requires_verification(),
                 invite_token=req.invite_token,
                 join_token=req.join_token,
+                terms_version=req.terms_version if req.accept_terms else "",
             )
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if not user.get("email_verified", True):
-            from deltarag.interfaces.routers.identity import maybe_send_verification
-
-            try:
-                await maybe_send_verification(svc, request, user)
-            except Exception as exc:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Account was created but the verification email could not be sent: {exc}",
-                ) from exc
-            return {"user": user, "token": "", "verification_required": True}
+            return await unverified_signup(request, user)
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=token,
@@ -90,6 +95,79 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             max_age=svc.cfg.auth.session_ttl_hours * 3600,
         )
         return {"user": user, "token": token}
+
+    @router.post("/api/v1/auth/login-or-register")
+    async def auth_login_or_register(
+        req: MergedLoginRequest, response: Response, request: Request
+    ) -> dict[str, Any]:
+        """Sign in, or create the account on first use once the terms are accepted."""
+        try:
+            user, token = await svc.rbac.login(
+                email=req.email,
+                password=req.password,
+                remember_me=req.remember_me,
+            )
+            created = False
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            if not req.accept_terms or not req.terms_version.strip():
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "This email has no account yet, or the password does not match. "
+                        "Accept the Terms and Privacy Policy to create an account."
+                    ),
+                ) from exc
+            status = await svc.rbac.get_status(access.extract_session_token(request))
+            if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+                expected = svc.cfg.server.resolved_bootstrap_token()
+                supplied = request.headers.get("X-DeltaRAG-Bootstrap-Token", "").strip()
+                if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+                    raise HTTPException(
+                        status_code=401,
+                        detail=(
+                            "First-run registration requires DELTARAG_BOOTSTRAP_TOKEN "
+                            "and the X-DeltaRAG-Bootstrap-Token header."
+                        ),
+                    ) from exc
+            username = req.username.strip() or req.email.split("@", 1)[0]
+            try:
+                user, token = await svc.rbac.register(
+                    email=req.email,
+                    username=username,
+                    password=req.password,
+                    tenant_name=req.tenant_name,
+                    email_verified=not await registration_requires_verification(),
+                    invite_token=req.invite_token,
+                    join_token=req.join_token,
+                    terms_version=req.terms_version,
+                )
+            except PermissionError as reg_exc:
+                raise HTTPException(status_code=403, detail=str(reg_exc)) from reg_exc
+            except ValueError as reg_exc:
+                # Never reveal whether the email exists: an existing account with a
+                # different password is reported as a plain credential failure.
+                detail = (
+                    "Invalid email or password."
+                    if "already exists" in str(reg_exc)
+                    else str(reg_exc)
+                )
+                raise HTTPException(status_code=401, detail=detail) from reg_exc
+            created = True
+            if not user.get("email_verified", True):
+                return {**await unverified_signup(request, user), "created": True}
+        ttl = svc.cfg.auth.session_ttl_hours
+        max_age = (ttl if req.remember_me else min(ttl, 24)) * 3600
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=svc.cfg.server.resolved_cookie_secure(),
+            max_age=max_age,
+        )
+        return {"user": user, "token": token, "created": created}
 
     @router.post("/api/v1/auth/login")
     async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:

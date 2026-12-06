@@ -1,5 +1,10 @@
 # DeltaRAG Benchmarks
 
+## Studio v0.2.4
+
+Studio 的 `/benchmark` 使用同一条产品检索链路，可运行内置文本用例、下载的 BEIR 数据集或带相关性标注的自定义 JSON。用 `run_core_baselines.py` 可复跑内置基线。全量 BEIR 对比需要官方语料和测试标注。 [Studio 基准测试 API 与部署说明](../docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
+
 本目录存放现有评测脚本与公开样本准备流程，并继续覆盖增量写入、时序一致性和视觉检索。
 
 当前入口：

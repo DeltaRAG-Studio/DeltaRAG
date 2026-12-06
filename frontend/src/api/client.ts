@@ -28,8 +28,19 @@ import type {
   ImChannelUpsert,
   InfrastructureItem,
   McpConfigResponse,
+  ApiKeyScope,
+  ApiKeyView,
+  BenchmarkCustomDataset,
+  BenchmarkQuery,
+  BenchmarkDataset,
+  BenchmarkRun,
+  EditorAssistPayload,
+  EditorDocumentContent,
+  ConversationShare,
   ModelCatalogResponse,
   ModelProfileView,
+  SharedConversation,
+  UsageSummary,
   PasskeyCreationOptions,
   PasskeyRequestOptions,
   PasskeyVerifyPayload,
@@ -145,10 +156,15 @@ export const api = {
     tenant_name?: string;
     invite_token?: string;
     join_token?: string;
-  }) =>
+    accept_terms?: boolean;
+    terms_version?: string;
+  }, bootstrapToken?: string) =>
     request<{ user: UserView; token: string; verification_required?: boolean }>("/api/v1/auth/register", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(bootstrapToken ? { "X-DeltaRAG-Bootstrap-Token": bootstrapToken } : {}),
+      },
       body: JSON.stringify(payload),
     }),
 
@@ -819,6 +835,111 @@ export const api = {
       `/api/v1/collections/${encodeURIComponent(collection)}/documents/${encodePathSegments(externalId)}?hard_delete=${hardDelete}`,
       { method: "DELETE" },
     ),
+
+  getDocumentContent: (collection: string, externalId: string) =>
+    request<EditorDocumentContent>(
+      `/api/v1/collections/${encodeURIComponent(collection)}/documents/${encodePathSegments(externalId)}/content`,
+    ),
+
+  assistEditor: (payload: EditorAssistPayload) =>
+    request<{ text: string }>("/api/v1/editor/assist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  getConversationShare: (conversationId: string) =>
+    request<ConversationShare | null>(
+      `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/share`,
+    ),
+
+  upsertConversationShare: (
+    conversationId: string,
+    payload: { scope: ConversationShare["scope"]; tenant_ids: string[]; allow_clone: boolean },
+  ) =>
+    request<ConversationShare>(
+      `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/share`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  revokeConversationShare: (conversationId: string) =>
+    request<{ revoked: boolean }>(
+      `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/share`,
+      { method: "DELETE" },
+    ),
+
+  getPublicShare: (token: string) =>
+    request<SharedConversation>(`/api/v1/public/shares/${encodeURIComponent(token)}`),
+
+  clonePublicShare: (token: string) =>
+    request<{ conversation: ChatConversation; cloned_messages: number }>(
+      `/api/v1/public/shares/${encodeURIComponent(token)}/clone`,
+      { method: "POST" },
+    ),
+
+  loginOrRegister: (payload: {
+    email: string;
+    password: string;
+    remember_me?: boolean;
+    username?: string;
+    tenant_name?: string;
+    invite_token?: string;
+    join_token?: string;
+    accept_terms?: boolean;
+    terms_version?: string;
+  }) =>
+    request<{ user: UserView; token: string; created: boolean; verification_required?: boolean }>(
+      "/api/v1/auth/login-or-register",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  // Usage
+  getUsageSummary: (days = 30, scope: "workspace" | "me" = "workspace") =>
+    request<UsageSummary>(`/api/v1/usage/summary?days=${days}&scope=${scope}`),
+
+  // API keys
+  listApiKeyScopes: () => request<ApiKeyScope[]>("/api/v1/api-keys/scopes"),
+  listApiKeys: () => request<ApiKeyView[]>("/api/v1/api-keys"),
+  createApiKey: (name: string, scopes: string[]) =>
+    request<{ key: ApiKeyView; plaintext: string }>("/api/v1/api-keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, scopes }),
+    }),
+  revokeApiKey: (keyId: string) =>
+    request<{ revoked: boolean }>(`/api/v1/api-keys/${encodeURIComponent(keyId)}`, {
+      method: "DELETE",
+    }),
+
+  // Benchmarks
+  listBenchmarkDatasets: () =>
+    request<{ datasets: BenchmarkDataset[] }>("/api/v1/benchmark/datasets"),
+  startBenchmarkRun: (payload: {
+    dataset: string;
+    custom_dataset?: BenchmarkCustomDataset;
+    collection?: string;
+    queries?: BenchmarkQuery[];
+    mode?: "sample" | "full";
+    top_k?: number;
+    latency_mode?: "accurate" | "fast";
+    fusion_mode?: "rrf" | "potas";
+  }) =>
+    request<BenchmarkRun>("/api/v1/benchmark/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getBenchmarkRun: (runId: string) =>
+    request<BenchmarkRun>(`/api/v1/benchmark/runs/${encodeURIComponent(runId)}`),
+  listBenchmarkRuns: () => request<{ runs: BenchmarkRun[] }>("/api/v1/benchmark/runs"),
 
   // Versions, Diff & Tree
   listVersions: (collection: string, lineageId: string) =>

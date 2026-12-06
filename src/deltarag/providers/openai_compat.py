@@ -10,6 +10,7 @@ from deltarag.providers.base import (
     RankedItem,
     mrl_truncate_and_normalize,
 )
+from deltarag.token_counts import capture_provider_usage
 
 
 class OpenAICompatEmbedder(BaseEmbedder):
@@ -59,7 +60,7 @@ class OpenAICompatEmbedder(BaseEmbedder):
                 json=payload,
             )
             resp.raise_for_status()
-            rows = sorted(resp.json()["data"], key=lambda r: r["index"])
+            rows = sorted(capture_provider_usage(resp.json())["data"], key=lambda r: r["index"])
             for r in rows:
                 all_vecs.append(mrl_truncate_and_normalize(r["embedding"], self.dimensions))
         return all_vecs
@@ -110,7 +111,7 @@ class OpenAICompatReranker(BaseReranker):
             json=payload,
         )
         resp.raise_for_status()
-        rows = resp.json().get("results", [])
+        rows = capture_provider_usage(resp.json()).get("results", [])
         return [
             RankedItem(index=int(r["index"]), score=float(r["relevance_score"]))
             for r in rows

@@ -10,10 +10,12 @@ interface KnowledgeBaseModelFieldsProps {
   embeddingDim: number | null;
   requiresVision: boolean;
   lockEmbedding?: boolean;
+  globalEmbedSupportsVision?: boolean;
+  globalRerankVisionOk?: boolean;
   onEmbeddingChange: (id: string) => void;
   onRerankChange: (id: string) => void;
   onDimChange: (dim: number | null) => void;
-  onVisionChange: (value: boolean) => void;
+  onVisionChange: (value: boolean, userInitiated?: boolean) => void;
 }
 
 export function KnowledgeBaseModelFields({
@@ -23,6 +25,8 @@ export function KnowledgeBaseModelFields({
   embeddingDim,
   requiresVision,
   lockEmbedding = false,
+  globalEmbedSupportsVision = false,
+  globalRerankVisionOk = true,
   onEmbeddingChange,
   onRerankChange,
   onDimChange,
@@ -69,11 +73,11 @@ export function KnowledgeBaseModelFields({
         )}
       </div>
 
-      <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer select-none">
+      <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-fg-secondary">
         <input
           type="checkbox"
           checked={requiresVision}
-          onChange={(e) => onVisionChange(e.target.checked)}
+          onChange={(e) => onVisionChange(e.target.checked, true)}
           className="h-3.5 w-3.5 rounded accent-fg"
         />
         {t("kb.multimodal")}
@@ -84,12 +88,20 @@ export function KnowledgeBaseModelFields({
         <div className="space-y-1.5">
           <label className="text-[11px] font-medium text-fg-secondary">{t("kb.embedModel")}</label>
           <OptionSelect
+            ariaLabel={t("kb.embedModel")}
             value={embeddingProfileId}
             disabled={lockEmbedding}
             onValueChange={(next) => {
               onEmbeddingChange(next);
               const profile = embedProfiles.find((p) => p.id === next);
               onDimChange(profile?.dimensions ?? null);
+              const nextSupportsVision = next
+                ? Boolean(profile?.supports_vision)
+                : globalEmbedSupportsVision;
+              const rerankVisionOk = rerankProfileId
+                ? Boolean(rerankProfiles.find((p) => p.id === rerankProfileId)?.supports_vision)
+                : globalRerankVisionOk;
+              onVisionChange(nextSupportsVision && rerankVisionOk, false);
             }}
             options={embedOptions}
           />
@@ -104,6 +116,7 @@ export function KnowledgeBaseModelFields({
         <div className="space-y-1.5">
           <label className="text-[11px] font-medium text-fg-secondary">{t("kb.rerankModel")}</label>
           <OptionSelect
+            ariaLabel={t("kb.rerankModel")}
             value={rerankProfileId}
             onValueChange={onRerankChange}
             options={rerankOptions}

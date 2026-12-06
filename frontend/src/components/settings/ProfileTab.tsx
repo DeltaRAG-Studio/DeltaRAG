@@ -1,7 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  Camera,
-  Check,
   Eye,
   EyeOff,
   KeyRound,
@@ -19,19 +17,9 @@ import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 import { passkeySupported, registerPasskey } from "@/lib/passkey";
 import { useI18n } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
-const AVATAR_SWATCHES = [
-  "#18181b",
-  "#1d4ed8",
-  "#0f766e",
-  "#6d28d9",
-  "#be123c",
-  "#b45309",
-  "#0369a1",
-  "#3f6212",
-];
+import { ProfileAvatarEditor } from "./ProfileAvatarEditor";
 
 export function ProfileTab() {
   const { t } = useI18n();
@@ -43,7 +31,6 @@ export function ProfileTab() {
   } = useAuthStore();
 
   const providers = useQuery({ queryKey: ["auth-providers"], queryFn: () => api.getAuthProviders() });
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchParams] = useSearchParams();
   const announced = useRef("");
 
@@ -171,100 +158,16 @@ export function ProfileTab() {
           <p className="mt-0.5 text-xs text-fg-muted">{t("profile.subtitle")}</p>
         </div>
 
-        {/* Avatar Editor */}
-        <div className="flex flex-wrap items-center gap-5 rounded-xl border border-hairline bg-sidebar/30 p-4">
-          <div className="relative">
-            {currentUser.avatar_url ? (
-              <img
-                src={currentUser.avatar_url}
-                alt={currentUser.username}
-                className="h-16 w-16 rounded-full border border-hairline-strong object-cover shadow-xs"
-              />
-            ) : (
-              <div
-                className="flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold text-white shadow-xs"
-                style={{ backgroundColor: avatarColor }}
-              >
-                {username.trim().slice(0, 2).toUpperCase() || "U"}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadAvatarMutation.isPending}
-              title={t("profile.uploadAvatar")}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-hairline-strong bg-card text-fg shadow-sm hover:bg-muted transition-colors cursor-pointer"
-            >
-              {uploadAvatarMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Camera className="h-3.5 w-3.5" />
-              )}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) uploadAvatarMutation.mutate(f);
-                e.target.value = "";
-              }}
-            />
-          </div>
-
-          <div className="flex-1 min-w-0 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={uploadAvatarMutation.isPending}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Camera className="h-3.5 w-3.5" />
-                {t("profile.uploadAvatar")}
-              </Button>
-              {currentUser.avatar_url && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={updateProfileMutation.isPending}
-                  onClick={() => updateProfileMutation.mutate({ avatar_url: "" })}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-delta-danger" />
-                  {t("profile.removeAvatar")}
-                </Button>
-              )}
-              <span className="text-[11px] text-fg-muted">{t("profile.avatarHint")}</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-fg-muted">{t("profile.avatarColor")}</span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {AVATAR_SWATCHES.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    aria-label={hex}
-                    onClick={() => setAvatarColor(hex)}
-                    style={{ backgroundColor: hex }}
-                    className={cn(
-                      "flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full transition-transform cursor-pointer",
-                      avatarColor === hex
-                        ? "ring-2 ring-fg ring-offset-2 ring-offset-canvas scale-110"
-                        : "opacity-80 hover:opacity-100",
-                    )}
-                  >
-                    {avatarColor === hex && <Check className="h-3 w-3 text-white" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProfileAvatarEditor
+          username={username}
+          avatarUrl={currentUser.avatar_url}
+          color={avatarColor}
+          busy={uploadAvatarMutation.isPending || updateProfileMutation.isPending}
+          uploading={uploadAvatarMutation.isPending}
+          onUpload={(file) => uploadAvatarMutation.mutate(file)}
+          onRemove={() => updateProfileMutation.mutate({ avatar_url: "" })}
+          onColorChange={setAvatarColor}
+        />
 
         {/* Profile Form */}
         <form

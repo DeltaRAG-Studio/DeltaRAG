@@ -34,6 +34,7 @@ import type {
 import { ProviderBrandIcon } from "@/components/mcp/HarnessLogos";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { AboutTab } from "@/components/settings/AboutTab";
+import { ApiTab } from "@/components/settings/ApiTab";
 import { EngineTab } from "@/components/settings/EngineTab";
 import { ImTab } from "@/components/settings/ImTab";
 import { McpTab } from "@/components/settings/McpTab";
@@ -69,7 +70,18 @@ import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
-const VALID_SETTINGS_TABS = ["profile", "models", "engine", "mcp", "skills", "teams", "im", "others", "about"] as const;
+const VALID_SETTINGS_TABS = [
+  "profile",
+  "models",
+  "engine",
+  "mcp",
+  "skills",
+  "teams",
+  "im",
+  "api",
+  "others",
+  "about",
+] as const;
 type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
 
 function isValidSettingsTab(value: string | undefined): value is SettingsTabSlug {
@@ -88,8 +100,21 @@ export function SettingsMcpPage() {
   const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
 
   const allowedTabs = useMemo<SettingsTabSlug[]>(() => {
-    if (isAdmin) return ["profile", "models", "engine", "mcp", "skills", "teams", "im", "others", "about"];
-    if (isWorkspaceAdmin) return ["profile", "mcp", "skills", "teams", "im", "about"];
+    if (isAdmin) {
+      return [
+        "profile",
+        "models",
+        "engine",
+        "mcp",
+        "skills",
+        "teams",
+        "im",
+        "api",
+        "others",
+        "about",
+      ];
+    }
+    if (isWorkspaceAdmin) return ["profile", "mcp", "skills", "teams", "im", "api", "about"];
     if (effectiveRole === "member") return ["profile", "mcp", "skills", "im", "about"];
     return ["profile", "mcp", "im", "about"];
   }, [isAdmin, isWorkspaceAdmin, effectiveRole]);
@@ -536,6 +561,11 @@ export function SettingsMcpPage() {
           {allowedTabs.includes("im") && (
             <TabsTrigger value="im">
               <MessagesSquare className="h-3.5 w-3.5" /> {t("settings.tabIm")}
+            </TabsTrigger>
+          )}
+          {allowedTabs.includes("api") && (
+            <TabsTrigger value="api">
+              <KeyRound className="h-3.5 w-3.5" /> {t("settings.tabApi")}
             </TabsTrigger>
           )}
           {allowedTabs.includes("others") && (
@@ -1069,6 +1099,12 @@ export function SettingsMcpPage() {
         <TabsContent value="im">
           <ImTab />
         </TabsContent>
+
+        {allowedTabs.includes("api") && (
+          <TabsContent value="api">
+            <ApiTab />
+          </TabsContent>
+        )}
 
         {allowedTabs.includes("others") && (
           <TabsContent value="others">

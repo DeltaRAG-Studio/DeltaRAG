@@ -1,7 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
   Building2,
   Check,
   ChevronDown,
@@ -9,26 +8,20 @@ import {
   Command as CommandIcon,
   Compass,
   Download,
-  FileDiff,
   FolderGit2,
-  GitBranch,
-  Library,
   Globe,
   LogOut,
   Menu,
-  MessageSquare,
   Monitor,
   Moon,
   PanelLeftClose,
   Pencil,
   Plus,
   Search,
-  Settings2,
   Shield,
   Sun,
   Trash2,
   Upload,
-  Users,
   User,
   X,
 } from "lucide-react";
@@ -65,26 +58,7 @@ import { OptionSelect } from "@/components/ui/OptionSelect";
 import { CommandPalette } from "./CommandPalette";
 import { OfflineBanner } from "./PwaManager";
 import { UploadDocumentModal } from "./UploadDocumentModal";
-
-type NavItem = {
-  to: string;
-  key: MessageKey;
-  shortKey: MessageKey;
-  tourId: string;
-  icon: typeof Activity;
-  exact: boolean;
-};
-
-const NAV_ITEMS: NavItem[] = [
-  { to: "/overview", key: "nav.overview", shortKey: "nav.overviewShort", tourId: "nav-overview", icon: Activity, exact: true },
-  { to: "/kb", key: "nav.kb", shortKey: "nav.kbShort", tourId: "nav-kb", icon: Library, exact: true },
-  { to: "/people", key: "nav.people", shortKey: "nav.peopleShort", tourId: "nav-people", icon: Users, exact: true },
-  { to: "/documents", key: "nav.documents", shortKey: "nav.documentsShort", tourId: "nav-documents", icon: FileDiff, exact: false },
-  { to: "/playground", key: "nav.playground", shortKey: "nav.playgroundShort", tourId: "nav-playground", icon: Search, exact: false },
-  { to: "/tree", key: "nav.tree", shortKey: "nav.treeShort", tourId: "nav-tree", icon: GitBranch, exact: false },
-  { to: "/settings", key: "nav.settings", shortKey: "nav.settingsShort", tourId: "nav-settings", icon: Settings2, exact: false },
-  { to: "/chat", key: "nav.chat", shortKey: "nav.chatShort", tourId: "nav-chat", icon: MessageSquare, exact: false },
-];
+import { STUDIO_NAV_ITEMS } from "./studioNavigation";
 
 export function AppShell() {
   const location = useLocation();
@@ -139,7 +113,7 @@ export function AppShell() {
     },
   });
   const canWrite = (currentUser?.effective_role ?? currentUser?.role) !== "viewer";
-  const navItems = NAV_ITEMS.filter(
+  const navItems = STUDIO_NAV_ITEMS.filter(
     (item) => item.to !== "/people" || currentUser?.people_enabled !== false,
   );
 
@@ -207,10 +181,16 @@ export function AppShell() {
     prev7: t("chat.prev7Days"),
     earlier: t("chat.earlier"),
   });
-  const showWorkspaceSwitcher =
-    location.pathname.startsWith("/settings") ||
-    location.pathname === "/kb" ||
-    location.pathname.startsWith("/kb/");
+  const [, page, settingsTab] = location.pathname.split("/");
+  const headerScope = page === "settings"
+    ? settingsTab === "teams" || settingsTab === "api"
+      ? "workspace"
+      : settingsTab === "profile" || settingsTab === "im" || (!settingsTab && currentUser?.role !== "admin")
+        ? "personal"
+        : "platform"
+    : page === "kb" || page === "usage" || page === "people"
+      ? "workspace"
+      : "collection";
 
   // Fallback to first existing collection if localStorage points to a removed one
   useEffect(() => {
@@ -243,6 +223,8 @@ export function AppShell() {
     if (location.pathname.startsWith("/documents")) return t("page.documents");
     if (location.pathname.startsWith("/playground")) return t("page.playground");
     if (location.pathname.startsWith("/tree")) return t("page.tree");
+    if (location.pathname.startsWith("/usage")) return t("page.usage");
+    if (location.pathname.startsWith("/benchmark")) return t("page.benchmark");
     if (location.pathname === "/kb" || location.pathname.startsWith("/kb/")) return t("page.kb");
     if (location.pathname.startsWith("/people")) return t("page.people");
     if (location.pathname.startsWith("/settings")) {
@@ -256,6 +238,7 @@ export function AppShell() {
         teams: "settings.tabRbac",
         im: "settings.tabIm",
         others: "settings.tabOthers",
+        api: "settings.tabApi",
         about: "settings.tabAbout",
       };
       return sub && subMap[sub] ? `${t("page.settings")} / ${t(subMap[sub])}` : t("page.settings");
@@ -733,8 +716,26 @@ export function AppShell() {
             >
               <Menu className="h-4 w-4" />
             </button>
-            {/* Top-left Breadcrumb Scope: Workspace Switcher on /settings/*, Knowledge Base Switcher elsewhere */}
-            {showWorkspaceSwitcher ? (
+            {headerScope === "personal" || headerScope === "platform" ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5 px-1.5 font-medium text-fg sm:px-2">
+                {headerScope === "platform" ? (
+                  <BrandLogo className="size-4 shrink-0" />
+                ) : currentUser?.avatar_url ? (
+                  <img src={currentUser.avatar_url} alt="" className="size-5 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+                    style={{ backgroundColor: currentUser?.avatar_color ?? "#27272a" }}
+                  >
+                    {(currentUser?.username || "?").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <span className="max-w-[32vw] truncate sm:max-w-[180px]">
+                  {headerScope === "platform" ? "DeltaRAG" : currentUser?.username ?? t("shell.localUser")}
+                </span>
+              </span>
+            ) : headerScope === "workspace" ? (
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
                   <button

@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.2.3"
+version = "0.2.4"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -70,7 +70,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py311"
 
 [tool.ruff.lint]
 ignore = ["B008", "BLE001"]

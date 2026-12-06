@@ -171,6 +171,8 @@ class RBACManager:
             "permissions": sorted(RBAC_PERMISSIONS.get(eff_role, set())),
             "created_at": u.get("created_at", ""),
             "email_verified": bool(u.get("email_verified", True)),
+            "terms_version": u.get("terms_version", ""),
+            "terms_accepted_at": u.get("terms_accepted_at", ""),
             "oauth_accounts": [
                 {
                     "provider": link.get("provider"),
@@ -285,6 +287,7 @@ class RBACManager:
         email_verified: bool = True,
         invite_token: str = "",
         join_token: str = "",
+        terms_version: str = "",
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         clean_user = username.strip()
@@ -391,6 +394,8 @@ class RBACManager:
                 "passkeys": [],
                 "tenant_roles": tenant_roles,
                 "profile_visibility": "private",
+                "terms_version": terms_version.strip()[:40],
+                "terms_accepted_at": now_iso if terms_version.strip() else "",
             }
             state["users"].append(user_rec)
 
@@ -1107,6 +1112,7 @@ class RBACManager:
         bind_user_id: str | None = None,
         invite_token: str = "",
         join_token: str = "",
+        terms_version: str = "",
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         clean_subject = subject.strip()
@@ -1169,6 +1175,8 @@ class RBACManager:
                 if domain not in allowed_domains:
                     listed = ", ".join(allowed_domains)
                     raise PermissionError(f"Registration is restricted to allowed domains: {listed}")
+            if not terms_version.strip():
+                raise PermissionError("Accept the Terms and Privacy Policy before creating an account.")
             now = datetime.now(UTC)
             role: RoleType
             tenant_id: str
@@ -1209,6 +1217,8 @@ class RBACManager:
                 "oauth_links": [],
                 "passkeys": [],
                 "profile_visibility": "private",
+                "terms_version": terms_version.strip()[:40],
+                "terms_accepted_at": now.isoformat() if terms_version.strip() else "",
             }
             self._attach_oauth(user_rec, provider, clean_subject, clean_email)
             state["users"].append(user_rec)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -25,6 +25,20 @@ class RegisterRequest(BaseModel):
     tenant_name: str = ""
     invite_token: str = ""
     join_token: str = ""
+    accept_terms: bool = False
+    terms_version: str = Field(default="", max_length=40)
+
+
+class MergedLoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+    remember_me: bool = True
+    username: str = Field(default="", max_length=48)
+    tenant_name: str = ""
+    invite_token: str = ""
+    join_token: str = ""
+    accept_terms: bool = False
+    terms_version: str = Field(default="", max_length=40)
 
 
 class VerifyEmailRequest(BaseModel):
@@ -227,6 +241,21 @@ class CreateConversationRequest(BaseModel):
     collection_name: str = "default"
     title: str = "New Chat"
     model: str = ""
+
+
+class EditorAssistRequest(BaseModel):
+    action: Literal[
+        "improve", "expand", "shorten", "continue", "outline", "summarize", "translate", "tone", "custom"
+    ] = "improve"
+    text: str = Field(min_length=1, max_length=20000)
+    instruction: str = Field(default="", max_length=2000)
+    locale: str = Field(default="en", max_length=8)
+
+
+class ShareConversationRequest(BaseModel):
+    scope: Literal["workspace", "tenants", "public"] = "workspace"
+    tenant_ids: list[str] = Field(default_factory=list, max_length=50)
+    allow_clone: bool = True
 
 
 class UpdateConversationRequest(BaseModel):

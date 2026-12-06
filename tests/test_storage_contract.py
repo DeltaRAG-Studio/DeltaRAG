@@ -272,3 +272,25 @@ async def test_clear_collection_keeps_metadata_conversations_and_other_collectio
         "chat_attachment"
     ]
     assert await service.clear_collection(col.collection_id) == 0
+
+
+async def test_usage_events_preserve_counts_date_and_workspace(service):
+    now = datetime.now(UTC) - timedelta(days=1)
+    await service.storage.record_usage([
+        {
+            "event_id": uuid4().hex, "tenant_id": tenant, "user_id": user,
+            "source": "search.embed", "provider": "mock", "model": "test",
+            "prompt_tokens": tokens, "total_tokens": tokens, "estimated": estimated,
+            "created_at": now.isoformat(),
+        }
+        for tenant, user, tokens, estimated in (
+            ("team_a", "alice", 12, False),
+            ("team_a", "alice", 8, True),
+            ("team_a", "bob", 36, False),
+            ("team_b", "alice", 73, False),
+        )
+    ])
+    result = await service.usage_summary("team_a", days=7, user_id="alice")
+    assert result["totals"] == {"prompt_tokens": 20, "output_tokens": 0, "total_tokens": 20, "events": 2}
+    assert result["estimated_share"] == 0.5
+    assert result["by_day"] == [{"day": now.date().isoformat(), "total_tokens": 20, "events": 2}]

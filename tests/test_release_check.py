@@ -11,6 +11,8 @@ async def test_rate_limit_uses_public_latest_link_and_shares_the_result(monkeypa
 
     def respond(request):
         calls.append(request.method)
+        if request.url.host == "raw.githubusercontent.com":
+            return httpx.Response(200, text="## [Unreleased]\nDraft\n## [9.0.0] - 2026-12-06\n### Added\n- New notes\n## [8.0.0]\n- Old notes")
         if request.method == "GET":
             return httpx.Response(429)
         return httpx.Response(302, headers={"Location": f"{release_check.RELEASES_URL}/tag/v9.0.0"})
@@ -25,7 +27,8 @@ async def test_rate_limit_uses_public_latest_link_and_shares_the_result(monkeypa
     assert first == second
     assert first["status"] == "ok" and first["has_update"]
     assert first["release_tag"] == "v9.0.0"
-    assert calls == ["GET", "HEAD"]
+    assert first["release_body"] == "### Added\n- New notes"
+    assert calls == ["GET", "HEAD", "GET"]
 
 
 async def test_release_check_marks_stale_metadata_and_retries_after_backoff(monkeypatch):

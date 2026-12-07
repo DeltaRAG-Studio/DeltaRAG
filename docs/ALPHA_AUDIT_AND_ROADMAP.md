@@ -68,6 +68,8 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 
 `committed_at` 与文档修订同一事务落库，`vector_ready_at` 记录切片和 TOC 回填全部完成的时点。新修订无待嵌入项目且全部向量就绪时，这两个时点相同。`embedded_items` 计入成功回填的实际模型输入，包括 TOC 锚点。两套后端契约回归已接入企业栈 CI。
 
+另见 [DR-RM-02 同步解析上传基线](INGEST_LATENCY_DR_RM_02.md)：在 SQLite 与 PostgreSQL 上使用 `upsert-file`（不启用实验室异步入库），分别对照同步与后台嵌入时的 HTTP 返回、词法可检索及切片向量就绪。该基线不测量 `upsert-file-async` 的作业路径。
+
 本机使用 SQLite、PyMuPDF 与 384 维 mock 嵌入，经 ASGI 调用实际 REST 上传接口。五轮各自使用独立存储，每轮提交同一份 50 页文档的 v1 和 v2。v1 每轮重解析 50 页、跳过 0 页，v2 每轮重解析 2 页、跳过 48 页。`enqueued_return_ms` 从发送 multipart 请求计到收到 202，其余延迟取持久化回执。复跑见 [异步入库基准脚本](../benchmarks/run_async_ingest.py)。
 
 | 延迟指标（ms） | v1 P50 | v1 P95 | v2 P50 | v2 P95 |

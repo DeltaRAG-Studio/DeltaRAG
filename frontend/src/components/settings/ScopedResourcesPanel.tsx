@@ -36,6 +36,7 @@ import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { emptyResource, type Resource, type ResourceScope } from "./scopedResources";
+import { DASHSCOPE_CN_COMPAT_URL, DASHSCOPE_INTL_COMPAT_URL } from "./dashscope";
 
 const PROVIDER_META: Record<string, { label: string; descZh: string; descEn: string; localOnly?: boolean }> = {
   openai_compat: { label: "OpenAI-Compatible", descZh: "OpenAI 及标准兼容接口", descEn: "OpenAI and compatible APIs" },
@@ -519,8 +520,38 @@ function ResourceList({ path, kind, scope, actor, workspace }: {
               </div>
             )}
 
-            <label className="block space-y-1.5">
-              <span className="text-[11px] font-medium text-fg-secondary">HTTPS URL</span>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[11px] font-medium text-fg-secondary">HTTPS URL</label>
+                {kind === "models" && form.provider === "openai_compat" && (
+                  <div className="inline-flex items-center gap-1 text-[10.5px]">
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, url: DASHSCOPE_CN_COMPAT_URL }))}
+                      className={cn(
+                        "cursor-pointer rounded border px-1.5 py-0.5 transition-colors",
+                        form.url === DASHSCOPE_CN_COMPAT_URL
+                          ? "border-fg/40 bg-elevated text-fg font-medium"
+                          : "border-hairline text-fg-muted hover:text-fg",
+                      )}
+                    >
+                      {t("settings.dashscopeRegionCn")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, url: DASHSCOPE_INTL_COMPAT_URL }))}
+                      className={cn(
+                        "cursor-pointer rounded border px-1.5 py-0.5 transition-colors",
+                        form.url === DASHSCOPE_INTL_COMPAT_URL
+                          ? "border-fg/40 bg-elevated text-fg font-medium"
+                          : "border-hairline text-fg-muted hover:text-fg",
+                      )}
+                    >
+                      {t("settings.dashscopeRegionIntl")}
+                    </button>
+                  </div>
+                )}
+              </div>
               <Input
                 aria-label="HTTPS URL"
                 placeholder="https://"
@@ -529,7 +560,7 @@ function ResourceList({ path, kind, scope, actor, workspace }: {
                 required
                 onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))}
               />
-            </label>
+            </div>
 
             {kind === "models" && (
               <label className="block space-y-1.5">

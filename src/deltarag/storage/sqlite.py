@@ -29,10 +29,20 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
-from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
+from deltarag.storage.base import (
+    COLLECTION_WITHOUT_CHUNKS,
+    StorageBackend,
+    compute_collection_reuse_stats,
+)
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
+from deltarag.storage.migrations import (
+    SQLITE_BASE_SCHEMA,
+    execute_sqlite_schema,
+    run_schema_migrations,
+)
+from deltarag.storage.visualization import CollectionVisualization, read_collection_visualization
 
 _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 _INF_ISO = "9999-12-31T23:59:59+00:00"
@@ -200,353 +210,17 @@ class SqliteStorage(StorageBackend):
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = await aiosqlite.connect(str(self.db_path))
         self._conn.row_factory = aiosqlite.Row
-        await self._conn.execute("PRAGMA journal_mode=WAL;")
-        await self._conn.execute("PRAGMA foreign_keys=ON;")
-        await self._conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS collections (
-                collection_id   TEXT PRIMARY KEY,
-                name            TEXT UNIQUE NOT NULL,
-                tenant_id       TEXT NOT NULL DEFAULT 'default',
-                description     TEXT NOT NULL DEFAULT '',
-                created_by      TEXT NOT NULL DEFAULT '',
-                embed_provider  TEXT NOT NULL,
-                embed_model     TEXT NOT NULL,
-                embedding_dim   INTEGER NOT NULL DEFAULT 1024,
-                embedding_profile_id TEXT NOT NULL DEFAULT '',
-                rerank_provider TEXT NOT NULL DEFAULT '',
-                rerank_model    TEXT NOT NULL DEFAULT '',
-                rerank_profile_id TEXT NOT NULL DEFAULT '',
-                requires_vision INTEGER NOT NULL DEFAULT 0,
-                churn_deletes   INTEGER NOT NULL DEFAULT 0,
-                created_at      TEXT NOT NULL
-            );
+        try:
+            await self.conn.execute("PRAGMA journal_mode=WAL;")
+            await self.conn.execute("PRAGMA foreign_keys=ON;")
+            async with self._ingest_connection(write=True):
+                await run_schema_migrations(self.conn, postgres=False, bootstrap=self._initialize_schema)
+        except BaseException:
+            await self.close()
+            raise
 
-            CREATE TABLE IF NOT EXISTS doc_lineages (
-                lineage_id        TEXT PRIMARY KEY,
-                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                external_id       TEXT NOT NULL,
-                title             TEXT NOT NULL,
-                source_format     TEXT NOT NULL DEFAULT 'md',
-                current_version   INTEGER NOT NULL DEFAULT 0,
-                is_deleted        INTEGER NOT NULL DEFAULT 0,
-                page_fingerprints TEXT NOT NULL DEFAULT '{}',
-                active_toc        TEXT NOT NULL DEFAULT '[]',
-                updated_at        TEXT NOT NULL,
-                UNIQUE (collection_id, external_id)
-            );
-
-            CREATE TABLE IF NOT EXISTS doc_versions (
-                version_id        TEXT PRIMARY KEY,
-                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version           INTEGER NOT NULL,
-                committed_at      TEXT NOT NULL,
-                valid_from        TEXT NOT NULL,
-                valid_to          TEXT,
-                page_fingerprints TEXT NOT NULL DEFAULT '{}',
-                toc_tree          TEXT NOT NULL DEFAULT '[]',
-                diff_summary      TEXT NOT NULL DEFAULT '{}',
-                diff_events       TEXT NOT NULL DEFAULT '[]',
-                source_markdown   TEXT,
-                UNIQUE (lineage_id, version)
-            );
-
-            CREATE TABLE IF NOT EXISTS chunks_active (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                chunk_id        TEXT UNIQUE NOT NULL,
-                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                anchor_id       TEXT NOT NULL,
-                version         INTEGER NOT NULL,
-                generation      INTEGER NOT NULL DEFAULT 1,
-                modality        TEXT NOT NULL,
-                exact_hash      TEXT NOT NULL,
-                perceptual_hash TEXT,
-                section_path    TEXT NOT NULL DEFAULT '',
-                text_content    TEXT NOT NULL DEFAULT '',
-                blob_uri        TEXT,
-                hi_res_blob_uri TEXT,
-                page_num        INTEGER,
-                bbox            TEXT,
-                valid_from      TEXT NOT NULL,
-                valid_to        TEXT NOT NULL,
-                tx_from         TEXT NOT NULL,
-                tx_to           TEXT NOT NULL,
-                embed_status    TEXT NOT NULL DEFAULT 'READY',
-                ocr_model       TEXT NOT NULL DEFAULT '',
-                ocr_confidence  REAL,
-                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
-                embedding       BLOB
-            );
-
-            CREATE TABLE IF NOT EXISTS chunks_staged (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                chunk_id        TEXT UNIQUE NOT NULL,
-                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                anchor_id       TEXT NOT NULL,
-                version         INTEGER NOT NULL,
-                generation      INTEGER NOT NULL DEFAULT 1,
-                modality        TEXT NOT NULL,
-                exact_hash      TEXT NOT NULL,
-                perceptual_hash TEXT,
-                section_path    TEXT NOT NULL DEFAULT '',
-                text_content    TEXT NOT NULL DEFAULT '',
-                blob_uri        TEXT,
-                hi_res_blob_uri TEXT,
-                page_num        INTEGER,
-                bbox            TEXT,
-                valid_from      TEXT NOT NULL,
-                valid_to        TEXT NOT NULL,
-                tx_from         TEXT NOT NULL,
-                tx_to           TEXT NOT NULL,
-                embed_status    TEXT NOT NULL DEFAULT 'READY',
-                ocr_model       TEXT NOT NULL DEFAULT '',
-                ocr_confidence  REAL,
-                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
-                embedding       BLOB
-            );
-
-            CREATE TABLE IF NOT EXISTS chunks_history (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                chunk_id        TEXT UNIQUE NOT NULL,
-                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                anchor_id       TEXT NOT NULL,
-                version         INTEGER NOT NULL,
-                generation      INTEGER NOT NULL DEFAULT 1,
-                modality        TEXT NOT NULL,
-                exact_hash      TEXT NOT NULL,
-                perceptual_hash TEXT,
-                section_path    TEXT NOT NULL DEFAULT '',
-                text_content    TEXT NOT NULL DEFAULT '',
-                blob_uri        TEXT,
-                hi_res_blob_uri TEXT,
-                page_num        INTEGER,
-                bbox            TEXT,
-                valid_from      TEXT NOT NULL,
-                valid_to        TEXT NOT NULL,
-                tx_from         TEXT NOT NULL,
-                tx_to           TEXT NOT NULL,
-                embed_status    TEXT NOT NULL DEFAULT 'READY',
-                ocr_model       TEXT NOT NULL DEFAULT '',
-                ocr_confidence  REAL,
-                needs_visual_verification INTEGER NOT NULL DEFAULT 0,
-                embedding       BLOB
-            );
-
-            CREATE TABLE IF NOT EXISTS chunk_lineage_edges (
-                edge_id           TEXT PRIMARY KEY,
-                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version           INTEGER NOT NULL,
-                parent_chunk_id   TEXT NOT NULL,
-                child_chunk_id    TEXT NOT NULL,
-                relation_type     TEXT NOT NULL,
-                similarity        REAL NOT NULL,
-                containment_score REAL,
-                parent_section    TEXT NOT NULL DEFAULT '',
-                child_section     TEXT NOT NULL DEFAULT ''
-            );
-
-            CREATE TABLE IF NOT EXISTS cross_ref_edges (
-                edge_id             TEXT PRIMARY KEY,
-                collection_id       TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id          TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version             INTEGER NOT NULL,
-                source_chunk_id     TEXT NOT NULL,
-                target_ref_text     TEXT NOT NULL,
-                target_section_path TEXT NOT NULL DEFAULT '',
-                ref_type            TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS toc_node_vectors (
-                id                INTEGER PRIMARY KEY AUTOINCREMENT,
-                collection_id     TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id        TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version           INTEGER NOT NULL,
-                section_path      TEXT NOT NULL,
-                title             TEXT NOT NULL,
-                level             INTEGER NOT NULL,
-                structure_confidence REAL NOT NULL DEFAULT 1.0,
-                keyphrases        TEXT NOT NULL DEFAULT '[]',
-                anchor_embedding  BLOB,
-                text_medoids      TEXT NOT NULL DEFAULT '[]',
-                visual_medoids    TEXT NOT NULL DEFAULT '[]',
-                UNIQUE (lineage_id, version, section_path)
-            );
-
-            CREATE TABLE IF NOT EXISTS blob_refs (
-                blob_uri        TEXT PRIMARY KEY,
-                sha256          TEXT UNIQUE NOT NULL,
-                byte_size       INTEGER NOT NULL,
-                ref_count       INTEGER NOT NULL DEFAULT 1,
-                created_at      TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS system_settings (
-                key             TEXT PRIMARY KEY,
-                value_json      TEXT NOT NULL,
-                updated_at      TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS chat_conversations (
-                conversation_id TEXT PRIMARY KEY,
-                collection_name TEXT NOT NULL DEFAULT 'default',
-                tenant_id       TEXT NOT NULL DEFAULT 'default',
-                owner_user_id   TEXT NOT NULL DEFAULT '',
-                title           TEXT NOT NULL DEFAULT 'New Chat',
-                model           TEXT NOT NULL DEFAULT '',
-                created_at      TEXT NOT NULL,
-                updated_at      TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS chat_messages (
-                message_id       TEXT PRIMARY KEY,
-                conversation_id  TEXT NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
-                role             TEXT NOT NULL,
-                content          TEXT NOT NULL DEFAULT '',
-                thinking         TEXT NOT NULL DEFAULT '',
-                tool_calls_json  TEXT NOT NULL DEFAULT '[]',
-                attachments_json TEXT NOT NULL DEFAULT '[]',
-                model            TEXT NOT NULL DEFAULT '',
-                reasoning_effort TEXT NOT NULL DEFAULT 'medium',
-                follow_ups_json  TEXT NOT NULL DEFAULT '[]',
-                created_at       TEXT NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_chat_msg_conv ON chat_messages(conversation_id, created_at);
-
-            CREATE TABLE IF NOT EXISTS conversation_shares (
-                token           TEXT PRIMARY KEY,
-                conversation_id TEXT UNIQUE NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
-                tenant_id       TEXT NOT NULL DEFAULT 'default',
-                scope           TEXT NOT NULL DEFAULT 'workspace',
-                tenant_ids_json TEXT NOT NULL DEFAULT '[]',
-                allow_clone     INTEGER NOT NULL DEFAULT 1,
-                created_by      TEXT NOT NULL DEFAULT '',
-                created_at      TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS api_keys (
-                key_id      TEXT PRIMARY KEY,
-                name        TEXT NOT NULL,
-                key_hash    TEXT UNIQUE NOT NULL,
-                prefix      TEXT NOT NULL,
-                tenant_id   TEXT NOT NULL DEFAULT 'default',
-                created_by  TEXT NOT NULL DEFAULT '',
-                scopes_json TEXT NOT NULL DEFAULT '[]',
-                last_used_at TEXT,
-                created_at  TEXT NOT NULL,
-                revoked_at  TEXT
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_api_keys_tenant ON api_keys(tenant_id);
-
-            CREATE TABLE IF NOT EXISTS usage_events (
-                event_id       TEXT PRIMARY KEY,
-                tenant_id      TEXT NOT NULL DEFAULT 'default',
-                user_id        TEXT NOT NULL DEFAULT '',
-                source         TEXT NOT NULL,
-                provider       TEXT NOT NULL DEFAULT '',
-                model          TEXT NOT NULL DEFAULT '',
-                operation      TEXT NOT NULL DEFAULT '',
-                prompt_tokens  INTEGER NOT NULL DEFAULT 0,
-                output_tokens  INTEGER NOT NULL DEFAULT 0,
-                total_tokens   INTEGER NOT NULL DEFAULT 0,
-                estimated      INTEGER NOT NULL DEFAULT 1,
-                ref_id         TEXT NOT NULL DEFAULT '',
-                collection     TEXT NOT NULL DEFAULT '',
-                metadata_json  TEXT NOT NULL DEFAULT '{}',
-                created_at     TEXT NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_usage_tenant_time ON usage_events(tenant_id, created_at);
-            CREATE INDEX IF NOT EXISTS idx_usage_user_time ON usage_events(user_id, created_at);
-            CREATE INDEX IF NOT EXISTS idx_usage_source ON usage_events(source, created_at);
-
-            CREATE TABLE IF NOT EXISTS doc_version_chunks (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version         INTEGER NOT NULL,
-                chunk_id        TEXT NOT NULL,
-                anchor_id       TEXT NOT NULL,
-                modality        TEXT NOT NULL,
-                exact_hash      TEXT NOT NULL,
-                perceptual_hash TEXT,
-                section_path    TEXT NOT NULL DEFAULT '',
-                text_content    TEXT NOT NULL DEFAULT '',
-                blob_uri        TEXT,
-                page_num        INTEGER,
-                bbox            TEXT,
-                ocr_model       TEXT NOT NULL DEFAULT '',
-                ocr_confidence  REAL,
-                needs_visual_verification INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE INDEX IF NOT EXISTS idx_dvc_lin_ver ON doc_version_chunks(lineage_id, version);
-
-            CREATE TABLE IF NOT EXISTS embedding_cache (
-                cache_key         TEXT PRIMARY KEY,
-                model_fingerprint TEXT NOT NULL,
-                dimensions        INTEGER NOT NULL,
-                embedding         BLOB NOT NULL,
-                created_at        TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS blob_acl (
-                blob_uri       TEXT NOT NULL,
-                resource_kind  TEXT NOT NULL,
-                resource_id    TEXT NOT NULL,
-                tenant_id      TEXT NOT NULL DEFAULT 'default',
-                owner_user_id  TEXT NOT NULL DEFAULT '',
-                created_at     TEXT NOT NULL,
-                PRIMARY KEY (blob_uri, resource_kind, resource_id)
-            );
-            CREATE INDEX IF NOT EXISTS idx_blob_acl_uri ON blob_acl(blob_uri);
-
-            CREATE TABLE IF NOT EXISTS embedding_jobs (
-                job_id          TEXT PRIMARY KEY,
-                dedup_key       TEXT UNIQUE NOT NULL,
-                job_kind        TEXT NOT NULL DEFAULT 'chunk',
-                collection_id   TEXT NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                lineage_id      TEXT NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                version         INTEGER NOT NULL,
-                anchor_id       TEXT NOT NULL DEFAULT '',
-                chunk_id        TEXT NOT NULL DEFAULT '',
-                generation      INTEGER NOT NULL DEFAULT 1,
-                exact_hash      TEXT NOT NULL DEFAULT '',
-                embedding_spec  TEXT NOT NULL,
-                modality        TEXT NOT NULL DEFAULT 'text',
-                text_content    TEXT NOT NULL DEFAULT '',
-                blob_uri        TEXT,
-                cache_key       TEXT NOT NULL DEFAULT '',
-                is_staged       INTEGER NOT NULL DEFAULT 0,
-                status          TEXT NOT NULL DEFAULT 'PENDING',
-                attempts        INTEGER NOT NULL DEFAULT 0,
-                max_attempts    INTEGER NOT NULL DEFAULT 5,
-                next_retry_at   TEXT NOT NULL,
-                lease_token     TEXT,
-                lease_until     TEXT,
-                last_error      TEXT NOT NULL DEFAULT '',
-                created_at      TEXT NOT NULL,
-                updated_at      TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_embed_jobs_due
-                ON embedding_jobs(embedding_spec, job_kind, status, next_retry_at);
-            CREATE INDEX IF NOT EXISTS idx_embed_jobs_lineage_ver
-                ON embedding_jobs(lineage_id, version, job_kind, status);
-
-            CREATE INDEX IF NOT EXISTS idx_active_col_mod ON chunks_active(collection_id, modality, embed_status);
-            CREATE INDEX IF NOT EXISTS idx_active_lin_hash ON chunks_active(lineage_id, exact_hash);
-            CREATE INDEX IF NOT EXISTS idx_active_anchor ON chunks_active(collection_id, anchor_id);
-            CREATE INDEX IF NOT EXISTS idx_staged_valid ON chunks_staged(collection_id, valid_from, valid_to);
-            CREATE INDEX IF NOT EXISTS idx_hist_bi_time ON chunks_history(collection_id, valid_from, valid_to, tx_from, tx_to);
-            CREATE INDEX IF NOT EXISTS idx_hist_anchor ON chunks_history(anchor_id, version);
-            CREATE INDEX IF NOT EXISTS idx_edges_lin_ver ON chunk_lineage_edges(lineage_id, version);
-            CREATE INDEX IF NOT EXISTS idx_xref_src ON cross_ref_edges(source_chunk_id);
-            CREATE INDEX IF NOT EXISTS idx_toc_vec_col ON toc_node_vectors(collection_id, lineage_id, version);
-            """
-        )
+    async def _initialize_schema(self) -> None:
+        await execute_sqlite_schema(self.conn, SQLITE_BASE_SCHEMA.read_text(encoding="utf-8"))
         message_columns = await (await self._conn.execute("PRAGMA table_info(chat_messages)")).fetchall()
         if not any(column[1] == "follow_ups_json" for column in message_columns):
             await self._conn.execute("ALTER TABLE chat_messages ADD COLUMN follow_ups_json TEXT NOT NULL DEFAULT '[]'")
@@ -577,6 +251,7 @@ class SqliteStorage(StorageBackend):
                 "ALTER TABLE collections ADD COLUMN created_by TEXT NOT NULL DEFAULT ''"
             )
         for column, ddl in (
+            ("embedding_dim_custom", "INTEGER NOT NULL DEFAULT 0"),
             ("embedding_profile_id", "TEXT NOT NULL DEFAULT ''"),
             ("rerank_provider", "TEXT NOT NULL DEFAULT ''"),
             ("rerank_model", "TEXT NOT NULL DEFAULT ''"),
@@ -621,8 +296,7 @@ class SqliteStorage(StorageBackend):
         await self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations(tenant_id, updated_at DESC)"
         )
-        await self._conn.commit()
-        await self.conn.executescript(ingest_jobs_ddl(postgres=False))
+        await execute_sqlite_schema(self.conn, ingest_jobs_ddl(postgres=False))
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -751,6 +425,7 @@ class SqliteStorage(StorageBackend):
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=row["embedding_dim"],
+            embedding_dim_custom=bool(row["embedding_dim_custom"]),
             embedding_profile_id=(
                 row["embedding_profile_id"] if "embedding_profile_id" in row_keys else ""
             ),
@@ -783,6 +458,7 @@ class SqliteStorage(StorageBackend):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
@@ -799,9 +475,9 @@ class SqliteStorage(StorageBackend):
                 """
                 INSERT INTO collections (
                     collection_id, name, tenant_id, description, created_by, embed_provider, embed_model,
-                    embedding_dim, embedding_profile_id, rerank_provider, rerank_model,
+                    embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
                     rerank_profile_id, requires_vision, churn_deletes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
                 (
                     cid,
@@ -812,6 +488,7 @@ class SqliteStorage(StorageBackend):
                     embed_provider,
                     embed_model,
                     embedding_dim,
+                    embedding_dim_custom,
                     embedding_profile_id,
                     rerank_provider,
                     rerank_model,
@@ -866,6 +543,16 @@ class SqliteStorage(StorageBackend):
         row = await cur.fetchone()
         return await self._enrich_collection(row) if row else None
 
+    async def visualize_collection(
+        self, name: str, tenant_id: str, max_chunks: int,
+    ) -> CollectionVisualization | None:
+        async with self._write_lock:
+            try:
+                await self.conn.execute("BEGIN")
+                return await read_collection_visualization(self.conn, name, tenant_id, max_chunks, postgres=False)
+            finally:
+                await asyncio.shield(self.conn.rollback())
+
     async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
         cur = await self.conn.execute("SELECT * FROM collections WHERE collection_id = ?", (collection_id,))
         row = await cur.fetchone()
@@ -874,6 +561,10 @@ class SqliteStorage(StorageBackend):
     async def list_collections(self) -> list[CollectionInfo]:
         cur = await self.conn.execute("SELECT * FROM collections ORDER BY created_at DESC")
         return [await self._enrich_collection(r) for r in await cur.fetchall()]
+
+    async def list_embedding_bindings(self) -> list[tuple[str, int]]:
+        cursor = await self.conn.execute("SELECT DISTINCT embedding_profile_id, embedding_dim FROM collections")
+        return [(row["embedding_profile_id"], row["embedding_dim"]) for row in await cursor.fetchall()]
 
     async def delete_collection(self, name: str) -> list[str]:
         async with self._write_lock:
@@ -934,7 +625,8 @@ class SqliteStorage(StorageBackend):
                 await self.conn.execute("DELETE FROM ingest_jobs WHERE collection_id = ?", (collection_id,))
                 await self.conn.execute(
                     "UPDATE collections SET churn_deletes = 0, embed_provider = ?, "
-                    "embed_model = ?, embedding_dim = ?, embedding_profile_id = ?, "
+                    "embed_model = ?, embedding_dim = CASE WHEN embedding_dim_custom "
+                    "THEN embedding_dim ELSE ? END, embedding_profile_id = ?, "
                     "rerank_provider = ?, rerank_model = ?, rerank_profile_id = ?"
                     + (", requires_vision = ?" if requires_vision is not None else "")
                     + " WHERE collection_id = ?",
@@ -1523,6 +1215,7 @@ class SqliteStorage(StorageBackend):
         valid_to: datetime | None = None,
         is_staged: bool = False,
         expected_base_version: int | None = None,
+        expected_embedding: tuple[str, str, int] | None = None,
         version_snapshot_chunks: list[ChunkRecord] | None = None,
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
@@ -1536,8 +1229,15 @@ class SqliteStorage(StorageBackend):
 
         async with self._write_lock:
             try:
-                if ingest_commit is not None:
-                    await self.conn.execute("BEGIN IMMEDIATE")
+                await self.conn.execute("BEGIN IMMEDIATE")
+                if expected_embedding is not None:
+                    binding = await self.conn.execute(
+                        "SELECT embed_provider, embed_model, embedding_dim FROM collections WHERE collection_id = ?",
+                        (collection_id,),
+                    )
+                    row = await binding.fetchone()
+                    if row is None or tuple(row) != expected_embedding:
+                        raise ValueError("The collection embedding settings changed during ingestion. Retry the upsert.")
                 cur = await self.conn.execute(
                     "SELECT * FROM doc_lineages WHERE collection_id = ? AND external_id = ?",
                     (collection_id, external_id),
@@ -2619,6 +2319,7 @@ class SqliteStorage(StorageBackend):
         embed_provider: str,
         embed_model: str,
         embedding_dim: int,
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
@@ -2630,6 +2331,7 @@ class SqliteStorage(StorageBackend):
                 "embed_provider = ?",
                 "embed_model = ?",
                 "embedding_dim = ?",
+                "embedding_dim_custom = ?",
                 "embedding_profile_id = ?",
                 "rerank_provider = ?",
                 "rerank_model = ?",
@@ -2639,6 +2341,7 @@ class SqliteStorage(StorageBackend):
                 embed_provider,
                 embed_model,
                 embedding_dim,
+                embedding_dim_custom,
                 embedding_profile_id,
                 rerank_provider,
                 rerank_model,
@@ -2647,12 +2350,20 @@ class SqliteStorage(StorageBackend):
             if requires_vision is not None:
                 assignments.append("requires_vision = ?")
                 params.append(1 if requires_vision else 0)
-            params.append(collection_id)
-            await self.conn.execute(
-                f"UPDATE collections SET {', '.join(assignments)} WHERE collection_id = ?",
-                tuple(params),
+            params.extend((collection_id, embed_provider, embed_model, embedding_dim, embedding_profile_id))
+            cursor = await self.conn.execute(
+                f"""
+                UPDATE collections SET {', '.join(assignments)} WHERE collection_id = ?
+                AND (
+                    (embed_provider = ? AND embed_model = ? AND embedding_dim = ? AND embedding_profile_id = ?)
+                    OR ({COLLECTION_WITHOUT_CHUNKS})
+                )
+                """,
+                params,
             )
             await self.conn.commit()
+            if cursor.rowcount == 0:
+                raise ValueError("The knowledge base already contains vectors. Clear it before changing the embedding model or dimensions.")
 
     async def update_collection_embed_spec(
         self,
@@ -2664,10 +2375,11 @@ class SqliteStorage(StorageBackend):
     ) -> None:
         async with self._write_lock:
             await self.conn.execute(
-                """
+                f"""
                 UPDATE collections
-                SET embed_provider = ?, embed_model = ?, embedding_dim = ?
-                WHERE collection_id = ?
+                SET embed_provider = ?, embed_model = ?,
+                    embedding_dim = CASE WHEN embedding_dim_custom THEN embedding_dim ELSE ? END
+                WHERE collection_id = ? AND embedding_profile_id = '' AND {COLLECTION_WITHOUT_CHUNKS}
                 """,
                 (embed_provider, embed_model, embedding_dim, collection_id),
             )
@@ -2705,19 +2417,22 @@ class SqliteStorage(StorageBackend):
         self, key: str, value: dict[str, Any], expected: datetime | None
     ) -> bool:
         payload = json.dumps(value, ensure_ascii=False)
-        now = _to_iso(datetime.now(UTC))
+        now = datetime.now(UTC)
+        if expected is not None:
+            now = max(now, expected + timedelta(microseconds=1))
+        next_version = _to_iso(now)
         async with self._write_lock:
             if expected is None:
                 cursor = await self.conn.execute(
                     "INSERT INTO system_settings (key, value_json, updated_at) "
                     "VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING",
-                    (key, payload, now),
+                    (key, payload, next_version),
                 )
             else:
                 cursor = await self.conn.execute(
                     "UPDATE system_settings SET value_json = ?, updated_at = ? "
                     "WHERE key = ? AND updated_at = ?",
-                    (payload, now, key, _to_iso(expected)),
+                    (payload, next_version, key, _to_iso(expected)),
                 )
             await self.conn.commit()
             return cursor.rowcount == 1
@@ -3297,7 +3012,9 @@ class SqliteStorage(StorageBackend):
             )
             await self.conn.commit()
 
-    async def seed_legacy_pending_embedding_jobs(self, embedding_spec: str) -> int:
+    async def seed_legacy_pending_embedding_jobs(
+        self, embedding_spec: str, *, provider: str, model: str, dimensions: int,
+    ) -> int:
         from deltarag.engine.hasher import compute_embed_cache_key
 
         now_iso = _to_iso(datetime.now(UTC))
@@ -3310,12 +3027,13 @@ class SqliteStorage(StorageBackend):
             ):
                 cur = await self.conn.execute(
                     f"""
-                    SELECT chunk_id, collection_id, lineage_id, version, anchor_id,
-                           generation, exact_hash, modality, text_content, blob_uri
-                    FROM {tbl}
-                    WHERE embed_status = 'PENDING' AND tx_to = ?
+                    SELECT ch.chunk_id, ch.collection_id, ch.lineage_id, ch.version, ch.anchor_id,
+                           ch.generation, ch.exact_hash, ch.modality, ch.text_content, ch.blob_uri
+                    FROM {tbl} ch JOIN collections c ON c.collection_id = ch.collection_id
+                    WHERE ch.embed_status = 'PENDING' AND ch.tx_to = ?
+                      AND c.embed_provider = ? AND c.embed_model = ? AND c.embedding_dim = ?
                     """,
-                    (_INF_ISO,),
+                    (_INF_ISO, provider, model, dimensions),
                 )
                 rows = await cur.fetchall()
                 for r in rows:
@@ -3324,7 +3042,8 @@ class SqliteStorage(StorageBackend):
                         f"{int(r['generation'])}:{r['exact_hash']}:{embedding_spec}"
                     )
                     ck = compute_embed_cache_key(
-                        r["exact_hash"], r["modality"], embedding_spec
+                        input_hash=r["exact_hash"], modality=r["modality"],
+                        model_fingerprint=embedding_spec, dimensions=dimensions,
                     )
                     res = await self.conn.execute(
                         """
@@ -3368,6 +3087,7 @@ class SqliteStorage(StorageBackend):
         embedding_spec: str,
         *,
         job_kind: str = "chunk",
+        dimensions: int | None = None,
         limit: int = 32,
         lease_seconds: float = 60.0,
         chunk_ids: list[str] | None = None,
@@ -3383,13 +3103,14 @@ class SqliteStorage(StorageBackend):
                 placeholders = ",".join("?" for _ in chunk_ids)
                 extra_sql = f" AND chunk_id IN ({placeholders})"
                 params.extend(chunk_ids)
+            if dimensions is not None:
+                extra_sql += " AND c.embedding_dim = ?"
+                params.append(dimensions)
             params.append(limit)
             cur = await self.conn.execute(
                 f"""
-                SELECT j.*,
-                    (SELECT c.tenant_id FROM collections c WHERE c.collection_id = j.collection_id) AS usage_tenant_id,
-                    (SELECT c.name FROM collections c WHERE c.collection_id = j.collection_id) AS usage_collection
-                FROM embedding_jobs j
+                SELECT j.*, c.tenant_id AS usage_tenant_id, c.name AS usage_collection
+                FROM embedding_jobs j JOIN collections c ON c.collection_id = j.collection_id
                 WHERE embedding_spec = ?
                   AND job_kind = ?
                   AND (

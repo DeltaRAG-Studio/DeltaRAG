@@ -10,7 +10,6 @@ import {
   Compass,
   Download,
   FolderGit2,
-  Globe,
   Loader2,
   LogOut,
   Menu,
@@ -34,6 +33,8 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
+import { PageSkeleton, SidebarChatListSkeleton } from "@/components/ui/Skeleton";
 import {
   Button,
   ConfirmDialog,
@@ -68,7 +69,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const activeConversationId = useMatch("/chat/:conversationId")?.params.conversationId;
   const qc = useQueryClient();
-  const { locale, setLocale, t } = useI18n();
+  const { t } = useI18n();
   useUpdateWatcher();
 
   const {
@@ -151,7 +152,7 @@ export function AppShell() {
     queryFn: api.listCollections,
   });
 
-  const { data: conversations = [] } = useQuery({
+  const { data: conversations = [], isLoading: conversationsLoading } = useQuery({
     queryKey: ["chat-conversations", activeTenant?.tenant_id ?? "default", currentUser?.user_id],
     queryFn: api.listConversations,
     enabled: !isCollapsed,
@@ -281,10 +282,6 @@ export function AppShell() {
     const order: ThemePreference[] = ["system", "light", "dark"];
     const next = order[(order.indexOf(theme) + 1) % order.length];
     setTheme(next);
-  };
-
-  const toggleLocale = () => {
-    setLocale(locale === "zh" ? "en" : "zh");
   };
 
   const ThemeIcon = theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
@@ -507,7 +504,9 @@ export function AppShell() {
                 </div>
                 {isChat && !isCollapsed && navChatListOpen && (
                   <div className="mb-1 ml-3 mt-0.5 space-y-2 border-l border-hairline pl-2">
-                    {groupedChats.length === 0 ? (
+                    {conversationsLoading ? (
+                      <SidebarChatListSkeleton rows={4} />
+                    ) : groupedChats.length === 0 ? (
                       <p className="px-2 py-1 text-[11px] text-fg-muted">{t("shell.noChatHistory")}</p>
                     ) : (
                       groupedChats.map((group) => (
@@ -937,16 +936,7 @@ export function AppShell() {
               </kbd>
             </button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleLocale}
-              title={t("shell.langSwitch")}
-              className="h-8 sm:h-7 rounded-lg px-2 text-[11px] font-medium"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{locale === "zh" ? "中文" : "EN"}</span>
-            </Button>
+            <LocaleSwitcher variant="ghost" />
 
             <Button
               variant="ghost"
@@ -1041,13 +1031,7 @@ export function AppShell() {
         {/* Main Scrollable Content */}
         <main className="min-h-0 flex-1 overflow-auto overscroll-y-contain">
           <ErrorBoundary>
-            <Suspense
-              fallback={
-                <div className="flex h-full min-h-[40vh] items-center justify-center text-xs text-fg-muted">
-                  {t("common.loading")}
-                </div>
-              }
-            >
+            <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>

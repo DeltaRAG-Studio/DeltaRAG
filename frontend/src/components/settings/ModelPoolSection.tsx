@@ -27,6 +27,12 @@ import {
   type RoleKey,
 } from "@/components/settings/types";
 import { JINA_BASE_URL, jinaModels, jinaSupportsVision } from "./jina";
+import {
+  dashscopeBaseUrl,
+  detectDashScopeRegion,
+  isDashScopeEndpoint,
+  type DashScopeRegion,
+} from "./dashscope";
 import { Switch } from "@/components/ui/Switch";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { OptionSelect } from "@/components/ui/OptionSelect";
@@ -424,12 +430,51 @@ export function ModelPoolSection({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-medium text-fg-secondary">{t("settings.baseUrl")}</label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[11px] font-medium text-fg-secondary">{t("settings.baseUrl")}</label>
+                    {isDashScopeEndpoint(editing.provider, editing.base_url) && (
+                      <div
+                        role="group"
+                        aria-label={t("settings.dashscopeRegionLabel")}
+                        className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-[10.5px]"
+                      >
+                        {(["cn", "intl"] as DashScopeRegion[]).map((region) => {
+                          const active = detectDashScopeRegion(editing.base_url) === region;
+                          return (
+                            <button
+                              key={region}
+                              type="button"
+                              onClick={() =>
+                                setEditing({
+                                  ...editing,
+                                  base_url: dashscopeBaseUrl(editing.role, region),
+                                })
+                              }
+                              className={cn(
+                                "cursor-pointer rounded-[4px] px-2 py-0.5 font-medium transition-colors",
+                                active
+                                  ? "bg-card text-fg shadow-2xs"
+                                  : "text-fg-muted hover:text-fg",
+                              )}
+                            >
+                              {region === "cn"
+                                ? t("settings.dashscopeRegionCn")
+                                : t("settings.dashscopeRegionIntl")}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                   <Input
                     className="font-mono text-xs"
                     value={editing.base_url}
                     onChange={(e) => setEditing({ ...editing, base_url: e.target.value })}
-                    placeholder="https://api.example.com/v1"
+                    placeholder={
+                      isDashScopeEndpoint(editing.provider, editing.base_url)
+                        ? dashscopeBaseUrl(editing.role, detectDashScopeRegion(editing.base_url))
+                        : "https://api.example.com/v1"
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">

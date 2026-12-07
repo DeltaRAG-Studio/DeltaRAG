@@ -1,0 +1,18 @@
+# Add the optional Ollama service to Lite.
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd}
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${OLLAMA_PORT:-21434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ollama_data:

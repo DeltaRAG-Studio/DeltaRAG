@@ -40,3 +40,6 @@ benchmarks/runs/
 
 # WorkBuddy local project memory
 .workbuddy/
+
+# Others
+promo/

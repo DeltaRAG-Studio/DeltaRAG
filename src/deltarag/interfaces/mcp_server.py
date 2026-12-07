@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import inspect
 import json
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
@@ -48,12 +49,15 @@ mcp = _MCPServer(
     ),
 )
 
+app_service: ContextVar[DeltaRAGService | None] = ContextVar("mcp_app_service", default=None)
 _service: DeltaRAGService | None = None
 _service_lock = asyncio.Lock()
 
 
 async def _get_service() -> DeltaRAGService:
     global _service
+    if bound := app_service.get():
+        return bound
     if _service is not None:
         return _service
     async with _service_lock:
@@ -528,7 +532,7 @@ def main() -> None:
             mcp.settings.host = args.host
             mcp.settings.stateless_http = True
             app = mcp.streamable_http_app()
-        uvicorn.run(app, host=args.host, port=args.port)
+        uvicorn.run(app, host=args.host, port=args.port, proxy_headers=False)
 
 
 

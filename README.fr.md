@@ -122,41 +122,44 @@ Un seul conteneur Docker sert Studio et l’API. SQLite et les pièces jointes s
 
 Sous Linux, installez Docker Engine et le plug-in Docker Compose, puis exécutez la commande à la racine du dépôt. [Guide d’installation de Docker](https://docs.docker.com/compose/install/)
 
-**Linux**
+**Démarrage sans clonage (Docker)**
 
 ```sh
-sh scripts/deploy.sh
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
 ```
 
-**macOS / Git Bash / WSL**
+**Assistant interactif / Compose (Linux, macOS, WSL)**
 
 ```sh
-./scripts/deploy.sh
+sh scripts/deploy.sh --wizard
 ```
 
 **Windows PowerShell**
 
 ```powershell
-.\scripts\deploy.ps1
+.\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-Ouvrez `http://127.0.0.1:8080` et utilisez le fichier `.bootstrap-token` du dossier de données pour créer le premier compte administrateur. Utilisez `--full` ou `-Full` pour le déploiement complet.
+Ouvrez `http://127.0.0.1:18080` et utilisez `.bootstrap-token` du dossier de données pour créer le premier administrateur. Les ports hôtes Docker utilisent par défaut une plage sans conflit `+10000` (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`, services internes liés à `127.0.0.1`). Quatre jeux statiques BEIR/HotpotQA et deux jeux dynamiques multi-versions sont intégrés dans l’image.
 
-### Mettre à jour, activer la mise à jour auto ou étendre un déploiement
+### Mettre à jour, sauvegarder ou activer la mise à jour auto
 
-`scripts/deploy.sh` s’applique à tous les modes : **Lite (`--lite`), Full (`--full`), Demo (`--demo`) et Lite vers Full**. Gardez le même port et le même dossier de données (ajoutez `--full` ou `--demo` selon le mode) :
+`scripts/deploy.sh` et `scripts/deploy.ps1` couvrent **Lite (`--lite`), Full (`--full`), Demo (`--demo`) et Lite vers Full**, avec `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` et `--uninstall` (qui préserve les données par défaut) :
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
-sh scripts/deploy.sh --lite-to-full --components postgres,redis
+sh scripts/deploy.sh --full --components postgres
+sh scripts/deploy.sh --full --domain rag.example.com --proxy caddy
+sh scripts/deploy.sh --lite --ollama
+sh scripts/deploy.sh --lite --backup
 
-# Mise à jour automatique toutes les 5 min via GitHub Releases (demande confirmation avant installation)
+# Mise à jour automatique toutes les 60 min (sauvegarde préalable, rollback auto et coupe-circuit après 3 échecs)
 sh scripts/deploy.sh --auto-update
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-Sans `--version` (ou avec `--latest`), l’image `latest` est utilisée. Sans `--components`, PostgreSQL, Qdrant, RustFS et Redis sont activés (`vllm` / `ollama` en option). La mise à jour automatique s’adapte à l’OS — macOS (`launchd`), Linux (`systemd --user` / `crontab`) et Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler). Utilisez `--plan` pour prévisualiser.
+Sans `--version` (ou avec `--latest`), l’image `latest` est utilisée. La mise à jour automatique s’adapte à l’OS — macOS (`launchd`), Linux (`systemd --user` / `crontab`) et Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Utilisez `--plan` pour prévisualiser.
 
 ### Mode Démo en Ligne (coût API nul, bac à sable en 1 clic)
 
@@ -171,7 +174,7 @@ Démarre un bac à sable public en lecture seule basé sur Lite + modèles multi
 Capturez un instantané de référence et planifiez les réinitialisations avec `./scripts/demo_reset.sh --snapshot` et `--reset`. [Guide du mode démo](docs/ONLINE_DEMO_MODE.md)
 
 
-Les versions récentes (v0.2.5–v0.2.7) ajoutent les paramètres à trois portées, le mode démo en ligne, l’estimation multi-devises `/usage`, la visualisation SSE `/benchmark`, la recherche routée `routed_search`, la file asynchrone `ingest_jobs`, PostgreSQL RLS optionnel (19 tables), Jina AI et les options expérimentales dans **Paramètres → Lab** (désactivées par défaut). Rapports d’évaluation dynamique : [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Les versions récentes (v0.2.5–v0.2.8) ajoutent les paramètres à trois portées, le mode démo en ligne, l’estimation multi-devises `/usage`, la visualisation SSE `/benchmark`, la recherche routée `routed_search`, la file asynchrone `ingest_jobs`, PostgreSQL RLS optionnel (19 tables), Jina AI & Bailian Chine/International, l’interface en 6 langues avec écrans squelettes et visualisation de base de données, le verrouillage optimiste CAS pour RBAC, les migrations versionnées et les options **Paramètres → Lab** (désactivées par défaut). Rapports d’évaluation dynamique : [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Développement local (sans Docker)
 
@@ -203,7 +206,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-Ouvrez `http://127.0.0.1:8080`. Saisissez le jeton lors de la création du premier administrateur.
+Ouvrez `http://127.0.0.1:18080`. Saisissez le jeton lors de la création du premier administrateur.
 
 Pour une version publiée, extrayez `deltarag-compose-vX.Y.Z.tar.gz` puis :
 

@@ -17,6 +17,7 @@ from deltarag.models import (
     CollectionInfo,
     DiffReceipt,
 )
+from deltarag.storage.visualization import CollectionVisualization
 
 
 async def _with_creators(
@@ -99,6 +100,18 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         """Available embedding/rerank profiles for knowledge-base binding."""
         await access.resolve_tenant_context(request, required_permission="docs:read")
         return [profile.model_dump(mode="json") for profile in svc.model_binding_options()]
+
+    @router.get("/api/v1/collections/{name}/visualize")
+    async def visualize_collection(
+        name: str,
+        request: Request,
+        max_chunks: int = Query(default=400, ge=50, le=1200),
+    ) -> CollectionVisualization:
+        tenant_id = await access.assert_collection_access(request, name, required_permission="docs:read")
+        result = await svc.storage.visualize_collection(name, tenant_id, max_chunks)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Knowledge base not found.")
+        return result
 
     @router.post("/api/v1/collections", response_model=CollectionInfo)
     async def create_collection(req: CreateCollectionRequest, request: Request) -> CollectionInfo:

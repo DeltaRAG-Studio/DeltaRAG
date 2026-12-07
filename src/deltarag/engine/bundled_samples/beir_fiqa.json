@@ -1,0 +1,122 @@
+{
+  "documents": [
+    {
+      "external_id": "beir/fiqa/146277.md",
+      "title": "FIQA #146277",
+      "text": "\"Is this legal? Why not? But you might have trouble deducting losses on your taxes, especially if you sell to someone related to you in some way (which is indeed what you're doing). See the added portion below regarding dealing with \"\"related person\"\" (which a sibling is). The state of Maryland has a transfer/recordation tax of 1.5% for each, the buyer and seller. Would this be computed on the appraised or sale value? You should check with the State. In California property taxes are assessed based on sale value, but if the sale value is bogus the assessors have the right to recalculate. Since you're selling to family, the assessors will likely to intervene and set a more close to \"\"fair market\"\" value on the transaction, but again - check the local law. Will this pose any problem if the buyer needs financing? Likely, banks will be suspicious.Since you're giving a discount to your sibling, it will likely not cause a problem for financing. If it was an unrelated person getting such a discount, it would likely to have raised some questions. Would I be able to deduct a capital loss on my tax return? As I said - it may be a problem. If the transaction is between related people - likely not. Otherwise - not sure. Check with a professional tax adviser (EA or CPA licensed in Maryland). You mentioned in the comment that the buyer is a sibling. IRS Publication 544 has a list of what is considered \"\"related person\"\", and that includes siblings. So the short answer is NO, you will not be able to deduct the loss. The tax treatment is not trivial in this case, and I suggest to have a professional tax adviser guide you on how to proceed. Here's the definition of \"\"related person\"\" from the IRS pub. 544: Members of a family, including only brothers, sisters, half-brothers, half-sisters, spouse, ancestors (parents, grandparents,   etc.), and lineal descendants (children, grandchildren, etc.). An individual and a corporation if the individual directly or indirectly owns more than 50% in value of the outstanding stock of the   corporation. Two corporations that are members of the same controlled group as defined in section 267(f) of the Internal Revenue Code. A trust fiduciary and a corporation if the trust or the grantor of the trust directly or indirectly owns more than 50% in value of the   outstanding stock of the corporation. A grantor and fiduciary, and the fiduciary and beneficiary, of any trust. Fiduciaries of two different trusts, and the fiduciary and beneficiary of two different trusts, if the same person is the grantor   of both trusts. A tax-exempt educational or charitable organization and a person who directly or indirectly controls the organization, or a member of   that person's family. A corporation and a partnership if the same persons own more than 50% in value of the outstanding stock of the corporation and more than   50% of the capital interest or profits interest in the partnership. Two S corporations if the same persons own more than 50% in value of the outstanding stock of each corporation. Two corporations, one of which is an S corporation, if the same persons own more than 50% in value of the outstanding stock of each   corporation. An executor and a beneficiary of an estate unless the sale or exchange is in satisfaction of a pecuniary bequest. Two partnerships if the same persons directly or indirectly own more than 50% of the capital interests or profits interests in both   partnerships. A person and a partnership if the person directly or indirectly owns more than 50% of the capital interest or profits interest in the   partnership.\""
+    },
+    {
+      "external_id": "beir/fiqa/64279.md",
+      "title": "FIQA #64279",
+      "text": "Is this legal?  If the purpose of the sale at that price is to defraud somebody else, you could have a legal issue. For example if the purpose was to make yourself appear poorer to make you eligible for government aid; Or to increase your chances of getting a college grant; or to not have to pay money to your spouse as part of a divorce settlement; or if there is an unwritten part of the transaction for the sibling to sell the house back to in a few years when you no longer need to appear poor.  The answer by @littleadv covers the tax complications.  I do have one additional point. The sale can't be a short sale. The bank will never approve. The short sale can only be approved when the bank is convinced that there are no viable purchasers at a level to get all their money back. Your sibling is not an arms length transaction."
+    },
+    {
+      "external_id": "beir/fiqa/565926.md",
+      "title": "FIQA #565926",
+      "text": "In a simple world yes, but not in the real world. Option pricing isn't that simplistic in real life. Generally option pricing uses a Monte Carlo simulation of the Black Scholes formula/binomial and then plot them nomally to decide the optimum price of the option. Primarily multiple scenarios are generated and under that specific scenario the option is priced and then a price is derived for the option in real life, using the prices which were predicted in the scenarios.  So you don't generate a single price for an option, because you have to look into the future to see how the price of the option would behave, under the real elements of the market. So what you price is an assumption that this is the most likely value under my scenarios, which I predicted into the future. Because of the market, if you price an option higher/lower than another competitor you introduce an option for arbitrage by others. So you try to be as close to the real value of the option, which your competitor also does. The more closer your option value is to the real price the better it is for all. Did you try the book from Hull ? EDIT: While pricing you generally take variables which would affect the price of your option. The more variables you take(more nearer you are to the real situation) the more realistic your price will be and you would converge on the real price faster. So simple formula is an option, but the deviations maybe large from the real value. And you would end up loosing money, most of the time. So the complicated formula is there for getting a more accurate price, not to confuse people. You can use your formula, but there will be odds stacked against you to loose money, from the onset, because you didn't consider the variables which might/would affect the price of your option."
+    },
+    {
+      "external_id": "beir/fiqa/157504.md",
+      "title": "FIQA #157504",
+      "text": "\"One thing I would like to clear up here is that Black Scholes is just a model that makes some assumptions about the dynamics of the underlying + a few other things and with some rather complicated math, out pops the Black Scholes formula. Black Scholes gives you the \"\"real\"\" price under the assumptions of the model. Your definition of what a \"\"real\"\" price entails will depend on what assumptions you make. With that being said, Black Scholes is popular for pricing European options because of the simplicity and speed of using an analytic formula as opposed to having a more complex model that can only be evaluated using a numerical method, as DumbCoder mentioned (should note that, for many other types of derivative contracts, e.g. American or Bermudan style exercise, the Black Scholes analytic formula is not appropriate). The other important thing to note here is that the market does not necessarily need to agree with the assumptions made in the Black Scholes model (and they most certainly do not) to use it. If you look at implied vols for a set of options which have the same expiration but differing strike prices, you may find that the implied vols for each contract differ and this information is telling you to what degree the traders in the market for those contracts disagree with the lognormal distribution assumption made by Black Scholes. Implied vol is generally the thing to look at when determining cheapness/expensiveness of an option contract. With all that being said, what I'm assuming you are interested in is either called a \"\"delta-gamma approximation\"\" or more generally \"\"Greek/sensitivities based profit and loss attribution\"\" (in case you wanted to Google some more about it). Here is an example that is relevant to your question. Let's say we had the following European call contract: Popping this in to BS formula gives you a premium of $4.01, delta of 0.3891 and gamma of 0.0217. Let's say you bought it, and the price of the stock immediately moves to 55 and nothing else changes, re-evaluating with the BS formula gives ~6.23. Whereas using a delta-gamma approximation gives: The actual math doesn't work out exactly and that is due to the fact that there are higher order Greeks than gamma but as you can see here clearly they do not have much of an impact considering a 10% move in the underlying is almost entirely explained by delta and gamma.\""
+    },
+    {
+      "external_id": "beir/fiqa/28271.md",
+      "title": "FIQA #28271",
+      "text": "This strategy is called trading the 'Golden Cross' if the 50 day SMA moves above the 200 day, or the 'Death Cross' when the 50 day SMA moves below the 200 day SMA. Long-term indicators carry more weight than shorter-term indicators, and this cross, in a positive direction signals a change in momentum of the stock. You will not catch the very bottom using this method, but there is a better chance that you will catch a move near the beginning of a longer-term trend. Golden Cross Information - Zacks"
+    },
+    {
+      "external_id": "beir/fiqa/387218.md",
+      "title": "FIQA #387218",
+      "text": "\"Generally, yes, although not in all states.  According to this article in Time: But in non-recourse states — Alaska, Arizona, California, Connecticut, Florida, Idaho, Minnesota, North Carolina, North Dakota, Texas, Utah, and Washington — the bank has no recourse beyond the repossession of the property. As for the question about what price the bank can sell it: again, each state makes its own rules, and states may have rules against selling it for much below market value. Quick Google for \"\"ohio state law foreclosure deficiency judgement market value\"\" turned this up:  Limitation on Deficiency Judgments. The property cannot be sold at foreclosure sale for less than two-thirds of the appraised fair market value. (Ohio Rev. Code §§ 2329.20, 2329.17).   (source:   http://www.nolo.com/legal-encyclopedia/deficiency-judgments-after-foreclosure-ohio.html)\""
+    },
+    {
+      "external_id": "beir/fiqa/181360.md",
+      "title": "FIQA #181360",
+      "text": "\"Can't vouch for LA, but property typically is taxed at either the appraised value, the most recent purchase price (\"\"if it wasn't worth that much, you wouldn't have paid that much\"\"), or some combination of the two (usually highest of the two, to prevent \"\"$1 and other goods and services\"\" from lowering the tax to zero). You have now explicitly paid a total of $125k for the property; the fact that you bought it in two stages shouldn't be relevant. But \"\"should\"\" and law are only tangentially connected. I'd recommend asking a tax accountant who know your local practices, unless someone here can give you an authoritative answer.\""
+    },
+    {
+      "external_id": "beir/fiqa/519633.md",
+      "title": "FIQA #519633",
+      "text": "You said the tax assessor gave you an appraised value, but I think you mean assessed value. This article YOUR HOME; Market vs. Appraisal: What's the Real Value? explains the differences pretty well."
+    },
+    {
+      "external_id": "beir/fiqa/319307.md",
+      "title": "FIQA #319307",
+      "text": "\"how is this new value determined? According to Publication 551: Inherited Property The basis of property inherited from a decedent is generally one of   the following. The FMV of the property at the date of the individual's death. The FMV on the alternate valuation date if the personal representative for the estate chooses to use alternate valuation. For   information on the alternate valuation date, see the Instructions for   Form 706. The value under the special-use valuation method for real property used in farming or a closely held business if chosen for estate tax   purposes. This method is discussed later. FMV is Fair Market Value - which is the price that a willing buyer would pay for the property with reasonable knowledge of all the facts of the property.  The rest generally apply to farmland or other special-purpose land where the amount of income it generates is not properly reflected in the market value. One or more real estate professionals will run \"\"comps\"\" that show you recent sales in the same area for similar houses to get a rough estimate of fair market value.   Does it go off of the tax appraised value? Tax assessment may or may not be accurate depending on tax laws (e.g. limits to tax increases) and consistency with the actual market. Should you, prior to your death, get an independent appraiser to appraise the value of the property and include that assessment of the properties value with the will or something? That should not be necessary - another appraisal will likely be done as part of the estate process after death. One reason you might do one is if you are distributing different assets to different heirs, and you want to make sure that the estate is divided equitably.\""
+    },
+    {
+      "external_id": "beir/fiqa/371621.md",
+      "title": "FIQA #371621",
+      "text": "\"You'd need to know the delta and the theta of the option. You can either calculate them yourself using a model like Black-Scholes (assuming you have a market price and can imply a volatility, and know the other factors that go into the model) or, you can see if your broker quotes \"\"greeks\"\" as well (mine does). The delta is the sensitivity (rate of change in value) to the underlying stock price, and the theta is the sensitivity to time passing (usually expressed in $/day).  So if your option has a delta of .5 and a theta of -.04, when one day passes and the underlying stock goes up $3, the option will gain roughly $1.50 due to the underlying stock price and lose $0.04 due to time passing.\""
+    },
+    {
+      "external_id": "beir/fiqa/202432.md",
+      "title": "FIQA #202432",
+      "text": "\"How do option market makers actually hedge their positions so that they do not have a price risk? You cannot complete hedge away price risk of a sold call simply by buying the underlying and waiting.  As the price of the underlying decreases, the \"\"Delta\"\" (price risk) decreases, so as the underlying decreases, you would gradually sell some of the underlying to reduce your price risk from the underlying to match the price risk of the option. The opposite is true as well - as the price of the underlying increases, you'd buy more of the underlying to maintain a \"\"delta neutral\"\" position. If you want to employ this strategy, first you need to fully understand what \"\"delta\"\" is and how to calculate it.  Then you can use delta hedging to reduce your price risk.\""
+    },
+    {
+      "external_id": "beir/fiqa/197863.md",
+      "title": "FIQA #197863",
+      "text": "Focusing on options, many people and companies use them to mitigate risk(hedge)  When used as a hedge the objective is not to win big, it is to create a more predictable outcome. Option traders win big by consistenly structuring trades with a high probability of success. In this way, they take 100 and turn it into 1000 with 100 small trades with a target profit of $10/trade.  Although options are a 'zero sum' game, a general theory among options traders is the stock market only has a 54-56 probability of profit(PoP) - skewed from 50-50 win/loss because the market tends to go up over a long time frame. Using Option trading strategies strategically, you have more control over PoP and you can set yourself up to win whether the security goes up/down/sideways.   A quick and dirty measure of PoP is an options' delta.  If the delta on a call option is 19, there is roughly a 19% chance your option will be in the money at expiration - or a 19% chance of hitting a home run and multiplyimg your money.  If the delta is 68, there is a 68% chance of a profitable trade or getting on base. There are more variables to this equation, but  I hope this clearly explains the essence."
+    },
+    {
+      "external_id": "beir/fiqa/482238.md",
+      "title": "FIQA #482238",
+      "text": "You don't mention any specific numbers, so I'll answer in generalities. Say I buy a call option today, and I short the underlying stock with the delta. The value will be the value of the option you bought less the value of the stock you are short. (your premium is not included in the value since it's a sunk cost, but is reflected in your profit/loss) So, say I go out and adjust my portfolio, so I am still delta short in the underlying. It's still the value of your options, less the value of the underlying you are short. What is my PnL over this period? The end value of your portfolio less what you paid for that value, namely the money you received shorting the underlyings less the premium you paid for the option."
+    },
+    {
+      "external_id": "beir/fiqa/301849.md",
+      "title": "FIQA #301849",
+      "text": "most def.  When I have an algorithmic trading strategy I want to spitball, or some question about how to exploit netback pricing inefficiency between West Texas Intermediate and Brent prices based on some sort of shipping rate change, I'd like to post here.  When I want a new job, I'll go to r/financialcareers."
+    },
+    {
+      "external_id": "beir/fiqa/36723.md",
+      "title": "FIQA #36723",
+      "text": "\"In US public stock markets there is no difference between the actions individual retail traders are \"\"permitted\"\" to take and the actions institutional/corporate traders are \"\"permitted\"\" to take.  The only difference is the cost of those actions.  For example, if you become a Registered Market Maker on, say, the BATS stock exchange, you'll get some amazing rebates and reduced transaction prices; however, in order to qualify for Registered Market Maker status you have to maintain constant orders in the book for hundreds of equities at significant volumes.  An individual retail trader is certainly permitted to do that, but it's probably too expensive. Algorithmic trading is not the same as automated trading (algorithmic trading can be non-automated, and automated trading can be non-algorithmic), and both can be anywhere from low- to high-frequency.  A low-frequency automated strategy is essentially indistinguishable from a person clicking their mouse several times per day, so: no, from a legal or regulatory perspective there is no special procedure an individual retail trader has to follow before s/he can automate a trading strategy.  (Your broker, on the other hand, may have all sorts of hoops for you to jump through in order to use their automation platform.) Last (but certainly not least) you will almost certainly lose money hand over fist attempting bid-ask scalping as an individual retail trader, whether your approach is algorithmic or not, automated or not.  Why?  Because the only way to succeed at bid-ask scalping is to (a) always be at/near the front of the queue when a price change occurs in your favor, and (b) always cancel your resting orders before they are executed when a price change occurs against you.  Unless your algorithms are smarter than every other algorithm in the industry, an individual retail trader operating through a broker's trading platform cannot react quickly enough to succeed at either of those.  You would have to eschew the broker and buy direct market access to even have a chance, and that's the point at which you're no longer a retail trader. Good luck!\""
+    },
+    {
+      "external_id": "beir/fiqa/514562.md",
+      "title": "FIQA #514562",
+      "text": "Yes under certain circumstances! Educate yourself first. Consider algorithmic trading when you code your strategies and implement your ideas - a bit easier for psychology. And let the computer to trade for you. Start with demo account without taking personal risk. Only after a year of experience try small amount of cash like you said 100$. Avoid trade when big news events are released. Stick to strategy, use money management, stop loss, write results in the journal... learn & improve... be careful it is very hard journey."
+    },
+    {
+      "external_id": "beir/fiqa/455456.md",
+      "title": "FIQA #455456",
+      "text": "Outside of maintaining systems?  Some IT guys get plugged into quant roles, not so much of the hardcore analytics, but maintaining models, programming in different languages, etc.  Look at high frequency trading shops, they use engineers / math majors as their bread and butter to code algorithmic trading models.  Lots of data-mining goes into these models, pulling up enormous amounts of historical trading data, determining patters, modifying the data to compensate for new variables.   Hope this helps."
+    }
+  ],
+  "cases": [
+    {
+      "query": "Tax considerations for selling a property below appraised value to family?",
+      "expected_sources": [
+        "FIQA #146277",
+        "FIQA #64279"
+      ],
+      "relevance": {
+        "beir/fiqa/146277.md": 1,
+        "beir/fiqa/64279.md": 1
+      }
+    },
+    {
+      "query": "Can the Delta be used to calculate the option premium given a certain target?",
+      "expected_sources": [
+        "FIQA #565926",
+        "FIQA #157504"
+      ],
+      "relevance": {
+        "beir/fiqa/565926.md": 1,
+        "beir/fiqa/157504.md": 1
+      }
+    },
+    {
+      "query": "Basic Algorithmic Trading Strategy",
+      "expected_sources": [
+        "FIQA #28271"
+      ],
+      "relevance": {
+        "beir/fiqa/28271.md": 1
+      }
+    }
+  ]
+}

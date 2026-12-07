@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.7";
+export const APP_VERSION = "0.2.8";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,14 +7,25 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.7",
+      version: "v0.2.8",
       date: "2026-12-07",
       tag: "Current",
+      items: [
+        "Studio 全面体验升级：前端 i18n 新增繁中、德语、法语、西语（共 6 种语言）；新增含左侧导航栏与对话列表的完整骨架屏加载 UI 与 401/403/404/500 报错页；/documents 新增「数据库可视化」（2D 双时态分区矩阵 + 3D/4D 时空坐标系）；/overview 支持静态与动态多版本数据集分类独立导入，并将 4 套 BEIR/HotpotQA 示例与 2 套动态多版本示例直接内置进 Python 包与 Docker 镜像，彻底解决全新服务器示例数为 0 的问题。",
+        "模型、技能与实验室能力增强：AI 对话弹窗区分内置/外部 Skills 并严格 RBAC 隔离；/settings/models 区分阿里云百炼中国大陆版与海外版端点及独立凭据；修复知识库自定义向量维度不生效的 Bug（默认维度保持 1024）；/settings/lab 新增平台级数据库持久化的 /login 视觉风格开关（仅平台管理员可访问，默认关闭）。",
+        "身份认证与 MCP 安全加固：修复 /settings/profile 添加 Passkey 报 500 问题；/settings/others 与 /settings/mcp 支持反代 HTTPS/SSL 自动识别，邮箱验证开关与 SMTP 开启状态联动，支持未保存草稿直接发送测试邮件，/login 登录页移除冗余第三方协议勾选；封堵 /api/v1/system/mcp-config 越权与宿主机路径泄露并新增 Studio /mcp 端点；RBAC 升级 CAS 乐观锁并新增登录防爆破限流、版本化数据库迁移与历史分区复合索引。",
+        "低门槛与防冲突部署升级：所有 Docker 宿主机默认端口统一迁移至非冲突高位端口段（Studio 18080、ParadeDB 15432、Qdrant 16333/16334、Redis 16379、RustFS 19000/19001、vLLM 18001-18003、Ollama 21434）；新增零克隆一键启动、交互式向导（--wizard）、--full --components / --ollama / --proxy 全模式覆盖、依赖端口默认仅绑 127.0.0.1、公网随机强密码、升级前自动备份与失败回滚以及备份/恢复/保数据卸载。",
+      ],
+    },
+    {
+      version: "v0.2.7",
+      date: "2026-12-07",
+      tag: "",
       items: [
         "统一路由检索与持久化异步解析：新增 REST /retrieve、Scoped Tools /routed-search 与 MCP routed_search（支持 auto/corpus_hybrid/tree_drilldown/blended 与双时态快照），新增 POST .../upsert-file-async（202 毫秒级入队）与 ingest_jobs 崩溃恢复及分阶段 P50/P95 延迟统计。",
         "新增 PostgreSQL Row-Level Security（19 张租户表可选引擎级物理隔离、连接池租户绑定与归还防串流清理）及一揽子高危安全加固（封堵非存在库写入绕过、Demo 写入锁定、私有库 /blobs ACL、SVG 沙箱 CSP、系统探针鉴权脱敏、重置码防爆破与 XFF 信任边界）。",
         "新增 Jina AI 云端多模态适配（jina-embeddings-v4/v3、jina-reranker-m0/v3.5/v3/v2-base-multilingual），修复 Docker 容器内 DeltaRAG 连接宿主机本地 vLLM/Ollama 的网关与代理劫持问题，并修复 Qdrant <1024 维补零向量静默零召回与 ParadeDB BM25 标点 500。",
-        "升级 /settings/lab 新增 5 项默认关闭的平台级科研实验开关（含零 LLM Merkle tree_diff 变更路由），统一 /login 与 /settings/teams 平台管理员文案，并完成 Exp 5（Merkle 目录树 vs PageIndex）、LivingDocBench v1 规范及产业落地场景实证报告，同步真实化更新全部 7 份 README。",
+        "升级 /settings/lab 新增 5 项默认关闭的持久化实验室开关（含零 LLM Merkle tree_diff 变更路由），统一 /login 与 /settings/teams 平台管理员文案，并完成 Exp 5（Merkle 目录树 vs PageIndex）、LivingDocBench v1 规范及产业落地场景实证报告。",
       ],
     },
     {
@@ -114,14 +125,25 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.7",
+      version: "v0.2.8",
       date: "2026-12-07",
       tag: "Current",
+      items: [
+        "Major Studio UX upgrades: added 4 new UI locales (zh-TW, de, fr, es — 6 languages total); added full shimmer Skeleton UI including floating left sidebar & chat-list skeletons plus 401/403/404/500 error pages; added Database Visualization on /documents (2D Bi-Temporal Partition Matrix + interactive 3D/4D Space-Time Atlas); split /overview sample datasets into Static & Dynamic categories and bundled 4 BEIR/HotpotQA static packs + 2 multi-version dynamic packs directly inside the Python package & Docker image.",
+        "Model, Skills & Lab enhancements: split Chat Tools & Skills into Built-in vs External Skills with strict RBAC isolation; distinguished Alibaba Bailian China Mainland vs International endpoints and credentials; fixed custom per-KB embedding dimensions not taking effect (keeping default 1024d); and moved /settings/lab login visual style to a platform-persisted, Platform Admin-only toggle (off by default).",
+        "Auth, MCP & Storage hardening: fixed Passkey HTTP 500; added proxy-aware HTTPS/SSL detection on /settings/others & /settings/mcp, gated email verification on SMTP enablement, enabled SMTP test-email using unsaved form drafts, and removed redundant OAuth terms checkbox on /login; hardened /api/v1/system/mcp-config against unauthenticated/non-admin leaks and mounted Studio /mcp; upgraded RBAC to CAS optimistic locking with login brute-force lockout, versioned schema migrations, and chunks_history bi-temporal indexes.",
+        "Low-barrier, conflict-free deployment overhaul: shifted all Docker host ports to non-conflicting high ports (Studio 18080, ParadeDB 15432, Qdrant 16333/16334, Redis 16379, RustFS 19000/19001, vLLM 18001-18003, Ollama 21434); added zero-clone Quickstart, --wizard, --full --components / --ollama / --proxy across all modes, loopback-pinned backing services, auto-generated public secrets, pre-upgrade backup + rollback, and --backup/--restore/--uninstall.",
+      ],
+    },
+    {
+      version: "v0.2.7",
+      date: "2026-12-07",
+      tag: "",
       items: [
         "Unified routed retrieval & durable async parsing: added REST /retrieve, Scoped Tools /routed-search, and MCP routed_search (auto/corpus_hybrid/tree_drilldown/blended with bi-temporal snapshots), plus POST .../upsert-file-async (202 immediate enqueue), crash-recoverable ingest_jobs, and stage P50/P95 latency metrics.",
         "Added optional 19-table PostgreSQL Row-Level Security (RLS) with pool-safe tenant context binding and closed critical security audit findings (non-existent KB write bypass, demo upload lockouts, private KB /blobs ACL, SVG CSP sandbox, authenticated infrastructure/probe endpoints with credential redaction, password-reset brute-force lockout, and trusted-proxy XFF handling).",
         "Added Jina AI cloud multimodal support (jina-embeddings-v4/v3 and jina-reranker-m0/v3.5/v3/v2-base-multilingual), fixed Docker-to-host local vLLM/Ollama connectivity via host.docker.internal + proxy bypass, and fixed Qdrant <1024d zero-recall and ParadeDB BM25 punctuation HTTP 500s.",
-        "Expanded /settings/lab with 5 opt-in platform research toggles (all off by default, including zero-LLM Merkle tree_diff change routing), clarified Platform Admin vs Workspace Admin copy across /login and /settings/teams, published Exp 5 (Merkle TOC vs PageIndex), LivingDocBench v1 Spec, and real-world scenario research, and synced factual results across all 7 READMEs.",
+        "Expanded /settings/lab with 5 opt-in, backend-persisted research toggles (all off by default, including zero-LLM Merkle tree_diff change routing), clarified Platform Admin vs Workspace Admin copy across /login and /settings/teams, and published Exp 5 (Merkle TOC vs PageIndex), LivingDocBench v1 Spec, and real-world scenario research.",
       ],
     },
     {

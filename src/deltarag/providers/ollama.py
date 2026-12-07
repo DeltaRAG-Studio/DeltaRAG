@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 
 from deltarag.config import EmbeddingModelConfig
-from deltarag.providers.base import BaseEmbedder, ModalInput
+from deltarag.providers.base import BaseEmbedder, ModalInput, mrl_truncate_and_normalize
 from deltarag.providers.local_net import runtime_model_client
 from deltarag.token_counts import capture_provider_usage
 
@@ -51,7 +51,7 @@ class OllamaEmbedder(BaseEmbedder):
             for row in rows:
                 if (
                     not isinstance(row, list)
-                    or len(row) != self.dimensions
+                    or len(row) < self.dimensions
                     or any(
                         not isinstance(value, int | float) or not math.isfinite(value)
                         for value in row
@@ -60,7 +60,10 @@ class OllamaEmbedder(BaseEmbedder):
                     raise ValueError(
                         f"Ollama returned an invalid vector; expected {self.dimensions} dimensions"
                     )
-            vectors.extend(rows)
+                vectors.append(
+                    mrl_truncate_and_normalize(row, self.dimensions)
+                    if len(row) > self.dimensions else row
+                )
         return vectors
 
     async def close(self) -> None:

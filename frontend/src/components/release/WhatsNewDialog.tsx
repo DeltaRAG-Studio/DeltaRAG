@@ -7,7 +7,9 @@ import { hasSeenRelease, markReleaseSeen } from "@/lib/releaseSeen";
 export function WhatsNewDialog() {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const note = RELEASE_NOTES[locale].find((entry) => entry.version === `v${APP_VERSION}`);
+  const note = RELEASE_NOTES[locale === "zh" || locale === "zh-TW" ? "zh" : "en"].find(
+    (entry) => entry.version === `v${APP_VERSION}`,
+  );
 
   useEffect(() => {
     if (!note || hasSeenRelease(APP_VERSION)) return;

@@ -11,6 +11,12 @@ import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { DEFAULT_RERANK_CANDIDATES, FALLBACK_MODELS, type RoleDraft, type RoleKey } from "./types";
+import {
+  dashscopeBaseUrl,
+  detectDashScopeRegion,
+  isDashScopeEndpoint,
+  type DashScopeRegion,
+} from "./dashscope";
 import { JINA_BASE_URL, jinaModels, jinaSupportsVision } from "./jina";
 
 interface RoleConfigSectionProps {
@@ -277,14 +283,53 @@ export function RoleConfigSection({
       <Collapsible open={needsEndpoint}>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-0.5">
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-fg-secondary">
-              {t("settings.baseUrl")}
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-[11px] font-medium text-fg-secondary">
+                {t("settings.baseUrl")}
+              </label>
+              {isDashScopeEndpoint(draft.provider, draft.base_url) && (
+                <div
+                  role="group"
+                  aria-label={t("settings.dashscopeRegionLabel")}
+                  className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-[10.5px]"
+                >
+                  {(["cn", "intl"] as DashScopeRegion[]).map((region) => {
+                    const active = detectDashScopeRegion(draft.base_url) === region;
+                    return (
+                      <button
+                        key={region}
+                        type="button"
+                        onClick={() => {
+                          const nextUrl = dashscopeBaseUrl(role, region);
+                          if (nextUrl !== draft.base_url) {
+                            onChange({ base_url: nextUrl, api_key: "" });
+                          }
+                        }}
+                        className={cn(
+                          "cursor-pointer rounded-[4px] px-2 py-0.5 font-medium transition-colors",
+                          active
+                            ? "bg-card text-fg shadow-2xs"
+                            : "text-fg-muted hover:text-fg",
+                        )}
+                      >
+                        {region === "cn"
+                          ? t("settings.dashscopeRegionCn")
+                          : t("settings.dashscopeRegionIntl")}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <Input
               className="font-mono text-xs"
               value={draft.base_url}
               onChange={(e) => onChange({ base_url: e.target.value })}
-              placeholder="https://dashscope.aliyuncs.com/api/v1"
+              placeholder={
+                isDashScopeEndpoint(draft.provider, draft.base_url)
+                  ? dashscopeBaseUrl(role, detectDashScopeRegion(draft.base_url))
+                  : "https://dashscope.aliyuncs.com/api/v1"
+              }
             />
           </div>
 

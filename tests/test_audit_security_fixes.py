@@ -240,11 +240,15 @@ def test_full_deployment_upgrades_without_replacing_configured_backends(tmp_path
     docker = tmp_path / "docker"
     docker.write_text(
         '#!/bin/sh\n'
-        'if [ "$1" = compose ] && [ "$2" != version ]; then\n'
-        '  printf "%s\\n" "$*" "$DELTARAG_VECTOR_BACKEND" "$DELTARAG_OBJECT_STORE" "$DELTARAG_CACHE_BACKEND"\n'
-        'fi\n'
+        'case "$*" in\n'
+        '  "compose "*" up -d "*) printf "%s\\n" "$*" "$DELTARAG_VECTOR_BACKEND" "$DELTARAG_OBJECT_STORE" "$DELTARAG_CACHE_BACKEND" ;;\n'
+        'esac\n'
     )
     docker.chmod(0o755)
+    for tool in ("lsof", "nc"):
+        port_probe = tmp_path / tool
+        port_probe.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        port_probe.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     monkeypatch.setenv("DELTARAG_VECTOR_BACKEND", "embedded")
     monkeypatch.setenv("DELTARAG_OBJECT_STORE", "local")
@@ -253,5 +257,7 @@ def test_full_deployment_upgrades_without_replacing_configured_backends(tmp_path
         ["sh", "scripts/deploy.sh", "--full", "--latest", "--data-dir", str(tmp_path / "instance")],
         check=True, capture_output=True, text=True,
     )
-    assert "compose -f docker-compose.yml --profile enterprise up -d" in result.stdout
+    assert "-f docker-compose.yml --profile enterprise" in result.stdout
+    assert "up -d --no-deps --wait --wait-timeout 180 paradedb qdrant rustfs redis" in result.stdout
+    assert "up -d --no-deps --no-build --wait --wait-timeout 180 app" in result.stdout
     assert "embedded\nlocal\nmemory\n" in result.stdout

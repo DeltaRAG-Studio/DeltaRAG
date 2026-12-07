@@ -289,6 +289,9 @@ def test_demo_mode_locks_all_dangerous_and_mutation_endpoints(tmp_path: Path) ->
 
         # Sign in as demo viewer
         assert client.post("/api/v1/auth/demo-login").status_code == 200
+        seed = client.post("/api/v1/collections/default/seed-demo", params={"dataset": "dynamic"})
+        assert seed.status_code == 403
+        assert "Demo dataset ingestion" in seed.json()["detail"]
 
         # Profile, password, avatar, IM, sharing, editor assist, web_fetch, collections/docs write all blocked
         assert client.patch("/api/v1/auth/profile", json={"username": "Vandal"}).status_code == 403
@@ -510,7 +513,7 @@ def test_deploy_sh_demo_mode_plan(tmp_path: Path) -> None:
     assert "Up to date (v0.2.5)" in up_to_date.stdout
 
     bad = subprocess.run(
-        ["sh", "scripts/deploy.sh", "--proxy", "nginx", "--plan"],
+        ["sh", "scripts/deploy.sh", "--proxy", "unknown", "--plan"],
         cwd=repo_root,
         capture_output=True,
         text=True,

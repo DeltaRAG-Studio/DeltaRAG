@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/Switch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
-import { useI18n } from "@/i18n";
+import { toBcp47Locale, useI18n, type Locale } from "@/i18n";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -19,8 +19,8 @@ import { APP_VERSION } from "./aboutContent";
 
 const technologies = ["FastAPI", "React 19", "PostgreSQL / SQLite", "Docling", "MCP", "PWA"];
 
-function formatCheckedAt(value: number, locale: "zh" | "en"): string {
-  return new Date(value).toLocaleString(locale === "zh" ? "zh-CN" : "en-US", {
+function formatCheckedAt(value: number, locale: Locale): string {
+  return new Date(value).toLocaleString(toBcp47Locale(locale), {
     month: "short",
     day: "numeric",
     hour: "2-digit",

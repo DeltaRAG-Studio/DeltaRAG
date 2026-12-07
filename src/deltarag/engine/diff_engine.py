@@ -596,8 +596,8 @@ class DeltaDiffEngine:
                 if cross_tenant else nullcontext()
             ):
                 jobs = await self.storage.claim_due_embedding_jobs(
-                    model_fp, job_kind="chunk", limit=batch_size, lease_seconds=60.0,
-                    chunk_ids=chunk_ids,
+                    model_fp, job_kind="chunk", dimensions=self.embedder.dimensions,
+                    limit=batch_size, lease_seconds=60.0, chunk_ids=chunk_ids,
                 )
             if not jobs:
                 break
@@ -730,6 +730,7 @@ class DeltaDiffEngine:
             toc_jobs = await self.storage.claim_due_embedding_jobs(
                 model_fp,
                 job_kind="toc",
+                dimensions=self.embedder.dimensions,
                 limit=8,
                 lease_seconds=60.0,
             )
@@ -806,12 +807,15 @@ class DeltaDiffEngine:
                 await self.storage.mark_ingest_jobs_vector_ready(job["lineage_id"], job["version"])
         return processed
 
-    async def recover_pending_embeddings(self, *, cross_tenant: bool = False) -> int:
+    async def recover_pending_embeddings(self, *, cross_tenant: bool = False, max_batches: int = 16) -> int:
         """Seed legacy PENDING chunks into embedding_jobs and process due backfill batches."""
         with system_rls_bypass("Recover legacy pending embedding jobs") if cross_tenant else nullcontext():
-            await self.storage.seed_legacy_pending_embedding_jobs(self._model_fingerprint())
+            await self.storage.seed_legacy_pending_embedding_jobs(
+                self._model_fingerprint(), provider=self.embedder.provider_name,
+                model=self.embedder.model_name, dimensions=self.embedder.dimensions,
+            )
         return await self.process_pending_embedding_jobs(
-            batch_size=32, max_batches=16, cross_tenant=cross_tenant
+            batch_size=32, max_batches=max_batches, cross_tenant=cross_tenant
         )
 
     def _parse_file(
@@ -1612,6 +1616,7 @@ class DeltaDiffEngine:
             valid_to=eff_valid_to,
             is_staged=is_staged,
             expected_base_version=expected_base_version,
+            expected_embedding=(collection.embed_provider, collection.embed_model, collection.embedding_dim),
             version_snapshot_chunks=version_snapshot_chunks,
             use_commit_time_as_valid_from=(valid_from is None),
             embedding_jobs=pending_job_specs or None,

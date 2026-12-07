@@ -1,17 +1,17 @@
 # DeltaRAG Online Demo Mode: single-container Lite + Mock sandbox with zero upstream API cost.
 #
-# Quick start (local preview on http://127.0.0.1:8080):
+# Quick start (local preview on http://127.0.0.1:18080):
 #   docker compose -f docker-compose.demo.yml up -d --build
 #
 # Public deployment with Caddy (automatic HTTPS):
-#   DEMO_DOMAIN=demo.deltarag.example docker compose -f docker-compose.demo.yml --profile caddy up -d --build
+#   sh scripts/deploy.sh --demo --proxy caddy --domain demo.deltarag.example
 #
 # Public deployment with Nginx (multi-zone limit_req rate limiting):
-#   docker compose -f docker-compose.demo.yml --profile nginx up -d --build
+#   sh scripts/deploy.sh --demo --proxy nginx
 #
 # Scheduled snapshot reset (every 6 hours via cron):
-#   ./scripts/demo_reset.sh --snapshot
-#   0 */6 * * * /path/to/DeltaRAG/scripts/demo_reset.sh --reset >> /var/log/deltarag-demo-reset.log 2>&1
+#   DELTARAG_APP_PORT=18080 ./scripts/demo_reset.sh --snapshot
+#   0 */6 * * * DELTARAG_APP_PORT=18080 /path/to/DeltaRAG/scripts/demo_reset.sh --reset >> /var/log/deltarag-demo-reset.log 2>&1
 name: deltarag-demo
 
 services:
@@ -26,7 +26,7 @@ services:
       DELTARAG_DEMO_WORKSPACE_NAME: ${DELTARAG_DEMO_WORKSPACE_NAME:-DeltaRAG Live Demo}
       DELTARAG_DEMO_RESET_INTERVAL_HOURS: ${DELTARAG_DEMO_RESET_INTERVAL_HOURS:-6}
       DELTARAG_DEMO_RATE_LIMIT_RPM: ${DELTARAG_DEMO_RATE_LIMIT_RPM:-60}
-      DELTARAG_SAMPLE_DATASETS_DIR: /app/benchmarks/datasets
+      DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}
       DELTARAG_STORAGE_BACKEND: sqlite
       DELTARAG_SQLITE_PATH: /app/data/deltarag.db
       DELTARAG_CAS_DIR: /app/data/blobs
@@ -40,10 +40,9 @@ services:
       JINA_API_KEY: ${JINA_API_KEY:-}
     command: ["deltarag-api"]
     ports:
-      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-8080}:8000"
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-18080}:8000"
     volumes:
       - "${DELTARAG_DEMO_DATA_DIR:-${DELTARAG_DATA_DIR:-./data/demo}}:/app/data"
-      - ./benchmarks/datasets:/app/benchmarks/datasets:ro
     mem_limit: ${DELTARAG_DEMO_MEM_LIMIT:-1536m}
     cpus: ${DELTARAG_DEMO_CPUS:-2.0}
     security_opt:
@@ -60,36 +59,3 @@ services:
       timeout: 4s
       retries: 8
       start_period: 25s
-
-  caddy:
-    image: caddy:2-alpine
-    profiles: ["caddy"]
-    restart: unless-stopped
-    depends_on:
-      app:
-        condition: service_healthy
-    environment:
-      DEMO_DOMAIN: ${DEMO_DOMAIN:-:80}
-    ports:
-      - "${DEMO_HTTP_PORT:-80}:80"
-      - "${DEMO_HTTPS_PORT:-443}:443"
-    volumes:
-      - ./deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
-  nginx:
-    image: nginx:1.27-alpine
-    profiles: ["nginx"]
-    restart: unless-stopped
-    depends_on:
-      app:
-        condition: service_healthy
-    ports:
-      - "${DEMO_HTTP_PORT:-80}:80"
-    volumes:
-      - ./deploy/demo/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-
-volumes:
-  caddy_data:
-  caddy_config:

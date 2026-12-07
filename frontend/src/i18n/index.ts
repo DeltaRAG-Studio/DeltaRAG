@@ -1,18 +1,69 @@
 import { useCallback } from "react";
 import { useWorkspaceStore, type LocalePreference } from "@/stores/workspaceStore";
-import { messages, type Locale, type MessageKey } from "./messages";
+import { de } from "./locales/de";
+import { es } from "./locales/es";
+import { fr } from "./locales/fr";
+import { zhTW } from "./locales/zh-TW";
+import { messages, type MessageKey } from "./messages";
 
-export type { Locale, MessageKey, LocalePreference };
+export const SUPPORTED_LOCALES = ["zh", "zh-TW", "en", "de", "fr", "es"] as const;
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export type { MessageKey, LocalePreference };
+
+export const LOCALE_META: Record<
+  Locale,
+  { label: string; shortLabel: string; bcp47: string }
+> = {
+  zh: { label: "简体中文", shortLabel: "简中", bcp47: "zh-CN" },
+  "zh-TW": { label: "繁體中文", shortLabel: "繁中", bcp47: "zh-TW" },
+  en: { label: "English", shortLabel: "EN", bcp47: "en-US" },
+  de: { label: "Deutsch", shortLabel: "DE", bcp47: "de-DE" },
+  fr: { label: "Français", shortLabel: "FR", bcp47: "fr-FR" },
+  es: { label: "Español", shortLabel: "ES", bcp47: "es-ES" },
+};
+
+export const ALL_MESSAGES: Record<Locale, Record<MessageKey, string>> = {
+  zh: messages.zh,
+  "zh-TW": zhTW,
+  en: messages.en,
+  de,
+  fr,
+  es,
+};
+
+export function isZhLocale(locale: Locale): boolean {
+  return locale === "zh" || locale === "zh-TW";
+}
+
+export function toBcp47Locale(locale: Locale): string {
+  return LOCALE_META[locale].bcp47;
+}
+
+export function detectLocaleFromLanguages(langs: readonly (string | undefined)[]): Locale {
+  for (const raw of langs) {
+    if (!raw) continue;
+    const lang = raw.toLowerCase();
+    if (
+      lang.startsWith("zh-tw") ||
+      lang.startsWith("zh-hk") ||
+      lang.startsWith("zh-mo") ||
+      lang.includes("hant")
+    ) {
+      return "zh-TW";
+    }
+    if (lang.startsWith("zh")) return "zh";
+    if (lang.startsWith("de")) return "de";
+    if (lang.startsWith("fr")) return "fr";
+    if (lang.startsWith("es")) return "es";
+    if (lang.startsWith("en")) return "en";
+  }
+  return "en";
+}
 
 export function detectSystemLocale(): Locale {
   if (typeof navigator === "undefined") return "en";
   const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-  for (const lang of langs) {
-    if (lang && lang.toLowerCase().startsWith("zh")) {
-      return "zh";
-    }
-  }
-  return "en";
+  return detectLocaleFromLanguages(langs);
 }
 
 export function resolveLocale(pref: LocalePreference): Locale {
@@ -21,7 +72,7 @@ export function resolveLocale(pref: LocalePreference): Locale {
 
 export function applyLocaleToDom(pref: LocalePreference) {
   const loc = resolveLocale(pref);
-  document.documentElement.lang = loc === "zh" ? "zh-CN" : "en";
+  document.documentElement.lang = LOCALE_META[loc].bcp47;
 }
 
 export function translate(
@@ -29,7 +80,8 @@ export function translate(
   key: MessageKey,
   vars?: Record<string, string | number>,
 ): string {
-  const raw: string = messages[locale][key] ?? messages.en[key] ?? key;
+  const table = ALL_MESSAGES[locale] ?? ALL_MESSAGES.en;
+  const raw: string = table[key] ?? ALL_MESSAGES.en[key] ?? key;
   if (!vars) return raw;
   return raw.replace(/\{(\w+)\}/g, (_, k: string) =>
     vars[k] !== undefined ? String(vars[k]) : `{${k}}`,

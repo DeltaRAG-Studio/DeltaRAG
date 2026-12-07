@@ -1,7 +1,7 @@
-import { Check, Globe, Search, Sparkles, Wrench } from "lucide-react";
+import { BookOpen, Building2, Check, Globe, Search, Sparkles, User, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { ChatMetaResponse } from "@/api/types";
+import type { ChatMetaResponse, ChatSkillOption } from "@/api/types";
 import {
   Badge,
   Button,
@@ -26,6 +26,14 @@ interface ToolsSkillsModalProps {
   onToggleSkill: (id: string) => void;
 }
 
+type ModalCategory =
+  | "all"
+  | "builtin_mcp"
+  | "web_search"
+  | "external_mcp"
+  | "builtin_skills"
+  | "external_skills";
+
 export function ToolsSkillsModal({
   open,
   onOpenChange,
@@ -38,16 +46,18 @@ export function ToolsSkillsModal({
 }: ToolsSkillsModalProps) {
   const navigate = useNavigate();
   const { locale, t } = useI18n();
+  const useZhCopy = locale === "zh" || locale === "zh-TW";
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<
-    "all" | "builtin_mcp" | "web_search" | "external_mcp" | "skills"
-  >("all");
+  const [category, setCategory] = useState<ModalCategory>("all");
 
-  const { filteredTools, filteredSkills } = useMemo(() => {
+  const { filteredTools, builtinSkills, externalSkills, totalExternalSkills } = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const allSkills = chatMeta?.skills ?? [];
+    const totalExt = allSkills.filter((skill) => skill.builtin === false).length;
+
     const tools = (chatMeta?.tools ?? []).filter((tool) => {
       const src = tool.source ?? "builtin_mcp";
-      if (category === "skills") return false;
+      if (category === "builtin_skills" || category === "external_skills") return false;
       if (category !== "all" && src !== category) return false;
       if (!q) return true;
       return (
@@ -56,18 +66,110 @@ export function ToolsSkillsModal({
         (tool.server_name ?? "").toLowerCase().includes(q)
       );
     });
-    const skills = (chatMeta?.skills ?? []).filter((skill) => {
-      if (category !== "all" && category !== "skills") return false;
+
+    const matchesSkillQuery = (skill: ChatSkillOption) => {
       if (!q) return true;
       return (
         skill.name_zh.toLowerCase().includes(q) ||
         skill.name_en.toLowerCase().includes(q) ||
         skill.desc_zh.toLowerCase().includes(q) ||
-        skill.desc_en.toLowerCase().includes(q)
+        skill.desc_en.toLowerCase().includes(q) ||
+        (skill.source_filename ?? "").toLowerCase().includes(q)
       );
-    });
-    return { filteredTools: tools, filteredSkills: skills };
+    };
+
+    const builtins =
+      category === "all" || category === "builtin_skills"
+        ? allSkills.filter((skill) => skill.builtin !== false && matchesSkillQuery(skill))
+        : [];
+
+    const externals =
+      category === "all" || category === "external_skills"
+        ? allSkills.filter((skill) => skill.builtin === false && matchesSkillQuery(skill))
+        : [];
+
+    return {
+      filteredTools: tools,
+      builtinSkills: builtins,
+      externalSkills: externals,
+      totalExternalSkills: totalExt,
+    };
   }, [chatMeta, search, category]);
+
+  const renderScopeBadge = (scopeType?: ChatSkillOption["scope_type"]) => {
+    if (scopeType === "workspace") {
+      return (
+        <Badge className="inline-flex items-center gap-1 border-delta-shifted/30 bg-delta-shifted/10 text-[10px] text-delta-shifted">
+          <Building2 className="h-2.5 w-2.5" />
+          {t("chat.skillScopeWorkspace")}
+        </Badge>
+      );
+    }
+    if (scopeType === "personal") {
+      return (
+        <Badge className="inline-flex items-center gap-1 border-delta-reused/30 bg-delta-reused/10 text-[10px] text-delta-reused">
+          <User className="h-2.5 w-2.5" />
+          {t("chat.skillScopePersonal")}
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="inline-flex items-center gap-1 text-[10px] text-fg-muted">
+        <Globe className="h-2.5 w-2.5" />
+        {t("chat.skillScopePlatform")}
+      </Badge>
+    );
+  };
+
+  const renderSkillCard = (skill: ChatSkillOption) => {
+    const on = enabledSkills.includes(skill.id);
+    const isExternal = skill.builtin === false;
+    return (
+      <div
+        key={skill.id}
+        onClick={() => onToggleSkill(skill.id)}
+        className={cn(
+          "flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors cursor-pointer",
+          on
+            ? "border-hairline-strong bg-sidebar/60"
+            : "border-hairline bg-card hover:bg-muted/40",
+        )}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isExternal ? (
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-delta-shifted" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-delta-inserted" />
+            )}
+            <span className="text-xs font-medium text-fg">
+              {useZhCopy ? skill.name_zh : skill.name_en}
+            </span>
+            <Badge className="text-[10px]">
+              {isExternal ? t("chat.catExternalSkills") : t("chat.catBuiltinSkills")}
+            </Badge>
+            {isExternal && renderScopeBadge(skill.scope_type)}
+          </div>
+          <p className="text-[11.5px] leading-relaxed text-fg-muted">
+            {useZhCopy ? skill.desc_zh : skill.desc_en}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+            on
+              ? "border-accent bg-accent text-accent-fg"
+              : "border-hairline-strong",
+          )}
+        >
+          {on && <Check className="h-3 w-3" />}
+        </span>
+      </div>
+    );
+  };
+
+  const hasAnyMatches =
+    filteredTools.length > 0 || builtinSkills.length > 0 || externalSkills.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,7 +197,14 @@ export function ToolsSkillsModal({
                 { id: "builtin_mcp", label: t("chat.catBuiltin") },
                 { id: "web_search", label: t("chat.catWeb") },
                 { id: "external_mcp", label: t("chat.catExternal") },
-                { id: "skills", label: t("chat.catSkills") },
+                { id: "builtin_skills", label: t("chat.catBuiltinSkills") },
+                {
+                  id: "external_skills",
+                  label:
+                    totalExternalSkills > 0
+                      ? `${t("chat.catExternalSkills")} (${totalExternalSkills})`
+                      : t("chat.catExternalSkills"),
+                },
               ] as const
             ).map((cat) => (
               <button
@@ -114,15 +223,35 @@ export function ToolsSkillsModal({
             ))}
           </div>
 
-          {filteredTools.length === 0 && filteredSkills.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-hairline py-8 text-center text-xs text-fg-muted">
-              {t("chat.noToolsMatch")}
+          {!hasAnyMatches ? (
+            <div className="rounded-xl border border-dashed border-hairline px-4 py-8 text-center space-y-2.5">
+              <p className="text-xs text-fg-muted">
+                {category === "external_skills" && totalExternalSkills === 0
+                  ? t("chat.noExternalSkills")
+                  : t("chat.noToolsMatch")}
+              </p>
+              {category === "external_skills" && totalExternalSkills === 0 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate("/settings/skills");
+                  }}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {t("chat.manageExternalSkills")}
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[380px] space-y-2 overflow-y-auto pr-1">
               {filteredTools.map((tool) => {
                 const isWeb = tool.source === "web_search";
-                const unconfiguredWeb = tool.configured === false || (tool.configured === undefined && isWeb && !webSearchConfigured);
+                const unconfiguredWeb =
+                  tool.configured === false ||
+                  (tool.configured === undefined && isWeb && !webSearchConfigured);
                 const on = !unconfiguredWeb && enabledTools.includes(tool.name);
                 return (
                   <div
@@ -190,44 +319,29 @@ export function ToolsSkillsModal({
                 );
               })}
 
-              {filteredSkills.map((skill) => {
-                const on = enabledSkills.includes(skill.id);
-                return (
-                  <div
-                    key={skill.id}
-                    onClick={() => onToggleSkill(skill.id)}
-                    className={cn(
-                      "flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors cursor-pointer",
-                      on
-                        ? "border-hairline-strong bg-sidebar/60"
-                        : "border-hairline bg-card hover:bg-muted/40",
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-delta-inserted" />
-                        <span className="text-xs font-medium text-fg">
-                          {locale === "zh" ? skill.name_zh : skill.name_en}
-                        </span>
-                        <Badge className="text-[10px]">{t("chat.catSkills")}</Badge>
-                      </div>
-                      <p className="text-[11.5px] leading-relaxed text-fg-muted">
-                        {locale === "zh" ? skill.desc_zh : skill.desc_en}
-                      </p>
+              {builtinSkills.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {category === "all" && (
+                    <div className="flex items-center justify-between px-1 pt-1 text-[11px] font-medium text-fg-muted">
+                      <span>{t("chat.catBuiltinSkills")}</span>
+                      <span className="font-mono">{builtinSkills.length}</span>
                     </div>
-                    <span
-                      className={cn(
-                        "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                        on
-                          ? "border-accent bg-accent text-accent-fg"
-                          : "border-hairline-strong",
-                      )}
-                    >
-                      {on && <Check className="h-3 w-3" />}
-                    </span>
-                  </div>
-                );
-              })}
+                  )}
+                  {builtinSkills.map(renderSkillCard)}
+                </div>
+              )}
+
+              {externalSkills.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {category === "all" && (
+                    <div className="flex items-center justify-between px-1 pt-1 text-[11px] font-medium text-fg-muted">
+                      <span>{t("chat.catExternalSkills")}</span>
+                      <span className="font-mono">{externalSkills.length}</span>
+                    </div>
+                  )}
+                  {externalSkills.map(renderSkillCard)}
+                </div>
+              )}
             </div>
           )}
         </div>

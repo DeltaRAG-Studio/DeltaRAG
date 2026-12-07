@@ -8,11 +8,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import Route
 
 from deltarag import __version__
 from deltarag.config import load_config
 from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.container_startup import configure_container_startup
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.mcp_http_transport import McpHttpEndpoint
 from deltarag.interfaces.request_tenant import RequestTenantMiddleware
 from deltarag.interfaces.routers import (
     api_keys,
@@ -46,12 +49,14 @@ from deltarag.interfaces.routers import (
 
 def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     svc = service or DeltaRAGService(load_config())
+    mcp_http = McpHttpEndpoint(svc)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await svc.start()
         try:
-            yield
+            async with mcp_http.app.router.lifespan_context(mcp_http.app):
+                yield
         finally:
             await svc.stop()
 
@@ -62,6 +67,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.service = svc
+    app.router.routes.append(Route("/mcp", mcp_http))
     app.add_middleware(RequestTenantMiddleware)
 
     app.add_middleware(
@@ -145,8 +151,9 @@ app = create_app()
 
 def main() -> None:
     cfg = load_config()
+    configure_container_startup(cfg)
     uvicorn.run(
-        "deltarag.interfaces.api:app",
+        create_app(DeltaRAGService(cfg)),
         host=cfg.server.host,
         port=cfg.server.port,
         reload=False,

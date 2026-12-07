@@ -99,7 +99,9 @@ CREATE TABLE IF NOT EXISTS doc_versions (
 );
 
 -- 4A. 热分区：现行生效切片（valid_period @> NOW() AND tx_to IS NULL）
---     无过滤纯 HNSW（规避 pgvector HNSW×GiST 13x 过滤退化），支持 LSM 异步 embed_status + generation CAS
+--     三分区将现行表与历史及待生效数据的变动隔离，支持 LSM 异步 embed_status + generation CAS。
+--     vector_search_active 仍按 collection_id、valid_period、modality、embed_status 过滤。
+--     pgvector hnsw.iterative_scan = 'relaxed_order' 允许继续扫描以缓解过滤后候选不足。
 CREATE TABLE IF NOT EXISTS chunks_active (
     id              BIGSERIAL PRIMARY KEY,
     chunk_id        UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),

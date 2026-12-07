@@ -10,7 +10,7 @@ import type { MessageKey } from "@/i18n";
 
 export const DEFAULT_RERANK_CANDIDATES = 8;
 
-export type PresetId = "dashscope" | "vllm" | "openai_compat" | "mock";
+export type PresetId = "dashscope" | "dashscope_intl" | "vllm" | "openai_compat" | "mock";
 export type RoleKey = "embedding" | "reranker" | "llm";
 export type TestRoleKey = RoleKey | "web_search" | "web_fetch";
 
@@ -153,6 +153,35 @@ export const PRESETS: PresetDef[] = [
       model: "qwen3.5-plus",
       default_model: "qwen3.5-flash",
       base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    },
+  },
+  {
+    id: "dashscope_intl",
+    titleKey: "settings.presetDashscopeIntlTitle",
+    subKey: "settings.presetDashscopeIntlSub",
+    badgeKey: "settings.presetDashscopeIntlBadge",
+    icon: Cloud,
+    sharedKeyDefault: true,
+    embedding: {
+      provider: "dashscope",
+      model: "qwen3-vl-embedding",
+      base_url: "https://dashscope-intl.aliyuncs.com/api/v1",
+      dimensions: 1024,
+      supports_vision: true,
+      batch_size: 8,
+    },
+    reranker: {
+      provider: "dashscope",
+      model: "qwen3-vl-rerank",
+      base_url: "https://dashscope-intl.aliyuncs.com/api/v1",
+      supports_vision: true,
+      top_n_candidates: DEFAULT_RERANK_CANDIDATES,
+    },
+    llm: {
+      provider: "openai_compat",
+      model: "qwen3.5-plus",
+      default_model: "qwen3.5-flash",
+      base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
     },
   },
   {

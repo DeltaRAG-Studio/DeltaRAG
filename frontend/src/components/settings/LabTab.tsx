@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { LabSettingsView } from "@/api/types";
 import { Badge } from "@/components/ui/primitives";
+import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { useI18n, type MessageKey } from "@/i18n";
 import { useAuthStore } from "@/stores/authStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 const DEFAULT_LAB: LabSettingsView = {
   routed_retrieval_default: false,
@@ -14,6 +14,7 @@ const DEFAULT_LAB: LabSettingsView = {
   async_ingest_pipeline: false,
   tree_diff_change_routing: false,
   rrf_visual_slot_reservation_no_rerank: false,
+  login_prism_stage: false,
 };
 
 const PLATFORM_EXPERIMENTS: Array<{
@@ -57,9 +58,7 @@ const PLATFORM_EXPERIMENTS: Array<{
 export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; settingsQueryKey: readonly unknown[] }) {
   const { t } = useI18n();
   const qc = useQueryClient();
-  const { currentUser, initialized, demoMode } = useAuthStore();
-  const experimentalLoginPrism = useWorkspaceStore((s) => s.experimentalLoginPrism);
-  const setExperimentalLoginPrism = useWorkspaceStore((s) => s.setExperimentalLoginPrism);
+  const { currentUser, initialized, demoMode, setLoginPrismStage } = useAuthStore();
 
   const isPlatformAdmin = currentUser?.role === "admin" || (!initialized && Boolean(adminToken));
   const canEditPlatformLab = isPlatformAdmin && !demoMode;
@@ -80,6 +79,9 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
     mutationFn: (patch: Partial<LabSettingsView>) => api.updateSettings({ lab: patch }, adminToken),
     onSuccess: (updated, patch) => {
       qc.setQueryData(settingsQueryKey, updated);
+      if (typeof updated.lab?.login_prism_stage === "boolean") {
+        setLoginPrismStage(updated.lab.login_prism_stage);
+      }
       const enabled = Object.values(patch)[0];
       toast.success(enabled ? t("lab.enabledToast") : t("lab.disabledToast"));
     },
@@ -88,10 +90,9 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
     },
   });
 
-  const handleToggleLoginPrism = (checked: boolean) => {
-    setExperimentalLoginPrism(checked);
-    toast.success(checked ? t("lab.enabledToast") : t("lab.disabledToast"));
-  };
+  if (settingsQuery.isLoading) {
+    return <SettingsSkeleton sections={2} />;
+  }
 
   return (
     <div className="flex flex-col gap-6 divide-y divide-hairline">
@@ -163,10 +164,10 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-fg">{t("lab.loginPrismTitle")}</span>
                 <Badge className="font-mono text-[10px] text-fg-muted">
-                  {t("lab.scopeClient")}
+                  {t("lab.scopePlatform")}
                 </Badge>
                 <Badge className="font-mono text-[10px]">
-                  {experimentalLoginPrism ? t("lab.badgeEnabled") : t("lab.badgeDefaultOff")}
+                  {labState.login_prism_stage ? t("lab.badgeEnabled") : t("lab.badgeDefaultOff")}
                 </Badge>
               </div>
               <p className="text-xs leading-relaxed text-fg-muted">{t("lab.loginPrismDesc")}</p>
@@ -174,8 +175,11 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
             </div>
             <div className="flex shrink-0 items-center self-start sm:self-center">
               <Switch
-                checked={experimentalLoginPrism}
-                onChange={(event) => handleToggleLoginPrism(event.target.checked)}
+                checked={Boolean(labState.login_prism_stage)}
+                disabled={!canEditPlatformLab || !settingsQuery.isSuccess || updateLabMutation.isPending}
+                onChange={(event) =>
+                  updateLabMutation.mutate({ login_prism_stage: event.target.checked })
+                }
                 aria-label={t("lab.loginPrismTitle")}
               />
             </div>

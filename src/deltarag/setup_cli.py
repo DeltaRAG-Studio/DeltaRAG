@@ -95,17 +95,20 @@ def vllm_models(accelerator: str) -> dict[str, str | bool]:
             "llm_model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
             "llm_url": "http://127.0.0.1:8003/v1",
         }
+    embed_port = os.getenv("VLLM_EMBED_PORT") or "18001"
+    rerank_port = os.getenv("VLLM_RERANK_PORT") or "18002"
+    llm_port = os.getenv("VLLM_LLM_PORT") or "18003"
     return {
         "embedding_provider": "vllm",
         "embedding_model": os.getenv("VLLM_EMBED_MODEL", "Qwen/Qwen3-VL-Embedding-2B"),
-        "embedding_url": "http://127.0.0.1:8001/v1",
+        "embedding_url": f"http://127.0.0.1:{embed_port}/v1",
         "embedding_vision": True,
         "reranker_provider": "vllm",
         "reranker_model": os.getenv("VLLM_RERANK_MODEL", "Qwen/Qwen3-VL-Reranker-2B"),
-        "reranker_url": "http://127.0.0.1:8002/v1",
+        "reranker_url": f"http://127.0.0.1:{rerank_port}/v1",
         "llm_provider": "vllm",
         "llm_model": os.getenv("VLLM_LLM_MODEL", "Qwen/Qwen2.5-7B-Instruct"),
-        "llm_url": "http://127.0.0.1:8003/v1",
+        "llm_url": f"http://127.0.0.1:{llm_port}/v1",
     }
 
 
@@ -144,8 +147,12 @@ def render_config(profile: str, host: HostFacts) -> dict:
     }
 
     if profile in {"enterprise", "vllm"}:
+        postgres_port = os.getenv("POSTGRES_PORT") or "15432"
+        redis_port = os.getenv("REDIS_PORT") or "16379"
         storage["backend"] = "postgres"
         storage["cache_backend"] = "redis"
+        storage["postgres_dsn"] = f"postgresql://deltarag:deltarag@127.0.0.1:{postgres_port}/deltarag"
+        storage["redis_url"] = f"redis://127.0.0.1:{redis_port}/0"
 
     if profile == "vllm":
         models = vllm_models(host.accelerator)
@@ -188,11 +195,10 @@ def config_yaml(profile: str, host: HostFacts) -> str:
 def vllm_launch_plan(host: HostFacts) -> list[str]:
     """Human-readable commands for the accelerator we actually detected."""
     if host.can_run_cuda_vllm:
+        models = vllm_models(host.accelerator)
         return [
             "docker compose --profile vllm up -d vllm-embedding vllm-reranker vllm-llm",
-            "curl -sf http://127.0.0.1:8001/v1/models",
-            "curl -sf http://127.0.0.1:8002/v1/models",
-            "curl -sf http://127.0.0.1:8003/v1/models",
+            *(f"curl -sf {models[key]}/models" for key in ("embedding_url", "reranker_url", "llm_url")),
         ]
     if host.accelerator == "apple":
         return [

@@ -222,6 +222,8 @@ function GeneralFields({ collection, saving, setSaving, onSaved }: {
           embeddingDim={embeddingDim}
           requiresVision={requiresVision}
           lockEmbedding={Boolean(collection.has_vectors)}
+          globalEmbedDim={globalEmbed?.dimensions ?? health.data?.embedding_dim ?? 1024}
+          storageBackend={health.data?.storage_backend}
           globalEmbedSupportsVision={globalEmbedSupportsVision}
           globalRerankVisionOk={globalRerankVisionOk}
           onEmbeddingChange={setEmbeddingProfileId}

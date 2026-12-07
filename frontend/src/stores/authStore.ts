@@ -7,6 +7,7 @@ interface AuthState {
   initialized: boolean;
   demoMode: boolean;
   demoInfo: DemoStatusInfo | null;
+  loginPrismStage: boolean;
   allowOpenSignup: boolean;
   defaultSignupRole: "member" | "viewer" | "pending";
   minPasswordLength: number;
@@ -20,6 +21,7 @@ interface AuthState {
   totalTenants: number;
 
   refresh: () => Promise<AuthStatusResponse | null>;
+  setLoginPrismStage: (enabled: boolean) => void;
   enterDemo: () => Promise<UserView>;
   logout: () => Promise<void>;
   switchTenant: (tenantId: string) => Promise<void>;
@@ -30,6 +32,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   demoMode: false,
   demoInfo: null,
+  loginPrismStage: false,
   allowOpenSignup: true,
   defaultSignupRole: "member",
   minPasswordLength: 6,
@@ -50,6 +53,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         initialized: st.initialized,
         demoMode: Boolean(st.demo_mode || st.demo?.enabled),
         demoInfo: st.demo ?? null,
+        loginPrismStage: Boolean(st.login_prism_stage),
         allowOpenSignup: st.allow_open_signup,
         defaultSignupRole: st.default_signup_role,
         minPasswordLength: st.min_password_length ?? 6,
@@ -68,6 +72,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return null;
     }
   },
+
+  setLoginPrismStage: (enabled: boolean) => set({ loginPrismStage: enabled }),
 
   enterDemo: async () => {
     const res = await api.demoLogin();

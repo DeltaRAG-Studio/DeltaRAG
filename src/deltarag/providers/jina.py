@@ -101,7 +101,7 @@ class JinaMultimodalEmbedder(BaseEmbedder):
                 raise RuntimeError("Jina returned unexpected embedding indices.")
             for row in rows:
                 vector = row["embedding"]
-                if len(vector) != self.dimensions or any(not math.isfinite(v) for v in vector):
+                if len(vector) < self.dimensions or any(not math.isfinite(v) for v in vector):
                     raise RuntimeError(f"Jina returned an invalid {self.dimensions}-dimension embedding.")
                 vectors.append(mrl_truncate_and_normalize(vector, self.dimensions))
         return vectors

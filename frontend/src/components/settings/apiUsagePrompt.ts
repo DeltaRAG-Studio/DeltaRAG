@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n";
+import { isZhLocale, type Locale } from "@/i18n";
 
 interface ApiPromptExample {
   scope: string;
@@ -28,16 +28,17 @@ const callRules = {
     "For 401 check authentication, for 403 check key scope and workspace ownership, for 404 check the route or resource, and for 422 check request validation. Read the response detail. Confirm user authorization before writes, archives, or purges, and check whether the last request succeeded before retrying a mutation.",
     "If running on a different machine, verify that the instance address below is reachable from that environment before calling it.",
   ],
-} satisfies Record<Locale, string[]>;
+} satisfies Record<"zh" | "en", string[]>;
 
 export function buildApiUsagePrompt(locale: Locale, origin: string, examples: ApiPromptExample[]) {
-  const intro = locale === "zh"
+  const bucket = isZhLocale(locale) ? "zh" : "en";
+  const intro = bucket === "zh"
     ? ["# DeltaRAG API 调用说明", "实例地址", "接口规范", "调用示例（请按任务替换示例参数）"]
     : ["# DeltaRAG API calling guide", "Base URL", "OpenAPI schema", "Examples (substitute task-specific values)"];
   const [heading, baseLabel, schemaLabel, examplesLabel] = intro;
   return [
     heading,
-    ...callRules[locale],
+    ...callRules[bucket],
     baseLabel + " " + origin + "\n" + schemaLabel + " " + origin + "/openapi.json",
     "## " + examplesLabel,
     ...examples.map(({ method, path, scope, curl }) => [

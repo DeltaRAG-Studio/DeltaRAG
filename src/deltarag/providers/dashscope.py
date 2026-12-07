@@ -84,9 +84,9 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
         if self._key_pool and self._key_pool.managed(self.cfg):
             return {"Content-Type": "application/json"}
         if not api_key:
-            raise RuntimeError(
-                "DashScope API key is missing. Please configure it in Settings or set DASHSCOPE_API_KEY."
-            )
+            env = self.cfg.key_env_name()
+            hint = f" or set {env}" if env else ""
+            raise RuntimeError(f"DashScope API key is missing. Configure it in Settings{hint}.")
         return {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -170,9 +170,9 @@ class DashScopeMultimodalReranker(BaseReranker):
         if self._key_pool and self._key_pool.managed(self.cfg):
             return {"Content-Type": "application/json"}
         if not api_key:
-            raise RuntimeError(
-                "DashScope API key is missing. Please configure it in Settings or set DASHSCOPE_API_KEY."
-            )
+            env = self.cfg.key_env_name()
+            hint = f" or set {env}" if env else ""
+            raise RuntimeError(f"DashScope API key is missing. Configure it in Settings{hint}.")
         return {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",

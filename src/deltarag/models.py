@@ -162,6 +162,7 @@ class CollectionInfo(BaseModel):
     embed_provider: str
     embed_model: str
     embedding_dim: int = 1024
+    embedding_dim_custom: bool = Field(default=False, exclude=True)
     embedding_profile_id: str = ""
     rerank_provider: str = ""
     rerank_model: str = ""
@@ -861,6 +862,7 @@ class FetchModelsRequest(BaseModel):
     provider: str
     base_url: str
     api_key: str | None = None
+    profile_id: str | None = None
     timeout_seconds: float = Field(default=12.0, ge=3.0, le=60.0)
 
 

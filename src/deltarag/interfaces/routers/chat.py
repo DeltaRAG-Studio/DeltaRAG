@@ -77,8 +77,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     "name_en": s["name_en"],
                     "desc_zh": s["desc_zh"],
                     "desc_en": s["desc_en"],
-                    "builtin": bool(s.get("builtin", True)),
-                    "scope_type": s.get("scope_type", "platform"),
+                    "builtin": s["builtin"],
+                    "scope_type": s["scope_type"],
+                    **({"source_filename": s["source_filename"]} if s.get("source_filename") else {}),
                 }
                 for s in all_skills
             ],

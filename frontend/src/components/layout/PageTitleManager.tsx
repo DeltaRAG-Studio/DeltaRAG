@@ -17,6 +17,10 @@ const ROUTE_TITLES: Array<[RegExp, MessageKey]> = [
   [/^\/share(\/|$)/, "title.share"],
   [/^\/legal\/terms$/, "title.legalTerms"],
   [/^\/legal\/privacy$/, "title.legalPrivacy"],
+  [/^\/401$/, "error.title401"],
+  [/^\/403$/, "error.title403"],
+  [/^\/404$/, "error.title404"],
+  [/^\/500$/, "error.title500"],
   [/^\/(login)?$/, "title.login"],
 ];
 

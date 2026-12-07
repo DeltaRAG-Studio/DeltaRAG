@@ -98,7 +98,13 @@ class FakeConnection:
         return self
 
     async def fetchone(self):
+        if self.calls[-1][0] == "SELECT to_regclass('collections') AS base_table":
+            return {"base_table": "collections"}
         return {"rolname": "postgres", "rolsuper": self.superuser, "rolbypassrls": False}
+
+    async def fetchall(self):
+        assert "FROM schema_migrations" in self.calls[-1][0]
+        return []
 
     async def commit(self):
         self.calls.append("commit")

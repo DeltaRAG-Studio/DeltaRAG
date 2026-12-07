@@ -4,7 +4,9 @@ import {
   Database,
   Download,
   FileDiff,
+  GitBranch,
   HardDrive,
+  Layers,
   Loader2,
   MessageSquare,
   RefreshCw,
@@ -12,11 +14,12 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import { DatasetCard } from "@/components/overview/DatasetCard";
+import type { SampleDatasetInfo } from "@/api/types";
+import { DatasetCard, resolveDatasetCategory } from "@/components/overview/DatasetCard";
 import {
   Badge,
   Button,
@@ -28,24 +31,33 @@ import {
   DialogTitle,
 } from "@/components/ui/primitives";
 import { PrismHeroArt } from "@/components/ui/PrismHeroArt";
+import {
+  CardGridSkeleton,
+  KpiCardsSkeleton,
+  TableRowsSkeleton,
+} from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { cn, formatBytes, formatDateTime, formatMs, formatPercent } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
+type DatasetCategoryFilter = "all" | "dynamic" | "static";
+
 export function OverviewPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { locale, t } = useI18n();
+  const useZhCopy = locale === "zh" || locale === "zh-TW";
   const { activeCollection, openUploadModal } = useWorkspaceStore();
   const canWrite = useAuthStore(
     (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
   );
 
   const [datasetsOpen, setDatasetsOpen] = useState(false);
+  const [datasetFilter, setDatasetFilter] = useState<DatasetCategoryFilter>("all");
   const [importingId, setImportingId] = useState<string | null>(null);
 
-  const { data: collections = [] } = useQuery({
+  const { data: collections = [], isLoading: collectionsLoading } = useQuery({
     queryKey: ["collections"],
     queryFn: api.listCollections,
   });
@@ -55,17 +67,32 @@ export function OverviewPage() {
     queryFn: () => api.listCommits(activeCollection, 15),
   });
 
-  const { data: health } = useQuery({
+  const { data: health, isLoading: healthLoading } = useQuery({
     queryKey: ["system-health"],
     queryFn: () => api.getHealth(false),
   });
 
-  const { data: datasets = [] } = useQuery({
+  const { data: datasets = [], isLoading: datasetsLoading } = useQuery({
     queryKey: ["sample-datasets"],
     queryFn: api.listSampleDatasets,
   });
 
-  const availableDatasets = datasets.filter((dataset) => !dataset.unavailable_reason);
+  const { dynamicDatasets, staticDatasets, availableDynamic, availableStatic, availableDatasets } =
+    useMemo(() => {
+      const dynamic: SampleDatasetInfo[] = [];
+      const staticList: SampleDatasetInfo[] = [];
+      for (const ds of datasets) {
+        if (resolveDatasetCategory(ds) === "dynamic") dynamic.push(ds);
+        else staticList.push(ds);
+      }
+      return {
+        dynamicDatasets: dynamic,
+        staticDatasets: staticList,
+        availableDynamic: dynamic.filter((d) => !d.unavailable_reason),
+        availableStatic: staticList.filter((d) => !d.unavailable_reason),
+        availableDatasets: datasets.filter((d) => !d.unavailable_reason),
+      };
+    }, [datasets]);
 
   const handleImportDataset = async (datasetId: string, displayName: string) => {
     setImportingId(datasetId);
@@ -74,6 +101,7 @@ export function OverviewPage() {
       qc.invalidateQueries({ queryKey: ["collections"] });
       qc.invalidateQueries({ queryKey: ["commits", activeCollection] });
       qc.invalidateQueries({ queryKey: ["documents", activeCollection] });
+      qc.invalidateQueries({ queryKey: ["collection-visualize", activeCollection] });
       qc.invalidateQueries({ queryKey: ["system-health"] });
       toast.success(t("datasets.imported", { name: displayName, count: receipts.length }));
       setDatasetsOpen(false);
@@ -131,12 +159,145 @@ export function OverviewPage() {
     reuseScope === "cache" ? t("overview.kpiReuseCacheTitle") : t("overview.kpiReuse");
   const reuseDetailText =
     reuseScope === "incremental"
-      ? t("overview.kpiReuseIncremental", { count: col?.incremental_commits ?? commits.filter((c) => c.version > 1).length })
+      ? t("overview.kpiReuseIncremental", {
+          count: col?.incremental_commits ?? commits.filter((c) => c.version > 1).length,
+        })
       : reuseScope === "cache"
         ? t("overview.kpiReuseCache", { count: col?.total_commits ?? commits.length })
         : (col?.total_commits ?? commits.length) > 0
           ? t("overview.kpiReuseInitialOnly")
           : t("overview.kpiZeroLlm");
+
+  const renderDatasetSections = () => {
+    if (datasetsLoading) {
+      return <CardGridSkeleton count={4} colsClassName="grid-cols-1 gap-3 sm:grid-cols-2" />;
+    }
+    const showDynamic = datasetFilter === "all" || datasetFilter === "dynamic";
+    const showStatic = datasetFilter === "all" || datasetFilter === "static";
+    return (
+      <div className="space-y-5">
+        {/* Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
+            {(
+              [
+                { id: "all", label: t("datasets.filterAll"), count: datasets.length },
+                { id: "dynamic", label: t("datasets.categoryDynamic"), count: dynamicDatasets.length },
+                { id: "static", label: t("datasets.categoryStatic"), count: staticDatasets.length },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setDatasetFilter(tab.id)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                  datasetFilter === tab.id
+                    ? "bg-card text-fg shadow-2xs"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                <span>{tab.label}</span>
+                <span className="font-mono text-[10px] opacity-70">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Dynamic Datasets (Multi-Version Evolution) */}
+        {showDynamic && dynamicDatasets.length > 0 && (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                  <GitBranch className="h-3.5 w-3.5 text-delta-reused" />
+                  <span>{t("datasets.categoryDynamic")}</span>
+                  <Badge className="border-delta-reused/35 bg-delta-reused/10 font-mono text-[10px] text-delta-reused">
+                    {dynamicDatasets.length}
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-fg-muted">{t("datasets.categoryDynamicDesc")}</p>
+              </div>
+              {canWrite && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={importingId !== null || availableDynamic.length === 0}
+                  onClick={() => handleImportDataset("dynamic", t("datasets.importDynamic"))}
+                >
+                  {importingId === "dynamic" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  {t("datasets.importDynamic")}
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {dynamicDatasets.map((ds) => (
+                <DatasetCard
+                  key={ds.id}
+                  dataset={ds}
+                  locale={locale}
+                  importing={importingId === ds.id}
+                  disabled={importingId !== null}
+                  onImport={() =>
+                    handleImportDataset(ds.id, useZhCopy ? ds.title_zh : ds.title_en)
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Static Datasets (Single-Version Benchmarks) */}
+        {showStatic && staticDatasets.length > 0 && (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                  <Layers className="h-3.5 w-3.5 text-fg-secondary" />
+                  <span>{t("datasets.categoryStatic")}</span>
+                  <Badge className="font-mono text-[10px]">{staticDatasets.length}</Badge>
+                </div>
+                <p className="text-[11px] text-fg-muted">{t("datasets.categoryStaticDesc")}</p>
+              </div>
+              {canWrite && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={importingId !== null || availableStatic.length === 0}
+                  onClick={() => handleImportDataset("static", t("datasets.importStatic"))}
+                >
+                  {importingId === "static" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  {t("datasets.importStatic")}
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {staticDatasets.map((ds) => (
+                <DatasetCard
+                  key={ds.id}
+                  dataset={ds}
+                  locale={locale}
+                  importing={importingId === ds.id}
+                  disabled={importingId !== null}
+                  onImport={() =>
+                    handleImportDataset(ds.id, useZhCopy ? ds.title_zh : ds.title_en)
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-6 px-3.5 py-4 sm:px-6 sm:py-5">
@@ -206,106 +367,124 @@ export function OverviewPage() {
       </section>
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        <Card className="p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
-            <span className="truncate">{t("overview.kpiChunks")}</span>
-            <Database className="h-3.5 w-3.5 shrink-0" />
-          </div>
-          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-2 font-mono tabular-nums">
-            <span className="text-xl sm:text-2xl font-semibold text-fg">{col?.active_chunks ?? 0}</span>
-          </div>
-          <div className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
-            {t("overview.kpiChunksSub", {
-              active: col?.active_chunks ?? 0,
-              staged: col?.staged_chunks ?? 0,
-              history: col?.history_chunks ?? 0,
-            })}
-          </div>
-          <div className="mt-1 text-[10.5px] sm:text-[11px] text-fg-muted">
-            {t("overview.kpiDim", { dim: col?.embedding_dim ?? 1024 })}
-          </div>
-        </Card>
+      {collectionsLoading && healthLoading ? (
+        <KpiCardsSkeleton count={4} />
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <Card className="p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+              <span className="truncate">{t("overview.kpiChunks")}</span>
+              <Database className="h-3.5 w-3.5 shrink-0" />
+            </div>
+            <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-2 font-mono tabular-nums">
+              <span className="text-xl sm:text-2xl font-semibold text-fg">
+                {col?.active_chunks ?? 0}
+              </span>
+            </div>
+            <div className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
+              {t("overview.kpiChunksSub", {
+                active: col?.active_chunks ?? 0,
+                staged: col?.staged_chunks ?? 0,
+                history: col?.history_chunks ?? 0,
+              })}
+            </div>
+            <div className="mt-1 text-[10.5px] sm:text-[11px] text-fg-muted">
+              {t("overview.kpiDim", { dim: col?.embedding_dim ?? 1024 })}
+            </div>
+          </Card>
 
-        <Card className="p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
-            <span className="truncate">{reuseTitle}</span>
-            <Zap className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
-          </div>
-          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
-            <span className="text-xl sm:text-2xl font-semibold text-delta-reused">
-              {avgReuseRatio !== null ? formatPercent(avgReuseRatio) : "—"}
-            </span>
-            <span className="text-[11px] sm:text-xs text-fg-muted">{t("overview.kpiReuseSub")}</span>
-          </div>
-          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
-            {reuseDetailText}
-          </div>
-        </Card>
+          <Card className="p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+              <span className="truncate">{reuseTitle}</span>
+              <Zap className="h-3.5 w-3.5 shrink-0 text-delta-reused" />
+            </div>
+            <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
+              <span className="text-xl sm:text-2xl font-semibold text-delta-reused">
+                {avgReuseRatio !== null ? formatPercent(avgReuseRatio) : "—"}
+              </span>
+              <span className="text-[11px] sm:text-xs text-fg-muted">{t("overview.kpiReuseSub")}</span>
+            </div>
+            <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
+              {reuseDetailText}
+            </div>
+          </Card>
 
-        <Card className="p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
-            <span className="truncate">{t("overview.kpiAssets")}</span>
-            <HardDrive className="h-3.5 w-3.5 shrink-0" />
-          </div>
-          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
-            <span className="text-xl sm:text-2xl font-semibold text-fg">
-              {health?.cas_blob_count ?? 0}
-            </span>
-            <span className="text-[10.5px] sm:text-xs text-fg-muted">
-              {t("overview.kpiAssetsUnit")} · {formatBytes(health?.cas_total_bytes ?? 0)}
-            </span>
-          </div>
-          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
-            {t("overview.kpiAssetsSub")}
-          </div>
-        </Card>
+          <Card className="p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+              <span className="truncate">{t("overview.kpiAssets")}</span>
+              <HardDrive className="h-3.5 w-3.5 shrink-0" />
+            </div>
+            <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
+              <span className="text-xl sm:text-2xl font-semibold text-fg">
+                {health?.cas_blob_count ?? 0}
+              </span>
+              <span className="text-[10.5px] sm:text-xs text-fg-muted">
+                {t("overview.kpiAssetsUnit")} · {formatBytes(health?.cas_total_bytes ?? 0)}
+              </span>
+            </div>
+            <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted leading-snug">
+              {t("overview.kpiAssetsSub")}
+            </div>
+          </Card>
 
-        <Card className="p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
-            <span className="truncate">{t("overview.kpiIndexHealth")}</span>
-            {canWrite && (
-              <button
-                type="button"
-                onClick={() => compactMutation.mutate()}
-                disabled={compactMutation.isPending}
-                className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
-              >
-                <RefreshCw
-                  className={cn("h-3 w-3", compactMutation.isPending && "animate-spin")}
-                />
-                <span className="hidden sm:inline">{t("overview.compact")}</span>
-              </button>
-            )}
-          </div>
-          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
-            <span
-              className={cn(
-                "text-xl sm:text-2xl font-semibold",
-                churnRatio > 0.25 ? "text-delta-inserted" : "text-fg",
+          <Card className="p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
+              <span className="truncate">{t("overview.kpiIndexHealth")}</span>
+              {canWrite && (
+                <button
+                  type="button"
+                  onClick={() => compactMutation.mutate()}
+                  disabled={compactMutation.isPending}
+                  className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary hover:bg-muted cursor-pointer"
+                >
+                  <RefreshCw
+                    className={cn("h-3 w-3", compactMutation.isPending && "animate-spin")}
+                  />
+                  <span className="hidden sm:inline">{t("overview.compact")}</span>
+                </button>
               )}
-            >
-              {formatPercent(Math.min(churnRatio, 1))}
-            </span>
-            <span className="text-[10.5px] sm:text-xs text-fg-muted">
-              {t("overview.deletes", { count: col?.churn_deletes ?? 0 })}
-            </span>
-          </div>
-          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted truncate">
-            {t("overview.storageBackend", { backend: health?.storage_backend ?? "sqlite" })}
-          </div>
-        </Card>
-      </div>
+            </div>
+            <div className="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 font-mono tabular-nums">
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-semibold",
+                  churnRatio > 0.25 ? "text-delta-inserted" : "text-fg",
+                )}
+              >
+                {formatPercent(Math.min(churnRatio, 1))}
+              </span>
+              <span className="text-[10.5px] sm:text-xs text-fg-muted">
+                {t("overview.deletes", { count: col?.churn_deletes ?? 0 })}
+              </span>
+            </div>
+            <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted truncate">
+              {t("overview.storageBackend", { backend: health?.storage_backend ?? "sqlite" })}
+            </div>
+          </Card>
+        </div>
+      )}
 
-      {/* Empty State OR Recent Updates */}
-      {!commitsLoading && commits.length === 0 ? (
+      {/* Loading Skeleton OR Empty State OR Recent Updates */}
+      {commitsLoading ? (
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
+            <div className="flex items-center gap-2">
+              <FileDiff className="h-4 w-4 text-fg-muted" />
+              <h2 className="text-[13px] font-semibold text-fg">
+                {t("overview.recentCommits")}
+              </h2>
+            </div>
+          </div>
+          <TableRowsSkeleton rows={5} withAvatar={false} />
+        </Card>
+      ) : commits.length === 0 ? (
         <Card className="p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-fg">{t("overview.emptyTitle")}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t("overview.emptyDesc")}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => openUploadModal()}>
                 {t("overview.uploadOwn")}
               </Button>
@@ -325,20 +504,7 @@ export function OverviewPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {datasets.map((ds) => (
-              <DatasetCard
-                key={ds.id}
-                dataset={ds}
-                locale={locale}
-                importing={importingId === ds.id}
-                disabled={importingId !== null}
-                onImport={() =>
-                  handleImportDataset(ds.id, locale === "zh" ? ds.title_zh : ds.title_en)
-                }
-              />
-            ))}
-          </div>
+          {renderDatasetSections()}
         </Card>
       ) : (
         <Card className="overflow-hidden">
@@ -438,27 +604,18 @@ export function OverviewPage() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {datasets.map((ds) => (
-                <DatasetCard
-                  key={ds.id}
-                  dataset={ds}
-                  locale={locale}
-                  importing={importingId === ds.id}
-                  disabled={importingId !== null}
-                  onImport={() =>
-                    handleImportDataset(ds.id, locale === "zh" ? ds.title_zh : ds.title_en)
-                  }
-                />
-              ))}
-            </div>
+            {renderDatasetSections()}
           </div>
 
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-sidebar/40 px-4 sm:px-5 py-3 sm:py-3.5">
             <span className="text-[11px] text-fg-muted font-mono">
-              {availableDatasets.length} {locale === "zh" ? "个可用数据集" : "datasets available"}
+              {t("datasets.availableSummary", {
+                total: availableDatasets.length,
+                dynamic: availableDynamic.length,
+                static: availableStatic.length,
+              })}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" onClick={() => setDatasetsOpen(false)}>
                 {t("shell.cancel")}
               </Button>

@@ -12,6 +12,7 @@ import {
   Button,
   ConfirmDialog,
 } from "@/components/ui/primitives";
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -77,7 +78,7 @@ function WorkspaceKnowledgeBases({ tenantId, userId }: { tenantId?: string; user
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-fg-muted">{t("common.loading")}</p>
+        <CardGridSkeleton count={4} colsClassName="grid-cols-1 gap-3 sm:grid-cols-2" />
       ) : collections.length === 0 ? (
         <p className="text-sm text-fg-muted">{t("kb.empty")}</p>
       ) : (

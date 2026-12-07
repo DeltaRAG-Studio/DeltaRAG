@@ -51,31 +51,37 @@ class RequestAccess:
         bind_request_tenant(tenant_id)
         return tenant_id, {**user, "effective_role": role}
 
-    async def require_settings_access(self, request: Request) -> None:
-        await self._require_platform_access(request, allow_local_setup=True)
+    async def require_settings_access(self, request: Request) -> bool:
+        """Return whether settings access was granted by platform credentials."""
+        return await self._require_platform_access(request, allow_local_setup=True)
 
     async def require_platform_admin(self, request: Request) -> None:
         await self._require_platform_access(request, allow_local_setup=False)
 
-    async def _require_platform_access(self, request: Request, *, allow_local_setup: bool) -> None:
+    def valid_admin_token(self, request: Request) -> bool:
         admin_token = self.service.cfg.server.resolved_admin_token()
         supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()
         auth_header = request.headers.get("Authorization", "")
         bearer = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
-        if admin_token and (supplied or bearer) and secrets.compare_digest(supplied or bearer, admin_token):
-            return
+        candidate = supplied or bearer
+        return bool(admin_token and candidate and secrets.compare_digest(candidate.encode(), admin_token.encode()))
+
+    async def _require_platform_access(self, request: Request, *, allow_local_setup: bool) -> bool:
+        if self.valid_admin_token(request):
+            return True
 
         status = await self.service.rbac.get_status(self.extract_session_token(request))
         if status["initialized"] and (user := status.get("current_user")):
             if not has_permission(user["role"], "settings:write"):
                 raise HTTPException(status_code=403, detail="Platform admin role required.")
-            return
+            return True
 
         # A forwarded client address does not establish administrative trust.
-        if status["initialized"] or admin_token or not allow_local_setup:
+        if status["initialized"] or self.service.cfg.server.resolved_admin_token() or not allow_local_setup:
             raise HTTPException(status_code=401, detail="Platform admin authentication or a valid admin token required.")
         if not self.service.cfg.server.is_loopback_bound():
             raise HTTPException(status_code=403, detail="Register the first platform administrator or configure DELTARAG_ADMIN_TOKEN.")
+        return False
 
     def extract_session_token(self, request: Request) -> str | None:
         auth_h = request.headers.get("Authorization", "")

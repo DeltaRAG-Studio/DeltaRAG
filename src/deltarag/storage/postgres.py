@@ -29,10 +29,15 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
-from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
+from deltarag.storage.base import (
+    COLLECTION_WITHOUT_CHUNKS,
+    StorageBackend,
+    compute_collection_reuse_stats,
+)
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
+from deltarag.storage.migrations import POSTGRES_BASE_SCHEMA, run_schema_migrations
 from deltarag.storage.postgres_rls import (
     check_postgres_rls_role,
     install_postgres_rls,
@@ -43,6 +48,7 @@ from deltarag.storage.postgres_vectors import parse_vector, vector_literal
 from deltarag.storage.qdrant_projection import QdrantProjection
 from deltarag.storage.sqlite import _bm25_score_rows
 from deltarag.storage.tenant_context import system_rls_bypass
+from deltarag.storage.visualization import CollectionVisualization, read_collection_visualization
 
 logger = logging.getLogger(__name__)
 
@@ -144,314 +150,323 @@ class PostgresStorage(StorageBackend):
                     raise RuntimeError(
                         "PostgreSQL RLS policies are active; set DELTARAG_POSTGRES_RLS_ENABLED=true."
                     )
-            await conn.execute(ingest_jobs_ddl(postgres=True))
+            await run_schema_migrations(
+                conn, postgres=True, bootstrap=lambda: self._bootstrap_schema(conn),
+            )
             if self.qdrant is not None:
                 await self.qdrant.install(conn)
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS system_settings (
-                    key        TEXT PRIMARY KEY,
-                    value_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-                    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS chat_conversations (
-                    conversation_id TEXT PRIMARY KEY,
-                    collection_name TEXT NOT NULL DEFAULT 'default',
-                    tenant_id       TEXT NOT NULL DEFAULT 'default',
-                    owner_user_id   TEXT NOT NULL DEFAULT '',
-                    title           TEXT NOT NULL DEFAULT 'New Chat',
-                    model           TEXT NOT NULL DEFAULT '',
-                    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS conversation_shares (
-                    token           TEXT PRIMARY KEY,
-                    conversation_id TEXT UNIQUE NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
-                    tenant_id       TEXT NOT NULL DEFAULT 'default',
-                    scope           TEXT NOT NULL DEFAULT 'workspace',
-                    tenant_ids      JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    allow_clone     BOOLEAN NOT NULL DEFAULT TRUE,
-                    created_by      TEXT NOT NULL DEFAULT '',
-                    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS api_keys (
-                    key_id       TEXT PRIMARY KEY,
-                    name         TEXT NOT NULL,
-                    key_hash     TEXT UNIQUE NOT NULL,
-                    prefix       TEXT NOT NULL,
-                    tenant_id    TEXT NOT NULL DEFAULT 'default',
-                    created_by   TEXT NOT NULL DEFAULT '',
-                    scopes       JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    last_used_at TIMESTAMPTZ,
-                    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    revoked_at   TIMESTAMPTZ
-                )
-                """
-            )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_api_keys_tenant ON api_keys(tenant_id)"
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS usage_events (
-                    event_id      TEXT PRIMARY KEY,
-                    tenant_id     TEXT NOT NULL DEFAULT 'default',
-                    user_id       TEXT NOT NULL DEFAULT '',
-                    source        TEXT NOT NULL,
-                    provider      TEXT NOT NULL DEFAULT '',
-                    model         TEXT NOT NULL DEFAULT '',
-                    operation     TEXT NOT NULL DEFAULT '',
-                    prompt_tokens BIGINT NOT NULL DEFAULT 0,
-                    output_tokens BIGINT NOT NULL DEFAULT 0,
-                    total_tokens  BIGINT NOT NULL DEFAULT 0,
-                    estimated     BOOLEAN NOT NULL DEFAULT TRUE,
-                    ref_id        TEXT NOT NULL DEFAULT '',
-                    collection    TEXT NOT NULL DEFAULT '',
-                    metadata      JSONB NOT NULL DEFAULT '{}'::jsonb,
-                    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_usage_tenant_time ON usage_events(tenant_id, created_at)"
-            )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_usage_user_time ON usage_events(user_id, created_at)"
-            )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_usage_source ON usage_events(source, created_at)"
-            )
-            await conn.execute(
-                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
-            )
-            await conn.execute(
-                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''"
-            )
-            for column, ddl in (
-                ("embedding_profile_id", "TEXT NOT NULL DEFAULT ''"),
-                ("rerank_provider", "TEXT NOT NULL DEFAULT ''"),
-                ("rerank_model", "TEXT NOT NULL DEFAULT ''"),
-                ("rerank_profile_id", "TEXT NOT NULL DEFAULT ''"),
-                ("requires_vision", "BOOLEAN NOT NULL DEFAULT FALSE"),
-            ):
-                await conn.execute(f"ALTER TABLE collections ADD COLUMN IF NOT EXISTS {column} {ddl}")
-            await conn.execute(
-                "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
-            )
-            await conn.execute(
-                "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS owner_user_id TEXT NOT NULL DEFAULT ''"
-            )
-            await conn.execute(
-                """
-                ALTER TABLE toc_node_vectors
-                ADD COLUMN IF NOT EXISTS structure_confidence DOUBLE PRECISION NOT NULL DEFAULT 1.0
-                """
-            )
-            for ocr_table in (
-                "chunks_active",
-                "chunks_staged",
-                "chunks_history",
-                "doc_version_chunks",
-            ):
-                await conn.execute(
-                    f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_model TEXT NOT NULL DEFAULT ''"
-                )
-                await conn.execute(
-                    f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_confidence DOUBLE PRECISION"
-                )
-                await conn.execute(
-                    f"""
-                    ALTER TABLE {ocr_table}
-                    ADD COLUMN IF NOT EXISTS needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE
-                    """
-                )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations (tenant_id, updated_at DESC)"
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS blob_acl (
-                    blob_uri       TEXT NOT NULL,
-                    resource_kind  TEXT NOT NULL,
-                    resource_id    TEXT NOT NULL,
-                    tenant_id      TEXT NOT NULL DEFAULT 'default',
-                    owner_user_id  TEXT NOT NULL DEFAULT '',
-                    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    PRIMARY KEY (blob_uri, resource_kind, resource_id)
-                )
-                """
-            )
-            await conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_blob_acl_uri ON blob_acl (blob_uri)"
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS embedding_jobs (
-                    job_id          TEXT PRIMARY KEY,
-                    dedup_key       TEXT UNIQUE NOT NULL,
-                    job_kind        TEXT NOT NULL DEFAULT 'chunk',
-                    collection_id   UUID NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
-                    lineage_id      UUID NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                    version         INT NOT NULL,
-                    anchor_id       TEXT NOT NULL DEFAULT '',
-                    chunk_id        TEXT NOT NULL DEFAULT '',
-                    generation      INT NOT NULL DEFAULT 1,
-                    exact_hash      TEXT NOT NULL DEFAULT '',
-                    embedding_spec  TEXT NOT NULL,
-                    modality        TEXT NOT NULL DEFAULT 'text',
-                    text_content    TEXT NOT NULL DEFAULT '',
-                    blob_uri        TEXT,
-                    cache_key       TEXT NOT NULL DEFAULT '',
-                    is_staged       BOOLEAN NOT NULL DEFAULT FALSE,
-                    status          TEXT NOT NULL DEFAULT 'PENDING',
-                    attempts        INT NOT NULL DEFAULT 0,
-                    max_attempts    INT NOT NULL DEFAULT 5,
-                    next_retry_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    lease_token     TEXT,
-                    lease_until     TIMESTAMPTZ,
-                    last_error      TEXT NOT NULL DEFAULT '',
-                    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                "ALTER TABLE embedding_jobs ADD COLUMN IF NOT EXISTS usage_user_id TEXT NOT NULL DEFAULT ''"
-            )
-            await conn.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_embed_jobs_due
-                ON embedding_jobs (embedding_spec, job_kind, status, next_retry_at)
-                """
-            )
-            await conn.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_embed_jobs_lineage_ver
-                ON embedding_jobs (lineage_id, version, job_kind, status)
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS chat_messages (
-                    message_id       TEXT PRIMARY KEY,
-                    conversation_id  TEXT NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
-                    role             TEXT NOT NULL,
-                    content          TEXT NOT NULL DEFAULT '',
-                    thinking         TEXT NOT NULL DEFAULT '',
-                    tool_calls_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    attachments_json JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    model            TEXT NOT NULL DEFAULT '',
-                    reasoning_effort TEXT NOT NULL DEFAULT 'medium',
-                    follow_ups_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
-                    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS doc_version_chunks (
-                    id              BIGSERIAL PRIMARY KEY,
-                    lineage_id      UUID NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
-                    version         INT NOT NULL,
-                    chunk_id        UUID NOT NULL,
-                    anchor_id       UUID NOT NULL,
-                    modality        TEXT NOT NULL,
-                    exact_hash      TEXT NOT NULL,
-                    perceptual_hash TEXT,
-                    section_path    TEXT NOT NULL DEFAULT '',
-                    text_content    TEXT NOT NULL DEFAULT '',
-                    blob_uri        TEXT,
-                    page_num        INT,
-                    bbox            JSONB,
-                    ocr_model       TEXT NOT NULL DEFAULT '',
-                    ocr_confidence  DOUBLE PRECISION,
-                    needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
-                    UNIQUE(lineage_id, version, chunk_id)
-                )
-                """
-            )
-            await conn.execute(
-                """
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_dvc_lineage_ver_chunk
-                ON doc_version_chunks (lineage_id, version, chunk_id)
-                """
-            )
-            await conn.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_version_chunks_lookup
-                ON doc_version_chunks (lineage_id, version)
-                """
-            )
-            await conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS embedding_cache (
-                    cache_key         TEXT PRIMARY KEY,
-                    model_fingerprint TEXT NOT NULL,
-                    dimensions        INT NOT NULL,
-                    embedding         VECTOR NOT NULL,
-                    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-            await conn.execute(
-                "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS follow_ups_json JSONB NOT NULL DEFAULT '[]'::jsonb"
-            )
-            await conn.execute(
-                "ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS page_fingerprints JSONB NOT NULL DEFAULT '{}'::jsonb"
-            )
-            await conn.execute("ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS source_markdown TEXT")
-            await conn.execute(
-                "ALTER TABLE chunk_lineage_edges DROP CONSTRAINT IF EXISTS chunk_lineage_edges_relation_type_check"
-            )
-            await conn.execute(
-                """
-                ALTER TABLE chunk_lineage_edges
-                ADD CONSTRAINT chunk_lineage_edges_relation_type_check
-                CHECK (relation_type IN ('modified', 'shifted', 'split', 'merged'))
-                """
-            )
-            for tbl in ("chunks_active", "chunks_staged"):
-                await conn.execute(
-                    f"ALTER TABLE {tbl} DROP CONSTRAINT IF EXISTS {tbl}_embed_status_check"
-                )
-                await conn.execute(
-                    f"""
-                    ALTER TABLE {tbl}
-                    ADD CONSTRAINT {tbl}_embed_status_check
-                    CHECK (embed_status IN ('PENDING', 'READY', 'FAILED'))
-                    """
-                )
-            # Normalize any legacy explicit 'infinity' range upper bounds to SQL NULL so upper_inf() is always true
-            for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
-                await conn.execute(
-                    f"""
-                    UPDATE {tbl}
-                    SET valid_period = tstzrange(lower(valid_period), NULL, '[)')
-                    WHERE NOT upper_inf(valid_period) AND upper(valid_period) = 'infinity'::timestamptz
-                    """
-                )
-                await conn.execute(
-                    f"""
-                    UPDATE {tbl}
-                    SET tx_period = tstzrange(lower(tx_period), NULL, '[)')
-                    WHERE NOT upper_inf(tx_period) AND upper(tx_period) = 'infinity'::timestamptz
-                    """
-                )
             if self.rls_enabled:
                 await install_postgres_rls(conn)
         self.rls_enforced = self.rls_enabled and not self.rls_warning
+
+    async def _bootstrap_schema(self, conn: AsyncConnection) -> None:
+        cursor = await conn.execute("SELECT to_regclass('collections') AS base_table")
+        if not (await cursor.fetchone())["base_table"]:
+            await conn.execute(POSTGRES_BASE_SCHEMA.read_text(encoding="utf-8"))
+        await conn.execute(ingest_jobs_ddl(postgres=True))
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS system_settings (
+                key        TEXT PRIMARY KEY,
+                value_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS chat_conversations (
+                conversation_id TEXT PRIMARY KEY,
+                collection_name TEXT NOT NULL DEFAULT 'default',
+                tenant_id       TEXT NOT NULL DEFAULT 'default',
+                owner_user_id   TEXT NOT NULL DEFAULT '',
+                title           TEXT NOT NULL DEFAULT 'New Chat',
+                model           TEXT NOT NULL DEFAULT '',
+                created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS conversation_shares (
+                token           TEXT PRIMARY KEY,
+                conversation_id TEXT UNIQUE NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
+                tenant_id       TEXT NOT NULL DEFAULT 'default',
+                scope           TEXT NOT NULL DEFAULT 'workspace',
+                tenant_ids      JSONB NOT NULL DEFAULT '[]'::jsonb,
+                allow_clone     BOOLEAN NOT NULL DEFAULT TRUE,
+                created_by      TEXT NOT NULL DEFAULT '',
+                created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS api_keys (
+                key_id       TEXT PRIMARY KEY,
+                name         TEXT NOT NULL,
+                key_hash     TEXT UNIQUE NOT NULL,
+                prefix       TEXT NOT NULL,
+                tenant_id    TEXT NOT NULL DEFAULT 'default',
+                created_by   TEXT NOT NULL DEFAULT '',
+                scopes       JSONB NOT NULL DEFAULT '[]'::jsonb,
+                last_used_at TIMESTAMPTZ,
+                created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+                revoked_at   TIMESTAMPTZ
+            )
+            """
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_api_keys_tenant ON api_keys(tenant_id)"
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS usage_events (
+                event_id      TEXT PRIMARY KEY,
+                tenant_id     TEXT NOT NULL DEFAULT 'default',
+                user_id       TEXT NOT NULL DEFAULT '',
+                source        TEXT NOT NULL,
+                provider      TEXT NOT NULL DEFAULT '',
+                model         TEXT NOT NULL DEFAULT '',
+                operation     TEXT NOT NULL DEFAULT '',
+                prompt_tokens BIGINT NOT NULL DEFAULT 0,
+                output_tokens BIGINT NOT NULL DEFAULT 0,
+                total_tokens  BIGINT NOT NULL DEFAULT 0,
+                estimated     BOOLEAN NOT NULL DEFAULT TRUE,
+                ref_id        TEXT NOT NULL DEFAULT '',
+                collection    TEXT NOT NULL DEFAULT '',
+                metadata      JSONB NOT NULL DEFAULT '{}'::jsonb,
+                created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_usage_tenant_time ON usage_events(tenant_id, created_at)"
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_usage_user_time ON usage_events(user_id, created_at)"
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_usage_source ON usage_events(source, created_at)"
+        )
+        await conn.execute(
+            "ALTER TABLE collections ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
+        )
+        await conn.execute(
+            "ALTER TABLE collections ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''"
+        )
+        for column, ddl in (
+            ("embedding_dim_custom", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ("embedding_profile_id", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_provider", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_model", "TEXT NOT NULL DEFAULT ''"),
+            ("rerank_profile_id", "TEXT NOT NULL DEFAULT ''"),
+            ("requires_vision", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ):
+            await conn.execute(f"ALTER TABLE collections ADD COLUMN IF NOT EXISTS {column} {ddl}")
+        await conn.execute(
+            "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'default'"
+        )
+        await conn.execute(
+            "ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS owner_user_id TEXT NOT NULL DEFAULT ''"
+        )
+        await conn.execute(
+            """
+            ALTER TABLE toc_node_vectors
+            ADD COLUMN IF NOT EXISTS structure_confidence DOUBLE PRECISION NOT NULL DEFAULT 1.0
+            """
+        )
+        for ocr_table in (
+            "chunks_active",
+            "chunks_staged",
+            "chunks_history",
+            "doc_version_chunks",
+        ):
+            await conn.execute(
+                f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_model TEXT NOT NULL DEFAULT ''"
+            )
+            await conn.execute(
+                f"ALTER TABLE {ocr_table} ADD COLUMN IF NOT EXISTS ocr_confidence DOUBLE PRECISION"
+            )
+            await conn.execute(
+                f"""
+                ALTER TABLE {ocr_table}
+                ADD COLUMN IF NOT EXISTS needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE
+                """
+            )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations (tenant_id, updated_at DESC)"
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS blob_acl (
+                blob_uri       TEXT NOT NULL,
+                resource_kind  TEXT NOT NULL,
+                resource_id    TEXT NOT NULL,
+                tenant_id      TEXT NOT NULL DEFAULT 'default',
+                owner_user_id  TEXT NOT NULL DEFAULT '',
+                created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+                PRIMARY KEY (blob_uri, resource_kind, resource_id)
+            )
+            """
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_blob_acl_uri ON blob_acl (blob_uri)"
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS embedding_jobs (
+                job_id          TEXT PRIMARY KEY,
+                dedup_key       TEXT UNIQUE NOT NULL,
+                job_kind        TEXT NOT NULL DEFAULT 'chunk',
+                collection_id   UUID NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+                lineage_id      UUID NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version         INT NOT NULL,
+                anchor_id       TEXT NOT NULL DEFAULT '',
+                chunk_id        TEXT NOT NULL DEFAULT '',
+                generation      INT NOT NULL DEFAULT 1,
+                exact_hash      TEXT NOT NULL DEFAULT '',
+                embedding_spec  TEXT NOT NULL,
+                modality        TEXT NOT NULL DEFAULT 'text',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                cache_key       TEXT NOT NULL DEFAULT '',
+                is_staged       BOOLEAN NOT NULL DEFAULT FALSE,
+                status          TEXT NOT NULL DEFAULT 'PENDING',
+                attempts        INT NOT NULL DEFAULT 0,
+                max_attempts    INT NOT NULL DEFAULT 5,
+                next_retry_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+                lease_token     TEXT,
+                lease_until     TIMESTAMPTZ,
+                last_error      TEXT NOT NULL DEFAULT '',
+                created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            "ALTER TABLE embedding_jobs ADD COLUMN IF NOT EXISTS usage_user_id TEXT NOT NULL DEFAULT ''"
+        )
+        await conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_embed_jobs_due
+            ON embedding_jobs (embedding_spec, job_kind, status, next_retry_at)
+            """
+        )
+        await conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_embed_jobs_lineage_ver
+            ON embedding_jobs (lineage_id, version, job_kind, status)
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS chat_messages (
+                message_id       TEXT PRIMARY KEY,
+                conversation_id  TEXT NOT NULL REFERENCES chat_conversations(conversation_id) ON DELETE CASCADE,
+                role             TEXT NOT NULL,
+                content          TEXT NOT NULL DEFAULT '',
+                thinking         TEXT NOT NULL DEFAULT '',
+                tool_calls_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
+                attachments_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+                model            TEXT NOT NULL DEFAULT '',
+                reasoning_effort TEXT NOT NULL DEFAULT 'medium',
+                follow_ups_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
+                created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS doc_version_chunks (
+                id              BIGSERIAL PRIMARY KEY,
+                lineage_id      UUID NOT NULL REFERENCES doc_lineages(lineage_id) ON DELETE CASCADE,
+                version         INT NOT NULL,
+                chunk_id        UUID NOT NULL,
+                anchor_id       UUID NOT NULL,
+                modality        TEXT NOT NULL,
+                exact_hash      TEXT NOT NULL,
+                perceptual_hash TEXT,
+                section_path    TEXT NOT NULL DEFAULT '',
+                text_content    TEXT NOT NULL DEFAULT '',
+                blob_uri        TEXT,
+                page_num        INT,
+                bbox            JSONB,
+                ocr_model       TEXT NOT NULL DEFAULT '',
+                ocr_confidence  DOUBLE PRECISION,
+                needs_visual_verification BOOLEAN NOT NULL DEFAULT FALSE,
+                UNIQUE(lineage_id, version, chunk_id)
+            )
+            """
+        )
+        await conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_dvc_lineage_ver_chunk
+            ON doc_version_chunks (lineage_id, version, chunk_id)
+            """
+        )
+        await conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_version_chunks_lookup
+            ON doc_version_chunks (lineage_id, version)
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS embedding_cache (
+                cache_key         TEXT PRIMARY KEY,
+                model_fingerprint TEXT NOT NULL,
+                dimensions        INT NOT NULL,
+                embedding         VECTOR NOT NULL,
+                created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        await conn.execute(
+            "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS follow_ups_json JSONB NOT NULL DEFAULT '[]'::jsonb"
+        )
+        await conn.execute(
+            "ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS page_fingerprints JSONB NOT NULL DEFAULT '{}'::jsonb"
+        )
+        await conn.execute("ALTER TABLE doc_versions ADD COLUMN IF NOT EXISTS source_markdown TEXT")
+        await conn.execute(
+            "ALTER TABLE chunk_lineage_edges DROP CONSTRAINT IF EXISTS chunk_lineage_edges_relation_type_check"
+        )
+        await conn.execute(
+            """
+            ALTER TABLE chunk_lineage_edges
+            ADD CONSTRAINT chunk_lineage_edges_relation_type_check
+            CHECK (relation_type IN ('modified', 'shifted', 'split', 'merged'))
+            """
+        )
+        for tbl in ("chunks_active", "chunks_staged"):
+            await conn.execute(
+                f"ALTER TABLE {tbl} DROP CONSTRAINT IF EXISTS {tbl}_embed_status_check"
+            )
+            await conn.execute(
+                f"""
+                ALTER TABLE {tbl}
+                ADD CONSTRAINT {tbl}_embed_status_check
+                CHECK (embed_status IN ('PENDING', 'READY', 'FAILED'))
+                """
+            )
+        # Normalize any legacy explicit 'infinity' range upper bounds to SQL NULL so upper_inf() is always true
+        for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
+            await conn.execute(
+                f"""
+                UPDATE {tbl}
+                SET valid_period = tstzrange(lower(valid_period), NULL, '[)')
+                WHERE NOT upper_inf(valid_period) AND upper(valid_period) = 'infinity'::timestamptz
+                """
+            )
+            await conn.execute(
+                f"""
+                UPDATE {tbl}
+                SET tx_period = tstzrange(lower(tx_period), NULL, '[)')
+                WHERE NOT upper_inf(tx_period) AND upper(tx_period) = 'infinity'::timestamptz
+                """
+            )
 
     async def close(self) -> None:
         if self._pool is not None:
@@ -545,6 +560,7 @@ class PostgresStorage(StorageBackend):
             embed_provider=row["embed_provider"],
             embed_model=row["embed_model"],
             embedding_dim=int(row["embedding_dim"]),
+            embedding_dim_custom=bool(row.get("embedding_dim_custom")),
             embedding_profile_id=row.get("embedding_profile_id") or "",
             rerank_provider=row.get("rerank_provider") or "",
             rerank_model=row.get("rerank_model") or "",
@@ -573,6 +589,7 @@ class PostgresStorage(StorageBackend):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
@@ -584,10 +601,10 @@ class PostgresStorage(StorageBackend):
                 """
                 INSERT INTO collections (
                     name, tenant_id, description, created_by, embed_provider, embed_model,
-                    embedding_dim, embedding_profile_id, rerank_provider, rerank_model,
+                    embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
                     rerank_profile_id, requires_vision
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO NOTHING
                 RETURNING *
                 """,
@@ -599,6 +616,7 @@ class PostgresStorage(StorageBackend):
                     embed_provider,
                     embed_model,
                     embedding_dim,
+                    embedding_dim_custom,
                     embedding_profile_id,
                     rerank_provider,
                     rerank_model,
@@ -666,6 +684,13 @@ class PostgresStorage(StorageBackend):
             row = await (await conn.execute("SELECT * FROM collections WHERE name = %s", (name,))).fetchone()
             return await self._enrich_collection(conn, row) if row else None
 
+    async def visualize_collection(
+        self, name: str, tenant_id: str, max_chunks: int,
+    ) -> CollectionVisualization | None:
+        async with self.acquire_connection() as conn:
+            await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            return await read_collection_visualization(conn, name, tenant_id, max_chunks, postgres=True)
+
     async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
         async with self.acquire_connection() as conn:
             row = await (await conn.execute(
@@ -677,6 +702,11 @@ class PostgresStorage(StorageBackend):
         async with self.acquire_connection() as conn:
             rows = await (await conn.execute("SELECT * FROM collections ORDER BY created_at DESC")).fetchall()
             return [await self._enrich_collection(conn, r) for r in rows]
+
+    async def list_embedding_bindings(self) -> list[tuple[str, int]]:
+        async with self.acquire_connection() as conn:
+            cursor = await conn.execute("SELECT DISTINCT embedding_profile_id, embedding_dim FROM collections")
+            return [(row["embedding_profile_id"], row["embedding_dim"]) for row in await cursor.fetchall()]
 
     async def delete_collection(self, name: str) -> list[str]:
         async with self.acquire_connection() as conn:
@@ -740,7 +770,8 @@ class PostgresStorage(StorageBackend):
             await conn.execute("DELETE FROM ingest_jobs WHERE collection_id = %s::uuid", (collection_id,))
             await conn.execute(
                 "UPDATE collections SET churn_deletes = 0, embed_provider = %s, "
-                "embed_model = %s, embedding_dim = %s, embedding_profile_id = %s, "
+                "embed_model = %s, embedding_dim = CASE WHEN embedding_dim_custom "
+                "THEN embedding_dim ELSE %s END, embedding_profile_id = %s, "
                 "rerank_provider = %s, rerank_model = %s, rerank_profile_id = %s"
                 + (", requires_vision = %s" if requires_vision is not None else "")
                 + " WHERE collection_id = %s::uuid",
@@ -1364,6 +1395,7 @@ class PostgresStorage(StorageBackend):
         valid_to: datetime | None = None,
         is_staged: bool = False,
         expected_base_version: int | None = None,
+        expected_embedding: tuple[str, str, int] | None = None,
         version_snapshot_chunks: list[ChunkRecord] | None = None,
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
@@ -1387,6 +1419,16 @@ class PostgresStorage(StorageBackend):
                         (collection_id, external_id),
                     )
                 ).fetchone()
+
+                if expected_embedding is not None:
+                    binding = await conn.execute(
+                        "SELECT embed_provider, embed_model, embedding_dim FROM collections "
+                        "WHERE collection_id = %s::uuid FOR NO KEY UPDATE",
+                        (collection_id,),
+                    )
+                    row = await binding.fetchone()
+                    if row is None or tuple(row.values()) != expected_embedding:
+                        raise ValueError("The collection embedding settings changed during ingestion. Retry the upsert.")
 
                 actual_base = int(existing["current_version"]) if existing else 0
                 if expected_base_version is not None and actual_base != expected_base_version:
@@ -2556,17 +2598,23 @@ class PostgresStorage(StorageBackend):
         embed_provider: str,
         embed_model: str,
         embedding_dim: int,
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool | None = None,
     ) -> None:
-        async with self.acquire_connection() as conn:
+        async with self.acquire_connection() as conn, conn.transaction():
+            await conn.execute(
+                "SELECT collection_id FROM collections WHERE collection_id = %s::uuid FOR NO KEY UPDATE",
+                (collection_id,),
+            )
             assignments = [
                 "embed_provider = %s",
                 "embed_model = %s",
                 "embedding_dim = %s",
+                "embedding_dim_custom = %s",
                 "embedding_profile_id = %s",
                 "rerank_provider = %s",
                 "rerank_model = %s",
@@ -2576,6 +2624,7 @@ class PostgresStorage(StorageBackend):
                 embed_provider,
                 embed_model,
                 embedding_dim,
+                embedding_dim_custom,
                 embedding_profile_id,
                 rerank_provider,
                 rerank_model,
@@ -2584,12 +2633,19 @@ class PostgresStorage(StorageBackend):
             if requires_vision is not None:
                 assignments.append("requires_vision = %s")
                 params.append(requires_vision)
-            params.append(collection_id)
-            await conn.execute(
-                f"UPDATE collections SET {', '.join(assignments)} WHERE collection_id = %s::uuid",
-                tuple(params),
+            params.extend((collection_id, embed_provider, embed_model, embedding_dim, embedding_profile_id))
+            cursor = await conn.execute(
+                f"""
+                UPDATE collections SET {', '.join(assignments)} WHERE collection_id = %s::uuid
+                AND (
+                    (embed_provider = %s AND embed_model = %s AND embedding_dim = %s AND embedding_profile_id = %s)
+                    OR ({COLLECTION_WITHOUT_CHUNKS})
+                )
+                """,
+                params,
             )
-            await conn.commit()
+            if cursor.rowcount == 0:
+                raise ValueError("The knowledge base already contains vectors. Clear it before changing the embedding model or dimensions.")
 
     async def update_collection_embed_spec(
         self,
@@ -2599,12 +2655,17 @@ class PostgresStorage(StorageBackend):
         embed_model: str,
         embedding_dim: int,
     ) -> None:
-        async with self.acquire_connection() as conn:
+        async with self.acquire_connection() as conn, conn.transaction():
             await conn.execute(
-                """
+                "SELECT collection_id FROM collections WHERE collection_id = %s::uuid FOR NO KEY UPDATE",
+                (collection_id,),
+            )
+            await conn.execute(
+                f"""
                 UPDATE collections
-                SET embed_provider = %s, embed_model = %s, embedding_dim = %s
-                WHERE collection_id = %s::uuid
+                SET embed_provider = %s, embed_model = %s,
+                    embedding_dim = CASE WHEN embedding_dim_custom THEN embedding_dim ELSE %s END
+                WHERE collection_id = %s::uuid AND embedding_profile_id = '' AND {COLLECTION_WITHOUT_CHUNKS}
                 """,
                 (embed_provider, embed_model, embedding_dim, collection_id),
             )
@@ -2646,6 +2707,8 @@ class PostgresStorage(StorageBackend):
     ) -> bool:
         payload = json.dumps(value, ensure_ascii=False)
         now = datetime.now(UTC)
+        if expected is not None:
+            now = max(now, expected + timedelta(microseconds=1))
         with setting_rls_scope(key):
             async with self.acquire_connection() as conn:
                 if expected is None:
@@ -3254,7 +3317,9 @@ class PostgresStorage(StorageBackend):
             )
             await conn.commit()
 
-    async def seed_legacy_pending_embedding_jobs(self, embedding_spec: str) -> int:
+    async def seed_legacy_pending_embedding_jobs(
+        self, embedding_spec: str, *, provider: str, model: str, dimensions: int,
+    ) -> int:
         from deltarag.engine.hasher import compute_embed_cache_key
 
         inserted = 0
@@ -3268,12 +3333,14 @@ class PostgresStorage(StorageBackend):
                 rows = await (
                     await conn.execute(
                         f"""
-                        SELECT chunk_id::text AS chunk_id, collection_id::text AS collection_id,
-                               lineage_id::text AS lineage_id, version, anchor_id::text AS anchor_id,
-                               generation, exact_hash, modality, text_content, blob_uri
-                        FROM {tbl}
-                        WHERE embed_status = 'PENDING' AND upper_inf(tx_period)
-                        """
+                        SELECT ch.chunk_id::text AS chunk_id, ch.collection_id::text AS collection_id,
+                               ch.lineage_id::text AS lineage_id, ch.version, ch.anchor_id::text AS anchor_id,
+                               ch.generation, ch.exact_hash, ch.modality, ch.text_content, ch.blob_uri
+                        FROM {tbl} ch JOIN collections c ON c.collection_id = ch.collection_id
+                        WHERE ch.embed_status = 'PENDING' AND upper_inf(ch.tx_period)
+                          AND c.embed_provider = %s AND c.embed_model = %s AND c.embedding_dim = %s
+                        """,
+                        (provider, model, dimensions),
                     )
                 ).fetchall()
                 for r in rows:
@@ -3282,7 +3349,8 @@ class PostgresStorage(StorageBackend):
                         f"{int(r['generation'])}:{r['exact_hash']}:{embedding_spec}"
                     )
                     ck = compute_embed_cache_key(
-                        r["exact_hash"], r["modality"], embedding_spec
+                        input_hash=r["exact_hash"], modality=r["modality"],
+                        model_fingerprint=embedding_spec, dimensions=dimensions,
                     )
                     cur = await conn.execute(
                         """
@@ -3331,6 +3399,7 @@ class PostgresStorage(StorageBackend):
         embedding_spec: str,
         *,
         job_kind: str = "chunk",
+        dimensions: int | None = None,
         limit: int = 32,
         lease_seconds: float = 60.0,
         chunk_ids: list[str] | None = None,
@@ -3344,14 +3413,15 @@ class PostgresStorage(StorageBackend):
             if chunk_ids:
                 extra_sql = " AND chunk_id = ANY(%s::text[])"
                 params.append(chunk_ids)
+            if dimensions is not None:
+                extra_sql += " AND c.embedding_dim = %s"
+                params.append(dimensions)
             params.append(limit)
             rows = await (
                 await conn.execute(
                     f"""
-                    SELECT j.*,
-                        (SELECT c.tenant_id FROM collections c WHERE c.collection_id = j.collection_id) AS usage_tenant_id,
-                        (SELECT c.name FROM collections c WHERE c.collection_id = j.collection_id) AS usage_collection
-                    FROM embedding_jobs j
+                    SELECT j.*, c.tenant_id AS usage_tenant_id, c.name AS usage_collection
+                    FROM embedding_jobs j JOIN collections c ON c.collection_id = j.collection_id
                     WHERE embedding_spec = %s
                       AND job_kind = %s
                       AND (
@@ -3361,7 +3431,7 @@ class PostgresStorage(StorageBackend):
                       {extra_sql}
                     ORDER BY next_retry_at ASC, created_at ASC
                     LIMIT %s
-                    FOR UPDATE SKIP LOCKED
+                    FOR UPDATE OF j SKIP LOCKED
                     """,
                     params,
                 )

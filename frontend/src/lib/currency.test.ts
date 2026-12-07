@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, formatUnitPricePerM } from "./currency";
+import { formatMoney, formatUnitPricePerM, readStoredCurrency } from "./currency";
 
 describe("currency formatting", () => {
   const rates = { USD: 1, CNY: 7.25, JPY: 154, EUR: 0.92 };
@@ -18,5 +18,14 @@ describe("currency formatting", () => {
     expect(formatUnitPricePerM(0, "CNY", rates)).toBe("¥0");
     expect(formatUnitPricePerM(0.27, "CNY", rates)).toBe("¥1.96");
     expect(formatUnitPricePerM(0.07, "USD", rates)).toBe("$0.070");
+  });
+
+  it("selects sensible default currency per locale", () => {
+    expect(readStoredCurrency("zh")).toBe("CNY");
+    expect(readStoredCurrency("zh-TW")).toBe("TWD");
+    expect(readStoredCurrency("de")).toBe("EUR");
+    expect(readStoredCurrency("fr")).toBe("EUR");
+    expect(readStoredCurrency("es")).toBe("EUR");
+    expect(readStoredCurrency("en")).toBe("USD");
   });
 });

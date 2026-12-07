@@ -123,38 +123,45 @@ Linux では Docker Engine と Docker Compose プラグインをインストー�
 **Linux**
 
 ```sh
-sh scripts/deploy.sh
+# クローン不要の 1 コマンド起動（競合を避けるポート 18080 を使用）
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+
+# リポジトリ直下での対話型デプロイウィザード
+sh scripts/deploy.sh --wizard
 ```
 
 **macOS / Git Bash / WSL**
 
 ```sh
-./scripts/deploy.sh
+./scripts/deploy.sh --wizard
 ```
 
 **Windows PowerShell**
 
 ```powershell
-.\scripts\deploy.ps1
+.\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-`http://127.0.0.1:8080` を開き、データディレクトリの `.bootstrap-token` を使って最初のプラットフォーム管理者を登録します。完全な構成で起動するには `--full` または `-Full` を指定します。
+`http://127.0.0.1:18080` を開き、データディレクトリの `.bootstrap-token` を使って最初のプラットフォーム管理者を登録します。既定の Docker ホストポートは競合回避のため `+10000` 帯に変更されています（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`、依存サービスは `127.0.0.1` のみ公開）。また 4 つの BEIR/HotpotQA 静的サンプルと 2 つの複数版動的サンプルがイメージに同梱されています。
 
-### 更新・自動更新と Lite から Full への移行
+### 更新・自動更新とライフサイクル管理
 
-`scripts/deploy.sh` は **Lite（`--lite`）・Full（`--full`）・Demo（`--demo`）・Lite→Full 移行**のすべてに対応します。既存のポートとデータディレクトリを指定してください（Full / Demo の更新時は `--full` / `--demo` を付与）：
+`scripts/deploy.sh` と `scripts/deploy.ps1` は **Lite（`--lite`）・Full（`--full`）・Demo（`--demo`）・Lite→Full 移行**に対応し、`--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore`、データ保持型 `--uninstall` を備えています：
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
-sh scripts/deploy.sh --lite-to-full --components postgres,redis
+sh scripts/deploy.sh --full --components postgres
+sh scripts/deploy.sh --full --domain rag.example.com --proxy caddy
+sh scripts/deploy.sh --lite --ollama
+sh scripts/deploy.sh --lite --backup
 
-# 5 分ごとに GitHub Release を検知して自動更新（バックグラウンド登録前に確認プロンプト表示）
+# 60 分ごとに GitHub Release を検知して自動更新（更新前バックアップ・失敗時ロールバック・3 回失敗で自動スキップ）
 sh scripts/deploy.sh --auto-update
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-`--version` を省略（または `--latest` を指定）すると `latest` を取得します。`--components` を省略すると PostgreSQL、Qdrant、RustFS、Redis を有効にします。自動更新は OS に応じて macOS `launchd`、Linux `systemd --user` / `crontab`、Windows PowerShell タスクスケジューラ（`.\scripts\deploy.ps1 -AutoUpdate`）へ自動対応します。`--plan` で事前確認できます。
+`--version` を省略（または `--latest` を指定）すると `latest` を取得します。自動更新は OS に応じて macOS `launchd`、Linux `systemd --user` / `crontab`、Windows PowerShell タスクスケジューラ（`.\scripts\deploy.ps1 -AutoUpdate`）へ自動対応します。`--plan` で事前確認できます。
 
 ### オンラインデモモード（API コストゼロ・ワンクリック体験）
 
@@ -169,7 +176,7 @@ Lite + Mock マルチモーダルモデルによる公開向け読み取り専�
 定期リセットには `./scripts/demo_reset.sh --snapshot` / `--reset` を使用できます。[オンラインデモモード詳細](docs/ONLINE_DEMO_MODE.md)
 
 
-最近のリリース（v0.2.5–v0.2.7）では、3階層スコープ設定、オンラインデモモード、多通貨 `/usage` コスト見積り、`/benchmark` ライブ SSE パイプライン可視化、統合ルーティング検索 `routed_search`、永続非同期解析 `ingest_jobs`、オプションの PostgreSQL RLS（19 テーブル）、Jina AI 対応、デフォルト無効の「設定 → Lab」実験フラグを追加しました。動的ドキュメント評価は [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)・[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)・[Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md) を参照してください。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+最近のリリース（v0.2.5–v0.2.8）では、3階層スコープ設定、オンラインデモモード、多通貨 `/usage` コスト見積り、`/benchmark` ライブ SSE パイプライン可視化、統合ルーティング検索 `routed_search`、永続非同期解析 `ingest_jobs`、オプションの PostgreSQL RLS（19 テーブル）、Jina AI・百煉（中国本土/海外）対応、6 言語 UI・スケルトン UI・DB 可視化、RBAC CAS 楽観ロックとスキーママイグレーション、デフォルト無効の「設定 → Lab」実験フラグを追加しました。動的ドキュメント評価は [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)・[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)・[Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md) を参照してください。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ```bash
 # 1. バックエンド依存関係をインストール (Python 3.12 + uv)
@@ -192,7 +199,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-ブラウザで `http://127.0.0.1:8080` を開きます。最初のプラットフォーム管理者作成時にこのワンタイムトークンを入力します。
+ブラウザで `http://127.0.0.1:18080` を開きます。最初のプラットフォーム管理者作成時にこのワンタイムトークンを入力します。
 
 公開済みリリースは `deltarag-compose-vX.Y.Z.tar.gz` を展開して起動します。
 

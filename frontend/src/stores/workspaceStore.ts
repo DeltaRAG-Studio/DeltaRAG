@@ -1,7 +1,17 @@
 import { create } from "zustand";
 
 export type ThemePreference = "system" | "light" | "dark";
-export type LocalePreference = "system" | "zh" | "en";
+export type LocalePreference = "system" | "zh" | "zh-TW" | "en" | "de" | "fr" | "es";
+
+const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
+  "system",
+  "zh",
+  "zh-TW",
+  "en",
+  "de",
+  "fr",
+  "es",
+]);
 
 function readBool(key: string, fallback: boolean): boolean {
   try {
@@ -35,7 +45,7 @@ function getInitialTheme(): ThemePreference {
 function getInitialLocale(): LocalePreference {
   try {
     const saved = localStorage.getItem("deltarag-locale");
-    if (saved === "zh" || saved === "en" || saved === "system") return saved;
+    if (saved && VALID_LOCALE_PREFS.has(saved)) return saved as LocalePreference;
   } catch {
     // ignore storage errors
   }
@@ -84,9 +94,6 @@ interface WorkspaceState {
 
   chatJumpRailOpen: boolean;
   setChatJumpRailOpen: (open: boolean) => void;
-
-  experimentalLoginPrism: boolean;
-  setExperimentalLoginPrism: (enabled: boolean) => void;
 
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
@@ -158,12 +165,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setChatJumpRailOpen: (open) => {
     writeBool("deltarag-chat-jump-open", open);
     set({ chatJumpRailOpen: open });
-  },
-
-  experimentalLoginPrism: readBool("deltarag-exp-login-prism", false),
-  setExperimentalLoginPrism: (enabled) => {
-    writeBool("deltarag-exp-login-prism", enabled);
-    set({ experimentalLoginPrism: enabled });
   },
 
   commandOpen: false,

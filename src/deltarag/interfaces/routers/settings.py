@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
@@ -32,29 +33,34 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get(
         "/api/v1/system/settings",
         response_model=SystemSettingsResponse,
-        dependencies=[Depends(access.require_settings_access)],
     )
-    async def get_system_settings(request: Request) -> SystemSettingsResponse:
-        return await svc.get_masked_settings(warning_tenant_id=await warning_tenant_id(request))
+    async def get_system_settings(
+        request: Request, include_lab: bool = Depends(access.require_settings_access),
+    ) -> SystemSettingsResponse | JSONResponse:
+        settings = await svc.get_masked_settings(warning_tenant_id=await warning_tenant_id(request))
+        if not include_lab:
+            return JSONResponse(settings.model_dump(mode="json", exclude={"lab"}))
+        return settings
 
     @router.put(
         "/api/v1/system/settings",
         response_model=SystemSettingsResponse,
-        dependencies=[Depends(access.require_settings_access)],
     )
     async def update_system_settings(
         req: SystemSettingsUpdateRequest,
         request: Request,
-    ) -> SystemSettingsResponse:
+        include_lab: bool = Depends(access.require_settings_access),
+    ) -> SystemSettingsResponse | JSONResponse:
         reject_in_demo_mode(svc, "Global model and engine configuration")
-        if req.lab is not None and not svc.cfg.server.resolved_admin_token():
-            status = await svc.rbac.get_status(access.extract_session_token(request))
-            if not status["initialized"]:
-                raise HTTPException(status_code=403, detail="Register a platform administrator to change lab settings.")
+        if req.lab is not None and not include_lab:
+            raise HTTPException(status_code=403, detail="Register a platform administrator to change lab settings.")
         try:
-            return await svc.update_settings(req, warning_tenant_id=await warning_tenant_id(request))
+            settings = await svc.update_settings(req, warning_tenant_id=await warning_tenant_id(request))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not include_lab:
+            return JSONResponse(settings.model_dump(mode="json", exclude={"lab"}))
+        return settings
 
     @router.post(
         "/api/v1/system/settings/test-connection",

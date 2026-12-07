@@ -203,8 +203,8 @@ async def test_multimodal_binding_requires_vision_models(tmp_path: Path) -> None
                 requires_vision=True,
             )
 
-        with pytest.raises(ValueError, match="global embedding model outputs"):
-            await svc.ensure_collection("kb_bad_width", embedding_dim=512)
+        with pytest.raises(ValueError, match="between 16 and 4096"):
+            await svc.ensure_collection("kb_bad_width", embedding_dim=15)
 
         ok = await svc.ensure_collection(
             "kb_ok",

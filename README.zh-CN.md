@@ -134,11 +134,46 @@ flowchart LR
 
 ---
 
-近期版本（`v0.2.5–v0.2.7`）新增三级作用域设置、加密凭据池轮询、零费用在线演示模式（`DELTARAG_DEMO_MODE=true`）、多币种 `/usage` 费用估算、`/benchmark` 实时 SSE 反黑盒流水线、统一路由检索 `routed_search`、持久化异步解析队列 `ingest_jobs`、可选 PostgreSQL RLS、Jina AI 适配以及 **设置 → 实验性功能**（默认全部关闭）。
+近期版本（`v0.2.5–v0.2.8`）新增三级作用域设置、加密凭据池轮询、零费用在线演示模式（`DELTARAG_DEMO_MODE=true`）、多币种 `/usage` 费用估算、`/benchmark` 实时 SSE 反黑盒流水线、统一路由检索 `routed_search`、持久化异步解析队列 `ingest_jobs`、可选 PostgreSQL RLS、Jina AI 与百炼大陆/海外双区适配、6 语种界面与全站骨架屏、双视图数据库可视化、开箱即用内置静态/动态示例集、RBAC CAS 乐观锁与版本化数据库迁移，以及 **设置 → 实验性功能**（默认全部关闭）。
 
 ## 快速开始
 
-### 1. 本地零 Docker 启动
+### 一条 Docker 命令启动（无需克隆）
+
+SQLite 数据及附件保存在 Docker 的 `deltarag_data` 卷中。为避免与宿主机常见服务端口冲突，Docker 宿主机默认端口统一使用非冲突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`）。
+
+```sh
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+```
+
+打开 `http://localhost:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。只在本机试用时，可将端口映射改为 `127.0.0.1:18080:8080`。镜像内已打包 4 套 BEIR/HotpotQA 静态示例与 2 套多版本动态示例，全新服务器即可直接导入。
+
+### 使用 Compose 部署
+
+安装 Docker Compose 后，在仓库根目录运行。向导会引导选择 Lite、Full 或 Demo，配置模型服务、端口和 HTTPS 域名。
+
+```sh
+sh scripts/deploy.sh --wizard
+
+# 仅启动 PostgreSQL 所需组件
+sh scripts/deploy.sh --full --components postgres
+
+# 将域名解析到服务器后，通过 Caddy 自动启用 HTTPS
+sh scripts/deploy.sh --full --domain rag.example.com --proxy caddy
+
+# 启动 Lite 与 Ollama，在 Studio 中选用已安装的模型
+sh scripts/deploy.sh --lite --ollama
+
+# 备份及恢复 Lite，将路径替换为备份命令输出的目录
+sh scripts/deploy.sh --lite --backup
+sh scripts/deploy.sh --lite --restore "./data/lite/backups/<timestamp>"
+```
+
+Windows 使用 `.\scripts\deploy.ps1`，支持 `-Full -Components postgres`、`-Full -Domain rag.example.com -Proxy caddy`、`-Ollama`、`-Backup` 和 `-Restore <path>`。升级和恢复时沿用原部署的模式、数据目录及代理参数。[Docker Compose 安装文档](https://docs.docker.com/compose/install/)
+
+Caddy 需通过公网 DNS 解析，并可从公网访问 TCP 80 和 443 端口，以自动签发证书。`--proxy nginx` 提供 HTTP 代理，适合本地使用或搭配单独配置的 TLS 入口。公网部署会将生成的凭据保存在数据目录的受限文件 `.env.deploy`，首个平台管理员使用其中的 `DELTARAG_BOOTSTRAP_TOKEN` 注册。将已有的本地 PostgreSQL 卷转为公网部署前，先轮换数据库密码，并在启动时提供新密码。
+
+### 本地开发（无需 Docker）
 
 默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。注：默认 Docker 镜像内置 PyMuPDF（不含 `--extra docling`），如需原生 Docling 版面解析请在本地安装 `--extra docling`；MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
 
@@ -161,32 +196,6 @@ pnpm --dir frontend dev
 
 运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
-### 2. 一键启动（轻量模式）
-
-只有 Docker 时也能跑起来：单容器同时提供 Studio 与 API，SQLite 落盘在 `./data/lite`，不附带 PostgreSQL / Qdrant / RustFS / Redis。
-
-Linux 上安装 Docker Engine 和 Docker Compose 插件后，在仓库根目录运行。 [Docker 安装文档](https://docs.docker.com/compose/install/)
-
-**Linux**
-
-```sh
-sh scripts/deploy.sh
-```
-
-**macOS / Git Bash / WSL**
-
-```sh
-./scripts/deploy.sh
-```
-
-**Windows PowerShell**
-
-```powershell
-.\scripts\deploy.ps1
-```
-
-默认地址 `http://127.0.0.1:8080`。首次注册使用数据目录下的 `.bootstrap-token`。需要完整企业栈时用 `--full`（PowerShell 为 `-Full`）。[部署和 API 说明](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
-
 ### 快速升级、自动更新与 Lite 转 Full
 
 `scripts/deploy.sh` 统一适用于 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）及 Lite 转 Full** 所有部署模式，沿用当前端口与数据目录即可（升级 Full / Demo 时附带 `--full` / `--demo`）：
@@ -199,13 +208,13 @@ sh scripts/deploy.sh --full --latest
 # 保留 Lite 数据并按需迁移组件至 Full
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
 
-# 开启后台自动更新（默认每 5 分钟探测 GitHub Release 并自动升级；安装前会请求用户确认）
+# 开启后台自动更新（默认每 60 分钟探测 GitHub Release 并自动升级；安装前会请求用户确认）
 sh scripts/deploy.sh --auto-update
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 或使用 `--latest` 默认拉取 `latest`。省略 `--components` 会启用 PostgreSQL、Qdrant、RustFS 和 Redis，可按需加入 `vllm` 或 `ollama`（选择 Qdrant 会同时启动 PostgreSQL）。迁移期间 Lite 会短暂停机，脚本保留 SQLite 快照和本地附件；加 `--plan` 可先预览部署或自动更新计划。
+省略 `--version` 或使用 `--latest` 默认拉取 `latest`。Full 模式默认启用 PostgreSQL、Qdrant、RustFS 和 Redis。Lite 转 Full 会保留 SQLite 快照和本地附件。升级前自动备份，新镜像健康检查失败时会重启旧镜像。同一标签连续升级失败三次后，自动更新会跳过该标签。用 `--plan` 预览部署或自动更新计划，用 `--uninstall` 移除容器并保留数据与卷。
 
 自动更新会按操作系统自动适配持久化调度器——**Linux**（优先 `systemd --user` timer，回退 `crontab`）、**macOS**（`launchd` LaunchAgent，登录/开机自启）、**Windows PowerShell**（`.\scripts\deploy.ps1 -AutoUpdate` 注册 Task Scheduler）——安装后台/自启任务前必须经用户明确确认（无人值守场景可显式传入 `--yes` / `-Yes`）。
 
@@ -214,12 +223,12 @@ sh scripts/deploy.sh --auto-update-disable
 基于单容器 Lite + Mock 多模态模型启动公网只读体验沙箱（`DELTARAG_DEMO_MODE=true`）：启动自动预置 50 页五版 PDF、SLA/隐私条款多版本 Diff、财报图表与预约生效指引、示范对话及内置 BEIR 评测报告；访客在登录页一键直入只读 `Viewer`，同时锁定全局模型配置、外部 `stdio` MCP、`web_fetch` 与自由注册。
 
 ```sh
-# 本地或服务器单容器演示预览（http://127.0.0.1:8080）
+# 本地或服务器单容器演示预览（http://127.0.0.1:18080）
 ./scripts/deploy.sh --demo
 
 # 公网部署：搭配 Caddy（自动 HTTPS）或 Nginx（多级限流反代）
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
-./scripts/deploy.sh --demo --proxy nginx
+./scripts/deploy.sh --demo --proxy nginx --bind 0.0.0.0
 
 # Windows PowerShell
 .\scripts\deploy.ps1 -Demo
@@ -230,9 +239,9 @@ sh scripts/deploy.sh --auto-update-disable
 
 ### 3. 生产环境栈（Docker Compose）
 
-**部署限制**：启用 RBAC 时，每个数据库仅运行一个 DeltaRAG API worker 和一个副本。用户、工作区与会话共用一条设置记录，写锁仅在进程内生效。多个 worker 或副本共享数据库时，并发写入可能丢失更新。
+**存储说明**：RBAC 状态写入已升级为数据库层 CAS 乐观锁（`compare_and_put_setting`）；Lite SQLite 模式仍建议单写入进程，Full PostgreSQL 部署通过 `schema_migrations` 跟踪版本化结构迁移。
 
-`app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
+`app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。默认宿主机端口已避开常见端口冲突：Studio `:18080`、ParadeDB `:15432`、Qdrant `:16333`/`:16334`、Redis `:16379`、RustFS `:19000`/`:19001`、vLLM `:18001`–`:18003`、Ollama `:21434`。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
 ```bash
 # 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。
@@ -240,7 +249,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-浏览器打开 `http://127.0.0.1:8080`。创建第一位管理员时填入上面的令牌。每个数据库只保留一个 API 实例。数据库端口默认绑定本机回环地址。对外暴露前请改掉示例凭据，并设置 `DELTARAG_COOKIE_SECURE=true`。
+浏览器打开 `http://127.0.0.1:18080`。创建第一位管理员时填入上面的令牌。数据库及底层组件端口默认仅绑定本机回环地址 `127.0.0.1`。对外暴露前请使用随机强凭据（`deploy.sh` 公网模式自动生成），并设置 `DELTARAG_COOKIE_SECURE=true`。
 
 发布包可从 GitHub Releases 下载对应的 `deltarag-compose-vX.Y.Z.tar.gz`，解压后启动已发布镜像：
 
@@ -256,11 +265,11 @@ uv run deltarag-setup --yes --profile enterprise --start
 uv run deltarag-setup --yes --profile vllm --probe-vllm
 ```
 
-`vllm` 在有 NVIDIA GPU 时启动嵌入 `:8001`、重排 `:8002` 和对话 `:8003`。当 DeltaRAG 运行于 Docker 容器内并连接宿主机本地 vLLM / Ollama 时，Compose 已注入 `host.docker.internal:host-gateway` 且本地回环地址会自动回退至 `host.docker.internal`（请确保宿主机 vLLM 使用 `--host 0.0.0.0` 监听而非仅 `127.0.0.1`）。Apple Silicon 不能运行该 CUDA 镜像；`--allow-download --start-vllm` 会安装 PyPI `vllm-metal`，只在 `:8003` 提供小型对话模型，不提供嵌入或重排。
+`vllm` 在有 NVIDIA GPU 时启动嵌入 `:18001`、重排 `:18002` 和对话 `:18003`（可通过 `VLLM_EMBED_PORT` / `VLLM_RERANK_PORT` / `VLLM_LLM_PORT` 覆盖）。当 DeltaRAG 运行于 Docker 容器内并连接宿主机本地 vLLM / Ollama 时，Compose 已注入 `host.docker.internal:host-gateway` 且本地回环地址会自动回退至 `host.docker.internal`（请确保宿主机 vLLM 使用 `--host 0.0.0.0` 监听而非仅 `127.0.0.1`）。Apple Silicon 不能运行该 CUDA 镜像；`--allow-download --start-vllm` 会安装 PyPI `vllm-metal`，只在 `:8003` 提供小型对话模型，不提供嵌入或重排。
 
 ### Ollama 兼容选项
 
-在 **设置 → 模型服务**的嵌入或对话配置中选择 **Ollama（兼容）**，填写本地服务地址（默认 `http://127.0.0.1:11434`）并选择已安装的模型。嵌入维度需匹配模型，例如 `all-minilm` 为 384 维。切换嵌入模型时使用新的知识库。工具调用和图像输入取决于所选对话模型。
+在 **设置 → 模型服务**的嵌入或对话配置中选择 **Ollama（兼容）**，填写本地服务地址（宿主机默认 `http://127.0.0.1:11434`，Docker Compose `--ollama` 宿主机端口默认 `http://127.0.0.1:21434` 或容器内 `http://ollama:11434`）并选择已安装的模型。嵌入维度需匹配模型，例如 `all-minilm` 为 384 维。切换嵌入模型时使用新的知识库。工具调用和图像输入取决于所选对话模型。
 
 可用以下命令运行 CPU 容器并拉取嵌入模型：
 

@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FolderCheck,
   Loader2,
+  Lock,
   Plus,
   Terminal,
   Trash2,
@@ -508,7 +509,7 @@ export function McpTab({
                       {t("mcp.openApp")}
                     </a>
                   )}
-                  {h.can_local_install && (
+                  {canManage && h.can_local_install && (
                     <Button
                       variant={h.deeplink ? "secondary" : "primary"}
                       size="sm"
@@ -593,8 +594,16 @@ export function McpTab({
               </TabsContent>
 
               <TabsContent value="http" className="mt-3 space-y-2">
-                <div className="overflow-x-auto rounded-md border border-hairline bg-sidebar/40 px-3 py-2 font-mono text-[11px] text-fg-secondary">
-                  uv run deltarag-mcp --transport streamable-http --port 8001
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-sidebar/40 px-3 py-2 font-mono text-[11px] text-fg-secondary">
+                  <span className="overflow-x-auto">
+                    uv run deltarag-mcp --transport streamable-http --port 8001
+                  </span>
+                  {mcpCfg?.ssl_detected && (
+                    <Badge className="inline-flex shrink-0 items-center gap-1 border-delta-reused/35 bg-delta-reused/10 font-mono text-[10px] text-delta-reused">
+                      <Lock className="h-2.5 w-2.5" />
+                      HTTPS / SSL
+                    </Badge>
+                  )}
                 </div>
                 <div className="relative">
                   <pre className="overflow-x-auto rounded-lg border border-hairline bg-sidebar/30 p-3.5 pt-11 sm:pt-3.5 sm:pr-24 font-mono text-xs leading-relaxed text-fg-secondary">

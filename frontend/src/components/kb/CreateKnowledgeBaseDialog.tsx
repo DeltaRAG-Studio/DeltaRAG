@@ -140,6 +140,8 @@ export function CreateKnowledgeBaseDialog({
               rerankProfileId={rerankProfileId}
               embeddingDim={embeddingDim}
               requiresVision={requiresVision}
+              globalEmbedDim={globalEmbed?.dimensions ?? health?.embedding_dim ?? 1024}
+              storageBackend={health?.storage_backend}
               globalEmbedSupportsVision={globalEmbedSupportsVision}
               globalRerankVisionOk={globalRerankVisionOk}
               onEmbeddingChange={setEmbeddingProfileId}

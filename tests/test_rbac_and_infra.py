@@ -458,17 +458,25 @@ async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path, 
         "ultradomain_cs",
         "ultradomain_legal",
         "ultradomain_mix",
+        "dynamic_sla_policy",
+        "dynamic_architecture_rfc",
     }
     assert datasets["beir_scifact"]["unavailable_reason"] is None
     assert datasets["beir_scifact"]["commits_count"] == 1
     assert datasets["beir_scifact"]["cases"][0]["expected_sources"] == ["Reference"]
     assert datasets["vidore_tatdqa"]["unavailable_reason"] == "missing"
+    ready = {name for name, row in datasets.items() if row["unavailable_reason"] is None}
+    assert ready == {
+        "beir_scifact", "beir_nfcorpus", "beir_fiqa", "hotpotqa_distractor",
+        "dynamic_sla_policy", "dynamic_architecture_rfc",
+    }
 
     svc = _make_service(tmp_path)
     await svc.start()
     try:
         receipts = await seed_demo_documents(svc, "bench_scifact", dataset="all")
-        assert [receipt.external_id for receipt in receipts] == ["beir/scifact/1.md"]
+        assert len(receipts) == sum(datasets[name]["commits_count"] for name in ready)
+        assert receipts[0].external_id == "beir/scifact/1.md"
         assert receipts[0].version == 1
         with pytest.raises(ValueError, match="unavailable"):
             await seed_demo_documents(svc, "bench_scifact", dataset="vidore_tatdqa")

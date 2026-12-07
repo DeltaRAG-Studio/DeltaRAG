@@ -1,0 +1,95 @@
+"""Transactional, ordered schema migrations shared by the storage backends."""
+
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+CREATE_LEDGER = """
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    checksum TEXT NOT NULL,
+    applied_at TEXT NOT NULL
+)
+"""
+
+SQLITE_BASE_SCHEMA = Path(__file__).with_name("sqlite_initial_schema.sql")
+# Package the same baseline that the ParadeDB container applies on first startup.
+POSTGRES_BASE_SCHEMA = Path(__file__).with_name("postgres_initial_schema.sql")
+_SQLITE_HISTORY = """
+CREATE INDEX IF NOT EXISTS idx_hist_bi_time
+    ON chunks_history(collection_id, valid_from, valid_to, tx_from, tx_to)
+"""
+# PostgreSQL stores those same four bounds as two range columns. GiST supports
+# collection equality (btree_gist) and point containment on both temporal axes.
+_POSTGRES_HISTORY = """
+CREATE INDEX IF NOT EXISTS idx_hist_bi_time
+    ON chunks_history USING gist (collection_id, valid_period, tx_period)
+"""
+
+
+@dataclass(frozen=True)
+class Migration:
+    version: int
+    name: str
+    definition: str
+
+    @property
+    def checksum(self) -> str:
+        return hashlib.sha256(self.definition.strip().encode()).hexdigest()
+
+
+async def run_schema_migrations(
+    conn: Any, *, postgres: bool, bootstrap: Callable[[], Awaitable[None]],
+) -> None:
+    """Run within the caller's transaction, with startup serialized per database."""
+    if postgres:
+        await conn.execute("SELECT pg_advisory_xact_lock(1948486521)")
+    await conn.execute(CREATE_LEDGER)
+    history = _POSTGRES_HISTORY if postgres else _SQLITE_HISTORY
+    base_schema = POSTGRES_BASE_SCHEMA if postgres else SQLITE_BASE_SCHEMA
+    migrations = (
+        Migration(1, "001_initial_schema", base_schema.read_text(encoding="utf-8")),
+        Migration(2, "002_history_bitemporal_indexes", history),
+    )
+    columns = ("version", "name", "checksum")
+    select = "SELECT version, name, checksum FROM schema_migrations ORDER BY version"
+    if postgres:
+        cursor = await conn.execute(select)
+        applied = [tuple(row[key] for key in columns) for row in await cursor.fetchall()]
+    else:
+        async with conn.execute(select) as cursor:
+            applied = [tuple(row) for row in await cursor.fetchall()]
+    expected = [(step.version, step.name, step.checksum) for step in migrations]
+    if applied != expected[:len(applied)]:
+        raise RuntimeError("Database migration history differs from this DeltaRAG version.")
+
+    marker = "%s" if postgres else "?"
+    insert = (
+        "INSERT INTO schema_migrations (version, name, checksum, applied_at) "
+        f"VALUES ({', '.join([marker] * 4)})"
+    )
+    for step in migrations[len(applied):]:
+        if step.version == 1:
+            await bootstrap()
+        else:
+            await conn.execute(step.definition)
+        await conn.execute(insert, (step.version, step.name, step.checksum, datetime.now(UTC).isoformat()))
+
+
+async def execute_sqlite_schema(conn: Any, script: str) -> None:
+    # sqlite3.executescript commits an open transaction before executing.
+    statement = ""
+    for line in script.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            await conn.execute(statement)
+            statement = ""
+    if statement.strip():
+        raise ValueError("Incomplete SQLite schema statement.")

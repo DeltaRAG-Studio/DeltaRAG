@@ -15,7 +15,7 @@ from deltarag.engine.hasher import (
     compute_text_exact_hash,
     compute_visual_exact_hash,
 )
-from deltarag.engine.public_samples import CATALOG, seed_public_datasets
+from deltarag.engine.public_samples import CATALOG, DATASET_GROUPS, seed_public_datasets
 from deltarag.models import BBox, DiffReceipt, ParsedUnit
 from deltarag.parsers.base import ParseResult
 from deltarag.parsers.docling_parser import _build_toc_tree_from_headings
@@ -499,7 +499,7 @@ async def seed_demo_documents(
     historical_spacing: bool = False,
 ) -> list[DiffReceipt]:
     """Import public samples or serve a legacy synthetic fixture by explicit ID."""
-    if dataset == "all" or dataset in CATALOG:
+    if dataset in DATASET_GROUPS or dataset in CATALOG:
         return await seed_public_datasets(service, collection_name, dataset)
 
     now = datetime.now(UTC)

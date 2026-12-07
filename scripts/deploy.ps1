@@ -5,7 +5,7 @@
 #   .\scripts\deploy.ps1 -Demo -Proxy nginx
 #   .\scripts\deploy.ps1 -Full            # enterprise stack (PostgreSQL, Qdrant, RustFS, Redis)
 #   .\scripts\deploy.ps1 -Upgrade         # upgrade in place to latest GHCR image
-#   .\scripts\deploy.ps1 -AutoUpdate      # poll GitHub Releases every 5 min via Task Scheduler
+#   .\scripts\deploy.ps1 -AutoUpdate      # poll GitHub Releases every 60 min via Task Scheduler
 #   .\scripts\deploy.ps1 -Port 9090
 #   .\scripts\deploy.ps1 -Stop
 #   .\scripts\deploy.ps1 -Status
@@ -16,18 +16,26 @@
 param(
   [switch]$Demo,
   [ValidateSet("", "caddy", "nginx")][string]$Proxy = "",
-  [string]$Domain = $env:DEMO_DOMAIN,
+  [string]$Domain = $env:DELTARAG_DOMAIN,
   [switch]$Full,
   [switch]$Vllm,
+  [switch]$Ollama,
+  [switch]$Plan,
+  [switch]$LiteToFull,
+  [string]$Components,
+  [switch]$Backup,
+  [string]$Restore,
+  [switch]$Uninstall,
+  [switch]$PurgeData,
   [switch]$Upgrade,
   [string]$Version = "latest",
   [switch]$AutoUpdate,
   [switch]$DisableAutoUpdate,
   [switch]$AutoUpdateStatus,
   [switch]$AutoUpdateOnce,
-  [ValidateRange(1, 1440)][int]$IntervalMinutes = 5,
+  [ValidateRange(1, 1440)][int]$IntervalMinutes = 60,
   [switch]$Yes,
-  [ValidateRange(1, 65535)][int]$Port = $(if ($env:DELTARAG_APP_PORT) { $env:DELTARAG_APP_PORT } else { 8080 }),
+  [ValidateRange(1, 65535)][int]$Port = $(if ($env:DELTARAG_APP_PORT) { $env:DELTARAG_APP_PORT } else { 18080 }),
   [string]$Bind = $(if ($env:DELTARAG_APP_BIND_HOST) { $env:DELTARAG_APP_BIND_HOST } else { "127.0.0.1" }),
   [string]$DataDir = $env:DELTARAG_DATA_DIR,
   [switch]$NoBuild,
@@ -41,17 +49,33 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $repoRoot
 
 if ($Demo -and $Full) { throw "-Demo cannot be combined with -Full." }
-if ($Vllm -and -not $Full) { throw "-Vllm requires -Full." }
-if ($Proxy -and -not $Demo) { throw "-Proxy requires -Demo." }
+if ($LiteToFull -and ($Demo -or $Full -or $Stop -or $Status -or $Logs -or $Backup -or $Restore -or $Uninstall)) {
+  throw "-LiteToFull starts an existing Lite deployment with selected Full components."
+}
+if ($Components -and -not ($Full -or $LiteToFull)) { throw "-Components requires -Full or -LiteToFull." }
+if ($PurgeData -and -not $Uninstall) { throw "-PurgeData requires -Uninstall." }
+if ($Demo -and -not $Domain) { $Domain = $env:DEMO_DOMAIN }
+if ($Domain -and $Domain -notmatch '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]*[a-z0-9])?$') {
+  throw "-Domain requires a hostname such as rag.example.com."
+}
+if ($Restore) { $Restore = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Restore) }
 if ($Upgrade -and ($Version -notmatch '^(latest|v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?)$')) {
   throw "Supply 'latest' or a published version tag such as v0.2.5."
 }
 if (-not $DataDir) {
-  $DataDir = if ($Full) { "./data" } elseif ($Demo) { "./data/demo" } else { "./data/lite" }
+  $DataDir = if ($Full) { "./data" } elseif ($Demo -and $env:DELTARAG_DEMO_DATA_DIR) { $env:DELTARAG_DEMO_DATA_DIR } elseif ($Demo) { "./data/demo" } else { "./data/lite" }
 }
-$dataDirAbs = [System.IO.Path]::GetFullPath((Join-Path $repoRoot $DataDir))
+$dataDirAbs = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDir)
 $mode = if ($Full) { "full" } elseif ($Demo) { "demo" } else { "lite" }
 $composeFile = if ($Full) { "docker-compose.yml" } elseif ($Demo) { "docker-compose.demo.yml" } else { "docker-compose.lite.yml" }
+$originalMode = $mode
+$componentState = Join-Path $dataDirAbs ".deployment-components"
+$pendingState = "$componentState.pending"
+$deployEnv = Join-Path $dataDirAbs ".env.deploy"
+$failedTags = Join-Path $dataDirAbs ".autoupdate-failed"
+$latest = $null
+$failureCount = 0
+. (Join-Path $PSScriptRoot "deploy_ops.ps1")
 $imageState = Join-Path $dataDirAbs ".deployment-image"
 $versionState = Join-Path $dataDirAbs ".deployment-version"
 $logFile = Join-Path $dataDirAbs "autoupdate.log"
@@ -59,6 +83,60 @@ $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
 $releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "DeltaRAG-Studio/DeltaRAG" }
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
+
+if ($LiteToFull -and -not $Components) { $Components = "postgres,qdrant,rustfs,redis" }
+if ($LiteToFull) {
+  if ($Ollama -and $Components.Split(",") -notcontains "ollama") { $Components += ",ollama" }
+  if ($Vllm -and $Components.Split(",") -notcontains "vllm") { $Components += ",vllm" }
+  foreach ($statePath in @($componentState, $pendingState)) {
+    if ((Test-Path $statePath) -and (Get-Content $statePath -Raw).Trim() -ne $Components) {
+      throw "Use the original component selection to resume a Lite transition."
+    }
+  }
+}
+if (-not $Demo -and -not $Components -and (Test-Path $componentState)) {
+  $Components = (Get-Content $componentState -Raw).Trim()
+}
+if ($originalMode -eq "lite" -and $Components) {
+  $mode = "transition"
+  $composeFile = "docker-compose.yml"
+}
+if ($originalMode -eq "lite" -and (Test-Path $pendingState) -and
+    -not ($LiteToFull -or $Stop -or $Status -or $Logs -or $Backup -or $Restore -or $Uninstall)) {
+  throw "Resume the pending migration with -LiteToFull and its original components."
+}
+$backing = @()
+$postgres = $Full.IsPresent
+if ($Components) {
+  foreach ($component in $Components.Split(",")) {
+    switch ($component) {
+      "postgres" { $postgres = $true }
+      "qdrant" { $postgres = $true; $backing += "qdrant" }
+      "rustfs" { $backing += "rustfs" }
+      "redis" { $backing += "redis" }
+      "vllm" { $Vllm = $true }
+      "ollama" { $Ollama = $true }
+      default { throw "Unknown component: $component" }
+    }
+  }
+  if ($Full -and $Components.Split(",") -notcontains "postgres" -and $backing -notcontains "qdrant") {
+    throw "-Full -Components requires postgres."
+  }
+  if ($postgres) { $backing = @("paradedb") + $backing }
+} elseif ($Full) {
+  $backing = @("paradedb", "qdrant", "rustfs", "redis")
+}
+if ($Demo -and ($Ollama -or $Vllm)) { throw "Demo mode uses mock models." }
+if ($Vllm -and $mode -eq "lite") { throw "-Vllm requires -Full or -LiteToFull." }
+if ($Vllm) { $backing += @("vllm-embedding", "vllm-reranker", "vllm-llm") }
+if ($Ollama) { $backing += "ollama" }
+if ($Components) {
+  $env:DELTARAG_TRANSITION_STORAGE = if ($postgres) { "postgres" } else { "sqlite" }
+  $env:DELTARAG_VECTOR_BACKEND = if ($backing -contains "qdrant") { "qdrant" } else { "embedded" }
+  $env:DELTARAG_OBJECT_STORE = if ($backing -contains "rustfs") { "rustfs_s3" } else { "local" }
+  $env:DELTARAG_CACHE_BACKEND = if ($backing -contains "redis") { "redis" } else { "memory" }
+}
+
 
 function Write-AutoLog([string]$Message) {
   New-Item -ItemType Directory -Force -Path $dataDirAbs | Out-Null
@@ -70,7 +148,8 @@ function Write-AutoLog([string]$Message) {
 
 function Get-LatestReleaseTag {
   try {
-    $resp = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/latest" -Headers @{ "User-Agent" = "DeltaRAG-Deploy/1.0" } -TimeoutSec 15
+    $releaseApi = if ($env:DELTARAG_RELEASE_API_URL) { $env:DELTARAG_RELEASE_API_URL } else { "https://api.github.com/repos/$releaseRepo/releases/latest" }
+    $resp = Invoke-RestMethod -Uri $releaseApi -Headers @{ "User-Agent" = "DeltaRAG-Deploy/1.0" } -TimeoutSec 15
     $tag = [string]$resp.tag_name
     if ($tag -match '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { return $tag }
   } catch { }
@@ -100,11 +179,35 @@ function Get-TickArgs {
   $parts = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$repoRoot\scripts\deploy.ps1`"")
   if ($Full) { $parts += "-Full" }
   if ($Vllm) { $parts += "-Vllm" }
+  if ($Ollama) { $parts += "-Ollama" }
+  if ($Full -and $Components) { $parts += @("-Components", $Components) }
   if ($Demo) { $parts += "-Demo" }
   if ($Proxy) { $parts += @("-Proxy", $Proxy) }
   if ($Domain) { $parts += @("-Domain", "`"$Domain`"") }
   $parts += @("-Port", "$Port", "-Bind", "`"$Bind`"", "-DataDir", "`"$dataDirAbs`"", "-AutoUpdateOnce")
   return ($parts -join " ")
+}
+
+if ($Plan) {
+  $services = @("app") + $backing
+  if ($Proxy) { $services += $Proxy }
+  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version" }
+    elseif (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
+    else { "local build" }
+  Write-Output "mode=$mode" "data=$DataDir" "services=$($services -join ' ')" "image=$plannedImage" "proxy=$Proxy" "domain=$Domain"
+  if ($AutoUpdate) {
+    Write-Output "action=auto-update" "interval=${IntervalMinutes}m" "scheduler=task-scheduler" "command=$(Get-TickArgs)"
+  } elseif ($AutoUpdateOnce) {
+    Write-Output "action=auto-update-once"
+  }
+  exit 0
+}
+
+if ($Vllm -and -not ($Stop -or $Status -or $Logs -or $Backup -or $Restore -or $Uninstall -or $AutoUpdateStatus -or $DisableAutoUpdate -or $AutoUpdate)) {
+  $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+  if ($architecture -eq "Arm64" -or $env:OS -ne "Windows_NT" -or -not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
+    throw "vLLM requires a supported NVIDIA GPU host. Use -Ollama on this host."
+  }
 }
 
 if ($AutoUpdateStatus) {
@@ -160,6 +263,8 @@ if ($AutoUpdate) {
 
 if ($AutoUpdateOnce) {
   New-Item -ItemType Directory -Force -Path $dataDirAbs | Out-Null
+  try { $updateLock = [IO.File]::Open($lockFile, "OpenOrCreate", "ReadWrite", "None") }
+  catch [System.IO.IOException] { Write-AutoLog "Another update is already running."; exit 0 }
   $latest = Get-LatestReleaseTag
   if (-not $latest) {
     Write-AutoLog "Failed to query latest GitHub release for $releaseRepo; will retry next cycle."
@@ -170,25 +275,23 @@ if ($AutoUpdateOnce) {
     Write-AutoLog "Up to date ($latest)."
     exit 0
   }
+  if (Test-Path $failedTags) {
+    $failureCount = @(Get-Content $failedTags | Where-Object { $_ -eq $latest }).Count
+  }
+  if ($failureCount -ge 3) {
+    Write-AutoLog "Skipping $latest after three failed upgrades."
+    exit 0
+  }
   Write-AutoLog "New release detected: $(if ($cur) { $cur } else { 'unknown' }) -> $latest. Upgrading ($mode)..."
   $Upgrade = $true
   $Version = $latest
 }
 
-function Test-Docker {
-  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Write-Error "Docker is required. Install Docker Desktop: https://www.docker.com/products/docker-desktop/"
-  }
-  docker info *> $null
-  if ($LASTEXITCODE -ne 0) {
-    Write-Error "Docker daemon is not running. Start Docker Desktop and retry."
-  }
-}
-
-Test-Docker
-
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Install Docker Desktop." }
 docker compose version *> $null
 if ($LASTEXITCODE -ne 0) { throw "Docker Compose v2 is required." }
+docker info *> $null
+if ($LASTEXITCODE -ne 0) { throw "Cannot reach the Docker daemon. Start Docker Desktop and retry." }
 
 if ($Upgrade) {
   $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version"
@@ -199,68 +302,106 @@ if ($Upgrade) {
 }
 
 $env:DELTARAG_APP_PORT = "$Port"
-$env:DELTARAG_APP_BIND_HOST = $Bind
-$env:DELTARAG_DATA_DIR = $DataDir
-if ($Demo) {
-  $env:DELTARAG_DEMO_DATA_DIR = $DataDir
-  if ($Domain) { $env:DEMO_DOMAIN = $Domain }
+$env:DELTARAG_APP_BIND_HOST = if ($Bind -eq "localhost") { "127.0.0.1" }
+  elseif ($Bind.Contains(":") -and -not $Bind.StartsWith("[")) { "[$Bind]" } else { $Bind }
+$env:DELTARAG_DATA_DIR = $dataDirAbs
+if ($Demo) { $env:DELTARAG_DEMO_DATA_DIR = $dataDirAbs }
+if ($Domain -or $Proxy -eq "caddy") { $env:DELTARAG_COOKIE_SECURE = "true" }
+
+$composeOptions = @("-f", $composeFile)
+if ($mode -eq "transition") {
+  $project = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { "deltarag-lite" }
+  $composeOptions = @("-p", $project) + $composeOptions + @("-f", "docker-compose.transition.yml")
+}
+if ($composeFile -eq "docker-compose.yml") {
+  $composeOptions += @("--profile", "enterprise", "--profile", "vllm", "--profile", "ollama")
+} elseif ($Ollama) {
+  $composeOptions += @("-f", "docker-compose.ollama.yml", "--profile", "ollama")
+}
+if ($Proxy) {
+  $composeOptions += @("-f", "docker-compose.proxy.yml", "--profile", $Proxy)
+  $env:DELTARAG_DOMAIN = if ($Domain) { $Domain } else { "localhost" }
+  if (-not $env:DELTARAG_PROXY_BIND_HOST) {
+    $env:DELTARAG_PROXY_BIND_HOST = if ($Domain -and (Test-Loopback $Bind)) { "0.0.0.0" } else { $env:DELTARAG_APP_BIND_HOST }
+  }
+  if ($Demo -and $Proxy -eq "nginx") { $env:DELTARAG_NGINX_CONFIG = "./deploy/demo/nginx.conf" }
 }
 
-function Invoke-Compose {
-  $options = @("-f", $composeFile)
-  if ($Full) { $options += @("--profile", "enterprise") }
-  if ($Vllm) { $options += @("--profile", "vllm") }
-  if ($Proxy) { $options += @("--profile", $Proxy) }
-  & docker compose @options @args
-  if ($LASTEXITCODE -ne 0) { throw "Docker Compose failed with exit code $LASTEXITCODE." }
+function Start-DeltaRag([string]$BuildFlag) {
+  if ($backing.Count) { Invoke-Compose up -d --no-deps --wait --wait-timeout 180 @backing }
+  Confirm-PublicPostgres
+  Invoke-Compose up -d --no-deps $BuildFlag --wait --wait-timeout 180 app
+  if ($Proxy) { Invoke-Compose up -d --no-deps --wait --wait-timeout 180 $Proxy }
 }
 
-if ($Stop) {
-  Write-Host "Stopping DeltaRAG ($mode mode)..."
-  Invoke-Compose down
-  Write-Host "Stopped. Data in $DataDir is preserved."
+function Start-Or-Migrate([string]$BuildFlag) {
+  if ($LiteToFull -and -not (Test-Path $componentState)) {
+    if (-not (Test-Path (Join-Path $dataDirAbs "deltarag.db"))) { throw "No Lite database in $dataDirAbs." }
+    if ($BuildFlag -eq "--build") { Invoke-Compose build app }
+    if ($backing.Count) { Invoke-Compose up -d --no-deps --wait --wait-timeout 180 @backing }
+    Confirm-PublicPostgres
+    Set-Content -Encoding ascii -Path $pendingState -Value $Components
+    Invoke-Compose stop app
+    Invoke-Compose run --rm --no-deps -T --entrypoint python -v "${PSScriptRoot}/migrate_lite.py:/app/migrate_lite.py:ro" app /app/migrate_lite.py
+    Start-DeltaRag "--no-build"
+    Move-Item -Force $pendingState $componentState
+  } else {
+    Start-DeltaRag $BuildFlag
+  }
+}
+
+if ($env:DELTARAG_INTERNAL_BIND_HOST -and -not (Test-Loopback $env:DELTARAG_INTERNAL_BIND_HOST)) {
+  throw "DELTARAG_INTERNAL_BIND_HOST must keep backing services on loopback."
+}
+if (-not $env:DELTARAG_INTERNAL_BIND_HOST) { $env:DELTARAG_INTERNAL_BIND_HOST = "127.0.0.1" }
+if ($env:DELTARAG_INTERNAL_BIND_HOST -eq "localhost") { $env:DELTARAG_INTERNAL_BIND_HOST = "127.0.0.1" }
+if ($env:DELTARAG_INTERNAL_BIND_HOST -eq "::1") { $env:DELTARAG_INTERNAL_BIND_HOST = "[::1]" }
+$publicDeployment = -not (Test-Loopback $Bind) -or $Domain -or ($Proxy -and -not (Test-Loopback $env:DELTARAG_PROXY_BIND_HOST))
+
+if ($Stop) { Invoke-Compose down; Write-Host "Data in $dataDirAbs is preserved."; exit 0 }
+if ($Status) { Invoke-Compose ps; exit 0 }
+if ($Logs) { Invoke-Compose logs -f --tail 120; exit 0 }
+if ($Uninstall) {
+  Remove-DeltaRag
+  Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
   exit 0
 }
-
-if ($Status) {
-  Invoke-Compose ps
+if ($Backup) { New-DeploymentBackup; exit 0 }
+if ($Restore) {
+  New-Item -Type Directory -Force -Path $dataDirAbs | Out-Null
+  if ($publicDeployment) { Initialize-PublicSecrets }
+  Test-StartPreflight
+  Restore-DeploymentBackup
   exit 0
 }
-
-if ($Logs) {
-  Invoke-Compose logs -f --tail 120
-  exit 0
-}
-
-Write-Host $(if ($Full) {
-  "Starting DeltaRAG with the enterprise stack (PostgreSQL/ParadeDB, Qdrant, RustFS, Redis)..."
-} elseif ($Demo) {
-  "Starting DeltaRAG in online demo mode (Lite + Mock, zero API cost)..."
-} else {
-  "Starting DeltaRAG in lightweight mode (single container, SQLite)..."
-})
 
 New-Item -ItemType Directory -Force -Path $dataDirAbs | Out-Null
+if ($publicDeployment) { Initialize-PublicSecrets }
+Test-StartPreflight
 
-if ($Upgrade) {
-  & docker pull $env:DELTARAG_IMAGE
-  if ($LASTEXITCODE -ne 0) { throw "Failed to pull $($env:DELTARAG_IMAGE)." }
+try {
+  if ($Upgrade) { Update-DeltaRagImage } else {
+    Start-Or-Migrate $(if ($NoBuild) { "--no-build" } else { "--build" })
+  }
+} catch {
+  if ($latest) {
+    Add-Content -Path $failedTags -Value $latest
+    Write-AutoLog "Upgrade to $latest failed (attempt $($failureCount + 1)/3)."
+  }
+  throw
 }
+if ($Full -and $Components) { Set-Content -Encoding ascii -Path $componentState -Value $Components }
 
-$upArgs = @("up", "-d", "--wait", "--wait-timeout", "180")
-if ($NoBuild) { $upArgs += "--no-build" } else { $upArgs += "--build" }
-Invoke-Compose @upArgs
-
-if ($Upgrade) {
-  Set-Content -Path $imageState -Value $env:DELTARAG_IMAGE -NoNewline
-  $resolved = if ($Version -eq "latest") { (Get-CurrentDeployedVersion) } else { $Version }
-  if ($resolved) { Set-Content -Path $versionState -Value $resolved -NoNewline }
+if ($Proxy -eq "caddy") {
+  Write-Host "DeltaRAG is ready. Open https://$env:DELTARAG_DOMAIN."
+} elseif ($Proxy -eq "nginx") {
+  Write-Host "DeltaRAG is ready behind Nginx."
+} else {
+  Write-Host "DeltaRAG is ready on port $Port. Open http://localhost:$Port"
 }
-
-Write-Host "DeltaRAG is ready on port $Port. Open http://localhost:$Port"
-Write-Host "Mode: $mode | data: $DataDir"
-if ($Demo) {
-  Write-Host "Online Demo Mode enabled (zero-cost mock models, preloaded multi-version libraries, 1-click viewer entry)."
-} elseif (-not $Full -and (Test-Path (Join-Path $dataDirAbs ".bootstrap-token"))) {
-  Write-Host "For first-run registration, find the bootstrap token in $DataDir\.bootstrap-token."
+Write-Host "Mode: $mode | data: $dataDirAbs"
+if (-not $Demo -and (Test-Path $deployEnv)) {
+  Write-Host "For first-run registration, find DELTARAG_BOOTSTRAP_TOKEN in $deployEnv."
+} elseif (-not $Demo -and (Test-Path (Join-Path $dataDirAbs ".bootstrap-token"))) {
+  Write-Host "For first-run registration, find the bootstrap token in $dataDirAbs/.bootstrap-token."
 }

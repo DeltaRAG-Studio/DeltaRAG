@@ -10,6 +10,7 @@ import type {
   ChunkRecord,
   CollectionAccessDetail,
   CollectionInfo,
+  CollectionVisualizationResponse,
   CustomSkillCreateRequest,
   CustomSkillView,
   DeleteReceipt,
@@ -390,11 +391,24 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  testSmtp: (to: string) =>
+  testSmtp: (
+    to: string,
+    smtp?: {
+      enabled?: boolean;
+      host?: string;
+      port?: number;
+      username?: string;
+      password?: string;
+      clear_password?: boolean;
+      from_address?: string;
+      from_name?: string;
+      security?: "starttls" | "ssl" | "none";
+    },
+  ) =>
     request<{ ok: boolean; to: string }>("/api/v1/identity/smtp/test", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ to }),
+      body: JSON.stringify(smtp ? { to, smtp } : { to }),
     }),
 
   getCollectionAccess: (name: string) =>
@@ -859,6 +873,11 @@ export const api = {
   listCommits: (collection: string, limit = 25) =>
     request<RecentCommitItem[]>(
       `/api/v1/collections/${encodeURIComponent(collection)}/commits?limit=${limit}`,
+    ),
+
+  visualizeCollection: (collection: string, maxChunks = 400) =>
+    request<CollectionVisualizationResponse>(
+      `/api/v1/collections/${encodeURIComponent(collection)}/visualize?max_chunks=${maxChunks}`,
     ),
 
   // Documents

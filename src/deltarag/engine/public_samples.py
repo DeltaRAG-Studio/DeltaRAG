@@ -1,110 +1,169 @@
-"""Import reproducible samples prepared from public datasets."""
+"""Import public evaluation samples and offline multi-version examples."""
 
 from __future__ import annotations
 
 import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from deltarag.engine.hasher import compute_phash, compute_visual_exact_hash
+from deltarag.engine.public_sample_catalog import FILE_BACKED_CATALOG
 from deltarag.models import BBox, DiffReceipt, ParsedUnit
 from deltarag.parsers.base import ParseResult
 from deltarag.parsers.docling_parser import _build_toc_tree_from_headings
+from deltarag.storage.bitemporal import ensure_utc
 
 if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
 
-DATASETS_DIR = Path(
-    os.getenv(
-        "DELTARAG_SAMPLE_DATASETS_DIR",
-        str(Path(__file__).resolve().parents[3] / "benchmarks" / "datasets"),
-    )
-).resolve()
+BUNDLED_SAMPLES_DIR = Path(__file__).resolve().parent / "bundled_samples"
 
+
+def _datasets_dir() -> Path:
+    if override := os.getenv("DELTARAG_SAMPLE_DATASETS_DIR"):
+        return Path(override).resolve()
+    repo_dir = BUNDLED_SAMPLES_DIR.parents[3] / "benchmarks" / "datasets"
+    cwd_dir = Path.cwd() / "benchmarks" / "datasets"
+    return next((path for path in (repo_dir, cwd_dir) if path.is_dir()), cwd_dir).resolve()
+
+
+DATASETS_DIR = _datasets_dir()
+
+
+BUILTIN_SOURCE_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/src/deltarag/engine/public_samples.py"
 CATALOG = {
-    "beir_scifact": (
-        "BEIR SciFact · 科学事实检索",
-        "BEIR SciFact · Scientific retrieval",
-        "原始科学摘要、官方查询和相关性标注，包含词法相似的干扰文献。",
-        "Original scientific abstracts, labeled queries, and lexical distractors.",
-        "https://github.com/beir-cellar/beir/wiki/Datasets-available",
-        ["BEIR", "Retrieval"],
+    **FILE_BACKED_CATALOG,
+    "dynamic_sla_policy": (
+        "企业 SLA 与隐私政策 · 多版本",
+        "Enterprise SLA and Privacy Policy · Multi-version",
+        "比较服务可用性承诺和隐私条款的历史版本，查看待生效的 SLA。",
+        "Compare historical availability commitments and privacy terms, and inspect a scheduled SLA.",
+        BUILTIN_SOURCE_URL,
+        ["SLA", "Privacy", "Point in time", "Staged"],
     ),
-    "beir_nfcorpus": (
-        "BEIR NFCorpus · 医学文献检索",
-        "BEIR NFCorpus · Medical retrieval",
-        "原始医学文献和分级相关性标注，适合对照召回与排序。",
-        "Medical documents and graded relevance labels for recall and ranking checks.",
-        "https://github.com/beir-cellar/beir/wiki/Datasets-available",
-        ["BEIR", "Graded relevance"],
-    ),
-    "hotpotqa_distractor": (
-        "HotpotQA · 多跳问答",
-        "HotpotQA · Multi-hop QA",
-        "使用官方 distractor 验证集，保留维基百科干扰段落、参考答案和支持事实来源。",
-        "Official distractor validation examples with Wikipedia distractors, reference answers and supporting sources.",
-        "https://hotpotqa.github.io/",
-        ["QA", "Supporting facts"],
-    ),
-    "vidore_tatdqa": (
-        "ViDoRe TAT-DQA · 财报视觉页",
-        "ViDoRe TAT-DQA · Financial page retrieval",
-        "官方测试集已在本地：277 张财报页、1663 条查询。导入使用这些图片，不再重新下载。需要视觉嵌入模型。",
-        "The official test split is stored locally: 277 financial pages and 1,663 queries. Import uses those images. A vision embedding model is required.",
-        "https://huggingface.co/datasets/vidore/tatdqa_test",
-        ["ViDoRe", "Vision"],
-    ),
-    "beir_fiqa": (
-        "BEIR FiQA-2018 · 金融问答检索",
-        "BEIR FiQA-2018 · Financial QA",
-        "StackExchange 金融问答的官方语料、查询和相关性标注，用来核对专业问答的召回。",
-        "Official financial QA passages, queries, and relevance labels from the BEIR FiQA-2018 task.",
-        "https://sites.google.com/view/fiqa/",
-        ["BEIR", "Finance"],
-    ),
-    "nist_fips203": (
-        "NIST FIPS 203 · 草案与终稿",
-        "NIST FIPS 203 · Draft and final",
-        "将官方草案和发布版作为同一文档的两个版本，体验差异和历史时间点检索。",
-        "Compare the official draft and final PDF as two versions of one document, with a point-in-time query.",
-        "https://csrc.nist.gov/pubs/fips/203/final",
-        ["PDF", "Point in time"],
-    ),
-    "ultradomain_agriculture": (
-        "UltraDomain · 农业",
-        "UltraDomain · Agriculture",
-        "LightRAG 评测用的农业长文档，已保存在本地，导入不再重新下载。",
-        "The agriculture long documents used by the LightRAG evaluation, stored locally.",
-        "https://huggingface.co/datasets/TommyChien/UltraDomain",
-        ["UltraDomain", "Long document"],
-    ),
-    "ultradomain_cs": (
-        "UltraDomain · 计算机",
-        "UltraDomain · Computer science",
-        "LightRAG 评测用的计算机长文档，已保存在本地，导入不再重新下载。",
-        "The computer-science long documents used by the LightRAG evaluation, stored locally.",
-        "https://huggingface.co/datasets/TommyChien/UltraDomain",
-        ["UltraDomain", "Long document"],
-    ),
-    "ultradomain_legal": (
-        "UltraDomain · 法律",
-        "UltraDomain · Legal",
-        "LightRAG 评测用的法律长文档，已保存在本地，导入不再重新下载。",
-        "The legal long documents used by the LightRAG evaluation, stored locally.",
-        "https://huggingface.co/datasets/TommyChien/UltraDomain",
-        ["UltraDomain", "Long document"],
-    ),
-    "ultradomain_mix": (
-        "UltraDomain · 混合",
-        "UltraDomain · Mix",
-        "LightRAG 评测用的混合域长文档，已保存在本地，导入不再重新下载。",
-        "The mixed-domain long documents used by the LightRAG evaluation, stored locally.",
-        "https://huggingface.co/datasets/TommyChien/UltraDomain",
-        ["UltraDomain", "Long document"],
+    "dynamic_architecture_rfc": (
+        "分布式架构与 API 规范 · 多版本",
+        "Distributed Architecture and API Specification · Multi-version",
+        "跟踪服务架构、API 契约和文档目录的变更，并查看未变更内容的复用。",
+        "Track service architecture, API contracts and outline changes, and inspect reuse of unchanged content.",
+        BUILTIN_SOURCE_URL,
+        ["Architecture", "API", "Diff", "TOC"],
     ),
 }
+DATASET_GROUPS = frozenset({"all", "static", "dynamic"})
+
+
+def _revisions(
+    external_id: str,
+    title: str,
+    shared_sections: str,
+    versions: list[tuple[str, str]],
+) -> list[dict[str, str]]:
+    return [
+        {
+            "external_id": external_id,
+            "title": title,
+            "valid_from": date,
+            "text": f"{shared_sections}\n\n{revised_sections}",
+        }
+        for date, revised_sections in versions
+    ]
+
+
+def _sla_policy() -> dict[str, Any]:
+    scheduled = (datetime.now(UTC) + timedelta(days=95)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    sla_title = "Northstar Enterprise SLA"
+    privacy_title = "Northstar Privacy Policy"
+    return {
+        "documents": [
+            *_revisions(
+                "samples/sla-policy/enterprise-sla.md", sla_title,
+                "## Scope\nThe enterprise SLA covers the production API and web console. "
+                "Sandbox traffic and customer-managed networks are excluded.\n\n"
+                "## Measurement\nAvailability is measured per calendar month from synthetic probes "
+                "in three regions. Approved maintenance is excluded.",
+                [
+                    ("2024-01-01", ("## Availability\nThe monthly availability commitment is 99.5%. "
+                     "A missed target earns a 5% service credit.")),
+                    ("2024-05-01", ("## Availability\nThe monthly availability commitment is 99.9%. "
+                     "A missed target earns a 10% service credit.\n\n"
+                     "## Incident response\nCritical incidents receive an initial response within 30 minutes.")),
+                    (scheduled.isoformat(), ("## Availability\nThe monthly availability commitment is 99.95%. "
+                     "A missed target earns a 15% service credit.\n\n"
+                     "## Incident response\nCritical incidents receive an initial response within 15 minutes.")),
+                ],
+            ),
+            *_revisions(
+                "samples/sla-policy/privacy-policy.md", privacy_title,
+                "## Data collection\nThe service collects account identifiers, billing contacts, and API telemetry.\n\n"
+                "## Deletion requests\nVerified data deletion requests are handled by the privacy team.",
+                [
+                    ("2024-02-01", "## Retention\nAPI access logs are retained for 180 days."),
+                    ("2024-06-01", ("## Retention\nAPI access logs are retained for 90 days. "
+                     "Billing records follow the finance retention schedule.")),
+                    ("2024-10-01", ("## Retention\nAPI access logs are retained for 30 days. "
+                     "Billing records follow the finance retention schedule.\n\n"
+                     "## Subprocessors\nEnterprise administrators receive 30 days' notice of new subprocessors.")),
+                ],
+            ),
+        ],
+        "cases": [
+            {"query": "What monthly availability did Northstar promise in March 2024?",
+             "answer": "99.5%", "expected_sources": [sla_title], "at_time": "2024-03-15T00:00:00Z"},
+            {"query": "How long does Northstar retain API access logs under the current privacy policy?",
+             "answer": "30 days", "expected_sources": [privacy_title]},
+        ],
+    }
+
+
+def _architecture_rfc() -> dict[str, Any]:
+    rfc_title = "Atlas Distributed Architecture RFC"
+    api_title = "Atlas Job API Specification"
+    return {
+        "documents": [
+            *_revisions(
+                "samples/architecture-rfc/distributed-architecture.md", rfc_title,
+                "## Reliability goals\nThe platform must survive a worker failure without losing acknowledged jobs.\n\n"
+                "## Observability\nEvery job carries a correlation ID across the API, scheduler, and execution logs.",
+                [
+                    ("2024-01-01", "## Task queue\nA single PostgreSQL queue dispatches jobs. Workers claim jobs using row locks."),
+                    ("2024-05-01", ("## Dispatch topology\nKafka partitions jobs by tenant.\n\n"
+                     "### Delivery guarantees\nAt-least-once delivery requires idempotent workers.")),
+                    ("2024-09-01", ("## Dispatch topology\nKafka partitions jobs by tenant and region.\n\n"
+                     "### Region failover\nA standby region consumes the durable outbox after failover.\n\n"
+                     "### Delivery guarantees\nAt-least-once delivery requires idempotent workers.")),
+                ],
+            ),
+            *_revisions(
+                "samples/architecture-rfc/job-api.md", api_title,
+                "## Authentication\nClients send a workspace access token in the Authorization header.\n\n"
+                "## Error responses\nErrors use a stable machine-readable code and a correlation ID.",
+                [
+                    ("2024-02-01", "## Submit jobs\nPOST /v1/jobs creates a job and returns its identifier."),
+                    ("2024-06-01", ("## Job lifecycle\nPOST /v1/jobs accepts an Idempotency-Key header.\n\n"
+                     "### Polling\nGET /v1/jobs/{id} returns the job status.")),
+                    ("2024-10-01", ("## Job lifecycle\nPOST /v2/jobs requires an Idempotency-Key header.\n\n"
+                     "### Polling\nGET /v2/jobs/{id} returns the job status.\n\n"
+                     "### Cancellation\nPOST /v2/jobs/{id}/cancel requests cancellation of a queued job.")),
+                ],
+            ),
+        ],
+        "cases": [
+            {"query": "How did Atlas dispatch jobs in March 2024?", "answer": "A PostgreSQL queue with row locks.",
+             "expected_sources": [rfc_title], "at_time": "2024-03-15T00:00:00Z"},
+            {"query": "How can a client cancel a queued Atlas job?", "answer": "POST /v2/jobs/{id}/cancel",
+             "expected_sources": [api_title]},
+        ],
+    }
+
+
+BUILTIN_DATASETS = {
+    "dynamic_sla_policy": _sla_policy,
+    "dynamic_architecture_rfc": _architecture_rfc,
+}
+DYNAMIC_DATASETS = frozenset({"nist_fips203", *BUILTIN_DATASETS})
 
 
 def _asset(relative: str) -> Path:
@@ -144,7 +203,7 @@ def _documents_from_jsonl(dataset: str, relative: str) -> list[dict[str, Any]]:
     return documents
 
 
-def _load(dataset: str, *, include_text: bool = False) -> dict[str, Any] | None:
+def _load_local(dataset: str, *, include_text: bool) -> dict[str, Any] | None:
     path = DATASETS_DIR / "studio" / f"{dataset}.json"
     if not path.is_file():
         return None
@@ -161,6 +220,18 @@ def _load(dataset: str, *, include_text: bool = False) -> dict[str, Any] | None:
     return data
 
 
+def _load(dataset: str, *, include_text: bool = False) -> dict[str, Any] | None:
+    if dataset in BUILTIN_DATASETS:
+        return BUILTIN_DATASETS[dataset]()
+    if dataset not in CATALOG:
+        return None
+    data = _load_local(dataset, include_text=include_text)
+    if data is not None:
+        return data
+    bundled = BUNDLED_SAMPLES_DIR / f"{dataset}.json"
+    return json.loads(bundled.read_text(encoding="utf-8")) if bundled.is_file() else None
+
+
 def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
     cards = []
     for dataset, (title_zh, title_en, desc_zh, desc_en, source_url, tags) in CATALOG.items():
@@ -171,6 +242,7 @@ def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
         cards.append(
             {
                 "id": dataset,
+                "category": "dynamic" if dataset in DYNAMIC_DATASETS else "static",
                 "title_zh": title_zh,
                 "title_en": title_en,
                 "desc_zh": desc_zh,
@@ -214,11 +286,13 @@ def _visual_page(doc: dict, path: Path) -> ParseResult:
 async def seed_public_datasets(
     service: DeltaRAGService, collection: str, dataset: str
 ) -> list[DiffReceipt]:
-    if dataset == "all":
+    target = await service.get_collection(collection)
+    embedder = service.embedder_for_collection(target) if target else service.embedder
+    if dataset in DATASET_GROUPS:
         targets = [
             card["id"]
-            for card in list_sample_datasets(service.embedder.supports_vision)
-            if card["unavailable_reason"] is None
+            for card in list_sample_datasets(embedder.supports_vision)
+            if card["unavailable_reason"] is None and (dataset == "all" or card["category"] == dataset)
         ]
         if not targets:
             raise ValueError(
@@ -231,7 +305,7 @@ async def seed_public_datasets(
         data = _load(name, include_text=True)
         if data is None:
             raise ValueError(f"{name} is unavailable. Run benchmarks/prepare_studio_samples.py.")
-        if name == "vidore_tatdqa" and not service.embedder.supports_vision:
+        if name == "vidore_tatdqa" and not embedder.supports_vision:
             raise ValueError("ViDoRe TAT-DQA requires a vision embedding model.")
         for doc in data["documents"]:
             args = {
@@ -239,12 +313,13 @@ async def seed_public_datasets(
                 "external_id": doc["external_id"],
                 "title": doc["title"],
             }
+            if date := doc.get("valid_from"):
+                args["valid_from"] = ensure_utc(datetime.fromisoformat(date))
             if doc.get("kind") == "pdf":
                 receipt = await service.upsert_file(
                     **args,
                     file_path=_asset(doc["asset"]),
                     async_embed=True,
-                    valid_from=datetime.fromisoformat(doc["valid_from"]).replace(tzinfo=UTC),
                 )
             elif doc.get("kind") == "visual":
                 receipt = await service.upsert_parsed(

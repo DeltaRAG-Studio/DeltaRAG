@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 import httpx
 
+from deltarag.dashscope_endpoints import dashscope_host
 from deltarag.engine.chat_purposes import generate_chat_purposes
 from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
@@ -252,9 +253,11 @@ async def list_all_chat_skills(
     """Return built-in skills merged with user-uploaded/created enabled skills."""
     runtime = runtime or await load_effective_settings(service, workspace_id, user_id)
     items: list[dict[str, Any]] = [
-        {**s, "builtin": True, "enabled": True} for s in AVAILABLE_SKILLS if runtime.allowed("skills", s["id"])
+        {**s, "builtin": True, "enabled": True, "scope_type": "platform"}
+        for s in AVAILABLE_SKILLS
+        if runtime.allowed("skills", s["id"], "platform")
     ]
-    for custom in await service.skills.effective(workspace_id, user_id if runtime.personal_allowed else ""):
+    for custom in await service.skills.effective(runtime.workspace, runtime.user if runtime.personal_allowed else ""):
         if not custom.enabled or not runtime.allowed("skills", custom.id, custom.scope_type):
             continue
         items.append(
@@ -267,6 +270,7 @@ async def list_all_chat_skills(
                 "prompt": custom.prompt,
                 "builtin": False,
                 "scope_type": custom.scope_type,
+                "source_filename": custom.source_filename,
                 "enabled": custom.enabled,
             }
         )
@@ -968,7 +972,7 @@ async def stream_chat_turn(
     allowed_skill_ids = {skill["id"] for skill in all_skills}
     default_skills = runtime.default_ids("skills", allowed_skill_ids)
     skill_ids = (
-        set(enabled_skills) if enabled_skills is not None
+        allowed_skill_ids.intersection(enabled_skills) if enabled_skills is not None
         else {skill["id"] for skill in all_skills if skill["builtin"]} | set(default_skills or allowed_skill_ids)
     )
     skill_prompts = [s["prompt"] for s in all_skills if s["id"] in skill_ids]
@@ -1126,7 +1130,7 @@ async def stream_chat_turn(
     if api_key and not is_ollama:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    is_dashscope = "dashscope.aliyuncs.com" in llm_cfg.base_url.lower()
+    is_dashscope = bool(dashscope_host(llm_cfg.base_url))
 
     full_thinking = ""
     full_content = ""

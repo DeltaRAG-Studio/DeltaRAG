@@ -9,12 +9,14 @@ from fastapi.responses import Response
 
 from deltarag.auth import SESSION_COOKIE_NAME
 from deltarag.engine.demo_mode import (
+    client_ip_from_request,
     demo_status_payload,
     enforce_demo_rate_limit,
     reject_in_demo_mode,
 )
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.login_limiter import LoginRateLimiter
 from deltarag.interfaces.requests import (
     ChangePasswordRequest,
     LoginRequest,
@@ -28,6 +30,19 @@ from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+    login_limiter = LoginRateLimiter()
+
+    async def password_login(req: LoginRequest | MergedLoginRequest, request: Request) -> tuple[dict[str, Any], str]:
+        peer = client_ip_from_request(request, svc.cfg.server.trusted_proxy_ips)
+        async with login_limiter.account_lock(req.email):
+            login_limiter.check(peer, req.email)
+            try:
+                result = await svc.rbac.login(email=req.email, password=req.password, remember_me=req.remember_me)
+            except ValueError:
+                login_limiter.fail(peer, req.email)
+                raise
+            login_limiter.reset(req.email)
+            return result
 
     async def registration_requires_verification() -> bool:
         from deltarag.identity import load_identity
@@ -52,6 +67,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         status = await svc.rbac.get_status(access.extract_session_token(request))
         status["demo_mode"] = svc.cfg.demo.enabled
         status["demo"] = demo_status_payload(svc)
+        status["login_prism_stage"] = bool(svc.cfg.lab.login_prism_stage)
         return status
 
     @router.post("/api/v1/auth/demo-login")
@@ -132,6 +148,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         return {"user": user, "token": token}
 
+    @router.post("/api/v1/auth/session")
     @router.post("/api/v1/auth/login-or-register")
     async def auth_login_or_register(
         req: MergedLoginRequest, response: Response, request: Request
@@ -139,11 +156,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         """Sign in, or create the account on first use once the terms are accepted."""
         reject_in_demo_mode(svc, "Account registration")
         try:
-            user, token = await svc.rbac.login(
-                email=req.email,
-                password=req.password,
-                remember_me=req.remember_me,
-            )
+            user, token = await password_login(req, request)
             created = False
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
@@ -207,13 +220,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         return {"user": user, "token": token, "created": created}
 
     @router.post("/api/v1/auth/login")
-    async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:
+    async def auth_login(req: LoginRequest, response: Response, request: Request) -> dict[str, Any]:
         try:
-            user, token = await svc.rbac.login(
-                email=req.email,
-                password=req.password,
-                remember_me=req.remember_me,
-            )
+            user, token = await password_login(req, request)
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:

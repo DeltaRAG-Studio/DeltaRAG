@@ -90,9 +90,14 @@ async def _validated_fields(
 def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
 
-    async def owner(request: Request, workspace_id: str | None, scope_type: ScopeType, kind: str) -> SkillScope:
+    async def owner(
+        request: Request, workspace_id: str | None, scope_type: ScopeType, kind: str, *, write: bool = False,
+    ) -> SkillScope:
         if scope_type == "platform":
-            await access.require_settings_access(request)
+            if kind == "mcp":
+                await access.require_platform_admin(request)
+            else:
+                await access.require_settings_access(request)
             return PLATFORM_SKILLS
         if scope_type == "workspace":
             permission = "settings:write" if kind in {"policy", "defaults"} else f"{kind}:manage"
@@ -100,6 +105,8 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             return SkillScope("workspace", tenant)
         permission = "models:use" if kind == "defaults" else f"{kind}:use"
         tenant, user = await access.require_workspace_permission(request, workspace_id if kind == "defaults" else None, permission)
+        if write and user["role"] == "viewer":
+            raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
         runtime = await load_effective_settings(service, tenant, user["user_id"])
         if not runtime.personal_allowed:
             raise HTTPException(status_code=403, detail="This workspace disables personal resources.")
@@ -115,7 +122,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
         @router.post(prefix)
         async def create_resource(inputs: ResourceFields, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
             reject_in_demo_mode(service, "Scoped model and MCP configuration")
-            scope = await owner(request, workspace_id, scope_type, kind)
+            scope = await owner(request, workspace_id, scope_type, kind, write=True)
             try:
                 fields = await _validated_fields(service, scope, kind, inputs, {})
                 return public_resource(await ResourceStore(service, scope, kind).write(fields))
@@ -129,7 +136,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             inputs: ResourceFields | None,
         ) -> dict[str, Any]:
             reject_in_demo_mode(service, "Scoped model and MCP configuration")
-            scope = await owner(request, workspace_id, scope_type, kind)
+            scope = await owner(request, workspace_id, scope_type, kind, write=True)
             store = ResourceStore(service, scope, kind)
             version = parse_skill_version(if_match, legacy=False)
             try:
@@ -164,7 +171,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
         @router.post(prefix + "/{resource_id}/test")
         async def test_resource(resource_id: str, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
             reject_in_demo_mode(service, "External model and MCP testing")
-            scope = await owner(request, workspace_id, scope_type, kind)
+            scope = await owner(request, workspace_id, scope_type, kind, write=True)
             store = ResourceStore(service, scope, kind)
             item = next((item for item in await store.list() if item["id"] == resource_id), None)
             if item is None:
@@ -233,7 +240,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
         @router.put(prefix + "/defaults")
         async def set_defaults(defaults: ScopeDefaults, request: Request, workspace_id: str | None = None) -> ScopeDefaults:
             reject_in_demo_mode(service, "Default resource configuration")
-            scope = await owner(request, workspace_id, scope_type, "defaults")
+            scope = await owner(request, workspace_id, scope_type, "defaults", write=True)
             tenant = (workspace_id or "") if scope_type != "platform" else ""
             user = scope.id.split(":", 1)[0] if scope_type == "personal" else ""
             runtime = await load_effective_settings(service, tenant, user)

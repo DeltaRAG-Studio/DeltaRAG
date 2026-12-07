@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Globe,
   Loader2,
   Lock,
   Monitor,
@@ -25,6 +24,7 @@ import { LandingBenchmarkStats } from "@/components/landing/LandingBenchmarkStat
 import { OfflineBanner } from "@/components/layout/PwaManager";
 import { APP_VERSION } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -37,13 +37,14 @@ type AuthMode = "login" | "register";
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { locale, setLocale, t } = useI18n();
-  const { theme, setTheme, experimentalLoginPrism } = useWorkspaceStore();
+  const { locale, t } = useI18n();
+  const { theme, setTheme } = useWorkspaceStore();
   const {
     loaded,
     initialized,
     demoMode,
     demoInfo,
+    loginPrismStage: experimentalLoginPrism,
     allowOpenSignup,
     defaultSignupRole,
     minPasswordLength,
@@ -482,14 +483,7 @@ export function LandingPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-secondary transition-colors hover:bg-muted hover:text-fg sm:h-8"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span>{locale === "zh" ? "中文" : "EN"}</span>
-              </button>
+              <LocaleSwitcher variant="bordered" />
               <button
                 type="button"
                 onClick={cycleTheme}
@@ -954,12 +948,6 @@ export function LandingPage() {
                             />
                           )}
                         </div>
-                        {!isRegister && (
-                          <div className="space-y-1 pt-0.5">
-                            {consentBox}
-                            {!agree && <p className="text-[10.5px] text-fg-muted">{t("auth.oauthNeedsTerms")}</p>}
-                          </div>
-                        )}
                       </div>
                     )}
 

@@ -4,7 +4,7 @@ import json
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from deltarag.models import (
     ChunkRecord,
@@ -19,6 +19,15 @@ from deltarag.models import (
     Modality,
     TocNode,
     TocNodeVector,
+)
+
+if TYPE_CHECKING:
+    from deltarag.storage.visualization import CollectionVisualization
+
+
+COLLECTION_WITHOUT_CHUNKS = " AND ".join(
+    f"NOT EXISTS (SELECT 1 FROM chunks_{partition} ch WHERE ch.collection_id = collections.collection_id)"
+    for partition in ("active", "staged", "history")
 )
 
 
@@ -117,6 +126,7 @@ class StorageBackend(ABC):
         *,
         tenant_id: str = "default",
         created_by: str = "",
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
@@ -149,11 +159,23 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def visualize_collection(
+        self, name: str, tenant_id: str, max_chunks: int,
+    ) -> CollectionVisualization | None:
+        """Project one authorized collection's metadata without reading vectors."""
+        ...
+
+    @abstractmethod
     async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
         ...
 
     @abstractmethod
     async def list_collections(self) -> list[CollectionInfo]:
+        ...
+
+    @abstractmethod
+    async def list_embedding_bindings(self) -> list[tuple[str, int]]:
+        """List distinct profile and dimension combinations for backfill."""
         ...
 
     @abstractmethod
@@ -185,6 +207,7 @@ class StorageBackend(ABC):
         embed_provider: str,
         embed_model: str,
         embedding_dim: int,
+        embedding_dim_custom: bool = False,
         embedding_profile_id: str = "",
         rerank_provider: str = "",
         rerank_model: str = "",
@@ -486,6 +509,7 @@ class StorageBackend(ABC):
         valid_to: datetime | None = None,
         is_staged: bool = False,
         expected_base_version: int | None = None,
+        expected_embedding: tuple[str, str, int] | None = None,
         version_snapshot_chunks: list[ChunkRecord] | None = None,
         use_commit_time_as_valid_from: bool = False,
         embedding_jobs: list[dict[str, Any]] | None = None,
@@ -524,7 +548,9 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
-    async def seed_legacy_pending_embedding_jobs(self, embedding_spec: str) -> int:
+    async def seed_legacy_pending_embedding_jobs(
+        self, embedding_spec: str, *, provider: str, model: str, dimensions: int,
+    ) -> int:
         ...
 
     @abstractmethod
@@ -533,6 +559,7 @@ class StorageBackend(ABC):
         embedding_spec: str,
         *,
         job_kind: str = "chunk",
+        dimensions: int | None = None,
         limit: int = 32,
         lease_seconds: float = 60.0,
         chunk_ids: list[str] | None = None,

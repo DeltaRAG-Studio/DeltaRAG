@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from deltarag.engine.demo_mode import reject_in_demo_mode
+from deltarag.engine.public_sample_catalog import SampleDatasetInfo
 from deltarag.engine.public_samples import list_sample_datasets
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
@@ -24,7 +25,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             promoted = await svc.activate_due_staged()
         return {"promoted_chunks": promoted}
 
-    @router.get("/api/v1/system/sample-datasets")
+    @router.get("/api/v1/system/sample-datasets", response_model=list[SampleDatasetInfo])
+    @router.get("/api/v1/collections/sample-datasets", response_model=list[SampleDatasetInfo])
     async def sample_datasets() -> list[dict[str, Any]]:
         return list_sample_datasets(svc.embedder.supports_vision)
 

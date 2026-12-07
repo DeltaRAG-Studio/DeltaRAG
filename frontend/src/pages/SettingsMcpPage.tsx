@@ -1,4 +1,5 @@
 import { canShareModelKey } from "@/components/settings/jina";
+import { detectDashScopeRegion } from "@/components/settings/dashscope";
 import { ProviderKeysPanel } from "@/components/settings/ProviderKeysPanel";
 import { ScopedResourcesPanel } from "@/components/settings/ScopedResourcesPanel";
 import { PurposeModelSettings } from "@/components/settings/PurposeModelSettings";
@@ -76,6 +77,8 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
+import { ErrorPage } from "@/pages/ErrorPage";
+import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/stores/authStore";
 
 const VALID_SETTINGS_TABS = [
@@ -110,7 +113,7 @@ export function SettingsMcpPage() {
 
   const allowedTabs = useMemo<SettingsTabSlug[]>(() => {
     if (demoMode && !isAdmin) {
-      return ["profile", "mcp", "lab", "about"];
+      return ["profile", "mcp", "about"];
     }
     if (isAdmin) {
       return [
@@ -127,20 +130,23 @@ export function SettingsMcpPage() {
         "about",
       ];
     }
-    if (isWorkspaceAdmin) return ["profile", "models", "mcp", "skills", "teams", "im", "api", "lab", "about"];
-    if (effectiveRole === "member") return ["profile", "models", "mcp", "skills", "im", "lab", "about"];
-    return ["profile", "mcp", "im", "lab", "about"];
+    if (isWorkspaceAdmin) return ["profile", "models", "mcp", "skills", "teams", "im", "api", "about"];
+    if (effectiveRole === "member") return ["profile", "models", "mcp", "skills", "im", "about"];
+    return ["profile", "mcp", "im", "about"];
   }, [demoMode, isAdmin, isWorkspaceAdmin, effectiveRole]);
 
   const fallbackTab: SettingsTabSlug = isAdmin ? "models" : "profile";
+  const tabIsKnown = isValidSettingsTab(tab);
+  const tabIsForbidden = Boolean(tab && tabIsKnown && !allowedTabs.includes(tab));
+  const tabIsNotFound = Boolean(tab && !tabIsKnown);
   const activeTab: SettingsTabSlug =
-    isValidSettingsTab(tab) && allowedTabs.includes(tab) ? tab : fallbackTab;
+    tabIsKnown && allowedTabs.includes(tab) ? tab : fallbackTab;
 
   useEffect(() => {
-    if (!isValidSettingsTab(tab) || !allowedTabs.includes(tab)) {
+    if (!tab) {
       navigate(`/settings/${fallbackTab}`, { replace: true });
     }
-  }, [tab, allowedTabs, fallbackTab, navigate]);
+  }, [tab, fallbackTab, navigate]);
 
   const handleTabChange = (nextTab: string) => {
     if (isValidSettingsTab(nextTab) && allowedTabs.includes(nextTab)) {
@@ -471,13 +477,29 @@ export function SettingsMcpPage() {
 
   const activePresetId = draft
     ? draft.embedding.provider === "dashscope"
-      ? "dashscope"
+      ? detectDashScopeRegion(draft.embedding.base_url) === "intl"
+        ? "dashscope_intl"
+        : "dashscope"
       : draft.embedding.provider === "vllm"
         ? "vllm"
         : draft.embedding.provider === "openai_compat"
           ? "openai_compat"
           : draft.embedding.provider === "mock" ? "mock" : null
     : null;
+
+  if (tabIsForbidden) {
+    return (
+      <ErrorPage
+        status={403}
+        compact
+        detail={t("error.adminRequiredDetail")}
+      />
+    );
+  }
+
+  if (tabIsNotFound) {
+    return <ErrorPage status={404} compact />;
+  }
 
   if (settingsError && settingsError.message.toLowerCase().includes("admin token")) {
     return (
@@ -514,10 +536,7 @@ export function SettingsMcpPage() {
       </Button>
     </Card>
   ) : (
-    <div className="flex items-center justify-center gap-2 py-12 text-xs text-fg-muted">
-      <Loader2 className="h-4 w-4 animate-spin" />
-      {t("settings.loading")}
-    </div>
+    <SettingsSkeleton sections={3} />
   );
 
   const draftActions = showDraftActions && (
@@ -634,9 +653,11 @@ export function SettingsMcpPage() {
               <Mail className="h-3.5 w-3.5" /> {t("settings.tabOthers")}
             </TabsTrigger>
           )}
-          <TabsTrigger value="lab">
-            <FlaskConical className="h-3.5 w-3.5" /> {t("settings.tabLab")}
-          </TabsTrigger>
+          {allowedTabs.includes("lab") && (
+            <TabsTrigger value="lab">
+              <FlaskConical className="h-3.5 w-3.5" /> {t("settings.tabLab")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="about">
             <Info className="h-3.5 w-3.5" /> {t("settings.tabAbout")}
           </TabsTrigger>
@@ -662,7 +683,7 @@ export function SettingsMcpPage() {
                   </span>
                   <span className="text-[11px] text-fg-muted">{t("settings.presetHint")}</span>
                 </div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                   {PRESETS.map((preset) => {
                     const active = activePresetId === preset.id;
                     return (
@@ -679,7 +700,7 @@ export function SettingsMcpPage() {
                       >
                         <div className="flex w-full items-center justify-between">
                           <ProviderBrandIcon
-                            provider={preset.id}
+                            provider={preset.id.startsWith("dashscope") ? "dashscope" : preset.id}
                             size={18}
                             className={cn(
                               active ? "text-fg" : "text-fg-muted group-hover:text-fg-secondary",

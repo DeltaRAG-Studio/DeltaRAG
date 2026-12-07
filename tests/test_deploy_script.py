@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sqlite3
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from deltarag.config import load_config
+
+ROOT = Path(__file__).resolve().parents[1]
+CREDENTIAL_KEYS = (
+    "POSTGRES_PASSWORD", "RUSTFS_ACCESS_KEY", "RUSTFS_SECRET_KEY", "REDIS_PASSWORD", "DELTARAG_BOOTSTRAP_TOKEN",
+)
+
+
+@pytest.fixture
+def docker_stub(tmp_path):
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    docker = binaries / "docker"
+    docker.write_text(
+        """#!/bin/sh
+printf '%s|%s|%s|%s\n' "$*" "${DELTARAG_IMAGE:-}" "${DELTARAG_COOKIE_SECURE:-}" "${DELTARAG_INTERNAL_BIND_HOST:-}" >> "$MOCK_DOCKER_LOG"
+case "$*" in
+  *"ps -a -q app") if [ -n "${MOCK_EXISTING_APP:-}" ]; then printf 'app-container\n'; fi ;;
+  "inspect "*) printf 'sha256:old-image\n' ;;
+  *"up "*" app")
+    if [ "${MOCK_FAIL_UPGRADE:-}" = yes ] && [ "${DELTARAG_IMAGE:-}" = "ghcr.io/deltarag-studio/deltarag:v0.9.9" ]; then
+      test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.db || exit 9
+      exit 1
+    fi ;;
+esac
+exit 0
+""",
+        encoding="utf-8",
+    )
+    docker.chmod(0o755)
+    for tool in ("lsof", "nc"):
+        port_probe = binaries / tool
+        port_probe.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        port_probe.chmod(0o755)
+    log = tmp_path / "docker.log"
+    environment = {
+        "PATH": str(binaries) + os.pathsep + os.environ["PATH"], "MOCK_DOCKER_LOG": str(log),
+    }
+    return environment, log
+
+
+def _run(*args, env=None, check=True, timeout=15):
+    return subprocess.run(
+        ["sh", "scripts/deploy.sh", *map(str, args)],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=check, timeout=timeout,
+    )
+
+
+@pytest.mark.parametrize(("options", "expected"), [
+    (("--full", "--components", "postgres"), ["mode=full", "services=app paradedb\n"]),
+    (("--full", "--proxy", "caddy", "--domain", "rag.example.test"), [
+        "mode=full", "domain=rag.example.test", "services=app paradedb qdrant rustfs redis caddy",
+    ]),
+    (("--lite", "--ollama"), ["mode=lite", "services=app ollama"]),
+    (("--full", "--components", "postgres", "--ollama"), ["services=app paradedb ollama"]),
+    (("--auto-update", "--scheduler", "cron"), ["interval=60m"]),
+])
+def test_plan_reports_selected_services_and_runs_without_docker(tmp_path, docker_stub, options, expected):
+    environment, log = docker_stub
+    data = tmp_path / "deployment"
+    plan = _run(*options, "--data-dir", data, "--plan", env=environment)
+    assert all(line in plan.stdout for line in expected)
+    assert not log.exists() and not data.exists()
+
+
+def test_vllm_preflight_fails_fast_on_unsupported_host(tmp_path):
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    for tool in ("sh", "dirname", "grep", "uname"):
+        (binaries / tool).symlink_to(shutil.which(tool))
+    rejected = _run(
+        "--full", "--vllm", "--data-dir", tmp_path / "no-gpu",
+        env={"PATH": str(binaries)}, check=False, timeout=2,
+    )
+    assert rejected.returncode != 0
+    assert "--ollama" in rejected.stderr
+
+
+def test_non_loopback_start_keeps_secrets_private_and_reuses_them(tmp_path, docker_stub):
+    environment, log = docker_stub
+    environment["RUSTFS_ACCESS_KEY"] = "operator-fixture-key"
+    data = tmp_path / "public"
+    flags = ("--full", "--components", "postgres", "--proxy", "caddy", "--domain", "rag.example.test",
+             "--bind", "0.0.0.0", "--data-dir", data, "--no-build")
+    _run(*flags, env=environment)
+    private = data / ".env.deploy"
+    original = private.read_text(encoding="utf-8")
+    secrets = dict(line.split("=", 1) for line in original.splitlines() if line)
+    assert stat.S_IMODE(private.stat().st_mode) == 0o600
+    assert set(secrets) == set(CREDENTIAL_KEYS) - {"RUSTFS_ACCESS_KEY"}
+    assert len(set(secrets.values())) == len(secrets)
+    assert all(len(value) == 48 and value.isalnum() for value in secrets.values())
+    assert "caddy" in log.read_text() and "|true|127.0.0.1" in log.read_text()
+    _run(*flags, env=environment)
+    assert private.read_text(encoding="utf-8") == original
+
+
+def _make_database(data):
+    data.mkdir()
+    with sqlite3.connect(data / "deltarag.db") as connection:
+        connection.execute("CREATE TABLE fixture(value TEXT)")
+        connection.execute("INSERT INTO fixture VALUES ('retained')")
+
+
+def test_backup_restore_and_uninstall_preserve_sqlite_data(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "lite"
+    _make_database(data)
+    _run("--data-dir", data, "--backup", env=env)
+    (backup,) = (data / "backups").iterdir()
+    with sqlite3.connect(data / "deltarag.db") as connection:
+        connection.execute("UPDATE fixture SET value = 'changed'")
+    _run("--data-dir", data, "--restore", backup, env=env)
+    _run("--data-dir", data, "--uninstall", env=env)
+    assert "down --remove-orphans" in log.read_text()
+    assert "--volumes" not in log.read_text()
+    with sqlite3.connect(data / "deltarag.db") as connection:
+        assert connection.execute("SELECT value FROM fixture").fetchone() == ("retained",)
+
+
+def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempts(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "upgrade"
+    _make_database(data)
+    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.6\n")
+    (data / ".deployment-version").write_text("v0.2.6\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.9.9"}))
+    env |= {"DELTARAG_RELEASE_API_URL": release.as_uri(), "MOCK_EXISTING_APP": "yes", "MOCK_FAIL_UPGRADE": "yes"}
+    for _ in range(3):
+        result = _run("--data-dir", data, "--auto-update-once", env=env, check=False)
+        assert result.returncode == 1
+        assert "Restarting the previous image" in result.stderr
+    fourth = _run("--data-dir", data, "--auto-update-once", env=env)
+    assert "Skipping v0.9.9" in fourth.stdout
+    assert log.read_text().count("pull ghcr.io/deltarag-studio/deltarag:v0.9.9") == 3
+    assert log.read_text().count("app|sha256:old-image|") == 3
+    assert len(list((data / "backups").glob("*/deltarag.db"))) == 3
+    assert (data / ".deployment-version").read_text().strip() == "v0.2.6"
+
+
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="PowerShell is unavailable")
+def test_powershell_plan_supports_minimal_full_proxy_and_ollama(tmp_path):
+    data = tmp_path / "windows"
+    result = subprocess.run(
+        ["pwsh", "-NoProfile", "-File", "scripts/deploy.ps1", "-Full", "-Components", "postgres",
+         "-Proxy", "caddy", "-Domain", "rag.example.test", "-Ollama", "-DataDir", str(data), "-Plan"],
+        cwd=ROOT, check=True, capture_output=True, text=True, timeout=30,
+    )
+    assert "services=app paradedb ollama caddy" in result.stdout
+    assert not data.exists()
+
+
+@pytest.mark.parametrize(("options", "port"), [((), 18080), (("--port", "24468"), 24468)])
+def test_occupied_port_stops_fresh_start(tmp_path, docker_stub, options, port):
+    env, log = docker_stub
+    nc = tmp_path / "bin" / "nc"
+    nc.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    result = _run(*options, "--data-dir", tmp_path / "conflict", env=env, check=False)
+    assert result.returncode == 1
+    assert f"{port} is already in use" in result.stderr
+    assert " up -d " not in log.read_text(encoding="utf-8")
+
+
+def test_default_deploy_url_uses_published_port(tmp_path, docker_stub):
+    env, _ = docker_stub
+    result = _run("--data-dir", tmp_path / "lite", "--no-build", env=env)
+    assert "http://localhost:18080" in result.stdout
+
+
+def test_compose_redis_password_is_encoded_in_runtime_configuration(monkeypatch):
+    monkeypatch.setenv("DELTARAG_REDIS_URL", "redis://redis:6379/0")
+    monkeypatch.setenv("DELTARAG_REDIS_PASSWORD", "test:fixture@pass")
+    assert load_config().storage.redis_url == "redis://:test%3Afixture%40pass@redis:6379/0"

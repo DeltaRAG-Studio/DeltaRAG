@@ -39,14 +39,15 @@ services:
     environment:
       DELTARAG_HOST: 0.0.0.0
       DELTARAG_PORT: 8000
-      DELTARAG_SAMPLE_DATASETS_DIR: /app/benchmarks/datasets
+      DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}
       DELTARAG_WEB_FETCH_DOH_URL: ${DELTARAG_WEB_FETCH_DOH_URL:-}
       DELTARAG_STORAGE_BACKEND: postgres
       DELTARAG_POSTGRES_DSN: "${DELTARAG_POSTGRES_DSN:-postgresql://${POSTGRES_USER:-deltarag}:${POSTGRES_PASSWORD:-deltarag}@paradedb:5432/${POSTGRES_DB:-deltarag}}"
       DELTARAG_POSTGRES_RLS_ENABLED: "${DELTARAG_POSTGRES_RLS_ENABLED:-false}"
       DELTARAG_POSTGRES_RLS_ROLE: "${DELTARAG_POSTGRES_RLS_ROLE:-}"
       DELTARAG_CACHE_BACKEND: ${DELTARAG_CACHE_BACKEND:-memory}
-      DELTARAG_REDIS_URL: redis://redis:6379/0
+      DELTARAG_REDIS_URL: ${DELTARAG_REDIS_URL:-redis://redis:6379/0}
+      DELTARAG_REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       DELTARAG_VECTOR_BACKEND: ${DELTARAG_VECTOR_BACKEND:-embedded}
       DELTARAG_QDRANT_URL: http://qdrant:6333
       DELTARAG_OBJECT_STORE: ${DELTARAG_OBJECT_STORE:-local}
@@ -65,10 +66,9 @@ services:
       FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
       JINA_API_KEY: ${JINA_API_KEY:-}
     ports:
-      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-8080}:8000"
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-18080}:8000"
     volumes:
       - ${DELTARAG_DATA_DIR:-./data}:/app/data
-      - ./benchmarks/datasets:/app/benchmarks/datasets:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health')"]
       interval: 10s
@@ -84,7 +84,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deltarag}
       POSTGRES_DB: ${POSTGRES_DB:-deltarag}
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - paradedb_data:/var/lib/postgresql
       - ./sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
@@ -104,8 +104,8 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${RUSTFS_PORT:-9000}:9000"
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${RUSTFS_CONSOLE_PORT:-9001}:9001"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${RUSTFS_PORT:-19000}:9000"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${RUSTFS_CONSOLE_PORT:-19001}:9001"
     volumes:
       - rustfs_data:/data
 
@@ -115,8 +115,8 @@ services:
     profiles: ["enterprise"]
     restart: unless-stopped
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${QDRANT_PORT:-6333}:6333"
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${QDRANT_GRPC_PORT:-6334}:6334"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${QDRANT_PORT:-16333}:6333"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${QDRANT_GRPC_PORT:-16334}:6334"
     volumes:
       - qdrant_data:/qdrant/storage
 
@@ -125,24 +125,32 @@ services:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     profiles: ["enterprise"]
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        set -- redis-server --appendonly yes
+        if [ -n "$${REDIS_PASSWORD}" ]; then set -- "$$@" --requirepass "$$REDIS_PASSWORD"; fi
+        exec "$$@"
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-16379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
       interval: 5s
       timeout: 3s
       retries: 5
 
   # vLLM — OpenAI-compatible embedding / rerank / chat servers.
   # Requires an NVIDIA GPU. Apple Silicon cannot run this image; use `uv run deltarag-setup`.
-  # Host ports match the Studio "Local vLLM" preset: embed 8001, rerank 8002, chat 8003.
+  # Host ports: embed 18001, rerank 18002, chat 18003.
   vllm-embedding:
     <<: *vllm
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_EMBED_PORT:-8001}:8000"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${VLLM_EMBED_PORT:-18001}:8000"
     command:
       - ${VLLM_EMBED_MODEL:-Qwen/Qwen3-VL-Embedding-2B}
       - --runner
@@ -157,7 +165,7 @@ services:
   vllm-reranker:
     <<: *vllm
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_RERANK_PORT:-8002}:8000"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${VLLM_RERANK_PORT:-18002}:8000"
     command:
       - ${VLLM_RERANK_MODEL:-Qwen/Qwen3-VL-Reranker-2B}
       - --runner
@@ -172,7 +180,7 @@ services:
   vllm-llm:
     <<: *vllm
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${VLLM_LLM_PORT:-8003}:8000"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${VLLM_LLM_PORT:-18003}:8000"
     command:
       - ${VLLM_LLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}
       - --host
@@ -187,7 +195,7 @@ services:
     profiles: ["ollama"]
     restart: unless-stopped
     ports:
-      - "${DELTARAG_BIND_HOST:-127.0.0.1}:${OLLAMA_PORT:-11434}:11434"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${OLLAMA_PORT:-21434}:11434"
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:

@@ -638,6 +638,8 @@ export interface McpHarnessItem {
 
 export interface McpConfigResponse {
   shared_db_credentials?: boolean;
+  resolved_base_url?: string;
+  ssl_detected?: boolean;
   stdio: Record<string, unknown>;
   streamable_http: Record<string, unknown>;
   harnesses?: McpHarnessItem[];
@@ -651,6 +653,7 @@ export interface McpConfigResponse {
 
 export interface SampleDatasetInfo {
   id: string;
+  category?: "static" | "dynamic";
   title_zh: string;
   title_en: string;
   desc_zh: string;
@@ -689,6 +692,7 @@ export interface ChatSkillOption {
   desc_zh: string;
   desc_en: string;
   builtin?: boolean;
+  source_filename?: string;
 }
 
 export interface ChatToolOption {
@@ -894,6 +898,7 @@ export interface LabSettingsView {
   async_ingest_pipeline: boolean;
   tree_diff_change_routing: boolean;
   rrf_visual_slot_reservation_no_rerank: boolean;
+  login_prism_stage: boolean;
 }
 
 export type LabSettingsUpdate = Partial<LabSettingsView>;
@@ -1219,6 +1224,81 @@ export interface AuthStatusResponse {
   tenants: TenantView[];
   demo_mode?: boolean;
   demo?: DemoStatusInfo;
+  login_prism_stage?: boolean;
+}
+
+export interface VisualizationVersionPoint {
+  version_id: string;
+  version: number;
+  committed_at: string;
+  valid_from: string;
+  reuse_ratio: number;
+  reused: number;
+  shifted: number;
+  inserted: number;
+  expired: number;
+  active_count: number;
+  staged_count: number;
+  history_count: number;
+  toc_node_count: number;
+}
+
+export interface VisualizationLineage {
+  lineage_id: string;
+  external_id: string;
+  title: string;
+  source_format: string;
+  current_version: number;
+  is_deleted: boolean;
+  active_text_chunks: number;
+  active_visual_chunks: number;
+  created_at: string;
+  updated_at: string;
+  versions: VisualizationVersionPoint[];
+}
+
+export interface VisualizationChunkPoint {
+  chunk_id: string;
+  lineage_id: string;
+  doc_title: string;
+  external_id: string;
+  version: number;
+  partition: "active" | "staged" | "history";
+  modality: "text" | "visual_region";
+  section_path: string;
+  section_depth: number;
+  page_num: number | null;
+  reading_order: number;
+  valid_from: string;
+  valid_to: string | null;
+  tx_from: string;
+  embed_status: string;
+  text_preview: string;
+}
+
+export interface CollectionVisualizationResponse {
+  collection: {
+    name: string;
+    embedding_dim: number;
+    embed_model: string;
+    active_chunks: number;
+    staged_chunks: number;
+    history_chunks: number;
+    storage_backend: string;
+  };
+  summary: {
+    total_lineages: number;
+    active_lineages: number;
+    archived_lineages: number;
+    total_versions: number;
+    total_toc_nodes: number;
+    text_chunks: number;
+    visual_chunks: number;
+    avg_reuse_ratio: number | null;
+  };
+  lineages: VisualizationLineage[];
+  points: VisualizationChunkPoint[];
+  truncated: boolean;
 }
 
 export interface AuthPolicyResponse {

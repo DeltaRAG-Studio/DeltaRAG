@@ -11,6 +11,8 @@ interface KnowledgeBaseModelFieldsProps {
   embeddingDim: number | null;
   requiresVision: boolean;
   lockEmbedding?: boolean;
+  globalEmbedDim?: number;
+  storageBackend?: string;
   globalEmbedSupportsVision?: boolean;
   globalRerankVisionOk?: boolean;
   onEmbeddingChange: (id: string) => void;
@@ -26,6 +28,8 @@ export function KnowledgeBaseModelFields({
   embeddingDim,
   requiresVision,
   lockEmbedding = false,
+  globalEmbedDim = 1024,
+  storageBackend,
   globalEmbedSupportsVision = false,
   globalRerankVisionOk = true,
   onEmbeddingChange,
@@ -130,17 +134,22 @@ export function KnowledgeBaseModelFields({
           <Input
             type="number"
             min={16}
-            max={4096}
-            disabled={lockEmbedding || !embeddingProfileId}
+            max={storageBackend === "postgres" ? 1024 : 4096}
+            disabled={lockEmbedding}
             value={embeddingDim ?? ""}
-            placeholder={selectedEmbed ? String(selectedEmbed.dimensions) : "1024"}
+            placeholder={String(selectedEmbed ? selectedEmbed.dimensions : globalEmbedDim)}
             onChange={(e) => {
-              const n = Number.parseInt(e.target.value, 10);
+              const raw = e.target.value.trim();
+              if (!raw) {
+                onDimChange(null);
+                return;
+              }
+              const n = Number.parseInt(raw, 10);
               onDimChange(Number.isNaN(n) ? null : n);
             }}
           />
           <p className="text-[10.5px] text-fg-muted">
-            {embeddingProfileId ? t("kb.vectorDimHint") : t("kb.vectorDimFollowHint")}
+            {storageBackend === "postgres" ? t("kb.vectorDimPgHint") : t("kb.vectorDimHint")}
           </p>
         </div>
       </div>

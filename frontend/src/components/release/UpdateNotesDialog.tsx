@@ -7,15 +7,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/primitives";
-import { useI18n } from "@/i18n";
+import { toBcp47Locale, useI18n, type Locale } from "@/i18n";
 import { ReleaseNoteBody } from "./ReleaseNoteBody";
 import { useUpdateStore } from "@/stores/updateStore";
 
-function formatPublished(value: string, locale: "zh" | "en"): string {
+function formatPublished(value: string, locale: Locale): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.slice(0, 10);
-  return date.toLocaleDateString(locale === "zh" ? "zh-CN" : "en-US", {
+  return date.toLocaleDateString(toBcp47Locale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",

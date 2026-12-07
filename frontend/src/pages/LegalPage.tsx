@@ -1,12 +1,13 @@
-import { ArrowLeft, FileText, Globe, ShieldCheck } from "lucide-react";
+import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Badge } from "@/components/ui/primitives";
-import { useI18n, type Locale } from "@/i18n";
+import { useI18n } from "@/i18n";
 
 type Section = { heading: string; body: string[] };
 
-const CONTENT: Record<Locale, Record<"terms" | "privacy", Section[]>> = {
+const CONTENT: Record<"zh" | "en", Record<"terms" | "privacy", Section[]>> = {
   zh: {
     terms: [
       {
@@ -214,8 +215,9 @@ const CONTENT: Record<Locale, Record<"terms" | "privacy", Section[]>> = {
 };
 
 export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
-  const { locale, setLocale, t } = useI18n();
-  const sections = CONTENT[locale][kind];
+  const { locale, t } = useI18n();
+  const isZh = locale === "zh" || locale === "zh-TW";
+  const sections = CONTENT[isZh ? "zh" : "en"][kind];
 
   return (
     <div className="min-h-dvh bg-canvas text-fg">
@@ -226,14 +228,7 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
             DeltaRAG
           </Link>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-secondary hover:text-fg"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              {locale === "zh" ? "中文" : "EN"}
-            </button>
+            <LocaleSwitcher variant="bordered" />
             <Link
               to="/login"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-xs text-fg-secondary hover:text-fg"

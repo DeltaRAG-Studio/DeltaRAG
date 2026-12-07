@@ -6,13 +6,17 @@ import hmac
 import re
 import secrets
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
-from deltarag.storage.tenant_context import system_rls_bypass
+from deltarag.storage.rbac_state import RbacStateStore
 
 if TYPE_CHECKING:
     from deltarag.storage.base import StorageBackend
+
+T = TypeVar("T")
+
 
 RoleType = Literal["admin", "member", "viewer", "pending"]
 
@@ -112,6 +116,7 @@ class RBACManager:
         self.storage = storage
         self.session_ttl_hours = session_ttl_hours
         self._lock = asyncio.Lock()
+        self._state_store = RbacStateStore(storage, RBAC_STATE_KEY, self._empty_state, self._lock)
 
     def _empty_state(self) -> dict[str, Any]:
         now = datetime.now(UTC).isoformat()
@@ -139,18 +144,11 @@ class RBACManager:
         }
 
     async def _load(self) -> dict[str, Any]:
-        with system_rls_bypass("Load platform RBAC identities and sessions"):
-            row = await self.storage.get_setting(RBAC_STATE_KEY)
-        if not row:
-            return self._empty_state()
-        data, _ = row
-        if not isinstance(data, dict) or "tenants" not in data:
-            return self._empty_state()
-        return data
+        state, _ = await self._state_store.load()
+        return state
 
-    async def _save(self, state: dict[str, Any]) -> None:
-        with system_rls_bypass("Persist platform RBAC identities and sessions"):
-            await self.storage.put_setting(RBAC_STATE_KEY, state)
+    async def _mutate(self, update: Callable[[dict[str, Any], Callable[[], None]], T]) -> T:
+        return await self._state_store.mutate(update)
 
     @staticmethod
     def _effective_role(u: dict[str, Any], tenant_id: str | None = None) -> str:
@@ -312,8 +310,7 @@ class RBACManager:
         if len(password) < 6:
             raise ValueError("Password must be at least 6 characters.")
 
-        async with self._lock:
-            state = await self._load()
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             if any(u["email"] == clean_email for u in state["users"]):
                 raise ValueError("An account with this email already exists.")
 
@@ -422,15 +419,17 @@ class RBACManager:
                     "created_at": now_iso,
                     "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
                 }
-            await self._save(state)
+            commit()
             return self._public_user(user_rec, active_tenant_id=tenant_id), raw_token
+
+        return await self._mutate(update)
 
     async def login(
         self, *, email: str, password: str, remember_me: bool = True
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             user_rec = next((u for u in state["users"] if u["email"] == clean_email), None)
             stored_hash = user_rec.get("password_hash", "") if user_rec else ""
             if not user_rec or not stored_hash or not verify_password(password, stored_hash):
@@ -450,17 +449,21 @@ class RBACManager:
                 "created_at": now.isoformat(),
                 "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
             }
-            await self._save(state)
+            commit()
             return self._public_user(user_rec), raw_token
+
+        return await self._mutate(update)
 
     async def logout(self, raw_token: str | None) -> None:
         if not raw_token:
             return
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             sessions = state.get("sessions") or {}
             if sessions.pop(_token_digest(raw_token), None) is not None:
-                await self._save(state)
+                commit()
+
+        await self._mutate(update)
 
     async def ensure_demo_accounts(
         self,
@@ -472,8 +475,8 @@ class RBACManager:
         """Idempotently initialize RBAC for online demo mode with a locked admin and viewer."""
         clean_email = viewer_email.strip().lower()
         clean_name = viewer_name.strip()[:48] or "Demo Visitor"
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             now_iso = datetime.now(UTC).isoformat()
 
             if state["tenants"]:
@@ -541,8 +544,10 @@ class RBACManager:
                 viewer["email_verified"] = True
                 viewer["people_enabled"] = False
 
-            await self._save(state)
+            commit()
             return self._public_user(viewer, active_tenant_id="default")
+
+        return await self._mutate(update)
 
     async def issue_demo_session(
         self,
@@ -553,8 +558,8 @@ class RBACManager:
     ) -> tuple[dict[str, Any], str]:
         """Issue a bounded viewer session token for one-click online demo entry."""
         clean_email = viewer_email.strip().lower()
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             viewer = next((u for u in state["users"] if u["email"] == clean_email), None)
             if viewer is None or not viewer.get("is_active", True):
                 raise ValueError("Demo viewer account is not initialized.")
@@ -587,8 +592,10 @@ class RBACManager:
                 "is_demo": True,
             }
             state["sessions"] = sessions
-            await self._save(state)
+            commit()
             return self._public_user(viewer, active_tenant_id="default"), raw_token
+
+        return await self._mutate(update)
 
     async def workspace_exists(self, workspace_id: str) -> bool:
         state = await self._load()
@@ -600,8 +607,8 @@ class RBACManager:
         clean = name.strip()
         if len(clean) < 2:
             raise ValueError("Tenant workspace name must be at least 2 characters.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             now_iso = datetime.now(UTC).isoformat()
             slug = (
                 re.sub(r"[^a-z0-9-]+", "-", clean.lower()).strip("-")
@@ -622,8 +629,10 @@ class RBACManager:
                         if tenant["tenant_id"] not in tids:
                             tids.append(tenant["tenant_id"])
                         u["tenant_ids"] = tids
-            await self._save(state)
+            commit()
             return tenant
+
+        return await self._mutate(update)
 
     async def update_tenant(
         self,
@@ -632,8 +641,8 @@ class RBACManager:
         name: str | None = None,
         plan: str | None = None,
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
             if not tenant:
                 raise KeyError("Tenant workspace not found.")
@@ -653,14 +662,16 @@ class RBACManager:
                 if plan not in {"personal", "team", "enterprise"}:
                     raise ValueError(f"Invalid plan: {plan}")
                 tenant["plan"] = plan
-            await self._save(state)
+            commit()
             return tenant
+
+        return await self._mutate(update)
 
     async def delete_tenant(self, tenant_id: str) -> dict[str, Any]:
         if tenant_id == "default":
             raise ValueError("Cannot delete the default workspace.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
             if not target:
                 raise KeyError("Tenant workspace not found.")
@@ -708,7 +719,7 @@ class RBACManager:
                 if inv.get("tenant_id") != tenant_id
             ]
 
-            await self._save(state)
+            commit()
             return {
                 "deleted": tenant_id,
                 "name": target["name"],
@@ -716,9 +727,11 @@ class RBACManager:
                 "removed_conversations": removed_convs,
             }
 
+        return await self._mutate(update)
+
     async def switch_tenant(self, raw_token: str, tenant_id: str) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
             if not sess:
                 raise PermissionError("Authentication required.")
@@ -734,8 +747,10 @@ class RBACManager:
                 raise PermissionError("You do not belong to this tenant workspace.")
             sess["tenant_id"] = tenant_id
             user_rec["tenant_id"] = tenant_id
-            await self._save(state)
+            commit()
             return tenant
+
+        return await self._mutate(update)
 
     async def update_profile(
         self,
@@ -750,8 +765,8 @@ class RBACManager:
         profile_visibility: str | None = None,
         people_enabled: bool | None = None,
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
             if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
                 raise PermissionError("Authentication required.")
@@ -786,9 +801,11 @@ class RBACManager:
                 target["profile_visibility"] = profile_visibility
             if people_enabled is not None:
                 target["people_enabled"] = bool(people_enabled)
-            await self._save(state)
+            commit()
             tid = sess.get("tenant_id") or target["tenant_id"]
             return self._public_user(target, active_tenant_id=tid)
+
+        return await self._mutate(update)
 
     async def change_password(
         self,
@@ -798,8 +815,8 @@ class RBACManager:
         new_password: str,
         revoke_other_sessions: bool = False,
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             digest = _token_digest(raw_token)
             sess = (state.get("sessions") or {}).get(digest)
             if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
@@ -827,8 +844,10 @@ class RBACManager:
                     else:
                         new_sessions[k] = v
                 state["sessions"] = new_sessions
-            await self._save(state)
+            commit()
             return {"ok": True, "revoked_sessions": revoked}
+
+        return await self._mutate(update)
 
     async def list_users(self) -> list[dict[str, Any]]:
         state = await self._load()
@@ -853,8 +872,7 @@ class RBACManager:
         if role not in RBAC_PERMISSIONS:
             raise ValueError(f"Invalid role: {role}")
 
-        async with self._lock:
-            state = await self._load()
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             if any(u["email"] == clean_email for u in state["users"]):
                 raise ValueError("An account with this email already exists.")
             min_pw = max(6, int(state.get("min_password_length", 6)))
@@ -886,8 +904,10 @@ class RBACManager:
                 "created_at": now_iso,
             }
             state["users"].append(user_rec)
-            await self._save(state)
+            commit()
             return self._public_user(user_rec)
+
+        return await self._mutate(update)
 
     async def update_user(
         self,
@@ -899,8 +919,8 @@ class RBACManager:
         tenant_ids: list[str] | None = None,
         tenant_roles: dict[str, RoleType] | None = None,
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = next((u for u in state["users"] if u["user_id"] == user_id), None)
             if not target:
                 raise KeyError("User not found.")
@@ -975,14 +995,16 @@ class RBACManager:
                 for sess in (state.get("sessions") or {}).values():
                     if sess.get("user_id") == user_id and sess.get("tenant_id") not in member_tids:
                         sess["tenant_id"] = member_tids[0]
-            await self._save(state)
+            commit()
             return self._public_user(target)
+
+        return await self._mutate(update)
 
     async def delete_user(self, user_id: str, *, actor_user_id: str | None = None) -> dict[str, Any]:
         if actor_user_id and user_id == actor_user_id:
             raise ValueError("You cannot delete your own account.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = next((u for u in state["users"] if u["user_id"] == user_id), None)
             if not target:
                 raise KeyError("User not found.")
@@ -1001,8 +1023,10 @@ class RBACManager:
             state["sessions"] = {
                 k: v for k, v in sessions.items() if v.get("user_id") != user_id
             }
-            await self._save(state)
+            commit()
             return {"deleted": user_id, "username": target["username"]}
+
+        return await self._mutate(update)
 
     async def update_policy(
         self,
@@ -1014,8 +1038,8 @@ class RBACManager:
         allowed_email_domains: list[str] | None = None,
         allow_workspace_creation: bool | None = None,
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             if allow_open_signup is not None:
                 state["allow_open_signup"] = allow_open_signup
             if default_signup_role in {"member", "viewer", "pending"}:
@@ -1032,7 +1056,7 @@ class RBACManager:
                 ]
             if allow_workspace_creation is not None:
                 state["allow_workspace_creation"] = allow_workspace_creation
-            await self._save(state)
+            commit()
             return {
                 "allow_open_signup": bool(state.get("allow_open_signup", True)),
                 "default_signup_role": state.get("default_signup_role", "member"),
@@ -1041,6 +1065,8 @@ class RBACManager:
                 "allowed_email_domains": list(state.get("allowed_email_domains") or []),
                 "allow_workspace_creation": bool(state.get("allow_workspace_creation", True)),
             }
+
+        return await self._mutate(update)
 
     # --- Tenant Resource Isolation (Collections & Conversations) ---
 
@@ -1076,19 +1102,21 @@ class RBACManager:
         return col_map.get(collection_name, "default")
 
     async def assign_collection(self, collection_name: str, tenant_id: str) -> None:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             col_map = dict(state.get("collection_tenants") or {})
             col_map.setdefault("default", "default")
             col_map[collection_name] = tenant_id
             state["collection_tenants"] = col_map
-            await self._save(state)
+            commit()
+
+        await self._mutate(update)
 
     async def rename_collection(self, old_name: str, new_name: str) -> None:
         if old_name == new_name:
             return
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             col_map = dict(state.get("collection_tenants") or {})
             owner = col_map.pop(old_name, None)
             if owner is not None:
@@ -1098,11 +1126,13 @@ class RBACManager:
             if old_name in acl:
                 acl[new_name] = acl.pop(old_name)
                 state["collection_acl"] = acl
-            await self._save(state)
+            commit()
+
+        await self._mutate(update)
 
     async def unassign_collection(self, collection_name: str) -> None:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             col_map = dict(state.get("collection_tenants") or {})
             acl = dict(state.get("collection_acl") or {})
             changed = col_map.pop(collection_name, None) is not None
@@ -1112,7 +1142,9 @@ class RBACManager:
                 changed = True
             if changed:
                 state["collection_tenants"] = col_map
-                await self._save(state)
+                commit()
+
+        await self._mutate(update)
 
     async def get_conversation_tenant_map(self) -> dict[str, str]:
         state = await self._load()
@@ -1129,8 +1161,8 @@ class RBACManager:
     async def assign_conversation(
         self, conversation_id: str, tenant_id: str, user_id: str | None = None
     ) -> None:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             conv_map = dict(state.get("conversation_tenants") or {})
             conv_map[conversation_id] = tenant_id
             state["conversation_tenants"] = conv_map
@@ -1138,11 +1170,13 @@ class RBACManager:
                 owner_map = dict(state.get("conversation_owners") or {})
                 owner_map[conversation_id] = user_id
                 state["conversation_owners"] = owner_map
-            await self._save(state)
+            commit()
+
+        await self._mutate(update)
 
     async def unassign_conversation(self, conversation_id: str) -> None:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             conv_map = dict(state.get("conversation_tenants") or {})
             owner_map = dict(state.get("conversation_owners") or {})
             changed = False
@@ -1153,7 +1187,9 @@ class RBACManager:
                 state["conversation_owners"] = owner_map
                 changed = True
             if changed:
-                await self._save(state)
+                commit()
+
+        await self._mutate(update)
 
     def _issue_session(
         self, state: dict[str, Any], user_rec: dict[str, Any], *, remember_me: bool = True
@@ -1188,21 +1224,23 @@ class RBACManager:
 
     async def issue_email_verification(self, user_id: str) -> str:
         raw = secrets.token_urlsafe(32)
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> str:
             target = next((u for u in state["users"] if u["user_id"] == user_id), None)
             if not target:
                 raise KeyError("User not found.")
             target["email_verify_hash"] = _token_digest(raw)
             target["email_verify_expires"] = (datetime.now(UTC) + timedelta(hours=24)).isoformat()
             target["email_verify_sent_at"] = datetime.now(UTC).isoformat()
-            await self._save(state)
-        return raw
+            commit()
+            return raw
+
+        return await self._mutate(update)
 
     async def verify_email(self, raw_token: str) -> tuple[dict[str, Any], str]:
         digest = _token_digest(raw_token)
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             now = datetime.now(UTC).isoformat()
             target = next(
                 (
@@ -1219,13 +1257,15 @@ class RBACManager:
             target["email_verify_hash"] = ""
             target["email_verify_expires"] = ""
             token = self._issue_session(state, target)
-            await self._save(state)
+            commit()
             return self._public_user(target), token
+
+        return await self._mutate(update)
 
     async def resend_verification(self, email: str) -> str | None:
         clean = email.strip().lower()
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> str | None:
             target = next((u for u in state["users"] if u["email"] == clean), None)
             if not target or target.get("email_verified", True):
                 return None
@@ -1244,8 +1284,10 @@ class RBACManager:
             target["email_verify_hash"] = _token_digest(raw)
             target["email_verify_expires"] = (datetime.now(UTC) + timedelta(hours=24)).isoformat()
             target["email_verify_sent_at"] = datetime.now(UTC).isoformat()
-            await self._save(state)
+            commit()
             return raw
+
+        return await self._mutate(update)
 
     async def complete_oauth(
         self,
@@ -1265,8 +1307,8 @@ class RBACManager:
         known = provider in {"github", "google"} or provider.startswith("oc_")
         if not known or not clean_subject or "@" not in clean_email:
             raise ValueError("The identity provider did not return a usable account.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             owner = self._user_by_oauth(state, provider, clean_subject)
             if bind_user_id:
                 target = next((u for u in state["users"] if u["user_id"] == bind_user_id), None)
@@ -1278,14 +1320,14 @@ class RBACManager:
                 if not target.get("avatar_url") and avatar_url.startswith("https://"):
                     target["avatar_url"] = avatar_url[:300]
                 token = self._issue_session(state, target)
-                await self._save(state)
+                commit()
                 return self._public_user(target), token
             if owner:
                 if not owner.get("is_active", True):
                     raise PermissionError("This account has been deactivated by an administrator.")
                 owner["email_verified"] = True
                 token = self._issue_session(state, owner)
-                await self._save(state)
+                commit()
                 return self._public_user(owner), token
             existing = next((u for u in state["users"] if u["email"] == clean_email), None)
             if existing:
@@ -1294,7 +1336,7 @@ class RBACManager:
                 self._attach_oauth(existing, provider, clean_subject, clean_email)
                 existing["email_verified"] = True
                 token = self._issue_session(state, existing)
-                await self._save(state)
+                commit()
                 return self._public_user(existing), token
             invited = self._consume_invite(state, invite_token, clean_email) if invite_token else None
             if invite_token and invited is None:
@@ -1369,12 +1411,14 @@ class RBACManager:
             self._attach_oauth(user_rec, provider, clean_subject, clean_email)
             state["users"].append(user_rec)
             token = self._issue_session(state, user_rec)
-            await self._save(state)
+            commit()
             return self._public_user(user_rec), token
 
+        return await self._mutate(update)
+
     async def unlink_oauth(self, raw_token: str, provider: str) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = self._session_user(state, raw_token)
             links = [
                 link
@@ -1382,9 +1426,11 @@ class RBACManager:
                 if link.get("provider") != provider
             ]
             target["oauth_links"] = links
-            await self._save(state)
+            commit()
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
             return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
+
+        return await self._mutate(update)
 
     def _session_user(self, state: dict[str, Any], raw_token: str) -> dict[str, Any]:
         sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
@@ -1419,8 +1465,8 @@ class RBACManager:
     async def add_passkey(
         self, raw_token: str, *, credential_id: str, cose_key_b64: str, sign_count: int, name: str
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = self._session_user(state, raw_token)
             for user in state["users"]:
                 for item in user.get("passkeys") or []:
@@ -1437,22 +1483,26 @@ class RBACManager:
                 }
             )
             target["passkeys"] = keys
-            await self._save(state)
+            commit()
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
             return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
 
+        return await self._mutate(update)
+
     async def delete_passkey(self, raw_token: str, credential_id: str) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             target = self._session_user(state, raw_token)
             target["passkeys"] = [
                 item
                 for item in (target.get("passkeys") or [])
                 if item.get("credential_id") != credential_id
             ]
-            await self._save(state)
+            commit()
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token)) or {}
             return self._public_user(target, active_tenant_id=sess.get("tenant_id"))
+
+        return await self._mutate(update)
 
     async def passkey_for_login(self, credential_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
         state = await self._load()
@@ -1463,8 +1513,8 @@ class RBACManager:
         raise ValueError("This passkey is not registered.")
 
     async def finish_passkey_login(self, credential_id: str, sign_count: int) -> tuple[dict[str, Any], str]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             found: tuple[dict[str, Any], dict[str, Any]] | None = None
             for user in state["users"]:
                 for item in user.get("passkeys") or []:
@@ -1479,8 +1529,10 @@ class RBACManager:
             if sign_count > 0:
                 item["sign_count"] = sign_count
             token = self._issue_session(state, user)
-            await self._save(state)
+            commit()
             return self._public_user(user), token
+
+        return await self._mutate(update)
 
     async def create_workspace_invite(
         self,
@@ -1491,16 +1543,17 @@ class RBACManager:
         username: str = "",
         role: str,
     ) -> dict[str, Any]:
-        clean_email = email.strip().lower()
+        supplied_email = email.strip().lower()
         clean_username = username.strip()
-        if "@" not in clean_email and len(clean_username) < 2:
+        if "@" not in supplied_email and len(clean_username) < 2:
             raise ValueError("Invite someone by a public username or an email address.")
         if role not in {"admin", "member", "viewer"}:
             raise ValueError("Invitation role must be admin, member, or viewer.")
         if not self._is_workspace_admin(actor, tenant_id):
             raise PermissionError("Only a workspace administrator can invite members.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            clean_email = supplied_email
             tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
             if not tenant:
                 raise KeyError("Tenant workspace not found.")
@@ -1550,7 +1603,7 @@ class RBACManager:
                 "existing_user": existing is not None,
             }
             state.setdefault("invitations", []).append(invite)
-            await self._save(state)
+            commit()
             return {
                 "status": "invited",
                 "email": clean_email,
@@ -1561,6 +1614,8 @@ class RBACManager:
                 "expires_at": invite["expires_at"],
                 "existing_user": existing is not None,
             }
+
+        return await self._mutate(update)
 
     async def list_workspace_invites(self, tenant_id: str) -> list[dict[str, Any]]:
         state = await self._load()
@@ -1586,8 +1641,8 @@ class RBACManager:
     async def revoke_workspace_invite(self, *, actor: dict[str, Any], tenant_id: str, invite_id: str) -> None:
         if not self._is_workspace_admin(actor, tenant_id):
             raise PermissionError("Only a workspace administrator can revoke invitations.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             before = len(state.get("invitations") or [])
             state["invitations"] = [
                 invite
@@ -1596,7 +1651,9 @@ class RBACManager:
             ]
             if len(state["invitations"]) == before:
                 raise KeyError("Invitation not found.")
-            await self._save(state)
+            commit()
+
+        await self._mutate(update)
 
     async def preview_invite(self, raw_token: str) -> dict[str, Any]:
         state = await self._load()
@@ -1785,8 +1842,8 @@ class RBACManager:
     ) -> dict[str, Any]:
         if mode not in {"inherit", "custom"}:
             raise ValueError("Access mode must be inherit or custom.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             clean: dict[str, str] = {}
             if mode == "custom":
                 for user in state.get("users") or []:
@@ -1798,8 +1855,10 @@ class RBACManager:
             acl = dict(state.get("collection_acl") or {})
             acl[name] = {"mode": mode, "grants": clean}
             state["collection_acl"] = acl
-            await self._save(state)
-        return {"mode": mode, "grants": clean}
+            commit()
+            return {"mode": mode, "grants": clean}
+
+        return await self._mutate(update)
 
     async def workspace_directory(self, *, actor: dict[str, Any], tenant_id: str) -> dict[str, Any]:
         if not tenant_id:
@@ -1881,8 +1940,8 @@ class RBACManager:
         if not self._is_workspace_admin(actor, tenant_id):
             raise PermissionError("Only a workspace administrator can create invite links.")
         raw = secrets.token_urlsafe(24)
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
             if not tenant:
                 raise KeyError("Tenant workspace not found.")
@@ -1899,8 +1958,10 @@ class RBACManager:
                 "use_count": 0,
             }
             state.setdefault("join_links", []).append(link)
-            await self._save(state)
-        return self._public_join_link(link)
+            commit()
+            return self._public_join_link(link)
+
+        return await self._mutate(update)
 
     async def list_join_links(self, *, actor: dict[str, Any], tenant_id: str) -> list[dict[str, Any]]:
         if not self._is_workspace_admin(actor, tenant_id):
@@ -1916,8 +1977,8 @@ class RBACManager:
     async def delete_join_link(self, *, actor: dict[str, Any], tenant_id: str, link_id: str) -> None:
         if not self._is_workspace_admin(actor, tenant_id):
             raise PermissionError("Only a workspace administrator can delete invite links.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
             before = len(state.get("join_links") or [])
             state["join_links"] = [
                 link
@@ -1926,7 +1987,9 @@ class RBACManager:
             ]
             if len(state["join_links"]) == before:
                 raise KeyError("Invite link not found.")
-            await self._save(state)
+            commit()
+
+        await self._mutate(update)
 
     def preview_join_link(self, state: dict[str, Any], raw_token: str) -> dict[str, Any]:
         link = self._join_link_by_token(state, raw_token)
@@ -1949,8 +2012,8 @@ class RBACManager:
     async def redeem_join_link(self, *, actor: dict[str, Any], token: str) -> dict[str, Any]:
         if actor.get("role") == "pending":
             raise PermissionError("Account pending approval.")
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             link = self._join_link_by_token(state, token)
             if not self._join_link_usable(link):
                 raise ValueError("This invite link is invalid, expired, or has been used up.")
@@ -1970,8 +2033,10 @@ class RBACManager:
             roles = dict(user.get("tenant_roles") or {})
             roles[tenant_id] = taken.get("role") or "member"
             user["tenant_roles"] = roles
-            await self._save(state)
-        return {"status": "joined", "tenant_id": tenant_id, "role": taken.get("role") or "member"}
+            commit()
+            return {"status": "joined", "tenant_id": tenant_id, "role": taken.get("role") or "member"}
+
+        return await self._mutate(update)
 
     def _join_link_by_token(self, state: dict[str, Any], raw_token: str) -> dict[str, Any] | None:
         if not raw_token:
@@ -2052,8 +2117,8 @@ class RBACManager:
         accept: bool,
         reason: str = "",
     ) -> dict[str, Any]:
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             invite = next(
                 (row for row in state.get("invitations") or [] if row.get("invite_id") == invite_id),
                 None,
@@ -2082,13 +2147,15 @@ class RBACManager:
             else:
                 invite["declined_at"] = datetime.now(UTC).isoformat()
                 invite["decline_reason"] = reason.strip()[:280]
-            await self._save(state)
-        return {"status": "accepted" if accept else "declined", "tenant_id": tenant_id}
+            commit()
+            return {"status": "accepted" if accept else "declined", "tenant_id": tenant_id}
+
+        return await self._mutate(update)
 
     async def request_password_code(self, account: str) -> tuple[dict[str, Any], str]:
         clean = account.strip()
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             user = next(
                 (
                     row
@@ -2114,15 +2181,17 @@ class RBACManager:
                 "sent_at": datetime.now(UTC).isoformat(),
                 "expires_at": (datetime.now(UTC) + timedelta(minutes=10)).isoformat(),
             }
-            await self._save(state)
-        return user, code
+            commit()
+            return user, code
+
+        return await self._mutate(update)
 
     async def consume_password_code(
         self, *, account: str, code: str, new_password: str | None
     ) -> tuple[dict[str, Any], str]:
         clean = account.strip()
-        async with self._lock:
-            state = await self._load()
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             user = next(
                 (
                     row
@@ -2147,7 +2216,7 @@ class RBACManager:
                 if reset["failed_attempts"] >= 5:
                     reset.pop("hash", None)
                 user["password_reset"] = reset
-                await self._save(state)
+                commit()
                 raise ValueError("That code is not correct.")
             if new_password:
                 min_pw = max(6, int(state.get("min_password_length", 6)))
@@ -2159,6 +2228,8 @@ class RBACManager:
             user["password_reset"] = {}
             user["email_verified"] = True
             token = self._issue_session(state, user, remember_me=True)
-            await self._save(state)
+            commit()
             public = self._public_user(user)
-        return public, token
+            return public, token
+
+        return await self._mutate(update)

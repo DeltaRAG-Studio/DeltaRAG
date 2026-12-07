@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { api } from "@/api/client";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Button, Card } from "@/components/ui/primitives";
+import { KpiCardsSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { UsageBreakdown, formatTokens } from "@/components/usage/UsageBreakdown";
 import { useI18n } from "@/i18n";
 import {
@@ -207,6 +208,13 @@ export function UsagePage() {
       )}
 
       {/* 5-Card KPI Strip (with Estimated Cost highlight + bounded card dimensions) */}
+      {summary.isLoading && !summary.data ? (
+        <div className="space-y-4">
+          <KpiCardsSkeleton count={4} />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      ) : (
+      <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {/* Estimated Cost Card */}
         <Card className="flex max-h-[176px] min-w-0 flex-col overflow-auto rounded-xl border-hairline bg-card p-4 transition-colors hover:border-hairline-strong">
@@ -350,6 +358,8 @@ export function UsagePage() {
           <p>{t("usage.attribution")}</p>
         </div>
       </Card>
+      </>
+      )}
     </div>
   );
 }

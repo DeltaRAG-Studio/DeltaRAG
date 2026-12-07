@@ -3,16 +3,19 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from pathlib import Path
+from unittest.mock import AsyncMock
 
+import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from deltarag.config import DeltaRAGConfig
 from deltarag.engine.service import DeltaRAGService
-from deltarag.identity import read_state, render_verification_email, sign_state
+from deltarag.identity import IDENTITY_CONFIG_KEY, read_state, render_verification_email, sign_state
 from deltarag.im_channels import public_channel, upsert_channel
 from deltarag.interfaces.api import create_app
+from deltarag.interfaces.routers import identity as identity_router
 from deltarag.webauthn import cose_es256, verify_assertion
 
 
@@ -22,6 +25,94 @@ def _service(tmp_path: Path) -> DeltaRAGService:
     cfg.storage.sqlite_path = str(tmp_path / "identity.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     return DeltaRAGService(cfg)
+
+
+@pytest.fixture
+def smtp_client(tmp_path, monkeypatch):
+    svc = _service(tmp_path)
+    send_email = AsyncMock()
+    monkeypatch.setattr(identity_router, "send_email", send_email)
+    with TestClient(create_app(svc)) as client:
+        admin = client.post("/api/v1/auth/register", json={
+            "email": "admin@example.test",
+            "username": "Mail Admin",
+            "password": "fixture-password",
+        })
+        assert admin.status_code == 200, admin.text
+        yield client, svc, send_email
+
+
+def test_smtp_test_uses_unsaved_draft_without_persisting(smtp_client) -> None:
+    client, svc, send_email = smtp_client
+    before = client.portal.call(svc.storage.get_setting, IDENTITY_CONFIG_KEY)
+    response = client.post("/api/v1/identity/smtp/test", json={
+        "smtp": {
+            "enabled": False,
+            "host": " smtp.example.test ",
+            "from_address": "sender@example.test",
+            "port": 465,
+            "security": "ssl",
+        }
+    })
+    assert response.status_code == 200, response.text
+    assert response.json() == {"ok": True, "to": "admin@example.test"}
+    send_email.assert_awaited_once()
+    smtp = send_email.await_args.args[0]["smtp"]
+    assert smtp["enabled"] is True
+    assert smtp["host"] == "smtp.example.test"
+    assert smtp["from_address"] == "sender@example.test"
+    assert smtp["port"] == 465
+    assert smtp["security"] == "ssl"
+    assert "http://testserver/login" in send_email.await_args.kwargs["html"]
+    assert client.portal.call(svc.storage.get_setting, IDENTITY_CONFIG_KEY) == before
+
+
+@pytest.mark.parametrize(("draft_patch", "expected_password"), [
+    (None, "saved-password"),
+    ({}, "saved-password"),
+    ({"clear_password": True}, ""),
+])
+def test_smtp_test_respects_saved_password(smtp_client, draft_patch, expected_password) -> None:
+    client, svc, send_email = smtp_client
+    response = client.put("/api/v1/identity/config", json={"smtp": {
+        "enabled": True,
+        "host": "saved.example.test",
+        "from_address": "saved@example.test",
+        "username": "smtp-user",
+        "password": "saved-password",
+    }})
+    assert response.status_code == 200, response.text
+    before = client.portal.call(svc.storage.get_setting, IDENTITY_CONFIG_KEY)
+    payload = {"to": "other@example.test"}
+    if draft_patch is not None:
+        payload["smtp"] = {
+            "host": "draft.example.test",
+            "from_address": "draft@example.test",
+            **draft_patch,
+        }
+    response = client.post("/api/v1/identity/smtp/test", json=payload)
+    assert response.status_code == 200, response.text
+    assert response.json() == {"ok": True, "to": "other@example.test"}
+    send_email.assert_awaited_once()
+    smtp = send_email.await_args.args[0]["smtp"]
+    assert smtp["password"] == expected_password
+    assert smtp["username"] == "smtp-user"
+    assert smtp["host"] == ("saved.example.test" if draft_patch is None else "draft.example.test")
+    assert client.portal.call(svc.storage.get_setting, IDENTITY_CONFIG_KEY) == before
+
+
+@pytest.mark.parametrize("draft", [
+    {"from_address": "sender@example.test"},
+    {"host": "smtp.example.test"},
+    {"host": "  ", "from_address": "sender@example.test"},
+    {"host": "smtp.example.test", "from_address": None},
+])
+def test_smtp_test_requires_draft_host_and_sender(smtp_client, draft) -> None:
+    client, _, send_email = smtp_client
+    response = client.post("/api/v1/identity/smtp/test", json={"smtp": draft})
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Enter SMTP host and sender address to test."}
+    send_email.assert_not_awaited()
 
 
 def test_passkey_assertion_verifies_es256() -> None:
@@ -376,10 +467,11 @@ def test_verification_cooldown_people_toggle_and_oauth_signup(tmp_path: Path) ->
             assert hidden["people_enabled"] is False
             shown = await svc.rbac.update_profile(token, people_enabled=True)
             assert shown["people_enabled"] is True
-            async with svc.rbac._lock:
-                state = await svc.rbac._load()
+            def require_verification(state, commit) -> None:
                 state["users"][0]["email_verified"] = False
-                await svc.rbac._save(state)
+                commit()
+
+            await svc.rbac._mutate(require_verification)
             assert await svc.rbac.issue_email_verification(user["user_id"])
             try:
                 await svc.rbac.resend_verification(user["email"])
@@ -397,10 +489,7 @@ def test_verification_cooldown_people_toggle_and_oauth_signup(tmp_path: Path) ->
             assert created["email"] == "new@deltarag.dev"
             assert created["people_enabled"] is True
             assert session
-            async with svc.rbac._lock:
-                state = await svc.rbac._load()
-                state["allow_open_signup"] = False
-                await svc.rbac._save(state)
+            await svc.rbac.update_policy(allow_open_signup=False)
             try:
                 await svc.rbac.complete_oauth(
                     provider="google",

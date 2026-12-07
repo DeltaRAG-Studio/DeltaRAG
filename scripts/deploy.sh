@@ -8,7 +8,7 @@
 #   ./scripts/deploy.sh --full              # enterprise stack: PostgreSQL, Qdrant, RustFS, Redis
 #   ./scripts/deploy.sh --upgrade           # upgrade in place to latest GHCR image
 #   ./scripts/deploy.sh --upgrade --version latest
-#   ./scripts/deploy.sh --auto-update       # poll GitHub Releases every 5 min and auto-upgrade
+#   ./scripts/deploy.sh --auto-update       # poll GitHub Releases every 60 min and auto-upgrade
 #   ./scripts/deploy.sh --port 9090
 #   ./scripts/deploy.sh --stop
 #   ./scripts/deploy.sh --status
@@ -19,9 +19,11 @@ set -eu
 
 REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$REPO_ROOT"
+. "$REPO_ROOT/scripts/deploy_ops.sh"
+. "$REPO_ROOT/scripts/deploy_wizard.sh"
 
 MODE="lite"
-PORT="${DELTARAG_APP_PORT:-8080}"
+PORT="${DELTARAG_APP_PORT:-18080}"
 BIND_HOST="${DELTARAG_APP_BIND_HOST:-127.0.0.1}"
 DATA_DIR="${DELTARAG_DATA_DIR:-}"
 ACTION="up"
@@ -29,13 +31,19 @@ BUILD=1
 FOLLOW=0
 PROFILE=""
 PROXY=""
-DEMO_DOMAIN_ARG="${DEMO_DOMAIN:-}"
+DOMAIN="${DELTARAG_DOMAIN:-}"
+OLLAMA=0
+PURGE_DATA=0
+RESTORE_PATH=""
+WIZARD=0
+AUTO_TAG=""
+PUBLIC_DEPLOYMENT=0
 UPGRADE=0
 VERSION="latest"
 TRANSITION=0
 COMPONENTS=""
 PLAN=0
-INTERVAL=5
+INTERVAL=60
 SCHEDULER="auto"
 ASSUME_YES=0
 RELEASE_REPO="${DELTARAG_RELEASE_REPO:-DeltaRAG-Studio/DeltaRAG}"
@@ -47,24 +55,30 @@ DeltaRAG launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
 
   --lite                 only DeltaRAG itself: API + Studio, SQLite, local blobs (default)
   --demo                 online demo sandbox: Lite + Mock models, preloaded KBs, zero API cost
-  --proxy <name>         with --demo, also start a rate-limiting reverse proxy: caddy | nginx
-  --domain <host>        with --demo --proxy caddy, set DEMO_DOMAIN for automatic HTTPS
+  --proxy <name>         start a reverse proxy in Lite, Full or Demo: caddy | nginx
+  --domain <host>        public hostname for Caddy automatic HTTPS
   --full                 enterprise stack: PostgreSQL/ParadeDB + Qdrant + RustFS + Redis
   --vllm                 with --full, also start the local vLLM GPU profile
+  --ollama               start the Ollama profile in Lite or Full
+  --backup               save the database and local blobs under the data directory
+  --restore <path>       restore from the given backup directory
+  --uninstall            remove deployment containers and preserve data and volumes
+  --purge-data           with --uninstall, also delete data and volumes after confirmation
+  --wizard               guide interactive setup
   --upgrade              pull a published GHCR image and recreate the app in place (default: latest)
   --latest               shorthand for --upgrade --version latest
   --version <tag>        target for --upgrade: latest or vX.Y.Z (default: latest)
   --lite-to-full         preserve Lite data and add selected Full services
-  --components <csv>     with --lite-to-full: postgres,qdrant,rustfs,redis,vllm,ollama
-  --auto-update          install persistent background auto-update (polls GitHub Releases every 5 min)
+  --components <csv>     with --full or --lite-to-full: postgres,qdrant,rustfs,redis,vllm,ollama
+  --auto-update          install persistent background auto-update (polls GitHub Releases every 60 min)
   --auto-update-disable  stop and remove the background auto-update schedule for this deployment
   --auto-update-status   show auto-update scheduler status, current version, and recent log lines
   --auto-update-once     run a single release check and upgrade if a newer GitHub Release exists
-  --interval <minutes>   polling interval for --auto-update (default: 5)
+  --interval <minutes>   polling interval for --auto-update (default: 60)
   --scheduler <kind>     scheduler backend for --auto-update: auto | systemd | launchd | cron
-  -y, --yes              skip interactive confirmation when installing --auto-update
+  -y, --yes              confirm auto-update setup or --uninstall --purge-data
   --plan                 print the resulting deployment or auto-update plan without changing it
-  --port <port>          host port for Studio/API (default 8080, or $DELTARAG_APP_PORT)
+  --port <port>          host port for Studio/API (default 18080, or $DELTARAG_APP_PORT)
   --bind <host>          bind address (default 127.0.0.1)
   --data-dir <path>      data directory (lite: ./data/lite, demo: ./data/demo, full: ./data)
   --no-build             reuse the existing image instead of rebuilding
@@ -80,9 +94,15 @@ while [ $# -gt 0 ]; do
     --lite) MODE="lite" ;;
     --demo) MODE="demo" ;;
     --proxy) shift; PROXY="${1:?--proxy needs caddy or nginx}" ;;
-    --domain) shift; DEMO_DOMAIN_ARG="${1:?--domain needs a hostname}" ;;
+    --domain) shift; DOMAIN="${1:?--domain needs a hostname}" ;;
     --full) MODE="full" ;;
     --vllm) PROFILE="vllm" ;;
+    --ollama) OLLAMA=1 ;;
+    --backup) ACTION="backup" ;;
+    --restore) shift; RESTORE_PATH="${1:?--restore needs a backup directory}"; ACTION="restore" ;;
+    --uninstall) ACTION="uninstall" ;;
+    --purge-data) PURGE_DATA=1 ;;
+    --wizard) WIZARD=1 ;;
     --upgrade) UPGRADE=1 ;;
     --latest) UPGRADE=1; VERSION="latest" ;;
     --version) shift; VERSION="${1:?--version needs a tag}"; UPGRADE=1 ;;
@@ -113,26 +133,29 @@ if [ "$TRANSITION" -eq 1 ] && { [ "$MODE" != "lite" ] || [ "$ACTION" != "up" ]; 
   echo "--lite-to-full must be used on a Lite deployment with the start action." >&2
   exit 2
 fi
-if [ -n "$PROXY" ]; then
-  if [ "$MODE" != "demo" ]; then
-    echo "--proxy requires --demo." >&2
-    exit 2
-  fi
-  case "$PROXY" in
-    caddy|nginx) ;;
-    *) echo "--proxy must be 'caddy' or 'nginx'." >&2; exit 2 ;;
-  esac
+case "$PROXY" in
+  ""|caddy|nginx) ;;
+  *) echo "--proxy must be caddy or nginx." >&2; exit 2 ;;
+esac
+if [ "$MODE" = demo ]; then DOMAIN="${DOMAIN:-${DEMO_DOMAIN:-}}"; fi
+if [ -n "$DOMAIN" ] && ! printf '%s\n' "$DOMAIN" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$'; then
+  echo "--domain requires a hostname such as rag.example.com." >&2
+  exit 2
 fi
-if [ -n "$DEMO_DOMAIN_ARG" ] && [ "$MODE" != "demo" ] && [ "${DEMO_DOMAIN:-}" != "$DEMO_DOMAIN_ARG" ]; then
-  echo "--domain requires --demo." >&2
+if [ "$PURGE_DATA" -eq 1 ] && [ "$ACTION" != uninstall ]; then
+  echo "--purge-data requires --uninstall." >&2
+  exit 2
+fi
+if ! printf '%s\n' "$PORT" | grep -Eq '^[0-9]{1,5}$' || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  echo "--port must be between 1 and 65535." >&2
   exit 2
 fi
 if [ "$UPGRADE" -eq 1 ] && [ "$ACTION" != "up" ]; then
   echo "--upgrade requires the start action." >&2
   exit 2
 fi
-if [ -n "$COMPONENTS" ] && [ "$TRANSITION" -ne 1 ]; then
-  echo "--components requires --lite-to-full." >&2
+if [ -n "$COMPONENTS" ] && [ "$TRANSITION" -ne 1 ] && [ "$MODE" != full ]; then
+  echo "--components requires --full or --lite-to-full." >&2
   exit 2
 fi
 if [ "$UPGRADE" -eq 1 ] && ! printf '%s\n' "$VERSION" | grep -Eq '^(latest|v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?)$'; then
@@ -170,6 +193,8 @@ STATE="$DATA_DIR/.deployment-components"
 PENDING="$DATA_DIR/.deployment-components.pending"
 IMAGE_STATE="$DATA_DIR/.deployment-image"
 VERSION_STATE="$DATA_DIR/.deployment-version"
+DEPLOY_ENV="$DATA_DIR_ABS/.env.deploy"
+FAILED_TAGS="$DATA_DIR_ABS/.autoupdate-failed"
 AUTOUPDATE_LOG="$DATA_DIR_ABS/autoupdate.log"
 AUTOUPDATE_LOCK="$DATA_DIR_ABS/.autoupdate.lock"
 AUTOUPDATE_RUNNER="$DATA_DIR_ABS/.autoupdate-runner.sh"
@@ -177,6 +202,10 @@ AUTOUPDATE_RUNNER="$DATA_DIR_ABS/.autoupdate-runner.sh"
 if [ "$MODE" = "lite" ]; then
   if [ "$TRANSITION" -eq 1 ]; then
     COMPONENTS="${COMPONENTS:-postgres,qdrant,rustfs,redis}"
+    case ",$COMPONENTS," in
+      *,ollama,*) ;;
+      *) if [ "$OLLAMA" -eq 1 ]; then COMPONENTS="$COMPONENTS,ollama"; fi ;;
+    esac
     case ",$COMPONENTS," in
       *,vllm,*) ;;
       *) if [ "$PROFILE" = "vllm" ]; then COMPONENTS="$COMPONENTS,vllm"; fi ;;
@@ -198,8 +227,11 @@ if [ "$MODE" = "lite" ]; then
 fi
 
 SERVICES=""
+if [ "$ORIG_MODE" = full ] && [ -z "$COMPONENTS" ] && [ -s "$STATE" ]; then
+  COMPONENTS=$(cat "$STATE")
+fi
 if [ -n "$COMPONENTS" ]; then
-  MODE="transition"
+  if [ "$ORIG_MODE" = lite ]; then MODE="transition"; fi
   COMPOSE_FILE="docker-compose.yml"
   DELTARAG_TRANSITION_STORAGE=sqlite
   DELTARAG_VECTOR_BACKEND=embedded
@@ -217,11 +249,15 @@ if [ -n "$COMPONENTS" ]; then
       qdrant) DELTARAG_TRANSITION_STORAGE=postgres; DELTARAG_VECTOR_BACKEND=qdrant ;;
       rustfs) DELTARAG_OBJECT_STORE=rustfs_s3 ;;
       redis) DELTARAG_CACHE_BACKEND=redis ;;
-      vllm) SERVICES="$SERVICES vllm-embedding vllm-reranker vllm-llm" ;;
-      ollama) SERVICES="$SERVICES ollama" ;;
+      vllm) PROFILE=vllm ;;
+      ollama) OLLAMA=1 ;;
       *) echo "Unknown component: $component" >&2; exit 2 ;;
     esac
   done
+  if [ "$ORIG_MODE" = full ] && [ "$DELTARAG_TRANSITION_STORAGE" != postgres ]; then
+    echo "--full --components requires postgres." >&2
+    exit 2
+  fi
   [ "$DELTARAG_TRANSITION_STORAGE" != postgres ] || SERVICES="$SERVICES paradedb"
   [ "$DELTARAG_VECTOR_BACKEND" != qdrant ] || SERVICES="$SERVICES qdrant"
   [ "$DELTARAG_OBJECT_STORE" != rustfs_s3 ] || SERVICES="$SERVICES rustfs"
@@ -229,21 +265,22 @@ if [ -n "$COMPONENTS" ]; then
   export DELTARAG_TRANSITION_STORAGE DELTARAG_VECTOR_BACKEND DELTARAG_OBJECT_STORE DELTARAG_CACHE_BACKEND
 elif [ "$MODE" = "full" ]; then
   SERVICES=" paradedb qdrant rustfs redis"
-  # Keep the configured backends on upgrades. Storage migration is explicit.
-  if [ "$PROFILE" = "vllm" ]; then SERVICES="$SERVICES vllm-embedding vllm-reranker vllm-llm"; fi
-elif [ "$MODE" = "demo" ]; then
-  if [ -n "$PROFILE" ]; then
-    echo "--vllm cannot be combined with --demo (demo mode uses zero-cost mock models)." >&2
-    exit 2
-  fi
-  if [ -n "$PROXY" ]; then
-    PROFILE="$PROXY"
-    SERVICES=" $PROXY"
-  fi
-elif [ -n "$PROFILE" ]; then
-  echo "--vllm requires --full or --lite-to-full --components vllm." >&2
+fi
+if [ "$MODE" = demo ] && { [ -n "$PROFILE" ] || [ "$OLLAMA" -eq 1 ]; }; then
+  echo "Demo mode uses mock models and cannot start vLLM or Ollama." >&2
   exit 2
 fi
+if [ "$PROFILE" = vllm ]; then
+  if [ "$MODE" = lite ]; then
+    echo "--vllm requires --full or --lite-to-full --components vllm." >&2
+    exit 2
+  fi
+  if [ "$PLAN" -eq 0 ] && [ "$ACTION" = up ]; then check_vllm; fi
+  SERVICES="$SERVICES vllm-embedding vllm-reranker vllm-llm"
+fi
+if [ "$OLLAMA" -eq 1 ]; then SERVICES="$SERVICES ollama"; fi
+BACKING_SERVICES="$SERVICES"
+if [ -n "$PROXY" ]; then SERVICES="$SERVICES $PROXY"; fi
 
 if [ "$UPGRADE" -eq 1 ]; then
   DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
@@ -252,16 +289,27 @@ elif [ -s "$IMAGE_STATE" ]; then
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
   BUILD=0
 fi
-export DELTARAG_IMAGE DELTARAG_APP_PORT="$PORT" DELTARAG_APP_BIND_HOST="$BIND_HOST" DELTARAG_DATA_DIR="$DATA_DIR"
-if [ "$MODE" = "demo" ]; then
-  export DELTARAG_DEMO_DATA_DIR="$DATA_DIR"
-  if [ -n "$DEMO_DOMAIN_ARG" ]; then
-    export DEMO_DOMAIN="$DEMO_DOMAIN_ARG"
-    case "$DEMO_DOMAIN_ARG" in
-      :*|localhost|localhost:*|127.0.0.1|127.0.0.1:*|http://*) ;;
-      *) export DELTARAG_COOKIE_SECURE="${DELTARAG_COOKIE_SECURE:-true}" ;;
-    esac
+case "$BIND_HOST" in
+  localhost) APP_BIND=127.0.0.1 ;;
+  *:*) case "$BIND_HOST" in \[*\]) APP_BIND="$BIND_HOST" ;; *) APP_BIND="[$BIND_HOST]" ;; esac ;;
+  *) APP_BIND="$BIND_HOST" ;;
+esac
+export DELTARAG_IMAGE DELTARAG_APP_PORT="$PORT" DELTARAG_APP_BIND_HOST="$APP_BIND" DELTARAG_DATA_DIR="$DATA_DIR_ABS"
+if [ "$MODE" = demo ]; then export DELTARAG_DEMO_DATA_DIR="$DATA_DIR_ABS"; fi
+if [ -n "$DOMAIN" ] || [ "$PROXY" = caddy ]; then export DELTARAG_COOKIE_SECURE=true; fi
+if [ -n "$PROXY" ]; then
+  export DELTARAG_DOMAIN="${DOMAIN:-localhost}"
+  if [ -n "$DOMAIN" ] && is_loopback "$BIND_HOST"; then
+    export DELTARAG_PROXY_BIND_HOST="${DELTARAG_PROXY_BIND_HOST:-0.0.0.0}"
+  else
+    export DELTARAG_PROXY_BIND_HOST="${DELTARAG_PROXY_BIND_HOST:-$APP_BIND}"
   fi
+  if [ "$MODE" = demo ] && [ "$PROXY" = nginx ]; then
+    export DELTARAG_NGINX_CONFIG=./deploy/demo/nginx.conf
+  fi
+fi
+if [ -n "$RESTORE_PATH" ]; then
+  case "$RESTORE_PATH" in /*) ;; *) RESTORE_PATH="$REPO_ROOT/$RESTORE_PATH" ;; esac
 fi
 
 # --- Auto-update helpers (cross-OS: macOS launchd, Linux systemd user timer, cron) ---
@@ -329,6 +377,8 @@ write_autoupdate_runner() {
   mkdir -p "$DATA_DIR_ABS"
   {
     printf '#!/bin/sh\nset -eu\n'
+    # The installed runner expands its own PATH and home directory.
+    # shellcheck disable=SC2016
     printf 'export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${HOME:-/root}/.docker/bin:${HOME:-/root}/.orbstack/bin:$PATH"\n'
     if [ -n "${DELTARAG_COOKIE_SECURE:-}" ]; then
       printf 'export DELTARAG_COOKIE_SECURE=%s\n' "$(shell_quote "$DELTARAG_COOKIE_SECURE")"
@@ -347,15 +397,13 @@ write_autoupdate_runner() {
 
 build_tick_command() {
   cmd="sh $(shell_quote "$REPO_ROOT/scripts/deploy.sh") --$ORIG_MODE"
-  if [ "$ORIG_MODE" = "full" ] && [ "$PROFILE" = "vllm" ]; then
-    cmd="$cmd --vllm"
+  if [ -n "$PROXY" ]; then cmd="$cmd --proxy $(shell_quote "$PROXY")"; fi
+  if [ -n "$DOMAIN" ]; then cmd="$cmd --domain $(shell_quote "$DOMAIN")"; fi
+  if [ "$ORIG_MODE" = full ] && [ -n "$COMPONENTS" ]; then
+    cmd="$cmd --components $(shell_quote "$COMPONENTS")"
   fi
-  if [ "$ORIG_MODE" = "demo" ] && [ -n "$PROXY" ]; then
-    cmd="$cmd --proxy $(shell_quote "$PROXY")"
-  fi
-  if [ "$ORIG_MODE" = "demo" ] && [ -n "$DEMO_DOMAIN_ARG" ]; then
-    cmd="$cmd --domain $(shell_quote "$DEMO_DOMAIN_ARG")"
-  fi
+  if [ "$PROFILE" = vllm ]; then cmd="$cmd --vllm"; fi
+  if [ "$OLLAMA" -eq 1 ]; then cmd="$cmd --ollama"; fi
   cmd="$cmd --port $(shell_quote "$PORT") --bind $(shell_quote "$BIND_HOST") --data-dir $(shell_quote "$DATA_DIR_ABS") --auto-update-once"
   printf '%s\n' "$cmd"
 }
@@ -477,12 +525,17 @@ read_current_version() {
 record_deployed_version() {
   target_tag="$1"
   if [ "$target_tag" = "latest" ]; then
-    target_tag=$(read_current_version 2>/dev/null || fetch_latest_release_tag 2>/dev/null || true)
+    target_tag=$(compose exec -T app python -c 'from deltarag import __version__; print("v" + __version__)' 2>/dev/null || true)
+    if ! is_valid_release_tag "$target_tag"; then
+      target_tag=$(fetch_latest_release_tag 2>/dev/null || true)
+    fi
   fi
   if is_valid_release_tag "$target_tag"; then
     mkdir -p "$DATA_DIR"
     printf '%s\n' "$target_tag" > "$VERSION_STATE.tmp"
     mv "$VERSION_STATE.tmp" "$VERSION_STATE"
+  else
+    rm -f "$VERSION_STATE"
   fi
 }
 
@@ -701,6 +754,13 @@ auto_update_once() {
     exit 0
   fi
 
+  failures=$(awk -v tag="$latest_tag" '$1 == tag { count=$2 } END { print count+0 }' "$FAILED_TAGS" 2>/dev/null || true)
+  if [ "${failures:-0}" -ge 3 ]; then
+    autoupdate_log "Skipping $latest_tag after three failed upgrades."
+    exit 0
+  fi
+  AUTO_TAG="$latest_tag"
+  AUTO_FAILURES="${failures:-0}"
   autoupdate_log "New release detected: ${current_tag:-unknown} -> $latest_tag. Upgrading ($MODE)..."
   UPGRADE=1
   VERSION="$latest_tag"
@@ -711,6 +771,11 @@ auto_update_once() {
 }
 
 # --- Handle planning & auto-update management actions before Docker checks ---
+
+if [ "$WIZARD" -eq 1 ]; then
+  deployment_wizard
+  exit 0
+fi
 
 if [ "$PLAN" -eq 1 ]; then
   case "$ACTION" in
@@ -723,7 +788,8 @@ if [ "$PLAN" -eq 1 ]; then
       printf 'action=auto-update-once\nmode=%s\ndata=%s\nrepo=%s\n' "$MODE" "$DATA_DIR_ABS" "$RELEASE_REPO"
       ;;
     *)
-      printf 'mode=%s\ndata=%s\nservices=app%s\nimage=%s\n' "$MODE" "$DATA_DIR" "$SERVICES" "${DELTARAG_IMAGE:-local build}"
+      printf 'action=%s\nmode=%s\ndata=%s\nservices=app%s\nimage=%s\nproxy=%s\ndomain=%s\n' \
+        "$ACTION" "$MODE" "$DATA_DIR" "$SERVICES" "${DELTARAG_IMAGE:-local build}" "$PROXY" "$DOMAIN"
       ;;
   esac
   exit 0
@@ -777,47 +843,137 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 compose() {
-  if [ "$MODE" = "transition" ]; then
-    docker compose -p "${COMPOSE_PROJECT_NAME:-deltarag-lite}" -f "$COMPOSE_FILE" -f docker-compose.transition.yml --profile enterprise --profile vllm --profile ollama "$@"
-  elif [ "$MODE" = "full" ]; then
-    docker compose -f "$COMPOSE_FILE" --profile enterprise ${PROFILE:+--profile "$PROFILE"} "$@"
-  else
-    docker compose -f "$COMPOSE_FILE" ${PROFILE:+--profile "$PROFILE"} "$@"
+  # Build a POSIX argument vector by prepending options without eval.
+  if [ -n "$PROXY" ]; then set -- -f docker-compose.proxy.yml --profile "$PROXY" "$@"; fi
+  if [ "$COMPOSE_FILE" = docker-compose.lite.yml ] && [ "$OLLAMA" -eq 1 ]; then
+    set -- -f docker-compose.ollama.yml --profile ollama "$@"
+  fi
+  case "$MODE" in
+    transition)
+      set -- -p "${COMPOSE_PROJECT_NAME:-deltarag-lite}" -f "$COMPOSE_FILE" -f docker-compose.transition.yml \
+        --profile enterprise --profile vllm --profile ollama "$@"
+      ;;
+    full) set -- -f "$COMPOSE_FILE" --profile enterprise --profile vllm --profile ollama "$@" ;;
+    *) set -- -f "$COMPOSE_FILE" "$@" ;;
+  esac
+  if [ -f "$DEPLOY_ENV" ]; then set -- --env-file "$DEPLOY_ENV" "$@"; fi
+  if [ -f .env ]; then set -- --env-file .env "$@"; fi
+  docker compose "$@"
+}
+
+start_backing_services() {
+  if [ -n "$BACKING_SERVICES" ]; then
+    # Each name comes from the fixed component map above.
+    # shellcheck disable=SC2086
+    compose up -d --no-deps --wait --wait-timeout 180 $BACKING_SERVICES
+  fi
+}
+
+start_stack() {
+  start_backing_services || return 1
+  verify_public_postgres || return 1
+  compose up -d --no-deps "$@" --wait --wait-timeout 180 app || return 1
+  if [ -n "$PROXY" ]; then
+    compose up -d --no-deps --wait --wait-timeout 180 "$PROXY" || return 1
   fi
 }
 
 transition_start() {
-  # The selected names are fixed above. Expanding the list passes each service as a separate argument.
   if [ "$TRANSITION" -eq 1 ] && [ ! -s "$STATE" ]; then
     if [ ! -s "$DATA_DIR/deltarag.db" ]; then
       echo "No Lite database found in $DATA_DIR." >&2
-      exit 1
+      return 1
     fi
-    if [ "$BUILD" -eq 1 ]; then compose build app; fi
-    if [ -n "$SERVICES" ]; then
-      compose up -d --no-deps --wait --wait-timeout 180 $SERVICES
-    fi
-    printf '%s\n' "$COMPONENTS" > "$PENDING"
-    docker compose -f docker-compose.lite.yml stop app
-    if ! compose run --rm --no-deps --entrypoint python -v "$REPO_ROOT/scripts/migrate_lite.py:/app/migrate_lite.py:ro" app /app/migrate_lite.py; then
+    if [ "$BUILD" -eq 1 ]; then compose build app || return 1; fi
+    start_backing_services || return 1
+    verify_public_postgres || return 1
+    printf '%s\n' "$COMPONENTS" > "$PENDING" || return 1
+    compose stop app || return 1
+    if ! compose run --rm --no-deps -T --entrypoint python -v "$REPO_ROOT/scripts/migrate_lite.py:/app/migrate_lite.py:ro" app /app/migrate_lite.py; then
       echo "Migration did not finish. Lite is stopped. Resume this command after correcting the error." >&2
-      exit 1
+      return 1
     fi
-    compose up -d --no-deps --no-build --wait --wait-timeout 180 app
+    start_stack --no-build || return 1
     mv "$PENDING" "$STATE"
-    return
+  else
+    start_stack "$@"
   fi
-  if [ -n "$SERVICES" ]; then
-    compose up -d --no-deps --wait --wait-timeout 180 $SERVICES
+}
+
+upgrade_stack() {
+  local_container=$(compose ps -a -q app) || return 1
+  previous_image=""
+  if [ -n "$local_container" ]; then
+    previous_image=$(docker inspect --format '{{.Image}}' "$local_container") || return 1
+  elif [ -s "$IMAGE_STATE" ]; then
+    previous_image=$(cat "$IMAGE_STATE")
+  elif [ -s "$VERSION_STATE" ]; then
+    previous_image="ghcr.io/deltarag-studio/deltarag:$(cat "$VERSION_STATE")"
   fi
-  compose up -d --no-deps "$@" --wait --wait-timeout 180 app
+  if [ -n "$local_container" ] || [ -s "$DATA_DIR_ABS/deltarag.db" ] ||
+     { uses_postgres && [ -n "$(compose ps -a -q paradedb)" ]; }; then
+    if uses_postgres; then compose up -d --no-deps --wait paradedb || return 1; fi
+    DELTARAG_IMAGE="$previous_image" create_backup || return 1
+  fi
+  docker pull "$DELTARAG_IMAGE" || return 1
+  if ! transition_start --no-build; then
+    echo "Upgrade failed while waiting for the new deployment." >&2
+    if [ -n "$previous_image" ]; then
+      echo "Restarting the previous image ($previous_image) with deployment records preserved." >&2
+      DELTARAG_IMAGE="$previous_image" compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 app ||
+        echo "Rollback failed. The pre-upgrade backup is in $DATA_DIR_ABS/backups." >&2
+    fi
+    return 1
+  fi
+  recorded_image="$DELTARAG_IMAGE"
+  if [ "$VERSION" = latest ]; then
+    new_container=$(compose ps -q app || true)
+    if [ -n "$new_container" ]; then
+      recorded_image=$(docker inspect --format '{{.Image}}' "$new_container") || recorded_image="$DELTARAG_IMAGE"
+    fi
+  fi
+  printf '%s\n' "$recorded_image" > "$IMAGE_STATE.tmp"
+  mv "$IMAGE_STATE.tmp" "$IMAGE_STATE"
+  record_deployed_version "$VERSION"
+}
+
+if ! is_loopback "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}"; then
+  echo "DELTARAG_INTERNAL_BIND_HOST must keep backing services on loopback." >&2
+  exit 1
+fi
+DELTARAG_INTERNAL_BIND_HOST="${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}"
+case "$DELTARAG_INTERNAL_BIND_HOST" in
+  localhost) DELTARAG_INTERNAL_BIND_HOST=127.0.0.1 ;;
+  ::1) DELTARAG_INTERNAL_BIND_HOST="[::1]" ;;
+esac
+export DELTARAG_INTERNAL_BIND_HOST
+
+prepare_start_environment() {
+  if ! is_loopback "$BIND_HOST" || [ -n "$DOMAIN" ] || ! is_loopback "${DELTARAG_PROXY_BIND_HOST:-127.0.0.1}"; then
+    PUBLIC_DEPLOYMENT=1
+    generate_public_secrets
+    for secret_key in POSTGRES_PASSWORD RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY REDIS_PASSWORD DELTARAG_BOOTSTRAP_TOKEN; do
+      eval 'secret_value=${'"$secret_key"'-}'
+      if [ -z "$secret_value" ]; then unset "$secret_key"; fi
+    done
+  fi
 }
 
 case "$ACTION" in
   stop)
-    echo "Stopping DeltaRAG ($MODE mode)…"
     compose down
     echo "Stopped. Data in $DATA_DIR is preserved."
+    ;;
+  uninstall)
+    had_runner=0
+    if [ -f "$AUTOUPDATE_RUNNER" ]; then had_runner=1; fi
+    remove_deployment
+    if [ "$had_runner" -eq 1 ]; then
+      uninstall_launchd
+      uninstall_systemd
+      uninstall_cron
+      rm -f "$AUTOUPDATE_RUNNER"
+    fi
     ;;
   status)
     compose ps
@@ -825,28 +981,51 @@ case "$ACTION" in
   logs)
     if [ "$FOLLOW" -eq 1 ]; then compose logs -f --tail=120; else compose logs --tail=120; fi
     ;;
+  backup)
+    if uses_postgres; then compose up -d --no-deps --wait paradedb; fi
+    create_backup
+    ;;
+  restore)
+    mkdir -p "$DATA_DIR_ABS"
+    prepare_start_environment
+    preflight_start
+    restore_backup
+    ;;
   up)
-    mkdir -p "$DATA_DIR"
+    mkdir -p "$DATA_DIR_ABS"
+    if [ "$PROFILE" = vllm ] && [ -n "$AUTO_TAG" ]; then check_vllm; fi
+    prepare_start_environment
+    preflight_start
     if [ "$UPGRADE" -eq 1 ]; then
-      docker pull "$DELTARAG_IMAGE"
-    fi
-    BUILD_FLAG="--no-build"
-    if [ "$BUILD" -eq 1 ]; then BUILD_FLAG="--build"; fi
-    if [ "$MODE" = "transition" ]; then
-      transition_start "$BUILD_FLAG"
+      if ! upgrade_stack; then
+        if [ -n "$AUTO_TAG" ]; then
+          printf '%s %s\n' "$AUTO_TAG" "$((AUTO_FAILURES + 1))" >> "$FAILED_TAGS"
+          autoupdate_log "Upgrade to $AUTO_TAG failed (attempt $((AUTO_FAILURES + 1))/3)."
+        fi
+        exit 1
+      fi
+      if [ -n "$AUTO_TAG" ]; then autoupdate_log "Upgraded to $AUTO_TAG."; fi
     else
-      compose up -d "$BUILD_FLAG" --wait --wait-timeout 180
+      BUILD_FLAG="--no-build"
+      if [ "$BUILD" -eq 1 ]; then BUILD_FLAG="--build"; fi
+      transition_start "$BUILD_FLAG"
     fi
-    if [ "$UPGRADE" -eq 1 ]; then
-      printf '%s\n' "$DELTARAG_IMAGE" > "$IMAGE_STATE.tmp"
-      mv "$IMAGE_STATE.tmp" "$IMAGE_STATE"
-      record_deployed_version "$VERSION"
+    if [ "$ORIG_MODE" = full ] && [ -n "$COMPONENTS" ]; then
+      printf '%s\n' "$COMPONENTS" > "$STATE"
     fi
-    echo "DeltaRAG is ready on port $PORT. Open http://localhost:$PORT"
+    if [ "$PROXY" = caddy ]; then
+      echo "DeltaRAG is ready. Open https://${DOMAIN:-localhost}."
+    elif [ "$PROXY" = nginx ]; then
+      echo "DeltaRAG is ready behind Nginx on port ${DELTARAG_HTTP_PORT:-80}."
+    else
+      echo "DeltaRAG is ready on port $PORT. Open http://localhost:$PORT"
+    fi
     echo "Mode: $MODE · data: $DATA_DIR"
-    if [ "$MODE" = "demo" ]; then
+    if [ "$MODE" = demo ]; then
       echo "Online Demo Mode enabled (zero-cost mock models, preloaded multi-version libraries, 1-click viewer entry)."
-      echo "Capture a clean snapshot for scheduled resets with: ./scripts/demo_reset.sh --snapshot"
+      echo "Capture a clean snapshot for scheduled resets with: DELTARAG_APP_PORT=$PORT ./scripts/demo_reset.sh --snapshot"
+    elif [ -s "$DEPLOY_ENV" ]; then
+      echo "For first-run registration, find DELTARAG_BOOTSTRAP_TOKEN in $DEPLOY_ENV."
     elif [ -s "$DATA_DIR/.bootstrap-token" ]; then
       echo "For first-run registration, find the bootstrap token in $DATA_DIR/.bootstrap-token."
     fi

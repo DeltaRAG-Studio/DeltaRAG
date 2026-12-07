@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { PeopleInvite, PeopleMember, PublicProfile } from "@/api/types";
 import { InviteLinksPanel } from "@/components/people/InviteLinksPanel";
-import { Button, Input } from "@/components/ui/primitives";
+import { Button, Card, Input } from "@/components/ui/primitives";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -217,7 +218,9 @@ export function PeoplePage() {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-fg">{t("people.members")}</h2>
         {directory.isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-fg-muted" />
+          <Card className="overflow-hidden">
+            <TableRowsSkeleton rows={4} />
+          </Card>
         ) : (directory.data?.members.length ?? 0) === 0 ? (
           <p className="text-xs text-fg-muted">{t("people.emptyMembers")}</p>
         ) : (
@@ -232,7 +235,9 @@ export function PeoplePage() {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-fg">{t("people.invites")}</h2>
         {directory.isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-fg-muted" />
+          <Card className="overflow-hidden">
+            <TableRowsSkeleton rows={2} withAvatar={false} />
+          </Card>
         ) : (directory.data?.incoming.length ?? 0) === 0 ? (
           <p className="text-xs text-fg-muted">{t("people.emptyInvites")}</p>
         ) : (

@@ -161,8 +161,14 @@ async def test_web_search_default_model_external_mcp_and_skills_e2e(
         assert any(t["name"] == "web_search" for t in meta["tools"])
 
         # 3. External MCP CRUD + SSRF validation + encrypted token
+        admin = client.post("/api/v1/auth/register", json={
+            "email": "mcp-admin@example.com", "username": "Admin", "password": "password123",
+        })
+        assert admin.status_code == 200
+        headers = {"Authorization": f"Bearer {admin.json()['token']}"}
         bad_mcp = client.post(
             "/api/v1/mcp/external",
+            headers=headers,
             json={
                 "name": "Bad SSRF",
                 "transport": "http",
@@ -173,6 +179,7 @@ async def test_web_search_default_model_external_mcp_and_skills_e2e(
 
         created_mcp = client.post(
             "/api/v1/mcp/external",
+            headers=headers,
             json={
                 "name": "Context7 Docs",
                 "transport": "http",
@@ -187,16 +194,16 @@ async def test_web_search_default_model_external_mcp_and_skills_e2e(
         assert mcp_body["auth_token_masked"].endswith("4321")
         mcp_id = mcp_body["id"]
 
-        toggled = client.patch(f"/api/v1/mcp/external/{mcp_id}", json={"enabled": False})
+        toggled = client.patch(f"/api/v1/mcp/external/{mcp_id}", json={"enabled": False}, headers=headers)
         assert toggled.status_code == 200
         assert toggled.json()["enabled"] is False
 
-        listed = client.get("/api/v1/mcp/external").json()
+        listed = client.get("/api/v1/mcp/external", headers=headers).json()
         assert len(listed) == 1 and listed[0]["id"] == mcp_id
 
-        del_mcp = client.delete(f"/api/v1/mcp/external/{mcp_id}")
+        del_mcp = client.delete(f"/api/v1/mcp/external/{mcp_id}", headers=headers)
         assert del_mcp.status_code == 200
-        assert client.get("/api/v1/mcp/external").json() == []
+        assert client.get("/api/v1/mcp/external", headers=headers).json() == []
 
         # 4. Skills upload (.md with YAML frontmatter) & toggle & chat/meta sync
         skill_bytes = (

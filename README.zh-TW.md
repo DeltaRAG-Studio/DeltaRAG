@@ -123,38 +123,45 @@ flowchart LR
 **Linux**
 
 ```sh
-sh scripts/deploy.sh
+# 零克隆單一指令啟動（無需下載原始碼，預設對映至非衝突連接埠 18080）
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+
+# 或於倉庫根目錄啟動互動式部署精靈
+sh scripts/deploy.sh --wizard
 ```
 
 **macOS / Git Bash / WSL**
 
 ```sh
-./scripts/deploy.sh
+./scripts/deploy.sh --wizard
 ```
 
 **Windows PowerShell**
 
 ```powershell
-.\scripts\deploy.ps1
+.\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-開啟 `http://127.0.0.1:8080`，用資料目錄中的 `.bootstrap-token` 建立首位平台管理員。完整部署使用 `--full` 或 `-Full`。
+開啟 `http://127.0.0.1:18080`，用資料目錄中的 `.bootstrap-token` 建立首位平台管理員。所有 Docker 預設宿主机連接埠已改為非衝突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`，底層服務預設僅綁定 `127.0.0.1`），且映像內已內建 4 套 BEIR/HotpotQA 靜態與 2 套多版本動態範例資料集。
 
-### 快速升級、自動更新與 Lite 轉 Full
+### 快速升級、自動更新與生命周期管理
 
-`scripts/deploy.sh` 適用於 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）與 Lite 轉 Full** 所有部署模式，沿用現有連接埠與資料目錄即可（升級 Full / Demo 時加上 `--full` / `--demo`）：
+`scripts/deploy.sh` 與 `scripts/deploy.ps1` 適用於 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）與 Lite 轉 Full** 所有部署模式，支援 `--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore` 與保留資料的 `--uninstall`：
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
-sh scripts/deploy.sh --lite-to-full --components postgres,redis
+sh scripts/deploy.sh --full --components postgres
+sh scripts/deploy.sh --full --domain rag.example.com --proxy caddy
+sh scripts/deploy.sh --lite --ollama
+sh scripts/deploy.sh --lite --backup
 
-# 開啟每 5 分鐘自動偵測 GitHub Release 並更新（註冊系統背景排程前會請求使用者確認）
+# 開啟每 60 分鐘自動偵測 GitHub Release 並更新（升級前自動備份、失敗自動回滾，3 次失敗自動熔斷）
 sh scripts/deploy.sh --auto-update
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 或使用 `--latest` 會拉取 `latest`。省略 `--components` 會啟用 PostgreSQL、Qdrant、RustFS 和 Redis，可按需加入 `vllm` 或 `ollama`（選擇 Qdrant 也會啟動 PostgreSQL）。自動更新會依系統自動適配 macOS `launchd`、Linux `systemd --user` / `crontab` 及 Windows PowerShell Task Scheduler（`.\scripts\deploy.ps1 -AutoUpdate`），加上 `--plan` 可先預覽設定。
+省略 `--version` 或使用 `--latest` 會拉取 `latest`。自動更新會依系統自動適配 macOS `launchd`、Linux `systemd --user` / `crontab` 及 Windows PowerShell Task Scheduler（`.\scripts\deploy.ps1 -AutoUpdate`），加上 `--plan` 可先預覽設定。
 
 ### 線上演示模式（零 API 費用，一鍵免註冊體驗）
 
@@ -169,7 +176,7 @@ sh scripts/deploy.sh --auto-update-disable
 搭配 `./scripts/demo_reset.sh --snapshot` / `--reset` 可定期重置快照。[線上演示模式說明](docs/ONLINE_DEMO_MODE.md)
 
 
-近期版本（v0.2.5–v0.2.7）提供三級作用域設定、線上演示模式、多幣別 `/usage` 費用估算、`/benchmark` 即時 SSE 管線視覺化、統一路由檢索 `routed_search`、持久化非同步解析 `ingest_jobs`、可選 19 表 PostgreSQL RLS、Jina AI 支援與預設關閉的「設定 → 實驗性功能」。完整動態評測（Exp 3 / Exp 5 / Exp 6 與 LivingDocBench）見 [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)、[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md) 與 [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+近期版本（v0.2.5–v0.2.8）提供三級作用域設定、線上演示模式、多幣別 `/usage` 費用估算、`/benchmark` 即時 SSE 管線視覺化、統一路由檢索 `routed_search`、持久化非同步解析 `ingest_jobs`、可選 19 表 PostgreSQL RLS、Jina AI 與百煉大陸/海外雙區支援、6 語種介面與骨架屏、雙視圖資料庫視覺化、RBAC CAS 樂觀鎖與版本化遷移，以及預設關閉的「設定 → 實驗性功能」。完整動態評測（Exp 3 / Exp 5 / Exp 6 與 LivingDocBench）見 [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)、[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md) 與 [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. 本機零 Docker 啟動
 
@@ -198,7 +205,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-瀏覽器開啟 `http://127.0.0.1:8080`。建立第一位平台管理員時填入該一次性權杖。
+瀏覽器開啟 `http://127.0.0.1:18080`。建立第一位平台管理員時填入該一次性權杖。
 
 已發布版本可下載 `deltarag-compose-vX.Y.Z.tar.gz` 後啟動：
 

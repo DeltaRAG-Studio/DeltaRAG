@@ -57,14 +57,19 @@ export function getCurrencyMeta(code: CurrencyCode): CurrencyMeta {
   return CURRENCIES.find((c) => c.code === code) ?? CURRENCIES[1];
 }
 
-export function readStoredCurrency(locale: "zh" | "en"): CurrencyCode {
+import type { Locale } from "@/i18n";
+
+export function readStoredCurrency(locale: Locale): CurrencyCode {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw && isCurrencyCode(raw)) return raw;
   } catch {
     // Private browsing or SSR fallback.
   }
-  return locale === "zh" ? "CNY" : "USD";
+  if (locale === "zh") return "CNY";
+  if (locale === "zh-TW") return "TWD";
+  if (locale === "de" || locale === "fr" || locale === "es") return "EUR";
+  return "USD";
 }
 
 export function writeStoredCurrency(code: CurrencyCode): void {

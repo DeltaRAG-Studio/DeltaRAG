@@ -85,8 +85,21 @@ class IdentityConfigUpdate(BaseModel):
     smtp: dict[str, Any] = Field(default_factory=dict)
 
 
+class SmtpTestDraft(BaseModel):
+    enabled: bool | None = None
+    host: str | None = None
+    port: int | None = None
+    username: str | None = None
+    password: str | None = None
+    clear_password: bool = False
+    from_address: str | None = None
+    from_name: str | None = None
+    security: str | None = None
+
+
 class SmtpTestRequest(BaseModel):
     to: str = ""
+    smtp: SmtpTestDraft | None = None
 
 
 class PasswordResetSendRequest(BaseModel):

@@ -115,4 +115,13 @@ describe("auth session", () => {
       currentUser: demoUser,
     });
   });
+
+  it("hydrates platform-wide loginPrismStage from auth status (default false)", async () => {
+    vi.spyOn(api, "getAuthStatus").mockResolvedValueOnce({ ...session, login_prism_stage: true });
+    await useAuthStore.getState().refresh();
+    expect(useAuthStore.getState().loginPrismStage).toBe(true);
+
+    useAuthStore.getState().setLoginPrismStage(false);
+    expect(useAuthStore.getState().loginPrismStage).toBe(false);
+  });
 });

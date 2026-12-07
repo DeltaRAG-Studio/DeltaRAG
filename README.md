@@ -132,35 +132,44 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 
 ---
 
-Recent releases (`v0.2.5–v0.2.7`) added three-tier scoped settings, encrypted provider key pools, Online Demo Mode (`DELTARAG_DEMO_MODE=true`), multi-currency `/usage` cost estimation, live SSE `/benchmark` pipeline visualization, unified `routed_search`, durable async `ingest_jobs`, optional PostgreSQL RLS, Jina AI support, and opt-in experimental engine toggles under **Settings → Lab** (all off by default).
+Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted provider key pools, Online Demo Mode (`DELTARAG_DEMO_MODE=true`), multi-currency `/usage` cost estimation, live SSE `/benchmark` pipeline visualization, unified `routed_search`, durable async `ingest_jobs`, optional PostgreSQL RLS, Jina AI & Bailian China/International support, 6-language Studio UI (`zh-CN`, `zh-TW`, `en`, `de`, `fr`, `es`), Skeleton UI, dual-mode Database Visualization, bundled static/dynamic sample packs, CAS-backed RBAC with versioned schema migrations, and opt-in **Settings → Lab** toggles (all off by default).
 
 ## Quick Start
 
-### One command (lightweight)
+### Run the published image with Docker
 
-With Docker only: one container serves Studio and the API with SQLite and local blobs under `./data/lite`.
-
-On Linux, install Docker Engine and the Docker Compose plugin, then run from the repository root. [Docker installation guide](https://docs.docker.com/compose/install/)
-
-**Linux**
+No repository checkout is required. Docker keeps the SQLite database and attachments in the `deltarag_data` volume. Published host ports use a conflict-free `+10000` range by default (`18080` Studio, `15432` ParadeDB, `16333`/`16334` Qdrant, `16379` Redis, `19000`/`19001` RustFS, `18001`–`18003` vLLM, `21434` Ollama).
 
 ```sh
-sh scripts/deploy.sh
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
 ```
 
-**macOS / Git Bash / WSL**
+Open `http://localhost:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. Add `127.0.0.1:` before the port mapping to restrict this HTTP quickstart to your machine. Four BEIR/HotpotQA static sample packs and two multi-version dynamic packs are bundled inside the image and work out of the box.
+
+### Deploy with Compose
+
+Run from the repository root with Docker Compose installed. The wizard guides you through selecting Lite, Full or Demo, choosing a model provider, and configuring the port or HTTPS domain.
 
 ```sh
-./scripts/deploy.sh
+sh scripts/deploy.sh --wizard
+
+# Start the minimal PostgreSQL stack
+sh scripts/deploy.sh --full --components postgres
+
+# Start the Full stack with automatic HTTPS after pointing DNS at this server
+sh scripts/deploy.sh --full --domain rag.example.com --proxy caddy
+
+# Start Lite with Ollama and select your installed model in Studio
+sh scripts/deploy.sh --lite --ollama
+
+# Save and restore a Lite backup. Replace the path with the directory printed by --backup.
+sh scripts/deploy.sh --lite --backup
+sh scripts/deploy.sh --lite --restore "./data/lite/backups/<timestamp>"
 ```
 
-**Windows PowerShell**
+On Windows, use `.\scripts\deploy.ps1` with `-Full -Components postgres`, `-Full -Domain rag.example.com -Proxy caddy`, `-Ollama`, `-Backup`, or `-Restore <path>`. Use the same deployment mode, data directory, and proxy flags for upgrades and restores. [Docker Compose installation guide](https://docs.docker.com/compose/install/)
 
-```powershell
-.\scripts\deploy.ps1
-```
-
-Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first platform administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Caddy needs public DNS and inbound TCP ports 80 and 443 for automatic certificates. `--proxy nginx` provides an HTTP proxy for local access or for a deployment with separately configured TLS. Public deployments store generated credentials in the data directory's restricted `.env.deploy`. Use its `DELTARAG_BOOTSTRAP_TOKEN` to create the first administrator. When moving an existing local PostgreSQL volume to a public deployment, rotate its database password and supply the new password before starting the public stack.
 
 ### Upgrade, auto-update, or extend a deployment
 
@@ -174,13 +183,13 @@ sh scripts/deploy.sh --full --latest
 # Preserve Lite data and migrate selected components to Full
 sh scripts/deploy.sh --lite-to-full --components postgres,redis
 
-# Enable background auto-update (polls GitHub Releases every 5 min; asks for confirmation first)
+# Enable background auto-update (polls GitHub Releases every 60 min; asks for confirmation first)
 sh scripts/deploy.sh --auto-update
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-Omit `--version` (or pass `--latest`) to pull `latest`. Omit `--components` to enable PostgreSQL, Qdrant, RustFS and Redis. Add `vllm` or `ollama` as needed. Selecting Qdrant also starts PostgreSQL. The transition stops Lite briefly, keeps a SQLite snapshot and preserves local attachments. Use `--plan` to preview any deployment or auto-update schedule.
+Omit `--version` (or pass `--latest`) to pull `latest`. Full mode defaults to PostgreSQL, Qdrant, RustFS and Redis. Lite-to-Full keeps a SQLite snapshot and local attachments. Upgrades save a pre-upgrade backup and restart the previous app image if the new one fails its health check. Auto-update skips a release tag after three failed attempts. Use `--plan` to preview a deployment or update schedule and `--uninstall` to remove containers while preserving data and volumes.
 
 Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchAgent), **Linux** (`systemd --user` timer or user `crontab`), and **Windows PowerShell** (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler) — and always prompts for explicit user approval before registering a persistent startup/background task (pass `--yes` / `-Yes` for headless automation).
 
@@ -189,12 +198,12 @@ Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchA
 Launch a public-safe read-only sandbox powered by Lite + Mock multimodal models (`DELTARAG_DEMO_MODE=true`). Startup automatically seeds a 50-page 5-revision PDF, SLA/Privacy multi-version diffs, financial charts with scheduled future guidance, a showcase chat, and a BEIR benchmark report; visitors enter in 1 click without registration, while global settings, `stdio` MCP, `web_fetch`, and open signup stay locked.
 
 ```sh
-# Local demo preview (http://127.0.0.1:8080)
+# Local demo preview (http://127.0.0.1:18080)
 ./scripts/deploy.sh --demo
 
 # Public demo with Caddy (automatic HTTPS) or Nginx (multi-zone rate limiting)
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
-./scripts/deploy.sh --demo --proxy nginx
+./scripts/deploy.sh --demo --proxy nginx --bind 0.0.0.0
 
 # Windows PowerShell
 .\scripts\deploy.ps1 -Demo
@@ -229,11 +238,11 @@ Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_
 
 ### 2. Production Stack (Docker Compose)
 
-**Deployment limit:** Run one DeltaRAG API worker and one replica per database with RBAC enabled. Users, workspaces, and sessions share a settings record, and its write lock is process-local. Multiple workers or replicas sharing the database can lose concurrent updates.
+**Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`); Lite SQLite mode should still run a single API writer per database file, while Full PostgreSQL deployments track schema evolution via versioned `schema_migrations`.
 
 The `app` service builds the React Studio and serves it alongside FastAPI on
 the same origin. ParadeDB is the default storage. The `enterprise` profile
-also starts the optional Qdrant, Redis and RustFS services.
+also starts the optional Qdrant, Redis and RustFS services. Default host ports avoid common service conflicts: Studio `:18080`, ParadeDB `:15432`, Qdrant `:16333`/`:16334`, Redis `:16379`, RustFS `:19000`/`:19001`, vLLM `:18001`–`:18003`, Ollama `:21434`.
 
 ```bash
 # For a fresh database only, set a private one-time token for creating the first admin.
@@ -241,7 +250,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-Open `http://127.0.0.1:8080` for Studio or `/api/v1/system/health` for the API health check.
+Open `http://127.0.0.1:18080` for Studio or `/api/v1/system/health` for the API health check.
 Enter the bootstrap token when creating the first platform administrator. Keep one API instance per
 database. When moving from a host API process, stop it before using the Docker API for writes.
 The stack keeps PostgreSQL data in its named volume and reuses the host `./data` directory for
@@ -277,11 +286,11 @@ uv run deltarag-setup --yes --profile enterprise --start
 uv run deltarag-setup --yes --profile vllm --probe-vllm
 ```
 
-`vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:8001` (`vllm serve --runner pooling`), rerank on `:8002`, and chat on `:8003`. When DeltaRAG runs inside Docker and connects to a host-local vLLM or Ollama process, Compose maps `host.docker.internal:host-gateway` and local loopback URLs automatically fall back to `host.docker.internal` (ensure host vLLM listens on `--host 0.0.0.0`, not `127.0.0.1` only). DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
+`vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:18001` (`vllm serve --runner pooling`), rerank on `:18002`, and chat on `:18003` (overridable via `VLLM_EMBED_PORT`, `VLLM_RERANK_PORT`, `VLLM_LLM_PORT`). When DeltaRAG runs inside Docker and connects to a host-local vLLM or Ollama process, Compose maps `host.docker.internal:host-gateway` and local loopback URLs automatically fall back to `host.docker.internal` (ensure host vLLM listens on `--host 0.0.0.0`, not `127.0.0.1` only). DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
 
 ### Ollama compatibility
 
-In **Settings → Model Services**, choose **Ollama (Compatibility)** for text embeddings or chat. Enter the local server URL (default `http://127.0.0.1:11434`) and select an installed model. For embeddings, set the model's vector dimensions, such as 384 for `all-minilm`. Use a new knowledge base when switching embedding models. Chat tool calling and image input depend on the selected model.
+In **Settings → Model Services**, choose **Ollama (Compatibility)** for text embeddings or chat. Enter the local server URL (`http://127.0.0.1:11434` for host Ollama, or `http://127.0.0.1:21434` / `http://ollama:11434` when started via Docker Compose `--ollama`) and select an installed model. For embeddings, set the model's vector dimensions, such as 384 for `all-minilm`. Use a new knowledge base when switching embedding models. Chat tool calling and image input depend on the selected model.
 
 Start the optional CPU container and pull an embedding model:
 

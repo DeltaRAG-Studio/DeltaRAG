@@ -24,20 +24,20 @@ pytestmark = pytest.mark.skipif(
 def _pg_dsn() -> str:
     return os.getenv(
         "DELTARAG_TEST_POSTGRES_DSN",
-        "postgresql://deltarag:deltarag@127.0.0.1:5432/deltarag",
+        "postgresql://deltarag:deltarag@127.0.0.1:15432/deltarag",
     )
 
 
 def _redis_url() -> str:
-    return os.getenv("DELTARAG_TEST_REDIS_URL", "redis://127.0.0.1:6379/0")
+    return os.getenv("DELTARAG_TEST_REDIS_URL", "redis://127.0.0.1:16379/0")
 
 
 def _qdrant_url() -> str:
-    return os.getenv("DELTARAG_TEST_QDRANT_URL", "http://127.0.0.1:6333")
+    return os.getenv("DELTARAG_TEST_QDRANT_URL", "http://127.0.0.1:16333")
 
 
 def _s3_endpoint() -> str:
-    return os.getenv("DELTARAG_TEST_S3_ENDPOINT", "http://127.0.0.1:9000")
+    return os.getenv("DELTARAG_TEST_S3_ENDPOINT", "http://127.0.0.1:19000")
 
 
 @pytest.mark.asyncio

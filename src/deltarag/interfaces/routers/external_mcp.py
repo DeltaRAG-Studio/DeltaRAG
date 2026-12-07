@@ -23,7 +23,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get(
         "/api/v1/mcp/external",
         response_model=list[ExternalMcpServerView],
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def list_external_mcp() -> list[ExternalMcpServerView]:
         return await svc.list_external_mcp_servers()
@@ -31,7 +31,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post(
         "/api/v1/mcp/external",
         response_model=ExternalMcpServerView,
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def create_external_mcp(
         req: ExternalMcpServerCreateRequest,
@@ -45,7 +45,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.patch(
         "/api/v1/mcp/external/{server_id}",
         response_model=ExternalMcpServerView,
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def toggle_external_mcp(
         server_id: str, req: ToggleEnabledRequest
@@ -58,7 +58,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.delete(
         "/api/v1/mcp/external/{server_id}",
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def delete_external_mcp(server_id: str) -> dict[str, Any]:
         reject_in_demo_mode(svc, "External MCP server configuration")
@@ -70,7 +70,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post(
         "/api/v1/mcp/external/{server_id}/test",
         response_model=ExternalMcpServerView,
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def test_external_mcp(server_id: str) -> ExternalMcpServerView:
         reject_in_demo_mode(svc, "External MCP server testing")

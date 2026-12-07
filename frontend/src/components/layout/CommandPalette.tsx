@@ -23,7 +23,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import { useI18n } from "@/i18n";
+import { LOCALE_META, SUPPORTED_LOCALES, useI18n } from "@/i18n";
 import { useAuthStore } from "@/stores/authStore";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -279,26 +279,22 @@ export function CommandPalette() {
                 <Moon className="h-3.5 w-3.5 text-fg-muted" />
                 {t("cmd.themeDark")}
               </Command.Item>
-              <Command.Item
-                onSelect={() => {
-                  setLocale("zh");
-                  setCommandOpen(false);
-                }}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
-              >
-                <Globe className="h-3.5 w-3.5 text-fg-muted" />
-                {t("cmd.langZh")}
-              </Command.Item>
-              <Command.Item
-                onSelect={() => {
-                  setLocale("en");
-                  setCommandOpen(false);
-                }}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
-              >
-                <Globe className="h-3.5 w-3.5 text-fg-muted" />
-                {t("cmd.langEn")}
-              </Command.Item>
+              {SUPPORTED_LOCALES.map((loc) => (
+                <Command.Item
+                  key={loc}
+                  onSelect={() => {
+                    setLocale(loc);
+                    setCommandOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-fg aria-selected:bg-muted cursor-pointer"
+                >
+                  <Globe className="h-3.5 w-3.5 text-fg-muted" />
+                  <span>{LOCALE_META[loc].label}</span>
+                  <span className="ml-auto font-mono text-[10px] text-fg-muted">
+                    {LOCALE_META[loc].shortLabel}
+                  </span>
+                </Command.Item>
+              ))}
             </Command.Group>
           </Command.List>
         </Command>

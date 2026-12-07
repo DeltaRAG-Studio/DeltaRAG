@@ -1,7 +1,14 @@
-import { Download, Loader2 } from "lucide-react";
+import { Download, GitBranch, Layers, Loader2 } from "lucide-react";
 import type { SampleDatasetInfo } from "@/api/types";
 import { Badge, Button } from "@/components/ui/primitives";
-import { useI18n } from "@/i18n";
+import { useI18n, type Locale } from "@/i18n";
+
+export function resolveDatasetCategory(dataset: SampleDatasetInfo): "static" | "dynamic" {
+  if (dataset.category === "dynamic" || dataset.category === "static") {
+    return dataset.category;
+  }
+  return dataset.commits_count > dataset.docs_count ? "dynamic" : "static";
+}
 
 export function DatasetCard({
   dataset,
@@ -11,30 +18,52 @@ export function DatasetCard({
   onImport,
 }: {
   dataset: SampleDatasetInfo;
-  locale: "zh" | "en";
+  locale: Locale;
   importing: boolean;
   disabled: boolean;
   onImport: () => void;
 }) {
   const { t } = useI18n();
+  const useZhCopy = locale === "zh" || locale === "zh-TW";
   const unavailable = dataset.unavailable_reason;
+  const category = resolveDatasetCategory(dataset);
+  const isDynamic = category === "dynamic";
+
   return (
     <div className="flex flex-col justify-between gap-3 rounded-lg border border-hairline bg-canvas p-3.5">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[13px] font-medium text-fg">
-            {locale === "zh" ? dataset.title_zh : dataset.title_en}
+            {useZhCopy ? dataset.title_zh : dataset.title_en}
           </span>
+          <Badge
+            className={
+              isDynamic
+                ? "inline-flex items-center gap-1 border-delta-reused/35 bg-delta-reused/10 text-[10px] text-delta-reused"
+                : "inline-flex items-center gap-1 border-hairline-strong bg-sidebar text-[10px] text-fg-secondary"
+            }
+          >
+            {isDynamic ? (
+              <GitBranch className="h-2.5 w-2.5" />
+            ) : (
+              <Layers className="h-2.5 w-2.5" />
+            )}
+            {isDynamic ? t("datasets.badgeDynamic") : t("datasets.badgeStatic")}
+          </Badge>
         </div>
         <p className="text-[11.5px] leading-relaxed text-fg-muted">
-          {locale === "zh" ? dataset.desc_zh : dataset.desc_en}
+          {useZhCopy ? dataset.desc_zh : dataset.desc_en}
         </p>
-        <a
-          href={dataset.source_url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-medium text-fg-secondary underline underline-offset-2"
-        >{t("datasets.source")}</a>
+        {dataset.source_url && (
+          <a
+            href={dataset.source_url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-fg-secondary underline underline-offset-2"
+          >
+            {t("datasets.source")}
+          </a>
+        )}
         <div className="flex flex-wrap items-center gap-1 pt-0.5">
           {dataset.tags.map((tag) => (
             <Badge key={tag} className="text-[10px]">
@@ -53,9 +82,17 @@ export function DatasetCard({
                 <p className="select-text text-fg">{example.query}</p>
                 {example.at_time && <p>{t("datasets.asOf", { date: example.at_time.slice(0, 10) })}</p>}
                 {example.expected_sources.length > 0 && (
-                  <p>{t("datasets.expectedSources")}{example.expected_sources.join(" · ")}</p>
+                  <p>
+                    {t("datasets.expectedSources")}
+                    {example.expected_sources.join(" · ")}
+                  </p>
                 )}
-                {example.answer && <p>{t("datasets.referenceAnswer")}{example.answer}</p>}
+                {example.answer && (
+                  <p>
+                    {t("datasets.referenceAnswer")}
+                    {example.answer}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

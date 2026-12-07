@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Mail, Plus, Save, Trash2 } from "lucide-react";
+import { Loader2, Lock, Mail, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
@@ -8,7 +8,8 @@ import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { SettingsSaveBar } from "@/components/settings/SettingsSaveBar";
 import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
-import { Button, Input } from "@/components/ui/primitives";
+import { Badge, Button, Input } from "@/components/ui/primitives";
+import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 
 type Draft = {
@@ -132,7 +133,7 @@ export function OthersTab() {
           from_address: draft.from_address,
           from_name: draft.from_name,
           security: draft.security,
-          require_verification: draft.require_verification,
+          require_verification: draft.smtp_enabled && draft.require_verification,
           allow_password_reset: draft.smtp_enabled && draft.allow_password_reset,
         },
       });
@@ -147,18 +148,25 @@ export function OthersTab() {
   });
 
   const test = useMutation({
-    mutationFn: () => api.testSmtp(draft?.test_to.trim() || ""),
+    mutationFn: () => {
+      if (!draft) throw new Error("Settings are still loading.");
+      return api.testSmtp(draft.test_to.trim() || "", {
+        enabled: true,
+        host: draft.host.trim(),
+        port: draft.port,
+        username: draft.username.trim(),
+        ...(draft.password ? { password: draft.password } : {}),
+        from_address: draft.from_address.trim(),
+        from_name: draft.from_name.trim(),
+        security: draft.security,
+      });
+    },
     onSuccess: (res) => toast.success(t("others.testSent", { email: res.to })),
     onError: (err: Error) => toast.error(err.message),
   });
 
   if (isLoading || !draft || !data) {
-    return (
-      <div className="flex items-center gap-2 py-10 text-xs text-fg-muted">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        {t("settings.loading")}
-      </div>
-    );
+    return <SettingsSkeleton sections={3} />;
   }
 
   const set = (patch: Partial<Draft>) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -188,10 +196,32 @@ export function OthersTab() {
           <p className="mt-0.5 text-xs text-fg-muted">{t("others.subtitle")}</p>
         </div>
         <label className="block max-w-xl space-y-1.5">
-          <span className="text-[11px] font-medium text-fg-secondary">{t("others.publicBase")}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-fg-secondary">{t("others.publicBase")}</span>
+            {(() => {
+              const effectiveUrl = (draft.public_base_url.trim() || data.resolved_base_url || "").trim();
+              const isHttps = effectiveUrl.toLowerCase().startsWith("https://");
+              if (!effectiveUrl) return null;
+              return (
+                <Badge
+                  className={
+                    isHttps
+                      ? "inline-flex items-center gap-1 border-delta-reused/35 bg-delta-reused/10 font-mono text-[10px] text-delta-reused"
+                      : "font-mono text-[10px] text-fg-muted"
+                  }
+                >
+                  {isHttps && <Lock className="h-2.5 w-2.5" />}
+                  {isHttps ? "HTTPS / SSL" : "HTTP"}
+                </Badge>
+              );
+            })()}
+          </div>
           <Input
             value={draft.public_base_url}
-            placeholder={data.resolved_base_url || "https://deltarag.example"}
+            placeholder={
+              data.resolved_base_url ||
+              (typeof window !== "undefined" ? window.location.origin : "https://deltarag.example")
+            }
             onChange={(e) => set({ public_base_url: e.target.value })}
           />
           <span className="block text-[11px] text-fg-muted">{t("others.publicBaseHint")}</span>
@@ -287,12 +317,16 @@ export function OthersTab() {
           </Field>
         </div>
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <label className="inline-flex items-center gap-2 text-xs text-fg-secondary">
+          <label className="inline-flex items-start gap-2 text-xs text-fg-secondary">
             <Switch
-              checked={draft.require_verification}
+              checked={draft.smtp_enabled && draft.require_verification}
+              disabled={!draft.smtp_enabled}
               onChange={(e) => set({ require_verification: e.target.checked })}
             />
-            {t("others.requireVerify")}
+            <span>
+              {t("others.requireVerify")}
+              <span className="mt-0.5 block text-[11px] text-fg-muted">{t("others.requireVerifyHint")}</span>
+            </span>
           </label>
           <label className="inline-flex items-start gap-2 text-xs text-fg-secondary">
             <Switch

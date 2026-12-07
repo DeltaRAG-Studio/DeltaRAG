@@ -130,8 +130,8 @@ async def load_identity(storage: StorageBackend) -> dict[str, Any]:
         "from_address": str(smtp.get("from_address") or ""),
         "from_name": str(smtp.get("from_name") or "DeltaRAG")[:80],
         "security": security,
-        "require_verification": bool(smtp.get("require_verification")),
-        "allow_password_reset": bool(smtp.get("allow_password_reset")),
+        "require_verification": bool(smtp.get("enabled") and smtp.get("require_verification")),
+        "allow_password_reset": bool(smtp.get("enabled") and smtp.get("allow_password_reset")),
     }
     return merged
 
@@ -141,7 +141,7 @@ async def save_identity(storage: StorageBackend, config: dict[str, Any]) -> None
 
 
 def public_identity(config: dict[str, Any], *, base_url: str) -> dict[str, Any]:
-    root = (config.get("public_base_url") or base_url).rstrip("/")
+    root = base_url.rstrip("/")
     oauth_out: dict[str, Any] = {}
     for provider in _OAUTH:
         item = config["oauth"][provider]
@@ -212,6 +212,8 @@ def apply_identity_update(current: dict[str, Any], patch: dict[str, Any]) -> dic
     for key in ("enabled", "require_verification", "allow_password_reset"):
         if key in smtp_patch:
             smtp[key] = bool(smtp_patch[key])
+    smtp["require_verification"] = bool(smtp["enabled"] and smtp["require_verification"])
+    smtp["allow_password_reset"] = bool(smtp["enabled"] and smtp["allow_password_reset"])
     for key in ("host", "username", "from_address", "from_name"):
         if smtp_patch.get(key) is not None:
             smtp[key] = str(smtp_patch[key]).strip()

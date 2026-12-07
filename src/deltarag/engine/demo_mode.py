@@ -84,9 +84,13 @@ class DemoRateLimiter:
                 self._buckets.pop(k, None)
 
 
-def client_ip_from_request(request: Request) -> str:
+def client_ip_from_request(
+    request: Request, trusted_proxy_ips: tuple[str, ...] | None = None,
+) -> str:
     peer = request.client.host if request.client else "unknown"
-    trusted = {ip.strip() for ip in os.getenv("DELTARAG_TRUSTED_PROXY_IPS", "").split(",") if ip.strip()}
+    if trusted_proxy_ips is None:
+        trusted_proxy_ips = tuple(ip.strip() for ip in os.getenv("DELTARAG_TRUSTED_PROXY_IPS", "").split(",") if ip.strip())
+    trusted = set(trusted_proxy_ips)
     if peer not in trusted:
         return peer[:64]
     forwarded = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip", "")

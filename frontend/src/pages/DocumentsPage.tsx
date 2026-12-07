@@ -12,10 +12,12 @@ import {
   Archive,
   ArrowUpDown,
   BookOpen,
+  Database,
   FileDiff,
   FileText,
   GitBranch,
   Image as ImageIcon,
+  List,
   Pencil,
   Search,
   Trash2,
@@ -27,11 +29,13 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DocLineage } from "@/api/types";
+import { DatabaseVisualization } from "@/components/documents/DatabaseVisualization";
 import {
   DocumentPreviewDrawer,
   type DocumentReaderTarget,
 } from "@/components/documents/DocumentReaderPanel";
 import { Badge, Button, Card, ConfirmDialog, Input } from "@/components/ui/primitives";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { cn, formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -54,6 +58,7 @@ export function DocumentsPage() {
   );
 
   const [globalFilter, setGlobalFilter] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "visualize">("list");
   const [statusFilter, setStatusFilter] = useState<DocStatusFilter>("all");
   const [sorting, setSorting] = useState<SortingState>([
     { id: "updated_at", desc: true },
@@ -335,44 +340,85 @@ export function DocumentsPage() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="grid grid-cols-3 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
-            {(
-              [
-                { id: "all", label: t("docs.filterAll"), count: docs.length },
-                { id: "active", label: t("docs.filterActive"), count: stats.activeDocs },
-                { id: "archived", label: t("docs.filterArchived"), count: stats.archivedDocs },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusFilter(tab.id)}
-                className={cn(
-                  "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
-                  statusFilter === tab.id
-                    ? "bg-card text-fg shadow-2xs"
-                    : "text-fg-muted hover:text-fg",
-                )}
-              >
-                <span>{tab.label}</span>
-                <span className="font-mono text-[10px] opacity-70">{tab.count}</span>
-              </button>
-            ))}
+          {/* View Mode Switcher: Document List vs Database Visualization */}
+          <div className="grid grid-cols-2 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
+                viewMode === "list"
+                  ? "bg-card text-fg shadow-2xs"
+                  : "text-fg-muted hover:text-fg",
+              )}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span>{t("docs.viewList")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("visualize")}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
+                viewMode === "visualize"
+                  ? "bg-card text-fg shadow-2xs"
+                  : "text-fg-muted hover:text-fg",
+              )}
+            >
+              <Database className="h-3.5 w-3.5" />
+              <span>{t("docs.viewVisualize")}</span>
+            </button>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
-            <Input
-              placeholder={t("docs.searchPlaceholder")}
-              value={globalFilter}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              className="pl-8"
-            />
-          </div>
+          {viewMode === "list" && (
+            <>
+              <div className="grid grid-cols-3 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
+                {(
+                  [
+                    { id: "all", label: t("docs.filterAll"), count: docs.length },
+                    { id: "active", label: t("docs.filterActive"), count: stats.activeDocs },
+                    { id: "archived", label: t("docs.filterArchived"), count: stats.archivedDocs },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={cn(
+                      "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
+                      statusFilter === tab.id
+                        ? "bg-card text-fg shadow-2xs"
+                        : "text-fg-muted hover:text-fg",
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-[10px] opacity-70">{tab.count}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
+                <Input
+                  placeholder={t("docs.searchPlaceholder")}
+                  value={globalFilter}
+                  onChange={(e) => setGlobalFilter(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Summary Metrics Strip */}
+      {viewMode === "visualize" ? (
+        <DatabaseVisualization
+          collection={activeCollection}
+          onOpenReader={(target) => setPreviewTarget(target)}
+        />
+      ) : (
+        <>
+          {/* Summary Metrics Strip */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
         <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div>
@@ -415,7 +461,9 @@ export function DocumentsPage() {
       {/* Mobile Native Card List (< md) — Zero Horizontal Scrolling */}
       <div className="space-y-2.5 md:hidden">
         {isLoading ? (
-          <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t("docs.loading")}</Card>
+          <Card className="overflow-hidden">
+            <TableRowsSkeleton rows={5} />
+          </Card>
         ) : table.getRowModel().rows.length === 0 ? (
           <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t("docs.empty")}</Card>
         ) : (
@@ -626,8 +674,8 @@ export function DocumentsPage() {
             <tbody className="divide-y divide-hairline">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-xs text-fg-muted">
-                    {t("docs.loading")}
+                  <td colSpan={5} className="p-0">
+                    <TableRowsSkeleton rows={6} />
                   </td>
                 </tr>
               ) : table.getRowModel().rows.length === 0 ? (
@@ -659,6 +707,8 @@ export function DocumentsPage() {
           </table>
         </div>
       </Card>
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

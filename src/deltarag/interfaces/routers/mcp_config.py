@@ -5,14 +5,16 @@ import json
 import platform
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
+from deltarag.identity import load_identity
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES
+from deltarag.interfaces.request_origin import resolve_request_origin
 
 
 def _resolve_harness_config_paths() -> dict[str, Path]:
@@ -39,20 +41,40 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/v1/system/mcp-config")
-    async def mcp_config() -> dict[str, Any]:
-        demo = svc.cfg.demo.enabled
-        project_root = "<path-to-DeltaRAG>" if demo else str(Path.cwd().resolve())
-        settings_view = await svc.get_masked_settings()
-        uses_ui_secrets = any(
-            r.api_key_source == "ui"
-            for r in (settings_view.embedding, settings_view.reranker, settings_view.llm)
+    async def mcp_config(request: Request) -> dict[str, Any]:
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        user = status.get("current_user")
+        valid_admin = access.valid_admin_token(request)
+        if status["initialized"] and not (user or valid_admin):
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        platform_admin = (
+            valid_admin or bool(user and user["role"] == "admin")
+            or (not status["initialized"] and svc.cfg.server.is_loopback_bound())
         )
+        local_install = platform_admin and not svc.cfg.demo.enabled
+        project_root = str(Path.cwd().resolve()) if local_install else "<path-to-DeltaRAG>"
+        uses_ui_secrets = False
+        if local_install:
+            settings_view = await svc.get_masked_settings()
+            uses_ui_secrets = any(
+                r.api_key_source == "ui"
+                for r in (settings_view.embedding, settings_view.reranker, settings_view.llm)
+            )
+        identity = await load_identity(svc.storage)
+        origin = resolve_request_origin(
+            request, configured_base_url=identity.get("public_base_url", ""),
+            trusted_proxy_ips=svc.cfg.server.trusted_proxy_ips,
+        )
+        ssl_detected = origin.startswith("https://")
+        mcp_url = f"{origin}/mcp"
+        if not ssl_detected and urlsplit(origin).hostname in {"localhost", "127.0.0.1", "::1"}:
+            mcp_url = "http://127.0.0.1:8001/mcp"
         stdio_server: dict[str, Any] = {
             "command": "uv",
             "args": ["--directory", project_root, "run", "deltarag-mcp"],
         }
         stdio_env = {}
-        if (await svc.rbac.get_status())["initialized"] or not svc.cfg.server.is_loopback_bound():
+        if status["initialized"] or not svc.cfg.server.is_loopback_bound():
             stdio_env["DELTARAG_API_KEY"] = "${DELTARAG_API_KEY}"
         if not uses_ui_secrets:
             stdio_env["DASHSCOPE_API_KEY"] = "${DASHSCOPE_API_KEY}"
@@ -79,7 +101,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "windsurf": Path("~/.codeium/windsurf/mcp_config.json"),
                 "cline": Path("~/.cline/mcp_settings.json"),
             }
-            if demo
+            if not local_install
             else _resolve_harness_config_paths()
         )
         harnesses = [
@@ -89,14 +111,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "kind": "deeplink_and_local",
                 "deeplink": cursor_deeplink,
                 "config_path": str(paths["cursor"]),
-                "can_local_install": not demo,
+                "can_local_install": local_install,
             },
             {
                 "id": "claude_desktop",
                 "name": "Claude Desktop",
                 "kind": "local",
                 "config_path": str(paths["claude_desktop"]),
-                "can_local_install": not demo,
+                "can_local_install": local_install,
             },
             {
                 "id": "claude_code",
@@ -117,7 +139,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "name": "Windsurf",
                 "kind": "local",
                 "config_path": str(paths["windsurf"]),
-                "can_local_install": not demo,
+                "can_local_install": local_install,
             },
             {
                 "id": "codex",
@@ -129,13 +151,16 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         ]
 
         return {
+            "project_root": project_root,
+            "resolved_base_url": origin,
+            "ssl_detected": ssl_detected,
             "shared_db_credentials": uses_ui_secrets,
             "stdio": {"mcpServers": {"deltarag": stdio_server}},
             "harnesses": harnesses,
             "streamable_http": {
                 "mcpServers": {
                     "deltarag": {
-                        "url": "http://127.0.0.1:8001/mcp",
+                        "url": mcp_url,
                         "headers": {"Authorization": "Bearer ${DELTARAG_API_KEY}"},
                     }
                 }
@@ -215,7 +240,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post(
         "/api/v1/system/mcp-install/{harness}",
-        dependencies=[Depends(access.require_settings_access)],
+        dependencies=[Depends(access.require_platform_admin)],
     )
     async def install_mcp_to_harness(harness: str) -> dict[str, Any]:
         reject_in_demo_mode(svc, "Host MCP harness installation")

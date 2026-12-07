@@ -79,10 +79,14 @@ async def test_vllm_embed_falls_back_to_text_input_on_422() -> None:
     assert calls[0]["url"].endswith("/v1/embeddings")
 
 
-def test_enterprise_config_uses_postgres_and_redis() -> None:
+def test_enterprise_config_uses_postgres_and_redis(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("POSTGRES_PORT", raising=False)
+    monkeypatch.delenv("REDIS_PORT", raising=False)
     cfg = render_config("enterprise", _host("apple"))
     assert cfg["storage"]["backend"] == "postgres"
     assert cfg["storage"]["cache_backend"] == "redis"
+    assert cfg["storage"]["postgres_dsn"].endswith(":15432/deltarag")
+    assert cfg["storage"]["redis_url"].endswith(":16379/0")
     assert cfg["models"]["embedding"]["provider"] == "mock"
 
 
@@ -94,13 +98,19 @@ def test_apple_vllm_profile_keeps_mock_embeddings_and_points_chat_at_metal() -> 
     assert cfg["models"]["llm"]["base_url"] == "http://127.0.0.1:8003/v1"
 
 
-def test_nvidia_vllm_profile_points_at_three_ports() -> None:
+def test_nvidia_vllm_profile_points_at_three_ports(monkeypatch: pytest.MonkeyPatch) -> None:
+    for variable in ("VLLM_EMBED_PORT", "VLLM_RERANK_PORT", "VLLM_LLM_PORT"):
+        monkeypatch.delenv(variable, raising=False)
     cfg = render_config("vllm", _host("nvidia"))
     assert cfg["models"]["embedding"]["model"] == "Qwen/Qwen3-VL-Embedding-2B"
-    assert cfg["models"]["reranker"]["base_url"].endswith(":8002/v1")
-    assert cfg["models"]["llm"]["base_url"].endswith(":8003/v1")
+    assert cfg["models"]["embedding"]["base_url"].endswith(":18001/v1")
+    assert cfg["models"]["reranker"]["base_url"].endswith(":18002/v1")
+    assert cfg["models"]["llm"]["base_url"].endswith(":18003/v1")
     plan = vllm_launch_plan(_host("nvidia"))
     assert any("docker compose --profile vllm" in line for line in plan)
+    assert plan[1:] == [
+        f"curl -sf http://127.0.0.1:{port}/v1/models" for port in (18001, 18002, 18003)
+    ]
 
 
 def test_apple_launch_plan_does_not_pull_cuda_image() -> None:

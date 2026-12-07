@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
+import binascii
+import hmac
 import logging
 import re
 import secrets
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urlparse, urlsplit
 
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
+from fastapi.routing import APIRoute
 
 from deltarag.auth import SESSION_COOKIE_NAME
 from deltarag.engine.demo_mode import reject_in_demo_mode
@@ -34,6 +38,7 @@ from deltarag.identity import (
     sign_state,
 )
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.request_origin import resolve_request_origin
 from deltarag.interfaces.requests import (
     IdentityConfigUpdate,
     PasskeyVerifyRequest,
@@ -50,15 +55,25 @@ from deltarag.webauthn import (
     client_data,
     parse_authenticator_data,
     rp_id_hash,
+    validate_cose_key,
     verify_assertion,
 )
 
 
-def _origin(request: Request) -> str:
-    origin = request.headers.get("origin")
-    if origin:
-        return origin.rstrip("/")
-    return str(request.base_url).rstrip("/")
+def _origin(svc: DeltaRAGService, request: Request, config: dict[str, Any]) -> str:
+    return resolve_request_origin(
+        request, configured_base_url=config.get("public_base_url", ""),
+        trusted_proxy_ips=svc.cfg.server.trusted_proxy_ips,
+    )
+
+
+def _passkey_origin(svc: DeltaRAGService, request: Request, config: dict[str, Any]) -> str:
+    public_url = urlsplit(_origin(svc, request, config))
+    # Browser clientDataJSON contains a web origin, with no application path.
+    host = public_url.netloc
+    if (public_url.scheme, public_url.port) in {("https", 443), ("http", 80)}:
+        host = host.rsplit(":", 1)[0]
+    return f"{public_url.scheme}://{host.lower()}"
 
 
 def _rp_id(origin: str) -> str:
@@ -77,29 +92,44 @@ def _cookie(response: RedirectResponse | Any, svc: DeltaRAGService, token: str, 
     )
 
 
-async def _load_challenges(svc: DeltaRAGService) -> dict[str, Any]:
-    row = await svc.storage.get_setting(WEBAUTHN_CHALLENGE_KEY)
-    if not row or not isinstance(row[0], dict):
-        return {}
-    now = datetime.now(UTC).isoformat()
-    return {key: value for key, value in row[0].items() if str(value.get("expires_at") or "") > now}
+async def _update_challenge(
+    svc: DeltaRAGService, challenge: str, replacement: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    for _ in range(8):
+        row = await svc.storage.get_setting(WEBAUTHN_CHALLENGE_KEY)
+        state, version = row if row else ({}, None)
+        now = datetime.now(UTC).isoformat()
+        current = {
+            key: value for key, value in state.items()
+            if isinstance(value, dict) and str(value.get("expires_at") or "") > now
+        }
+        if replacement is None:
+            payload = current.pop(challenge, None)
+            if payload is None:
+                return None
+        else:
+            current[challenge] = payload = replacement
+        if await svc.storage.compare_and_put_setting(WEBAUTHN_CHALLENGE_KEY, current, version):
+            return payload
+    raise HTTPException(status_code=409, detail="Passkey challenge was updated concurrently. Try again.")
 
 
-async def _save_challenge(svc: DeltaRAGService, challenge: str, payload: dict[str, Any]) -> None:
-    current = await _load_challenges(svc)
-    current[challenge] = payload
-    await svc.storage.put_setting(WEBAUTHN_CHALLENGE_KEY, current)
+class _PasskeyVerifyRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
 
+        async def verify(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except RequestValidationError as exc:
+                raise HTTPException(status_code=400, detail="Invalid passkey verification payload.") from exc
 
-async def _pop_challenge(svc: DeltaRAGService, challenge: str) -> dict[str, Any] | None:
-    current = await _load_challenges(svc)
-    payload = current.pop(challenge, None)
-    await svc.storage.put_setting(WEBAUTHN_CHALLENGE_KEY, current)
-    return payload if isinstance(payload, dict) else None
+        return verify
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+    verify_router = APIRouter(route_class=_PasskeyVerifyRoute)
 
     @router.get("/api/v1/auth/providers")
     async def auth_providers() -> dict[str, Any]:
@@ -119,7 +149,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def get_identity_config(request: Request) -> dict[str, Any]:
         await access.require_settings_access(request)
         config = await load_identity(svc.storage)
-        return public_identity(config, base_url=_origin(request))
+        return public_identity(config, base_url=_origin(svc, request, config))
 
     @router.put("/api/v1/identity/config")
     async def put_identity_config(req: IdentityConfigUpdate, request: Request) -> dict[str, Any]:
@@ -128,23 +158,33 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         current = await load_identity(svc.storage)
         updated = apply_identity_update(current, req.model_dump())
         await save_identity(svc.storage, updated)
-        return public_identity(updated, base_url=_origin(request))
+        return public_identity(updated, base_url=_origin(svc, request, updated))
 
     @router.post("/api/v1/identity/smtp/test")
     async def test_smtp(req: SmtpTestRequest, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "SMTP email testing")
         user = await access.require_admin_user(request)
         config = await load_identity(svc.storage)
+        effective = config
+        if req.smtp is not None:
+            if not (req.smtp.host or "").strip() or not (req.smtp.from_address or "").strip():
+                raise HTTPException(
+                    status_code=400, detail="Enter SMTP host and sender address to test."
+                )
+            effective = apply_identity_update(
+                config, {"smtp": req.smtp.model_dump(exclude_unset=True)}
+            )
+            effective["smtp"]["enabled"] = True
         target = req.to.strip() or (user or {}).get("email") or ""
         if "@" not in target:
             raise HTTPException(status_code=400, detail="Enter an address to receive the test message.")
-        subject, text, html = render_verification_email(
+        _, text, html = render_verification_email(
             username=(user or {}).get("username") or "there",
-            verify_url=f"{(config.get('public_base_url') or _origin(request)).rstrip('/')}/login",
+            verify_url=f"{_origin(svc, request, effective)}/login",
         )
         subject = "DeltaRAG SMTP test"
         try:
-            await send_email(config, to=target, subject=subject, text=text, html=html)
+            await send_email(effective, to=target, subject=subject, text=text, html=html)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"ok": True, "to": target}
@@ -172,7 +212,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except PermissionError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         if raw and config["smtp"]["enabled"]:
-            base = (config.get("public_base_url") or _origin(request)).rstrip("/")
+            base = _origin(svc, request, config)
             subject, text, html = render_verification_email(
                 username=req.email.split("@", 1)[0],
                 verify_url=f"{base}/login?verify={quote(raw)}",
@@ -211,7 +251,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if not user:
                 return RedirectResponse(url="/login?oauth_error=Sign%20in%20before%20linking%20an%20account", status_code=302)
             bind_user = user["user_id"]
-        base = (config.get("public_base_url") or _origin(request)).rstrip("/")
+        base = _origin(svc, request, config)
         redirect_uri = f"{base}/api/v1/auth/oauth/{provider}/callback"
         extra: dict[str, str] = {}
         if mode != "bind":
@@ -262,7 +302,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if payload.get("provider") != provider:
                 raise ValueError("OAuth state does not match this provider.")
             item = provider_ready(config, provider)
-            base = (config.get("public_base_url") or _origin(request)).rstrip("/")
+            base = _origin(svc, request, config)
             profile = await exchange_oauth(
                 provider=provider,
                 client_id=item["client_id"],
@@ -308,9 +348,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         user = await svc.rbac.resolve_session(token) if token else None
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
-        origin = _origin(request)
+        origin = _passkey_origin(svc, request, await load_identity(svc.storage))
         challenge = b64url_encode(secrets.token_bytes(32))
-        await _save_challenge(
+        await _update_challenge(
             svc,
             challenge,
             {
@@ -345,7 +385,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             ],
         }
 
-    @router.post("/api/v1/auth/passkeys/register/verify")
+    @verify_router.post("/api/v1/auth/passkeys/register/verify")
     async def passkey_register_verify(req: PasskeyVerifyRequest, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "Passkey registration")
         token = access.extract_session_token(request)
@@ -356,7 +396,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             attestation = b64url_decode(req.response.get("attestationObject") or "")
             data = client_data(client_raw)
             challenge = str(data.get("challenge") or "")
-            stored = await _pop_challenge(svc, challenge)
+            stored = await _update_challenge(svc, challenge)
             if not stored or stored.get("kind") != "register":
                 raise ValueError("This passkey registration has expired. Try again.")
             session_user = await svc.rbac.resolve_session(token)
@@ -376,6 +416,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 raise ValueError("Passkey relying party does not match this site.")
             if not (parsed["flags"] & 0x01):
                 raise ValueError("Passkey user presence was not confirmed.")
+            validate_cose_key(parsed["cose_key"])
             user = await svc.rbac.add_passkey(
                 token,
                 credential_id=b64url_encode(parsed["credential_id"]),
@@ -385,15 +426,15 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
         except PermissionError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, binascii.Error) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"user": user}
 
     @router.post("/api/v1/auth/passkeys/login/options")
     async def passkey_login_options(request: Request) -> dict[str, Any]:
-        origin = _origin(request)
+        origin = _passkey_origin(svc, request, await load_identity(svc.storage))
         challenge = b64url_encode(secrets.token_bytes(32))
-        await _save_challenge(
+        await _update_challenge(
             svc,
             challenge,
             {
@@ -410,7 +451,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             "userVerification": "preferred",
         }
 
-    @router.post("/api/v1/auth/passkeys/login/verify")
+    @verify_router.post("/api/v1/auth/passkeys/login/verify")
     async def passkey_login_verify(req: PasskeyVerifyRequest) -> Any:
         try:
             client_raw = b64url_decode(req.response.get("clientDataJSON") or "")
@@ -418,7 +459,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             signature = b64url_decode(req.response.get("signature") or "")
             data = client_data(client_raw)
             challenge = str(data.get("challenge") or "")
-            stored = await _pop_challenge(svc, challenge)
+            stored = await _update_challenge(svc, challenge)
             if not stored or stored.get("kind") != "login":
                 raise ValueError("This passkey sign-in has expired. Try again.")
             check_client_data(
@@ -442,8 +483,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             user, token = await svc.rbac.finish_passkey_login(req.id, int(parsed["sign_count"]))
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except (TypeError, ValueError, binascii.Error) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         from fastapi.responses import JSONResponse
 
         response = JSONResponse({"user": user, "token": token})
@@ -553,6 +594,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         blob_uri, _, _ = svc.cas.put_bytes(raw, ext=ext)
         return {"icon_url": f"/{blob_uri.lstrip('/')}"}
 
+    router.include_router(verify_router)
     return router
 
 
@@ -566,7 +608,7 @@ def cbor_attestation(raw: bytes) -> bytes:
 
 
 def hmac_rp(got: bytes, rp_id: str) -> bool:
-    return hashlib.compare_digest(got, rp_id_hash(rp_id))
+    return hmac.compare_digest(got, rp_id_hash(rp_id))
 
 
 async def maybe_send_verification(svc: DeltaRAGService, request: Request, user: dict[str, Any]) -> str | None:
@@ -576,7 +618,7 @@ async def maybe_send_verification(svc: DeltaRAGService, request: Request, user: 
     if not (config["smtp"]["enabled"] and config["smtp"]["require_verification"]):
         return None
     raw = await svc.rbac.issue_email_verification(user["user_id"])
-    base = (config.get("public_base_url") or _origin(request)).rstrip("/")
+    base = _origin(svc, request, config)
     subject, text, html = render_verification_email(
         username=user.get("username") or "there",
         verify_url=f"{base}/login?verify={quote(raw)}",
@@ -596,7 +638,7 @@ async def maybe_send_invite(
     existing_user: bool = False,
 ) -> str:
     config = await load_identity(svc.storage)
-    base = (config.get("public_base_url") or _origin(request)).rstrip("/")
+    base = _origin(svc, request, config)
     path = "/people" if existing_user else "/login"
     invite_url = f"{base}{path}?invite={quote(token)}"
     if not config["smtp"]["enabled"] or not token:

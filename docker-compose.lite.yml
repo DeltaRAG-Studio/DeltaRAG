@@ -15,7 +15,7 @@ services:
     environment:
       DELTARAG_HOST: 0.0.0.0
       DELTARAG_PORT: 8000
-      DELTARAG_SAMPLE_DATASETS_DIR: /app/benchmarks/datasets
+      DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}
       DELTARAG_STORAGE_BACKEND: sqlite
       DELTARAG_SQLITE_PATH: /app/data/deltarag.db
       DELTARAG_CAS_DIR: /app/data/blobs
@@ -49,10 +49,9 @@ services:
         fi
         exec deltarag-api
     ports:
-      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-8080}:8000"
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-18080}:8000"
     volumes:
       - "${DELTARAG_DATA_DIR:-./data/lite}:/app/data"
-      - ./benchmarks/datasets:/app/benchmarks/datasets:ro
     healthcheck:
       test:
         [

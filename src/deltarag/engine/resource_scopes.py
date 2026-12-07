@@ -10,6 +10,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from deltarag.config import LLMModelConfig
+from deltarag.dashscope_endpoints import DASHSCOPE_HOSTS, compatible_model_base
 from deltarag.engine.scoped_skills import PLATFORM_SKILLS, SkillScope
 from deltarag.engine.web_fetch import public_url
 
@@ -17,7 +18,7 @@ if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
 
 ResourceKind = Literal["models", "mcp", "skills"]
-MODEL_HOSTS = frozenset({"api.openai.com", "api.deepseek.com", "api.jina.ai", "dashscope.aliyuncs.com", "openrouter.ai"})
+MODEL_HOSTS = DASHSCOPE_HOSTS | {"api.openai.com", "api.deepseek.com", "api.jina.ai", "openrouter.ai"}
 
 
 class ScopePolicy(BaseModel):
@@ -151,7 +152,7 @@ class EffectiveSettings:
             match = next((record for record in self.models if record["id"] == ref), None)
             if match and match["enabled"] and self.allowed("models", ref, match["scope_type"]):
                 return LLMModelConfig(
-                    provider=match["provider"], model=match["model"], base_url=match["url"],
+                    provider=match["provider"], model=match["model"], base_url=compatible_model_base(match["url"]),
                     api_key=self.service.secret_box.decrypt(match.get("secret")) or None, api_key_env="", inherit_env=False,
                     public_endpoint_only=match["scope_type"] != "platform",
                 )

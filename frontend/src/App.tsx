@@ -1,15 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Clock, Loader2, LogOut, RefreshCw } from "lucide-react";
+import { Clock, LogOut, RefreshCw } from "lucide-react";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { registerUnauthorizedHandler } from "@/api/client";
 import { PwaManager } from "@/components/layout/PwaManager";
-import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
+import { AuthBootSkeleton, PageSkeleton } from "@/components/ui/Skeleton";
 import { applyLocaleToDom, useI18n } from "@/i18n";
 import { PageTitleManager } from "@/components/layout/PageTitleManager";
+import { ErrorPage } from "@/pages/ErrorPage";
 import { useAuthStore } from "@/stores/authStore";
 import { registerGlobalNavigate } from "@/stores/chatStreamStore";
 import { applyThemeToDom, useWorkspaceStore } from "@/stores/workspaceStore";
@@ -74,12 +75,14 @@ const queryClient = new QueryClient({
   },
 });
 
-function PageLoader() {
-  return (
-    <div className="flex h-full min-h-[45vh] items-center justify-center text-fg-muted">
-      <Loader2 className="h-4 w-4 animate-spin" />
-    </div>
-  );
+function RouteFallback() {
+  const location = useLocation();
+  const publicPaths = ["/", "/login", "/401", "/403", "/404", "/500"];
+  const isPublic =
+    publicPaths.includes(location.pathname) ||
+    location.pathname.startsWith("/legal/") ||
+    location.pathname.startsWith("/share/");
+  return isPublic ? <PageSkeleton /> : <AuthBootSkeleton />;
 }
 
 function GlobalNavBridge() {
@@ -102,12 +105,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   }, [loaded, refresh]);
 
   if (!loaded) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-canvas text-fg-muted">
-        <BrandLogo className="h-8 w-8" />
-        <Loader2 className="h-4 w-4 animate-spin" />
-      </div>
-    );
+    return <AuthBootSkeleton />;
   }
 
   if (!currentUser) {
@@ -183,7 +181,7 @@ export function App() {
         <BrowserRouter>
           <GlobalNavBridge />
           <PageTitleManager />
-          <Suspense fallback={<PageLoader />}>
+          <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LandingPage />} />
@@ -193,7 +191,9 @@ export function App() {
               <Route
                 element={
                   <RequireAuth>
-                    <AppShell />
+                    <Suspense fallback={<AuthBootSkeleton />}>
+                      <AppShell />
+                    </Suspense>
                   </RequireAuth>
                 }
               >
@@ -212,7 +212,11 @@ export function App() {
                 <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
                 <Route path="/settings/:tab" element={<SettingsMcpPage />} />
               </Route>
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              <Route path="/401" element={<ErrorPage status={401} />} />
+              <Route path="/403" element={<ErrorPage status={403} />} />
+              <Route path="/404" element={<ErrorPage status={404} />} />
+              <Route path="/500" element={<ErrorPage status={500} />} />
+              <Route path="*" element={<ErrorPage status={404} />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

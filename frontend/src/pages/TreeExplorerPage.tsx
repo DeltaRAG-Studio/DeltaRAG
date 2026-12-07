@@ -8,6 +8,7 @@ import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 import { MerkleTopologyCanvas } from "@/components/tree/MerkleTopologyCanvas";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Card, Collapsible, DeltaBadge } from "@/components/ui/primitives";
+import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -366,8 +367,10 @@ export function TreeExplorerPage() {
                     ))
                 )
               ) : treeLoading ? (
-                <div className="py-10 text-center text-xs text-fg-muted">
-                  {t("tree.loading")}
+                <div className="space-y-3 p-1">
+                  <Skeleton className="h-16 w-full rounded-lg" />
+                  <SkeletonText lines={4} />
+                  <Skeleton className="h-16 w-full rounded-lg" />
                 </div>
               ) : !treeData || treeData.chunks.length === 0 ? (
                 <div className="py-10 text-center text-xs text-fg-muted">

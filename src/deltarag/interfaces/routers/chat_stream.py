@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
+from pydantic import TypeAdapter, ValidationError
 
 from deltarag.engine.chat_engine import (
     encode_image_data_uri,
@@ -19,6 +20,8 @@ from deltarag.engine.demo_mode import (
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
+
+_SKILL_IDS = TypeAdapter(list[str] | None)
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -79,6 +82,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if save_attachments_to_kb and rbac_active:
             await access.resolve_tenant_context(request, required_permission="docs:write")
 
+        try:
+            skills_list = _SKILL_IDS.validate_json(enabled_skills) if enabled_skills.strip() else None
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail="enabled_skills must be a list of skill IDs.") from exc
+
         conv = await svc.storage.get_conversation(conversation_id)
         if rbac_active:
             owner = (
@@ -98,7 +106,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                         detail="You do not have access to another member's private conversation.",
                     )
 
-        if model and (await load_effective_settings(svc, active_tid, personal_skill_owner(user))).model(model) is None:
+        skill_owner = personal_skill_owner(user)
+        if model and (await load_effective_settings(svc, active_tid, skill_owner)).model(model) is None:
             raise HTTPException(status_code=403, detail="This model is unavailable in the current scope.")
 
         allowed_cols_for_turn: list[str] | None = None
@@ -127,7 +136,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             await svc.rbac.assign_conversation(conversation_id, active_tid, user_id=uid or None)
 
         tools_list = json.loads(enabled_tools) if enabled_tools.strip() else None
-        skills_list = json.loads(enabled_skills) if enabled_skills.strip() else None
         search_cols_list = json.loads(search_collections) if search_collections.strip() else None
         if allowed_cols_for_turn is not None and search_cols_list:
             allowed_set = set(allowed_cols_for_turn)
@@ -220,7 +228,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "enabled_tools": tools_list,
                 "enabled_skills": skills_list,
                 "skill_workspace_id": active_tid,
-                "skill_user_id": personal_skill_owner(user),
+                "skill_user_id": skill_owner,
                 "search_collections": search_cols_list,
                 "search_lineage_ids": search_lids_list,
                 "allowed_collections": allowed_cols_for_turn,

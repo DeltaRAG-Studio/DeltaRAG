@@ -4,10 +4,12 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+from deltarag.dashscope_endpoints import dashscope_key_env
 
 JINA_BASE_URL = "https://api.jina.ai/v1"
 DEFAULT_RERANK_CANDIDATES = 8
@@ -101,7 +103,7 @@ def jina_vision_capable(role: str, model: str) -> bool:
 
 def model_key_env(provider: str, base_url: str, configured: str) -> str:
     if provider != "jina":
-        return "" if configured == "JINA_API_KEY" else configured
+        return "" if configured == "JINA_API_KEY" else dashscope_key_env(base_url, configured)
     if configured not in {"DASHSCOPE_API_KEY", "JINA_API_KEY"}:
         return configured
     endpoint = urlsplit(base_url or JINA_BASE_URL)
@@ -189,7 +191,10 @@ class LLMModelConfig(BaseModel):
     timeout_seconds: float = 60.0
 
     def key_env_name(self) -> str:
-        return "DEEPSEEK_API_KEY" if self.provider == "deepseek" else self.api_key_env
+        return (
+            "DEEPSEEK_API_KEY" if self.provider == "deepseek"
+            else dashscope_key_env(self.base_url, self.api_key_env)
+        )
 
     def resolved_api_key(self) -> str:
         return self.api_key or (os.getenv(self.key_env_name(), "") if self.inherit_env else "")
@@ -361,6 +366,7 @@ class ServerConfig(BaseModel):
     # server is bound to a non-loopback interface, so plain-HTTP local development keeps
     # working while proxied/production deployments get `Secure` by default.
     cookie_secure: bool | None = None
+    trusted_proxy_ips: tuple[str, ...] = ()
 
     # External MCP servers over stdio execute host commands. They stay disabled unless an
     # operator explicitly opts in. When enabled, only commands listed in
@@ -413,6 +419,7 @@ class LabConfig(BaseModel):
     async_ingest_pipeline: bool = Field(default=False, strict=True)
     tree_diff_change_routing: bool = Field(default=False, strict=True)
     rrf_visual_slot_reservation_no_rerank: bool = Field(default=False, strict=True)
+    login_prism_stage: bool = Field(default=False, strict=True)
 
 
 class DeltaRAGConfig(BaseModel):
@@ -531,6 +538,8 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.storage.cache_backend = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_REDIS_URL"):
         cfg.storage.redis_url = v
+    if (redis_password := os.getenv("DELTARAG_REDIS_PASSWORD")) and cfg.storage.redis_url == "redis://redis:6379/0":
+        cfg.storage.redis_url = f"redis://:{quote(redis_password, safe='')}@redis:6379/0"
     if v := os.getenv("DELTARAG_EMBEDDING_DIM"):
         dim = int(v)
         cfg.storage.default_embedding_dim = dim
@@ -566,6 +575,9 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.server.host = v
     if v := os.getenv("DELTARAG_PORT"):
         cfg.server.port = int(v)
+
+    if (v := os.getenv("DELTARAG_TRUSTED_PROXY_IPS")) is not None:
+        cfg.server.trusted_proxy_ips = tuple(ip.strip() for ip in v.split(",") if ip.strip())
 
     if v := os.getenv("DELTARAG_COOKIE_SECURE"):
         cfg.server.cookie_secure = _env_truthy(v)

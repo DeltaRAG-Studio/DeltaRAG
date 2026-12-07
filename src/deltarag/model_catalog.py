@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 from deltarag.config import JINA_BASE_URL
+from deltarag.dashscope_endpoints import compatible_model_base, dashscope_compatible_url
 from deltarag.models import ModelCatalogEntry, ModelCatalogResponse
 
 logger = logging.getLogger(__name__)
@@ -436,7 +437,7 @@ _LLM_SPECS: list[dict[str, Any]] = [
 
 # Provider API bases used when a catalog entry is added as an OpenAI-compatible profile.
 PROVIDER_BASE_URLS: dict[str, str] = {
-    "dashscope": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "dashscope": dashscope_compatible_url(""),
     "deepseek": "https://api.deepseek.com",
     "jina": JINA_BASE_URL,
     "vllm": "http://127.0.0.1:8003/v1",
@@ -629,7 +630,7 @@ def _normalise_models_dev(payload: dict[str, Any]) -> list[ModelCatalogEntry]:
         if not isinstance(provider, dict):
             continue
         provider_name = str(provider.get("name") or provider_id)
-        api_base = str(provider.get("api") or "")
+        api_base = compatible_model_base(str(provider.get("api") or ""))
         models = provider.get("models")
         if not isinstance(models, dict):
             continue

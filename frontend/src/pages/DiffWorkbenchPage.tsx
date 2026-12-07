@@ -24,6 +24,7 @@ import { DeltaReceiptBanner } from "@/components/diff/DeltaReceiptBanner";
 import { LineageRiverCanvas } from "@/components/diff/LineageRiverCanvas";
 import { ProvenanceDrawer } from "@/components/diff/ProvenanceDrawer";
 import { Badge, Button, Collapsible } from "@/components/ui/primitives";
+import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn, formatDateTime, formatPercent } from "@/lib/utils";
@@ -421,8 +422,10 @@ export function DiffWorkbenchPage() {
           <Panel defaultSize={54} minSize={35}>
             <div className="flex h-full flex-col overflow-y-auto p-4 space-y-4">
               {isLoading ? (
-                <div className="py-12 text-center text-xs text-fg-muted">
-                  {t("diff.loading")}
+                <div className="space-y-3 py-2">
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-32 w-full rounded-xl" />
+                  <SkeletonText lines={4} />
                 </div>
               ) : activeVersion ? (
                 <>
@@ -579,7 +582,11 @@ export function DiffWorkbenchPage() {
         {/* Full-Width Diff Stream */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-4 space-y-3.5">
           {isLoading ? (
-            <div className="py-12 text-center text-xs text-fg-muted">{t("diff.loading")}</div>
+            <div className="space-y-3 py-2">
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <Skeleton className="h-32 w-full rounded-xl" />
+              <SkeletonText lines={4} />
+            </div>
           ) : activeVersion ? (
             <>
               <DeltaReceiptBanner

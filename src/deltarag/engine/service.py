@@ -32,6 +32,12 @@ from deltarag.config import (
     jina_vision_capable,
     load_config,
 )
+from deltarag.dashscope_endpoints import (
+    compatible_model_base,
+    dashscope_compatible_url,
+    dashscope_endpoint_changed,
+    saved_model_endpoint_matches,
+)
 from deltarag.engine.api_keys import (
     generate_key,
     hash_key,
@@ -200,7 +206,7 @@ class DeltaRAGService:
         self._settings_lock = asyncio.Lock()
         self._embedder_cache: dict[str, Any] = {}
         self._reranker_cache: dict[str, Any] = {}
-        self._diff_engine_cache: dict[str, DeltaDiffEngine] = {}
+        self._diff_engine_cache: dict[int, DeltaDiffEngine] = {}
         self._retrieval_cache: dict[str, TemporalRetrievalEngine] = {}
         self._backfill_worker_task: asyncio.Task[None] | None = None
         self._ingest_worker = IngestWorker(self, self.cas.root.with_name(f".{self.cas.root.name}-ingest-uploads"))
@@ -234,17 +240,21 @@ class DeltaRAGService:
             return
 
         async def _loop() -> None:
-            with contextlib.suppress(Exception):
-                await self.diff_engine.recover_pending_embeddings(cross_tenant=True)
+            recovered: set[DeltaDiffEngine] = set()
             while True:
                 try:
                     processed = 0
-                    for engine in self._embedding_engines():
+                    for engine in await self._embedding_engines():
                         with contextlib.suppress(Exception):
-                            await engine.recover_pending_embeddings(cross_tenant=True)
-                        processed += await engine.process_pending_embedding_jobs(
-                            batch_size=32, max_batches=2, cross_tenant=True
-                        )
+                            if engine in recovered:
+                                processed += await engine.process_pending_embedding_jobs(
+                                    batch_size=32, max_batches=2, cross_tenant=True,
+                                )
+                            else:
+                                processed += await engine.recover_pending_embeddings(
+                                    cross_tenant=True, max_batches=2,
+                                )
+                                recovered.add(engine)
                     await asyncio.sleep(0.15 if processed > 0 else 0.25)
                 except asyncio.CancelledError:
                     break
@@ -254,15 +264,17 @@ class DeltaRAGService:
         with unbound_tenant_scope():
             self._backfill_worker_task = asyncio.create_task(_loop())
 
-    def _embedding_engines(self) -> list[DeltaDiffEngine]:
-        engines: list[DeltaDiffEngine] = [self.diff_engine]
-        for profile in self.cfg.models.profiles_for("embedding"):
+    async def _embedding_engines(self) -> list[DeltaDiffEngine]:
+        with system_rls_bypass("Discover collection embedding bindings for backfill"):
+            bindings = await self.storage.list_embedding_bindings()
+        engines: list[DeltaDiffEngine] = []
+        for profile_id, dimensions in bindings:
             try:
-                engine = self.diff_engine_for(self._embedder_for_profile(profile.id))
+                engine = self.diff_engine_for(self._embedder_for_profile(profile_id, dimensions=dimensions))
             except Exception as exc:
-                logger.warning("Skipping embedding profile %s: %s", profile.id, exc)
+                logger.warning("Skipping embedding binding %s (%sd): %s", profile_id, dimensions, exc)
                 continue
-            if all(engine is not existing for existing in engines):
+            if engine not in engines:
                 engines.append(engine)
         return engines
 
@@ -323,7 +335,10 @@ class DeltaRAGService:
         await self._stop_backfill_worker()
         old_embedder = self.embedder
         old_reranker = self.reranker
-        old_bg_tasks = list(self.diff_engine._bg_tasks)
+        old_bg_tasks = {
+            task for engine in (self.diff_engine, *self._diff_engine_cache.values())
+            for task in engine._bg_tasks
+        }
 
         self.cfg.storage.default_embedding_dim = self.cfg.models.embedding.dimensions
         self.parser = create_parser(self.cfg.parser)
@@ -352,6 +367,7 @@ class DeltaRAGService:
         )
         for task in old_bg_tasks:
             task.cancel()
+        await asyncio.gather(*old_bg_tasks, return_exceptions=True)
         with contextlib.suppress(Exception):
             await old_embedder.close()
         with contextlib.suppress(Exception):
@@ -371,21 +387,27 @@ class DeltaRAGService:
 
     # --- Model profiles & per-collection model resolution ---
 
-    def _embedding_config_for_profile(self, profile_id: str) -> EmbeddingModelConfig:
+    def _embedding_config_for_profile(
+        self, profile_id: str, *, dimensions: int | None = None,
+    ) -> EmbeddingModelConfig:
         profile = self.cfg.models.profile(profile_id)
         if profile is None or profile.role != "embedding":
-            return self.cfg.models.embedding
-        return EmbeddingModelConfig(
-            provider=profile.provider,  # type: ignore[arg-type]
-            model=profile.model,
-            base_url=profile.base_url or self.cfg.models.embedding.base_url,
-            api_key=profile.resolved_api_key() or None,
-            api_key_env=profile.api_key_env,
-            dimensions=profile.dimensions,
-            supports_vision=profile.supports_vision,
-            batch_size=profile.batch_size,
-            timeout_seconds=profile.timeout_seconds,
-        )
+            cfg = self.cfg.models.embedding
+        else:
+            cfg = EmbeddingModelConfig(
+                provider=profile.provider,  # type: ignore[arg-type]
+                model=profile.model,
+                base_url=profile.base_url or self.cfg.models.embedding.base_url,
+                api_key=profile.resolved_api_key() or None,
+                api_key_env=profile.api_key_env,
+                dimensions=profile.dimensions,
+                supports_vision=profile.supports_vision,
+                batch_size=profile.batch_size,
+                timeout_seconds=profile.timeout_seconds,
+            )
+        if dimensions is not None and dimensions != cfg.dimensions:
+            return cfg.model_copy(update={"dimensions": dimensions})
+        return cfg
 
     def _reranker_config_for_profile(self, profile_id: str) -> RerankerModelConfig:
         profile = self.cfg.models.profile(profile_id)
@@ -411,9 +433,9 @@ class DeltaRAGService:
     def _reranker_signature(self, rr_cfg: RerankerModelConfig) -> str:
         return f"{rr_cfg.provider}:{rr_cfg.model}:{rr_cfg.base_url}"
 
-    def _embedder_for_profile(self, profile_id: str):
-        cfg = self._embedding_config_for_profile(profile_id)
-        if not profile_id:
+    def _embedder_for_profile(self, profile_id: str, *, dimensions: int | None = None):
+        cfg = self._embedding_config_for_profile(profile_id, dimensions=dimensions)
+        if cfg is self.cfg.models.embedding:
             return self.embedder
         key = self._embedder_signature(cfg)
         cached = self._embedder_cache.get(key)
@@ -438,7 +460,9 @@ class DeltaRAGService:
         return cached
 
     def embedder_for_collection(self, collection: CollectionInfo):
-        return self._embedder_for_profile(collection.embedding_profile_id)
+        return self._embedder_for_profile(
+            collection.embedding_profile_id, dimensions=collection.embedding_dim,
+        )
 
     def reranker_for_collection(self, collection: CollectionInfo):
         return self._reranker_for_profile(collection.rerank_profile_id)
@@ -446,7 +470,7 @@ class DeltaRAGService:
     def diff_engine_for(self, embedder) -> DeltaDiffEngine:
         if embedder is self.embedder:
             return self.diff_engine
-        key = f"{embedder.provider_name}:{embedder.model_name}:{embedder.dimensions}"
+        key = id(embedder)
         engine = self._diff_engine_cache.get(key)
         if engine is None:
             engine = DeltaDiffEngine(
@@ -474,7 +498,9 @@ class DeltaRAGService:
         reranker = self.reranker_for_collection(collection)
         if embedder is self.embedder and reranker is self.reranker:
             return self.retrieval
-        emb_cfg = self._embedding_config_for_profile(collection.embedding_profile_id)
+        emb_cfg = self._embedding_config_for_profile(
+            collection.embedding_profile_id, dimensions=collection.embedding_dim,
+        )
         rr_cfg = self._reranker_config_for_profile(collection.rerank_profile_id)
         key = (
             f"{self._embedder_signature(emb_cfg)}|{self._reranker_signature(rr_cfg)}"
@@ -497,14 +523,15 @@ class DeltaRAGService:
         """Return the chat config for a model name, honouring cross-vendor profiles."""
         profile = self.cfg.models.chat_profile_for_model(model)
         if profile is None:
-            return self.cfg.models.llm
+            cfg = self.cfg.models.llm
+            base_url = compatible_model_base(cfg.base_url)
+            return cfg if base_url == cfg.base_url else cfg.model_copy(update={"base_url": base_url})
 
         provider = profile.provider
         base_url = profile.base_url or self.cfg.models.llm.base_url
         if provider == "dashscope":
             provider = "openai_compat"
-            if "compatible-mode" not in base_url:
-                base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+            base_url = dashscope_compatible_url(profile.base_url)
         elif provider not in _VALID_LLM_PROVIDERS:
             provider = "openai_compat"
         return LLMModelConfig(
@@ -512,7 +539,7 @@ class DeltaRAGService:
             model=profile.model,
             default_model=self.cfg.models.llm.default_model,
             extra_models=list(self.cfg.models.llm.extra_models),
-            base_url=base_url,
+            base_url=compatible_model_base(base_url),
             api_key=profile.resolved_api_key() or None,
             api_key_env=profile.api_key_env,
             timeout_seconds=profile.timeout_seconds,
@@ -810,7 +837,6 @@ class DeltaRAGService:
             if (
                 c.embed_provider != emb.provider
                 or c.embed_model != emb.model
-                or c.embedding_dim != emb.dimensions
             ):
                 warnings.append(
                     CollectionCompatibilityWarning(
@@ -922,6 +948,7 @@ class DeltaRAGService:
                 new_enc = self.secret_box.encrypt(live_key)
             elif (self.cfg.models.embedding.provider, self.cfg.models.embedding.base_url) != (upd.provider, base_url) and (
                 "jina" in {self.cfg.models.embedding.provider, upd.provider}
+                or dashscope_endpoint_changed(base_url, self.cfg.models.embedding.base_url)
             ):
                 new_enc, live_key = "", None
             else:
@@ -978,6 +1005,7 @@ class DeltaRAGService:
                 new_enc = self.secret_box.encrypt(live_key)
             elif (self.cfg.models.reranker.provider, self.cfg.models.reranker.base_url) != (upd.provider, base_url) and (
                 "jina" in {self.cfg.models.reranker.provider, upd.provider}
+                or dashscope_endpoint_changed(base_url, self.cfg.models.reranker.base_url)
             ):
                 new_enc, live_key = "", None
             else:
@@ -1201,7 +1229,7 @@ class DeltaRAGService:
                     if role == "embedding"
                     else _VALID_RERANK_PROVIDERS
                     if role == "reranker"
-                    else _VALID_LLM_PROVIDERS
+                    else _VALID_LLM_PROVIDERS | {"dashscope"}
                 )
                 if upd.provider not in valid:
                     raise ValueError(f"Unsupported {role} provider: {upd.provider}")
@@ -1226,6 +1254,7 @@ class DeltaRAGService:
                     enc = self.secret_box.encrypt(live_key)
                 elif prior and (prior.provider, prior.base_url) != (upd.provider, base_url) and (
                     "jina" in {prior.provider, upd.provider}
+                    or dashscope_endpoint_changed(base_url, prior.base_url)
                 ):
                     enc, live_key = "", None
                 else:
@@ -1295,9 +1324,10 @@ class DeltaRAGService:
                         )
                     new_prof = by_id[pid]
                     if field == "embedding" and (
-                        new_prof.provider != col.embed_provider
+                        new_prof.role != "embedding"
+                        or new_prof.provider != col.embed_provider
                         or new_prof.model != col.embed_model
-                        or new_prof.dimensions != col.embedding_dim
+                        or (not col.embedding_dim_custom and new_prof.dimensions != col.embedding_dim)
                     ):
                         raise ValueError(
                             f"Knowledge base '{col.name}' already contains vectors from "
@@ -1365,12 +1395,11 @@ class DeltaRAGService:
                 profile = self.cfg.models.profile(req.profile_id)
                 if (
                     profile is not None
-                    and req.provider == profile.provider
-                    and base_url == (profile.base_url or "").rstrip("/")
+                    and profile.role == req.role
+                    and saved_model_endpoint_matches(req.provider, base_url, profile.provider, profile.base_url)
                 ):
                     return profile.resolved_api_key()
-            # Prevent credential exfiltration: only reuse stored key if provider & base_url match saved config
-            if req.provider == saved_provider and base_url == saved_base_url.rstrip("/"):
+            if saved_model_endpoint_matches(req.provider, base_url, saved_provider, saved_base_url):
                 return saved_key
             return ""
 
@@ -1542,7 +1571,7 @@ class DeltaRAGService:
             )
 
         # role == "llm"
-        if req.provider not in _VALID_LLM_PROVIDERS:
+        if req.provider not in _VALID_LLM_PROVIDERS | {"dashscope"}:
             raise ValueError(f"Unsupported LLM provider: {req.provider}")
         if req.provider == "none":
             return TestConnectionResponse(
@@ -1561,11 +1590,15 @@ class DeltaRAGService:
         headers = {"Content-Type": "application/json"}
         if effective_key and req.provider != "ollama":
             headers["Authorization"] = f"Bearer {effective_key}"
+        provider = "openai_compat" if req.provider == "dashscope" else req.provider
         probe_cfg = LLMModelConfig(
-            provider=req.provider, model=req.model.strip(), base_url=base_url,
+            provider=provider, model=req.model.strip(), base_url=base_url,
         )
         if req.provider == "ollama":
             base_url = ollama_base_url(base_url)
+        else:
+            base_url = compatible_model_base(base_url)
+            probe_cfg = probe_cfg.model_copy(update={"base_url": base_url})
         endpoint_url = (
             base_url
             if base_url.endswith("/chat/completions")
@@ -1698,27 +1731,20 @@ class DeltaRAGService:
 
         base_url = validate_provider_base_url(raw_base, allow_local=allow_local)
 
-        # Resolve saved key safely (only reuse stored key if provider & base_url match saved config,
-        # or if DashScope native/compatible-mode shares the same dashscope host)
         role_cfg = getattr(self.cfg.models, req.role)
-        saved_key = role_cfg.resolved_api_key()
-        saved_base = (role_cfg.base_url or "").rstrip("/")
-        if req.api_key and req.api_key.strip():
-            effective_key = req.api_key.strip()
-        elif (req.provider == role_cfg.provider and base_url == saved_base) or (
-            "dashscope.aliyuncs.com" in base_url.lower()
-            and "dashscope.aliyuncs.com" in saved_base.lower()
-        ):
-            effective_key = saved_key
-        else:
-            effective_key = ""
+        profile = self.cfg.models.profile(req.profile_id or "")
+        effective_key = (req.api_key or "").strip()
+        if not effective_key:
+            if profile and profile.role == req.role and saved_model_endpoint_matches(
+                provider, base_url, profile.provider, profile.base_url,
+            ):
+                effective_key = profile.resolved_api_key()
+            elif saved_model_endpoint_matches(provider, base_url, role_cfg.provider, role_cfg.base_url):
+                effective_key = role_cfg.resolved_api_key()
 
-        # Build GET /models URL
-        lower = base_url.lower()
+        base_url = compatible_model_base(base_url)
         if provider == "ollama":
             models_url = f"{ollama_base_url(base_url)}/api/tags"
-        elif "dashscope.aliyuncs.com/api/v1" in lower:
-            models_url = "https://dashscope.aliyuncs.com/compatible-mode/v1/models"
         elif base_url.endswith("/models"):
             models_url = base_url
         elif base_url.endswith("/chat/completions"):
@@ -1977,19 +2003,12 @@ class DeltaRAGService:
             raise ValueError(f"Unknown reranker model profile: {rerank_profile_id}")
         emb_cfg = self._embedding_config_for_profile(embedding_profile_id)
         rr_cfg = self._reranker_config_for_profile(rerank_profile_id)
-        if embedding_dim is not None and embedding_dim != emb_cfg.dimensions:
-            if emb_profile is not None:
-                raise ValueError(
-                    f"Model '{emb_cfg.model}' outputs {emb_cfg.dimensions}d vectors; "
-                    f"the requested width {embedding_dim}d is incompatible."
-                )
+        effective_dim = emb_cfg.dimensions if embedding_dim is None else embedding_dim
+        if not 16 <= effective_dim <= 4096:
+            raise ValueError("Embedding dimensions must be between 16 and 4096.")
+        if self.cfg.storage.backend == "postgres" and effective_dim > POSTGRES_VECTOR_DIMENSIONS:
             raise ValueError(
-                f"The global embedding model outputs {emb_cfg.dimensions}d. Add a model profile "
-                "with the desired width and bind it to this knowledge base instead."
-            )
-        if self.cfg.storage.backend == "postgres" and emb_cfg.dimensions > POSTGRES_VECTOR_DIMENSIONS:
-            raise ValueError(
-                f"PostgreSQL supports up to {POSTGRES_VECTOR_DIMENSIONS} embedding dimensions"
+                f"PostgreSQL supports up to {POSTGRES_VECTOR_DIMENSIONS} embedding dimensions."
             )
         if requires_vision:
             if not emb_cfg.supports_vision:
@@ -2002,7 +2021,7 @@ class DeltaRAGService:
                     f"'{rr_cfg.model}' cannot rerank images. A multimodal knowledge base needs a "
                     "vision-capable rerank model."
                 )
-        return emb_cfg, rr_cfg
+        return emb_cfg.model_copy(update={"dimensions": effective_dim}), rr_cfg
 
     # --- API keys -----------------------------------------------------------
 
@@ -2094,6 +2113,7 @@ class DeltaRAGService:
             embed_provider=emb_cfg.provider,
             embed_model=emb_cfg.model,
             embedding_dim=emb_cfg.dimensions,
+            embedding_dim_custom=embedding_dim is not None,
             description=description,
             tenant_id=tenant_id,
             created_by=created_by,
@@ -2148,7 +2168,7 @@ class DeltaRAGService:
             )
             next_vision = current.requires_vision if requires_vision is None else requires_vision
 
-            if embedding_profile_id is None and embedding_dim is None:
+            if next_embed_pid == current.embedding_profile_id and embedding_dim is None:
                 # Only rerank/vision changed: keep the stored embedding spec untouched so a
                 # legacy width mismatch can never masquerade as a model change.
                 embed_provider, embed_model, embed_dim = (
@@ -2162,7 +2182,11 @@ class DeltaRAGService:
                 emb_cfg, _ = self._validate_collection_models(
                     embedding_profile_id=next_embed_pid,
                     rerank_profile_id=next_rerank_pid,
-                    embedding_dim=embedding_dim,
+                    embedding_dim=(
+                        current.embedding_dim
+                        if embedding_dim is None and current.embedding_dim_custom
+                        else embedding_dim
+                    ),
                     requires_vision=next_vision,
                 )
                 embed_provider, embed_model, embed_dim = (
@@ -2201,6 +2225,7 @@ class DeltaRAGService:
                 embed_provider=embed_provider,
                 embed_model=embed_model,
                 embedding_dim=embed_dim,
+                embedding_dim_custom=current.embedding_dim_custom or embedding_dim is not None,
                 embedding_profile_id=next_embed_pid,
                 rerank_provider=(rr_cfg.provider if rr_cfg else current.rerank_provider),
                 rerank_model=(rr_cfg.model if rr_cfg else current.rerank_model),
@@ -2228,10 +2253,7 @@ class DeltaRAGService:
         return purged
 
     async def clear_collection(self, collection_id: str) -> int:
-        current = next(
-            (c for c in await self.storage.list_collections() if c.collection_id == collection_id),
-            None,
-        )
+        current = await self.storage.get_collection_by_id(collection_id)
         unreferenced_blobs = await self.storage.clear_collection(
             collection_id,
             embed_provider=self.embedder.provider_name,

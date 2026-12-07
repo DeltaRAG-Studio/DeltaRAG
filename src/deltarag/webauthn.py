@@ -13,6 +13,7 @@ import hmac
 import json
 from typing import Any
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
@@ -23,7 +24,7 @@ def b64url_encode(raw: bytes) -> str:
 
 def b64url_decode(value: str) -> bytes:
     pad = "=" * (-len(value) % 4)
-    return base64.urlsafe_b64decode(value + pad)
+    return base64.b64decode(value + pad, altchars=b"-_", validate=True)
 
 
 def cbor_decode(data: bytes) -> Any:
@@ -33,7 +34,9 @@ def cbor_decode(data: bytes) -> Any:
     return value
 
 
-def _cbor_read(data: bytes, index: int) -> tuple[Any, int]:
+def _cbor_read(data: bytes, index: int, depth: int = 0) -> tuple[Any, int]:
+    if depth > 32:
+        raise ValueError("CBOR nesting is too deep.")
     if index >= len(data):
         raise ValueError("Truncated CBOR.")
     initial = data[index]
@@ -45,27 +48,27 @@ def _cbor_read(data: bytes, index: int) -> tuple[Any, int]:
         return argument, index
     if major == 1:
         return -1 - argument, index
-    if major == 2:
+    if major in {2, 3}:
         end = index + argument
-        return data[index:end], end
-    if major == 3:
-        end = index + argument
-        return data[index:end].decode("utf-8"), end
+        if end > len(data):
+            raise ValueError("Truncated CBOR string.")
+        value = data[index:end]
+        return (value if major == 2 else value.decode("utf-8")), end
     if major == 4:
         items: list[Any] = []
         for _ in range(argument):
-            item, index = _cbor_read(data, index)
+            item, index = _cbor_read(data, index, depth + 1)
             items.append(item)
         return items, index
     if major == 5:
         mapping: dict[Any, Any] = {}
         for _ in range(argument):
-            key, index = _cbor_read(data, index)
-            val, index = _cbor_read(data, index)
+            key, index = _cbor_read(data, index, depth + 1)
+            val, index = _cbor_read(data, index, depth + 1)
             mapping[key] = val
         return mapping, index
     if major == 6:
-        return _cbor_read(data, index)
+        return _cbor_read(data, index, depth + 1)
     if major == 7:
         if info == 20:
             return False, index
@@ -101,6 +104,7 @@ def parse_authenticator_data(raw: bytes) -> dict[str, Any]:
         "credential_id": b"",
         "cose_key": b"",
     }
+    offset = 37
     if flags & 0x40:
         if len(raw) < 55:
             raise ValueError("Attested credential data is truncated.")
@@ -110,9 +114,14 @@ def parse_authenticator_data(raw: bytes) -> dict[str, Any]:
         if end > len(raw):
             raise ValueError("Credential id is truncated.")
         parsed["credential_id"] = raw[start:end]
-        parsed["cose_key"] = raw[end:]
-        if not parsed["cose_key"]:
-            raise ValueError("Credential public key is missing.")
+        _key, offset = _cbor_read(raw, end)
+        parsed["cose_key"] = raw[end:offset]
+    if flags & 0x80:
+        extensions, offset = _cbor_read(raw, offset)
+        if not isinstance(extensions, dict):
+            raise ValueError("Authenticator extensions must be a CBOR map.")
+    if offset != len(raw):
+        raise ValueError("Unexpected trailing authenticator data.")
     return parsed
 
 
@@ -143,6 +152,10 @@ def _cose_public_key(cose_key: bytes) -> ec.EllipticCurvePublicKey | rsa.RSAPubl
     raise ValueError("Only ES256 and RS256 passkeys are supported.")
 
 
+def validate_cose_key(cose_key: bytes) -> None:
+    _cose_public_key(cose_key)
+
+
 def verify_assertion(
     *,
     cose_key: bytes,
@@ -152,16 +165,19 @@ def verify_assertion(
 ) -> None:
     signed = authenticator_data + hashlib.sha256(client_data_json).digest()
     key = _cose_public_key(cose_key)
-    if isinstance(key, ec.EllipticCurvePublicKey):
-        key.verify(signature, signed, ec.ECDSA(hashes.SHA256()))
-        return
-    key.verify(signature, signed, padding.PKCS1v15(), hashes.SHA256())
+    try:
+        if isinstance(key, ec.EllipticCurvePublicKey):
+            key.verify(signature, signed, ec.ECDSA(hashes.SHA256()))
+        else:
+            key.verify(signature, signed, padding.PKCS1v15(), hashes.SHA256())
+    except InvalidSignature as exc:
+        raise ValueError("Passkey signature is invalid.") from exc
 
 
 def client_data(raw: bytes) -> dict[str, Any]:
     try:
         data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("clientDataJSON is not valid JSON.") from exc
     if not isinstance(data, dict):
         raise TypeError("clientDataJSON must be an object.")

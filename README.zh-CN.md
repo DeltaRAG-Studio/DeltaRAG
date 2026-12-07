@@ -40,7 +40,7 @@
 | **目录环形图** | **目录面积图** |
 | [![目录环形图](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目录面积图](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
 
-[版本对比](docs/screenshots/version-comparison.png) · [A 股日线查表与财报、新闻混合检索](docs/ASHARE_DAILY_QUOTES.md)
+[版本对比](docs/screenshots/version-comparison.png) · [A 股日线查表与财报、新闻混合检索](docs/ASHARE_DAILY_QUOTES.md) · [历史新闻正文与市场知识库召回](docs/ASHARE_NEWS_RETRIEVAL.md)
 
 ## 为什么选择 DeltaRAG？
 

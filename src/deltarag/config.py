@@ -420,6 +420,7 @@ class DailyQuotesConfig(BaseModel):
     database: str = Field(min_length=1)
     tenant_id: str = Field(min_length=1)
     collection: str = Field(min_length=1)
+    document_index: str | None = Field(default=None, min_length=1)
 
 
 class DeltaRAGConfig(BaseModel):

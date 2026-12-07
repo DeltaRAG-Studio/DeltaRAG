@@ -677,6 +677,7 @@ async def execute_mcp_tool(
                     "score": round(h.final_score, 4),
                     "score_kind": score_kind(h, fusion_mode),
                     "daily_quote": h.daily_quote.model_dump(mode="json") if h.daily_quote else None,
+                    **({"market_document": h.market_document.model_dump(mode="json")} if h.market_document else {}),
                     "text": h.chunk.text_content[:900],
                 }
                 for col_name, h in merged_hits

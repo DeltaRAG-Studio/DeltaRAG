@@ -67,6 +67,7 @@ def _hits_payload(pairs: list[tuple[str, Any]]) -> list[dict[str, Any]]:
             "modality": hit.chunk.modality,
             "score": hit.final_score,
             **({"daily_quote": hit.daily_quote.model_dump(mode="json")} if hit.daily_quote else {}),
+            **({"market_document": hit.market_document.model_dump(mode="json")} if hit.market_document else {}),
             "text": hit.chunk.text_content[:1200],
             "blob_uri": hit.chunk.blob_uri,
             "cross_refs": [ref.model_dump() for ref in hit.cross_refs],

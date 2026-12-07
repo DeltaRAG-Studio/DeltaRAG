@@ -411,9 +411,17 @@ class DailyQuoteEvidence(BaseModel):
     adjustment: Literal["none"] = "none"
 
 
+class MarketDocumentEvidence(BaseModel):
+    kind: Literal["news", "report"]
+    event_date: date
+    source_url: str | None = None
+    full_body_available: bool = False
+
+
 class SearchHit(BaseModel):
     chunk: ChunkRecord
     daily_quote: DailyQuoteEvidence | None = None
+    market_document: MarketDocumentEvidence | None = None
     vector_score: float | None = None
     visual_score: float | None = None
     bm25_score: float | None = None
@@ -482,6 +490,7 @@ class SearchChannelReport(BaseModel):
     lexical: int = 0
     tree: int = 0
     daily_quote: int = 0
+    market_documents: int = 0
 
 
 class SearchHealth(BaseModel):

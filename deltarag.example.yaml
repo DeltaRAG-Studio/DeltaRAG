@@ -17,6 +17,7 @@ storage:
 #   database: "./data/daily-quotes.sqlite"
 #   tenant_id: "default"
 #   collection: "ashare"
+#   document_index: "./data/market-documents.sqlite"  # 可选：新闻与财报检索目录
 
 parser:
   # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)

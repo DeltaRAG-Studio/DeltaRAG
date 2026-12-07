@@ -4,9 +4,11 @@ import asyncio
 import contextlib
 import logging
 import os
+import sqlite3
 import time
 import uuid
 from datetime import UTC, datetime
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -55,6 +57,7 @@ from deltarag.engine.extensions import (
 )
 from deltarag.engine.historical_refs import historical_cross_refs
 from deltarag.engine.ingest_jobs import IngestWorker, summarize_ingest_metrics
+from deltarag.engine.market_documents import MarketDocumentIndex, with_market_context
 from deltarag.engine.mcp_discovery import DISCOVERY_REVISION
 from deltarag.engine.model_usage import measure_model_call, model_usage_scope
 from deltarag.engine.multihop import (
@@ -160,6 +163,7 @@ class DeltaRAGService:
     def __init__(self, cfg: DeltaRAGConfig | None = None) -> None:
         self.cfg = enforce_demo_config(cfg or load_config())
         self.daily_quotes: DailyQuoteIndex | None = None
+        self.market_documents: MarketDocumentIndex | None = None
         self.load_daily_quotes()
         self.demo_limiter = DemoRateLimiter()
         self.storage = create_storage(self.cfg.storage)
@@ -2650,6 +2654,56 @@ class DeltaRAGService:
         self.daily_quotes = (
             DailyQuoteIndex(binding.database) if binding and not self.cfg.demo.enabled else None
         )
+        self.market_documents = (
+            MarketDocumentIndex(binding.document_index)
+            if binding and binding.document_index and not self.cfg.demo.enabled else None
+        )
+
+    async def _search_market_documents(
+        self, collection: CollectionInfo, query: str, **options: Any,
+    ) -> SearchResponse | None:
+        binding, index = self.cfg.daily_quotes, self.market_documents
+        if (
+            binding is None or index is None
+            or (collection.tenant_id, collection.name) != (binding.tenant_id, binding.collection)
+            or options.get("temporal_mode", "latest") != "latest"
+            or any(options.get(k) is not None for k in
+                   ("at_time", "at_tx_time", "frozen_now", "image_bytes", "lineage_ids"))
+            or options.get("structural_hop")
+        ):
+            return None
+        try:
+            candidates = await asyncio.to_thread(index.candidates, query)
+        except (OSError, sqlite3.Error):
+            return None
+        selected = {}
+        lineage_ids = []
+        for doc in candidates:
+            lineage = await self.storage.get_lineage_by_external_id(collection.collection_id, doc.external_id)
+            if lineage and not lineage.is_deleted and lineage.current_version == doc.version:
+                selected[doc.external_id] = doc
+                lineage_ids.append(lineage.lineage_id)
+        if not lineage_ids:
+            return None
+        with model_usage_scope(self.usage, collection.tenant_id, collection.name):
+            reply = await self.retrieval_for_collection(collection).search(
+                collection=collection, query=query, **{**options, "lineage_ids": lineage_ids},
+            )
+        unique_hits = {}
+        for hit in reply.hits:
+            doc = selected.get(hit.chunk.external_id)
+            if doc is not None:
+                unique_hits.setdefault(doc.external_id, with_market_context(hit, doc, query))
+        if not unique_hits:
+            return None
+        metadata_ranks = {external_id: rank for rank, external_id in enumerate(selected, 1)}
+        rag_ranks = {external_id: rank for rank, external_id in enumerate(unique_hits, 1)}
+        fused = sorted(unique_hits, key=lambda key: -(
+            0.6 / (10 + metadata_ranks[key]) + 0.4 / (10 + rag_ranks[key])
+        ))
+        reply.hits = [unique_hits[key] for key in fused]
+        reply.channels.market_documents = len(reply.hits)
+        return reply
 
     async def _quote_route(
         self,
@@ -2752,8 +2806,8 @@ class DeltaRAGService:
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         options["historical_tree_boost"] = historical_tree_boost
-        result = None
-        if (
+        result = await self._search_market_documents(col, rag_query, **options)
+        if result is None and (
             (self.cfg.lab.routed_retrieval_default or (
                 self.cfg.lab.tree_diff_change_routing and temporal_mode == "timeline_diff"
                 and options.get("lineage_ids")
@@ -2919,9 +2973,32 @@ class DeltaRAGService:
         if route:
             query = route[1].intent.rag_query
 
+        market = None
+        market_binding = self.cfg.daily_quotes
+        if self.market_documents is not None and market_binding is not None:
+            target = next((c for c in target_cols if
+                           (c.tenant_id, c.name) == (market_binding.tenant_id, market_binding.collection)), None)
+            if target:
+                market = await self._search_market_documents(
+                    target, query, image_bytes=image_bytes, temporal_mode=temporal_mode,
+                    latency_mode=latency_mode, fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
+                    historical_tree_boost=historical_tree_boost, at_time=at_time, at_tx_time=at_tx_time,
+                    top_k=top_k, lineage_ids=lineage_ids,
+                )
+
         def finish(
             hits: list[tuple[str, SearchHit]], elapsed: float,
         ) -> tuple[list[tuple[str, SearchHit]], float, list[str]]:
+            if market:
+                # Keep RAG evidence from the other requested knowledge bases and prevent
+                # the unscoped market results from displacing the scoped results.
+                scoped = [(market.collection, h) for h in market.hits]
+                other = [(name, h) for name, h in hits if name != market.collection]
+                hits = [item for pair in zip_longest(scoped, other) for item in pair if item is not None][:top_k]
+                if health is not None:
+                    health.channels.market_documents = market.channels.market_documents
+                    health.result_status = "ok"
+                elapsed = (time.perf_counter() - quote_started) * 1000.0
             if route:
                 hits = self._merge_quote(route, hits, top_k)
                 if health is not None:
@@ -2939,8 +3016,18 @@ class DeltaRAGService:
                 elapsed = (time.perf_counter() - quote_started) * 1000.0
             return hits, elapsed, targets
 
+        if market and len(target_cols) == 1:
+            if health is not None:
+                health.channels = market.channels
+                health.degradations = list(market.degradations)
+                health.vector_readiness = market.vector_readiness
+                health.counts = market.chunk_counts
+            return finish([], market.timings.total_ms)
+
         groups: dict[int, tuple[TemporalRetrievalEngine, list[CollectionInfo]]] = {}
         for col in target_cols:
+            if market and col.name == market.collection:
+                continue
             engine = self.retrieval_for_collection(col)
             entry = groups.setdefault(id(engine), (engine, []))
             entry[1].append(col)

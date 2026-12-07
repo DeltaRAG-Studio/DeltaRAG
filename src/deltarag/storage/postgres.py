@@ -79,6 +79,7 @@ class PostgresStorage(StorageBackend):
     def __init__(
         self, dsn: str, default_dim: int = 1024, *, qdrant_cfg: StorageConfig | None = None,
         rls_enabled: bool = False, rls_role: str = "",
+        pool_min_size: int = 1, pool_max_size: int = 10,
     ) -> None:
         self.dsn = dsn
         self.rls_enabled = rls_enabled
@@ -86,6 +87,8 @@ class PostgresStorage(StorageBackend):
         self.rls_enforced = False
         self.rls_warning = ""
         self.default_dim = default_dim
+        self.pool_min_size = pool_min_size
+        self.pool_max_size = pool_max_size
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
@@ -110,12 +113,12 @@ class PostgresStorage(StorageBackend):
     async def init(self) -> None:
         self._pool = AsyncConnectionPool(
             conninfo=self.dsn,
-            min_size=1,
-            max_size=10,
+            min_size=self.pool_min_size,
+            max_size=self.pool_max_size,
             kwargs={"row_factory": dict_row},
             open=False,
         )
-        await self._pool.open()
+        await self._pool.open(wait=True)
         try:
             with system_rls_bypass("PostgreSQL startup schema migrations"):
                 await self._initialize_schema()

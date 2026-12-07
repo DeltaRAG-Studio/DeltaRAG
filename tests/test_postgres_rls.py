@@ -271,7 +271,9 @@ async def test_live_postgres_rls_physical_isolation():
     async with await psycopg.AsyncConnection.connect(dsn, autocommit=True) as admin:
         await admin.execute(f"CREATE DATABASE {database}")
         created_role = False
-        storage = PostgresStorage(test_dsn, rls_enabled=True, rls_role="deltarag_app")
+        storage = PostgresStorage(
+            test_dsn, rls_enabled=True, rls_role="deltarag_app", pool_min_size=1, pool_max_size=1,
+        )
         try:
             role = await admin.execute("SELECT 1 FROM pg_roles WHERE rolname = 'deltarag_app'")
             if await role.fetchone() is None:
@@ -280,7 +282,6 @@ async def test_live_postgres_rls_physical_isolation():
             async with await psycopg.AsyncConnection.connect(test_dsn, autocommit=True) as conn:
                 await conn.execute((SQL / "001_init.sql").read_text())
             await storage.init()
-            await storage.pool.resize(1, 1)
             async with await psycopg.AsyncConnection.connect(test_dsn) as conn:
                 await conn.execute("GRANT USAGE ON SCHEMA public TO deltarag_app")
                 await conn.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deltarag_app")

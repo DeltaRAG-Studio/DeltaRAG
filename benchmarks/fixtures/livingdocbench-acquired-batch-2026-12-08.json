@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "acquired_at": "2026-12-08",
+  "stage": "byte_verified_candidate_inventory",
+  "formal_truth": false,
+  "raw_pdf_redistribution": "local_only",
+  "families": [
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "publisher": "NIST",
+      "title": "Digital Identity Guidelines",
+      "license_evidence_url": "https://www.nist.gov/open/license",
+      "snapshots": [
+        {
+          "edition": "SP 800-63-3",
+          "path": "livingdocbench-intake/nist-sp800-63-3.pdf",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf",
+          "provenance_url": "https://pages.nist.gov/800-63-3/sp800-63-3/",
+          "sha256": "915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a",
+          "physical_pages": 76
+        },
+        {
+          "edition": "SP 800-63-4",
+          "path": "livingdocbench-intake/nist-sp800-63-4.pdf",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-4.pdf",
+          "provenance_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+          "sha256": "2f5b107de218a0fc3fe7f7e91b2ece5babb001eda5745b7c568a3cc876002f2d",
+          "physical_pages": 96
+        }
+      ]
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "publisher": "NIST",
+      "title": "Security and Privacy Controls",
+      "license_evidence_url": "https://www.nist.gov/open/license",
+      "snapshots": [
+        {
+          "edition": "SP 800-53 Rev. 4",
+          "path": "livingdocbench-intake/nist-sp800-53-r4.pdf",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r4.pdf",
+          "provenance_url": "https://csrc.nist.gov/pubs/sp/800/53/r4/upd1/final",
+          "sha256": "e6f8a1aae41168f4ec9edc5b34aee0a21f2c888c78bf1de33e6ec63a0209db4e",
+          "physical_pages": 463
+        },
+        {
+          "edition": "SP 800-53 Rev. 5",
+          "path": "livingdocbench-intake/nist-sp800-53-r5.pdf",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf",
+          "provenance_url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+          "sha256": "fc63bcd61715d0181dd8e85998b1e6201ae3515fc6626102101cab1841e11ec6",
+          "physical_pages": 492
+        }
+      ]
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "publisher": "RISC-V International",
+      "title": "RISC-V Instruction Set Manual Volume I",
+      "license_evidence_url": "https://github.com/riscv/riscv-isa-manual/blob/main/LICENSE",
+      "snapshots": [
+        {
+          "edition": "20240411",
+          "path": "livingdocbench-intake/riscv-unprivileged-20240411.pdf",
+          "source_url": "https://docs.riscv.org/reference/isa/v20240411/_attachments/riscv-unprivileged.pdf",
+          "provenance_url": "https://docs.riscv.org/reference/isa/v20240411/unpriv/unpriv-index.html",
+          "sha256": "82f88088f1a159062f0dee6b8fc1f43afb9c889d6eea69083c21f1e79f55d83d",
+          "physical_pages": 670
+        },
+        {
+          "edition": "20260120",
+          "path": "livingdocbench-intake/riscv-unprivileged-20260120.pdf",
+          "source_url": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf",
+          "provenance_url": "https://docs.riscv.org/reference/isa/v20260120/unpriv/unpriv-index.html",
+          "sha256": "06bb3c23074f72060a0ec061a80933af948cae7ceafdcd9d1fe177b05fd150bc",
+          "physical_pages": 696
+        }
+      ]
+    },
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "publisher": "International Council for Harmonisation",
+      "title": "Quality Risk Management Q9(R1)",
+      "license_evidence_url": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2025_0115_0.pdf#page=2",
+      "snapshots": [
+        {
+          "edition": "Step 4, 26 January 2023 corrigendum",
+          "path": "livingdocbench-intake/ich-q9-r1-2023_0126.pdf",
+          "source_url": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2023_0126_0.pdf",
+          "provenance_url": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2023_0126_0.pdf#page=2",
+          "sha256": "007a97272eec44c763d8e7c586212df8a7ad91a5ed403899ec90d66cfce057cc",
+          "physical_pages": 29
+        },
+        {
+          "edition": "Step 4, 15 January 2025 corrigendum",
+          "path": "livingdocbench-intake/ich-q9-r1-2025_0115.pdf",
+          "source_url": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2025_0115_0.pdf",
+          "provenance_url": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2025_0115_0.pdf#page=2",
+          "sha256": "0151ff27d3d8d213626acd04f0884cc15eb86458208240e9bee01d8527fc0b85",
+          "physical_pages": 29
+        }
+      ]
+    }
+  ]
+}

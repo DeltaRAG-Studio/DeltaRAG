@@ -1,4 +1,7 @@
-export const APP_VERSION = "0.2.8";
+import packageInfo from "../../../package.json";
+import type { Locale } from "@/i18n";
+
+export const APP_VERSION = packageInfo.version;
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +10,22 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
+      version: "v0.2.9",
+      date: "2026-12-08",
+      tag: "Current",
+      items: [
+        "恢复版本更新弹窗的彩色纸屑动画，登录页加入与工作台一致的骨架加载状态。",
+        "Studio 新增日语。Full 部署可按需启用原生 Docling 版面解析。",
+        "统一验证、密码重置、邀请和 SMTP 测试邮件样式。阿里云百炼模型设置改用「国际版」。",
+        "平台管理员可在用户页管理所有租户；聊天工具调用在当前回复结束后继续展开。",
+        "概览按需下载公开示例，基准测试新增 LivingDocBench 与 QASPER 逐题回放。",
+        "完善 LivingDocBench 的语料采集与核验流程，并补充公开 PDF 的解析和检索对照。",
+      ],
+    },
+    {
       version: "v0.2.8",
       date: "2026-12-07",
-      tag: "Current",
+      tag: "",
       items: [
         "Studio 全面体验升级：前端 i18n 新增繁中、德语、法语、西语（共 6 种语言）；新增含左侧导航栏与对话列表的完整骨架屏加载 UI 与 401/403/404/500 报错页；/documents 新增「数据库可视化」（2D 双时态分区矩阵 + 3D/4D 时空坐标系）；/overview 支持静态与动态多版本数据集分类独立导入，并将 4 套 BEIR/HotpotQA 示例与 2 套动态多版本示例直接内置进 Python 包与 Docker 镜像，彻底解决全新服务器示例数为 0 的问题。",
         "模型、技能与实验室能力增强：AI 对话弹窗区分内置/外部 Skills 并严格 RBAC 隔离；/settings/models 区分阿里云百炼中国大陆版与海外版端点及独立凭据；修复知识库自定义向量维度不生效的 Bug（默认维度保持 1024）；/settings/lab 新增平台级数据库持久化的 /login 视觉风格开关（仅平台管理员可访问，默认关闭）。",
@@ -125,9 +141,22 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
+      version: "v0.2.9",
+      date: "2026-12-08",
+      tag: "Current",
+      items: [
+        "Restored the release celebration and added a sign-in skeleton that matches the Studio.",
+        "Added Japanese to the Studio and optional native Docling parsing for Full deployments.",
+        "Updated the verification, password reset, invitation, and SMTP test emails to match the Studio.",
+        "Added platform-wide user and workspace management. Tool calls stay open after the current reply.",
+        "Overview downloads public samples on demand. Benchmarks can replay LivingDocBench and QASPER results.",
+        "Expanded LivingDocBench corpus intake and verification, and added a paired parser and retrieval study on public PDFs.",
+      ],
+    },
+    {
       version: "v0.2.8",
       date: "2026-12-07",
-      tag: "Current",
+      tag: "",
       items: [
         "Major Studio UX upgrades: added 4 new UI locales (zh-TW, de, fr, es — 6 languages total); added full shimmer Skeleton UI including floating left sidebar & chat-list skeletons plus 401/403/404/500 error pages; added Database Visualization on /documents (2D Bi-Temporal Partition Matrix + interactive 3D/4D Space-Time Atlas); split /overview sample datasets into Static & Dynamic categories and bundled 4 BEIR/HotpotQA static packs + 2 multi-version dynamic packs directly inside the Python package & Docker image.",
         "Model, Skills & Lab enhancements: split Chat Tools & Skills into Built-in vs External Skills with strict RBAC isolation; distinguished Alibaba Bailian China Mainland vs International endpoints and credentials; fixed custom per-KB embedding dimensions not taking effect (keeping default 1024d); and moved /settings/lab login visual style to a platform-persisted, Platform Admin-only toggle (off by default).",
@@ -242,3 +271,25 @@ export const RELEASE_NOTES: Record<
     },
   ],
 };
+
+const japaneseNotes: typeof RELEASE_NOTES.en = [
+  {
+    version: "v0.2.9",
+    date: "2026-12-08",
+    tag: "Current",
+    items: [
+      "更新内容のダイアログに紙吹雪を復活させ、ログイン画面に読み込み中のスケルトンを追加しました。",
+      "Studio が日本語に対応しました。Full 構成では必要に応じて Docling による PDF レイアウト解析を有効にできます。",
+      "確認、パスワード再設定、招待、SMTP テストのメールデザインを統一しました。",
+      "プラットフォーム管理者向けのユーザーとワークスペースの管理画面を追加しました。応答後もツール呼び出しを展開したままにします。",
+      "概要から公開サンプルを必要に応じて取得し、ベンチマーク画面で LivingDocBench と QASPER の結果を再生できます。",
+      "LivingDocBench の文書収集と検証の手順を整備し、公開 PDF の解析と検索の比較結果を追加しました。",
+    ],
+  },
+  ...RELEASE_NOTES.en.filter((entry) => entry.version !== "v0.2.9"),
+];
+
+export function releaseNotesFor(locale: Locale) {
+  if (locale === "ja") return japaneseNotes;
+  return RELEASE_NOTES[locale === "zh" || locale === "zh-TW" ? "zh" : "en"];
+}

@@ -1,0 +1,902 @@
+{
+  "metrics": {
+    "cases": 36,
+    "evidence_in_index": 36,
+    "section_localized": 25,
+    "evidence_at_1": 5,
+    "evidence_at_5": 12,
+    "localized_evidence_at_5": 8
+  },
+  "sha256": {
+    "1907.00937.pdf": "99841dde79da19c468795cdf9b942d6507956cd2165bfe2e202782e10e2818da",
+    "2001.05540.pdf": "b72c5e890a4c910306621c150186a41156169d73344eca32d14ef685e5d251de",
+    "1802.02614.pdf": "5f33c118756076fac1be01957a1ff24b9cad450c67d51133368382e1ba39ddf3",
+    "2004.02214.pdf": "16dedabd73bca396ba53749c27a46c3ba5688ba9c6ee3fab5f464a04ea3e83e8",
+    "1910.10762.pdf": "985a8a54a3f9e939417a5ef1f90d2310f89d3ca9648e6624362dd88563a630f1",
+    "1909.02855.pdf": "6f32facbc7dcac6b9ad1cea6fd9be6f67c286308df1d55ef599a093603212175",
+    "2003.08437.pdf": "f37753b1291c989fa0582c784269085db70965648eea255d04be5973a0ee7bb0",
+    "1912.03010.pdf": "f20456c5025c22fd01df4ba27aa697b4a8bd8e7ab37a335eab033feb8763813d",
+    "1912.07076.pdf": "a08b557f1185a6d2eb0b3c90d2a56dcd4216c2b3b82d00ed56673d133cffaebe",
+    "1910.03355.pdf": "3b107c08c395e360dc4f9a093d85757af7b8451952cbd141e7a19950c2b6a11b",
+    "1612.05202.pdf": "5e8bf3d2e20e4ee6b68ec2579aff88c37a33d02e33b9ea710c5c81cca94a4cf3",
+    "1703.05320.pdf": "26744b6758edf14667529c2007eada67c6fd0010c9191329d51b0d4e50ca9584"
+  },
+  "cases": [
+    {
+      "document": "1907.00937.pdf",
+      "query": "What were the baseline methods?",
+      "page": 7,
+      "expected_section": "Results",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 0.788\n0.979"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 362.778
+    },
+    {
+      "document": "1907.00937.pdf",
+      "query": "What dataset is used for training?",
+      "page": 5,
+      "expected_section": "Data",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA"
+      ],
+      "section_located": true,
+      "evidence_rank": 1,
+      "located_rank": 1,
+      "query_ms": 370.079
+    },
+    {
+      "document": "2001.05540.pdf",
+      "query": "Is this model trained in unsuperized manner?",
+      "page": 3,
+      "expected_section": "Learning Caesar's Cipher",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 390.427
+    },
+    {
+      "document": "2001.05540.pdf",
+      "query": "How much is BELU score difference between proposed approach and insertion-only method?",
+      "page": 3,
+      "expected_section": "Learning Caesar's Cipher",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 349.284
+    },
+    {
+      "document": "1802.02614.pdf",
+      "query": "how does end of utterance and token tags affect the performance",
+      "page": 9,
+      "expected_section": "The roles of utterance and turn tags",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1802.02614v2 [cs.CL] 7 May 2018 > 4"
+      ],
+      "section_located": false,
+      "evidence_rank": 4,
+      "located_rank": 0,
+      "query_ms": 325.718
+    },
+    {
+      "document": "1802.02614.pdf",
+      "query": "what are the baselines?",
+      "page": 1,
+      "expected_section": "Introduction",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1802.02614v2 [cs.CL] 7 May 2018 > 1"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 319.358
+    },
+    {
+      "document": "1802.02614.pdf",
+      "query": "what kind of conversations are in the douban conversation corpus?",
+      "page": 5,
+      "expected_section": "Dataset",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1802.02614v2 [cs.CL] 7 May 2018 > 4"
+      ],
+      "section_located": false,
+      "evidence_rank": 1,
+      "located_rank": 0,
+      "query_ms": 308.846
+    },
+    {
+      "document": "1802.02614.pdf",
+      "query": "what pretrained word embeddings are used?",
+      "page": 6,
+      "expected_section": "Implementation details",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1802.02614v2 [cs.CL] 7 May 2018 > 4"
+      ],
+      "section_located": false,
+      "evidence_rank": 3,
+      "located_rank": 0,
+      "query_ms": 337.723
+    },
+    {
+      "document": "2004.02214.pdf",
+      "query": "Is there a metric that also rewards good stylistic response?",
+      "page": 6,
+      "expected_section": "Style Expression:",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > Style Expression:"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 423.663
+    },
+    {
+      "document": "2004.02214.pdf",
+      "query": "What are existing baseline models on these benchmark datasets?",
+      "page": 5,
+      "expected_section": "Model Comparison",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 374.472
+    },
+    {
+      "document": "2004.02214.pdf",
+      "query": "On what two languages is experimented on?",
+      "page": 4,
+      "expected_section": "Datasets",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4\nDatasets"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 299.173
+    },
+    {
+      "document": "2004.02214.pdf",
+      "query": "What three benchmark datasets are used?",
+      "page": 4,
+      "expected_section": "Datasets",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4\nDatasets"
+      ],
+      "section_located": true,
+      "evidence_rank": 3,
+      "located_rank": 3,
+      "query_ms": 282.179
+    },
+    {
+      "document": "1910.10762.pdf",
+      "query": "What sizes were their datasets?",
+      "page": 1,
+      "expected_section": "Introduction",
+      "evidence_in_index": true,
+      "found_sections": [
+        "1. INTRODUCTION"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 560.565
+    },
+    {
+      "document": "1910.10762.pdf",
+      "query": "How many layers does their model have?",
+      "page": 2,
+      "expected_section": "Model architecture and training",
+      "evidence_in_index": true,
+      "found_sections": [
+        "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 401.924
+    },
+    {
+      "document": "1910.10762.pdf",
+      "query": "What is their model's architecture?",
+      "page": 1,
+      "expected_section": "Methodology",
+      "evidence_in_index": true,
+      "found_sections": [
+        "2. METHODOLOGY"
+      ],
+      "section_located": true,
+      "evidence_rank": 1,
+      "located_rank": 1,
+      "query_ms": 337.215
+    },
+    {
+      "document": "1910.10762.pdf",
+      "query": "What languages did they use?",
+      "page": 2,
+      "expected_section": "Pretraining data",
+      "evidence_in_index": true,
+      "found_sections": [
+        "3. EXPERIMENTAL SETUP > 3.2. Pretraining data"
+      ],
+      "section_located": true,
+      "evidence_rank": 4,
+      "located_rank": 4,
+      "query_ms": 361.584
+    },
+    {
+      "document": "1909.02855.pdf",
+      "query": "What are the three SOTA models evaluated?",
+      "page": 2,
+      "expected_section": "Introduction",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019"
+      ],
+      "section_located": false,
+      "evidence_rank": 1,
+      "located_rank": 0,
+      "query_ms": 554.749
+    },
+    {
+      "document": "1909.02855.pdf",
+      "query": "What is the morphological constraint added?",
+      "page": 8,
+      "expected_section": "Adding a Morphological Constraint",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 733.955
+    },
+    {
+      "document": "2003.08437.pdf",
+      "query": "What inter-annotator agreement did they obtain?",
+      "page": 3,
+      "expected_section": "Reliability of Annotation",
+      "evidence_in_index": true,
+      "found_sections": [
+        "4.\nCorpus Annotation > 4.2.\nReliability of Annotation"
+      ],
+      "section_located": true,
+      "evidence_rank": 4,
+      "located_rank": 4,
+      "query_ms": 471.707
+    },
+    {
+      "document": "2003.08437.pdf",
+      "query": "How did they annotate the corpus?",
+      "page": 3,
+      "expected_section": "Reliability of Annotation",
+      "evidence_in_index": true,
+      "found_sections": [
+        "4.\nCorpus Annotation > 4.2.\nReliability of Annotation"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 440.256
+    },
+    {
+      "document": "2003.08437.pdf",
+      "query": "What is the size of the corpus?",
+      "page": 4,
+      "expected_section": "Corpus Analysis",
+      "evidence_in_index": true,
+      "found_sections": [
+        "5.\nCorpus Analysis"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 350.384
+    },
+    {
+      "document": "1912.03010.pdf",
+      "query": "How do they define their tokens (words, word-piece)?",
+      "page": 1,
+      "expected_section": "Introduction",
+      "evidence_in_index": true,
+      "found_sections": [
+        "Semantic Mask for Transformer based End-to-End Speech Recognition > Abstract"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 451.263
+    },
+    {
+      "document": "1912.03010.pdf",
+      "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+      "page": 4,
+      "expected_section": "Librispeech 960h",
+      "evidence_in_index": true,
+      "found_sections": [
+        "5. EXPERIMENT > 5.1. Librispeech 960h"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 658.963
+    },
+    {
+      "document": "1912.07076.pdf",
+      "query": "By how much did the new model outperform multilingual BERT?",
+      "page": 5,
+      "expected_section": "Results",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.1\nPart of Speech Tagging"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 497.542
+    },
+    {
+      "document": "1912.07076.pdf",
+      "query": "What previous proposed methods did they explore?",
+      "page": 2,
+      "expected_section": "Related Work",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 2\nRelated Work"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 432.999
+    },
+    {
+      "document": "1912.07076.pdf",
+      "query": "What was the new Finnish model trained on?",
+      "page": 2,
+      "expected_section": "News",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 3.1\nPretraining Data"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 524.633
+    },
+    {
+      "document": "1910.03355.pdf",
+      "query": "What previous approaches are presented for comparison?",
+      "page": 6,
+      "expected_section": "Results",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults"
+      ],
+      "section_located": true,
+      "evidence_rank": 1,
+      "located_rank": 1,
+      "query_ms": 371.833
+    },
+    {
+      "document": "1910.03355.pdf",
+      "query": "What kind of data is used to train the model?",
+      "page": 5,
+      "expected_section": "Corpora",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 4.2\nCorpora"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 368.607
+    },
+    {
+      "document": "1910.03355.pdf",
+      "query": "Does proposed approach use neural networks?",
+      "page": 4,
+      "expected_section": "MT Systems",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 4.1\nMT Systems"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 374.743
+    },
+    {
+      "document": "1910.03355.pdf",
+      "query": "What machine learning techniques are used in the model architecture?",
+      "page": 4,
+      "expected_section": "MT Systems",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 4.1\nMT Systems"
+      ],
+      "section_located": true,
+      "evidence_rank": 2,
+      "located_rank": 2,
+      "query_ms": 360.439
+    },
+    {
+      "document": "1910.03355.pdf",
+      "query": "What language(s) is the model tested on?",
+      "page": 5,
+      "expected_section": "Corpora",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 4.2\nCorpora"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 462.499
+    },
+    {
+      "document": "1612.05202.pdf",
+      "query": "Do they compare against manually-created lexicons?",
+      "page": 4,
+      "expected_section": "Results",
+      "evidence_in_index": true,
+      "found_sections": [
+        "4. EXPERIMENTS > 4.3. Results"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 290.385
+    },
+    {
+      "document": "1612.05202.pdf",
+      "query": "Do they compare to non-lexicon methods?",
+      "page": 3,
+      "expected_section": "Results",
+      "evidence_in_index": true,
+      "found_sections": [
+        "4. EXPERIMENTS > 4.3. Results"
+      ],
+      "section_located": true,
+      "evidence_rank": 3,
+      "located_rank": 3,
+      "query_ms": 370.699
+    },
+    {
+      "document": "1612.05202.pdf",
+      "query": "What language pairs are considered?",
+      "page": 1,
+      "expected_section": "Introduction",
+      "evidence_in_index": true,
+      "found_sections": [
+        "1. INTRODUCTION"
+      ],
+      "section_located": true,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 299.719
+    },
+    {
+      "document": "1703.05320.pdf",
+      "query": "what is the baseline model",
+      "page": 8,
+      "expected_section": "Information Retrieval",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 0.603 ± 0.005"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 311.569
+    },
+    {
+      "document": "1703.05320.pdf",
+      "query": "What contribute to improve the accuracy on legal question answering task?",
+      "page": 4,
+      "expected_section": "Legal Information Retrieval",
+      "evidence_in_index": true,
+      "found_sections": [
+        "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering"
+      ],
+      "section_located": false,
+      "evidence_rank": 0,
+      "located_rank": 0,
+      "query_ms": 365.111
+    }
+  ],
+  "baseline": {
+    "metrics": {
+      "cases": 36,
+      "evidence_in_index": 36,
+      "section_localized": 25,
+      "evidence_at_1": 0,
+      "evidence_at_5": 11,
+      "localized_evidence_at_5": 8
+    },
+    "cases": [
+      {
+        "document": "1907.00937.pdf",
+        "page": 7,
+        "query": "What were the baseline methods?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 300.955,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1907.00937.pdf",
+        "page": 5,
+        "query": "What dataset is used for training?",
+        "evidence_rank": 2,
+        "located_rank": 2,
+        "query_ms": 224.231,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2001.05540.pdf",
+        "page": 3,
+        "query": "Is this model trained in unsuperized manner?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 268.887,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2001.05540.pdf",
+        "page": 3,
+        "query": "How much is BELU score difference between proposed approach and insertion-only method?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 254.706,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1802.02614.pdf",
+        "page": 9,
+        "query": "how does end of utterance and token tags affect the performance",
+        "evidence_rank": 5,
+        "located_rank": 0,
+        "query_ms": 239.583,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1802.02614.pdf",
+        "page": 1,
+        "query": "what are the baselines?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 209.824,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1802.02614.pdf",
+        "page": 5,
+        "query": "what kind of conversations are in the douban conversation corpus?",
+        "evidence_rank": 3,
+        "located_rank": 0,
+        "query_ms": 254.346,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1802.02614.pdf",
+        "page": 6,
+        "query": "what pretrained word embeddings are used?",
+        "evidence_rank": 5,
+        "located_rank": 0,
+        "query_ms": 292.537,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "2004.02214.pdf",
+        "page": 6,
+        "query": "Is there a metric that also rewards good stylistic response?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 273.769,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2004.02214.pdf",
+        "page": 5,
+        "query": "What are existing baseline models on these benchmark datasets?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 209.933,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2004.02214.pdf",
+        "page": 4,
+        "query": "On what two languages is experimented on?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 291.509,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2004.02214.pdf",
+        "page": 4,
+        "query": "What three benchmark datasets are used?",
+        "evidence_rank": 3,
+        "located_rank": 3,
+        "query_ms": 257.249,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.10762.pdf",
+        "page": 1,
+        "query": "What sizes were their datasets?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 295.796,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.10762.pdf",
+        "page": 2,
+        "query": "How many layers does their model have?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 240.095,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.10762.pdf",
+        "page": 1,
+        "query": "What is their model's architecture?",
+        "evidence_rank": 2,
+        "located_rank": 2,
+        "query_ms": 230.231,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.10762.pdf",
+        "page": 2,
+        "query": "What languages did they use?",
+        "evidence_rank": 4,
+        "located_rank": 4,
+        "query_ms": 385.587,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1909.02855.pdf",
+        "page": 2,
+        "query": "What are the three SOTA models evaluated?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 295.884,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1909.02855.pdf",
+        "page": 8,
+        "query": "What is the morphological constraint added?",
+        "evidence_rank": 3,
+        "located_rank": 3,
+        "query_ms": 299.46,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2003.08437.pdf",
+        "page": 3,
+        "query": "What inter-annotator agreement did they obtain?",
+        "evidence_rank": 4,
+        "located_rank": 4,
+        "query_ms": 322.941,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2003.08437.pdf",
+        "page": 3,
+        "query": "How did they annotate the corpus?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 340.54,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "2003.08437.pdf",
+        "page": 4,
+        "query": "What is the size of the corpus?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 328.59,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1912.03010.pdf",
+        "page": 1,
+        "query": "How do they define their tokens (words, word-piece)?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 280.621,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1912.03010.pdf",
+        "page": 4,
+        "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 334.442,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1912.07076.pdf",
+        "page": 5,
+        "query": "By how much did the new model outperform multilingual BERT?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 278.122,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1912.07076.pdf",
+        "page": 2,
+        "query": "What previous proposed methods did they explore?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 305.828,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1912.07076.pdf",
+        "page": 2,
+        "query": "What was the new Finnish model trained on?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 211.003,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1910.03355.pdf",
+        "page": 6,
+        "query": "What previous approaches are presented for comparison?",
+        "evidence_rank": 2,
+        "located_rank": 2,
+        "query_ms": 413.041,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.03355.pdf",
+        "page": 5,
+        "query": "What kind of data is used to train the model?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 241.656,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.03355.pdf",
+        "page": 4,
+        "query": "Does proposed approach use neural networks?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 379.565,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.03355.pdf",
+        "page": 4,
+        "query": "What machine learning techniques are used in the model architecture?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 399.6,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1910.03355.pdf",
+        "page": 5,
+        "query": "What language(s) is the model tested on?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 348.444,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1612.05202.pdf",
+        "page": 4,
+        "query": "Do they compare against manually-created lexicons?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 263.18,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1612.05202.pdf",
+        "page": 3,
+        "query": "Do they compare to non-lexicon methods?",
+        "evidence_rank": 5,
+        "located_rank": 5,
+        "query_ms": 267.945,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1612.05202.pdf",
+        "page": 1,
+        "query": "What language pairs are considered?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 208.789,
+        "evidence_in_index": true,
+        "section_located": true
+      },
+      {
+        "document": "1703.05320.pdf",
+        "page": 8,
+        "query": "what is the baseline model",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 247.698,
+        "evidence_in_index": true,
+        "section_located": false
+      },
+      {
+        "document": "1703.05320.pdf",
+        "page": 4,
+        "query": "What contribute to improve the accuracy on legal question answering task?",
+        "evidence_rank": 0,
+        "located_rank": 0,
+        "query_ms": 257.26,
+        "evidence_in_index": true,
+        "section_located": false
+      }
+    ]
+  }
+}

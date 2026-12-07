@@ -364,7 +364,63 @@ export interface BenchmarkDataset {
   demo_restricted?: boolean;
   comparable: boolean;
   source: string;
+  source_url?: string;
   baselines: BenchmarkBaseline[];
+}
+
+export interface ResearchMetric {
+  label: string;
+  label_zh: string;
+  value: string;
+  comparable: boolean;
+}
+
+export interface ResearchLink {
+  label: string;
+  label_zh: string;
+  href: string;
+}
+
+export interface ResearchReport {
+  id: string;
+  label: string;
+  label_zh: string;
+  sha256: string;
+  release_url: string;
+  asset: string;
+}
+
+export interface ResearchStudy {
+  id: string;
+  title: string;
+  title_zh: string;
+  method: string;
+  method_zh: string;
+  scope: string;
+  scope_zh: string;
+  semantics: "historical_frozen" | "candidate";
+  comparison: "frozen_protocol" | "within_protocol" | "not_comparable";
+  gold: boolean;
+  verified: boolean;
+  runnable: false;
+  metrics: ResearchMetric[];
+  cli: string[];
+  dataset_path: string;
+  sources: ResearchLink[];
+  reports: ResearchReport[];
+}
+
+export interface ResearchCatalog {
+  release_tag: string;
+  runnable: false;
+  studies: ResearchStudy[];
+}
+
+export interface ResearchReplay {
+  study_id: string;
+  verified: boolean;
+  columns: Array<{ key: string; label: string; label_zh: string }>;
+  rows: Array<Record<string, string>>;
 }
 
 export interface BenchmarkTraceHit {
@@ -668,6 +724,10 @@ export interface SampleDatasetInfo {
     at_time?: string;
   }>;
   unavailable_reason: "missing" | "vision" | null;
+  included?: boolean;
+  remote?: boolean;
+  downloadable?: boolean;
+  setup?: string;
   tags: string[];
 }
 

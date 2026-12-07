@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "benchmark": "LivingDocBench v1",
+  "documents": [
+    {
+      "doc_id": "nist-sp800-63",
+      "title": "NIST SP 800-63 Digital Identity Guidelines",
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "catalog_candidate",
+      "versions": [
+        {
+          "version": 1,
+          "revision": "SP 800-63-3",
+          "source_url": "https://doi.org/10.6028/NIST.SP.800-63-3",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "The PDF authority text says the publication is not subject to copyright in the United States and that attribution is appreciated. Third-party components, marks, and territorial scope still need review. This catalog row stores metadata only."
+          },
+          "metadata": {
+            "series": "NIST SP 800-63-3",
+            "doi": "10.6028/NIST.SP.800-63-3",
+            "stated_publication": "2017-06",
+            "stated_publication_precision": "month",
+            "content_updates_as_of": "2020-03-02",
+            "content_updates_as_of_precision": "day",
+            "printed_pages": 75,
+            "supersedes": "NIST SP 800-63-2",
+            "superseded_by": "NIST SP 800-63-4",
+            "artifact": "Local bytes include a withdrawal cover that is not part of the June 2017 body."
+          }
+        },
+        {
+          "version": 2,
+          "revision": "SP 800-63-4",
+          "source_url": "https://doi.org/10.6028/NIST.SP.800-63-4",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "The PDF authority text says the publication is not subject to copyright in the United States and that attribution is appreciated. Third-party components, marks, and territorial scope still need review. This catalog row stores metadata only."
+          },
+          "metadata": {
+            "series": "NIST SP 800-63-4",
+            "doi": "10.6028/NIST.SP.800-63-4",
+            "stated_publication": "2025-07",
+            "stated_publication_precision": "month",
+            "editorial_approval": "2025-04-28",
+            "editorial_approval_precision": "day",
+            "supersedes": "NIST SP 800-63-3",
+            "related_csrc_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final"
+          }
+        }
+      ]
+    }
+  ]
+}

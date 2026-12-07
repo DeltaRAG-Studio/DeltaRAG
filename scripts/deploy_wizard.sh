@@ -11,7 +11,7 @@ deployment_wizard() {
   esac
   set -- "--$wizard_mode"
   if [ "$wizard_mode" = full ]; then
-    printf 'Components [default postgres, optional qdrant,rustfs,redis]: '
+    printf 'Components [default postgres, optional qdrant,rustfs,redis,docling]: '
     read -r wizard_components
     set -- "$@" --components "${wizard_components:-postgres}"
   fi

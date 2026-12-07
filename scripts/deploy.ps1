@@ -107,6 +107,8 @@ if ($originalMode -eq "lite" -and (Test-Path $pendingState) -and
 }
 $backing = @()
 $postgres = $Full.IsPresent
+$imageSuffix = ""
+$buildTarget = "runtime"
 if ($Components) {
   foreach ($component in $Components.Split(",")) {
     switch ($component) {
@@ -116,6 +118,7 @@ if ($Components) {
       "redis" { $backing += "redis" }
       "vllm" { $Vllm = $true }
       "ollama" { $Ollama = $true }
+      "docling" { $imageSuffix = "-docling"; $buildTarget = "docling" }
       default { throw "Unknown component: $component" }
     }
   }
@@ -125,6 +128,14 @@ if ($Components) {
   if ($postgres) { $backing = @("paradedb") + $backing }
 } elseif ($Full) {
   $backing = @("paradedb", "qdrant", "rustfs", "redis")
+}
+$recordedImage = if (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
+$recordedDocling = (Test-Path $componentState) -and
+  ((Get-Content $componentState -Raw).Trim().Split(",") -contains "docling")
+if ($recordedImage -and -not ($Upgrade -or $AutoUpdateOnce -or $AutoUpdate -or $DisableAutoUpdate -or
+    $AutoUpdateStatus -or $Stop -or $Status -or $Logs -or $Backup -or $Restore -or $Uninstall) -and
+    $recordedDocling -ne ($buildTarget -eq "docling")) {
+  throw "Use -Upgrade when changing the Docling component on an image-based deployment."
 }
 if ($Demo -and ($Ollama -or $Vllm)) { throw "Demo mode uses mock models." }
 if ($Vllm -and $mode -eq "lite") { throw "-Vllm requires -Full or -LiteToFull." }
@@ -163,6 +174,7 @@ function Get-CurrentDeployedVersion {
   }
   if (Test-Path $imageState) {
     $img = (Get-Content $imageState -Raw).Trim()
+    $img = $img -replace '-docling$', ''
     if ($img -match ':(v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?)$') { return $Matches[1] }
   }
   try {
@@ -191,10 +203,12 @@ function Get-TickArgs {
 if ($Plan) {
   $services = @("app") + $backing
   if ($Proxy) { $services += $Proxy }
-  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version" }
-    elseif (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
+  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version$imageSuffix" }
+    elseif ($recordedImage) { $recordedImage }
+    elseif ($imageSuffix) { "deltarag-full-docling:local" }
     else { "local build" }
   Write-Output "mode=$mode" "data=$DataDir" "services=$($services -join ' ')" "image=$plannedImage" "proxy=$Proxy" "domain=$Domain"
+  Write-Output "build_target=$buildTarget"
   if ($AutoUpdate) {
     Write-Output "action=auto-update" "interval=${IntervalMinutes}m" "scheduler=task-scheduler" "command=$(Get-TickArgs)"
   } elseif ($AutoUpdateOnce) {
@@ -293,12 +307,15 @@ if ($LASTEXITCODE -ne 0) { throw "Docker Compose v2 is required." }
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw "Cannot reach the Docker daemon. Start Docker Desktop and retry." }
 
+$env:DELTARAG_BUILD_TARGET = $buildTarget
 if ($Upgrade) {
-  $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version"
+  $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version$imageSuffix"
   $NoBuild = $true
-} elseif (Test-Path $imageState) {
-  $env:DELTARAG_IMAGE = (Get-Content $imageState -Raw).Trim()
+} elseif ($recordedImage) {
+  $env:DELTARAG_IMAGE = $recordedImage
   $NoBuild = $true
+} elseif ($imageSuffix) {
+  $env:DELTARAG_IMAGE = "deltarag-full-docling:local"
 }
 
 $env:DELTARAG_APP_PORT = "$Port"

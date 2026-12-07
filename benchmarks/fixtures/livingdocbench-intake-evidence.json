@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "kind": "stated_time_evidence",
+  "formal_truth": false,
+  "blind_review_admission": false,
+  "human_review": {
+    "admitted": false,
+    "qualification": "insufficient_for_blind_review",
+    "reasons": [
+      "no_second_annotator",
+      "sp800-63-3_bytes_mix_a_later_withdrawal_cover_with_the_updated_body",
+      "stated_publication_is_month_precision",
+      "page_hash_diff_has_no_section_bbox_or_adjudicated_change_type"
+    ]
+  },
+  "groups": [
+    {
+      "group_id": "sp800-63-3-withdrawal-cover",
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "same_source": "same_pdf_page",
+      "contrast": "effective_vs_notice_updated",
+      "points": [
+        {
+          "role": "withdrawal_date",
+          "clock": "effective",
+          "precision": "day",
+          "stated": "2025-08-01",
+          "locator": "physical_page:1",
+          "anchor": "August 1, 2025",
+          "note": "Cover label is Withdrawal Date. Day precision, no clock and no timezone on the page."
+        },
+        {
+          "role": "notice_date_updated",
+          "clock": "notice_updated",
+          "precision": "day",
+          "stated": "2025-07-24",
+          "locator": "physical_page:1",
+          "anchor": "July 24, 2025",
+          "note": "Same page says Date updated. This is not recorded as known_from."
+        }
+      ]
+    },
+    {
+      "group_id": "sp800-63-3-body-dates",
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "same_source": "same_pdf_page",
+      "contrast": "publication_statement_vs_content_as_of",
+      "points": [
+        {
+          "role": "stated_publication",
+          "clock": "publication_statement",
+          "precision": "month",
+          "stated": "2017-06",
+          "locator": "physical_page:3",
+          "anchor": "June 2017",
+          "note": "Title page states June 2017. The local file is not a June 2017 snapshot."
+        },
+        {
+          "role": "content_updates_as_of",
+          "clock": "content_as_of",
+          "precision": "day",
+          "stated": "2020-03-02",
+          "locator": "physical_page:3",
+          "anchor": "03-02-2020",
+          "note": "The glyph is 03-02-2020. Read as 2020-03-02 because SP 800-63-4 page 4 says March 2, 2020."
+        }
+      ]
+    },
+    {
+      "group_id": "sp800-63-4-publication-and-approval",
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "same_source": "same_pdf",
+      "contrast": "publication_statement_vs_approval",
+      "points": [
+        {
+          "role": "stated_publication",
+          "clock": "publication_statement",
+          "precision": "month",
+          "stated": "2025-07",
+          "locator": "physical_page:2",
+          "anchor": "July 2025",
+          "note": "Title page states July 2025. No day is printed there."
+        },
+        {
+          "role": "editorial_approval",
+          "clock": "approval",
+          "precision": "day",
+          "stated": "2025-04-28",
+          "locator": "physical_page:4",
+          "anchor": "2025-04-28",
+          "note": "Editorial Review Board approval. Not the publication date."
+        }
+      ]
+    }
+  ],
+  "text_checks": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "physical_page": 1,
+      "anchor": "Withdrawal Date"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "physical_page": 4,
+      "anchor": "75 pages"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "physical_page": 4,
+      "anchor": "not subject to copyright in the United States"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "physical_page": 3,
+      "anchor": "not subject to copyright in the United States"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "physical_page": 4,
+      "anchor": "March 2, 2020"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "physical_page": 4,
+      "anchor": "Supersedes NIST SP 800-63-3"
+    }
+  ]
+}

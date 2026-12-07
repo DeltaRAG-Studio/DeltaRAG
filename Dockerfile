@@ -21,3 +21,15 @@ RUN uv pip install --system --no-deps .
 COPY --from=frontend /studio/dist ./frontend/dist
 EXPOSE 8000
 CMD ["deltarag-api"]
+
+FROM application AS docling
+ARG UV_DEFAULT_INDEX
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv export --frozen --no-dev --extra postgres --extra redis --extra docling-container \
+    --no-emit-project --format pylock.toml -o /tmp/pylock.docling.toml && \
+    uv pip install --system --no-deps --require-hashes -r /tmp/pylock.docling.toml && \
+    rm /tmp/pylock.docling.toml
+ENV HF_HOME=/app/data/.cache/huggingface
+RUN python -c 'from docling.document_converter import DocumentConverter'
+
+FROM application AS runtime

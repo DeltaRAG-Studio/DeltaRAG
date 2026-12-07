@@ -20,7 +20,9 @@ x-vllm: &vllm
 services:
   # FastAPI serves the built Studio on the same origin as the API and streaming endpoints.
   app:
-    build: .
+    build:
+      context: .
+      target: ${DELTARAG_BUILD_TARGET:-runtime}
     image: ${DELTARAG_IMAGE:-deltarag-full:local}
     restart: unless-stopped
     extra_hosts: ["host.docker.internal:host-gateway"]

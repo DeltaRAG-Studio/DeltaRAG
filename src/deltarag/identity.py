@@ -1,4 +1,4 @@
-"""OAuth providers, SMTP delivery, and the English verification email."""
+"""OAuth providers and SMTP delivery. English mail bodies live in mail_templates."""
 
 from __future__ import annotations
 
@@ -17,7 +17,12 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 
+from deltarag import mail_templates
 from deltarag.storage.base import StorageBackend
+
+render_invite_email = mail_templates.render_invite_email
+render_reset_email = mail_templates.render_reset_email
+render_verification_email = mail_templates.render_verification_email
 
 IDENTITY_CONFIG_KEY = "identity_provider_config"
 WEBAUTHN_CHALLENGE_KEY = "webauthn_challenges"
@@ -521,93 +526,6 @@ async def exchange_oauth(
             "username": str(profile.get("name") or email.split("@", 1)[0]),
             "avatar_url": str(profile.get("picture") or ""),
         }
-
-
-def render_verification_email(*, username: str, verify_url: str) -> tuple[str, str, str]:
-    safe_name = username.strip() or "there"
-    subject = "Confirm your email for DeltaRAG"
-    text = (
-        f"Hi {safe_name},\n\n"
-        "Confirm your email address to finish creating your DeltaRAG account.\n\n"
-        f"{verify_url}\n\n"
-        "This link expires in 24 hours. If you did not create an account, you can ignore this message.\n"
-    )
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>{subject}</title></head>
-<body style="margin:0;padding:0;background:#f4f4f5;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f4f5;padding:40px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">
-        <tr><td style="padding:28px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#71717a;">DeltaRAG</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:Georgia,'Iowan Old Style',serif;font-size:28px;line-height:1.25;color:#18181b;">Confirm your email</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:15px;line-height:1.6;color:#3f3f46;">Hi {safe_name}, use the button below to verify this address and activate your account. The link expires in 24 hours.</td></tr>
-        <tr><td style="padding:24px 32px 8px;">
-          <a href="{verify_url}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;font-weight:600;padding:12px 18px;border-radius:10px;">Verify email</a>
-        </td></tr>
-        <tr><td style="padding:8px 32px 28px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:1.5;color:#a1a1aa;">If the button does not work, paste this link into your browser:<br><span style="color:#52525b;">{verify_url}</span></td></tr>
-      </table>
-      <p style="max-width:480px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#a1a1aa;line-height:1.5;">You received this because someone used this address to register for DeltaRAG. If that was not you, ignore this email.</p>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-    return subject, text, html
-
-
-def render_reset_email(*, username: str, code: str) -> tuple[str, str, str]:
-    safe_name = username.strip() or "there"
-    subject = "Your DeltaRAG sign-in code"
-    text = (
-        f"Hi {safe_name},\n\n"
-        f"Your DeltaRAG code is {code}. It expires in 10 minutes.\n\n"
-        "If you did not ask to reset your password, you can ignore this message.\n"
-    )
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>{subject}</title></head>
-<body style="margin:0;padding:0;background:#f4f4f5;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f4f5;padding:40px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">
-        <tr><td style="padding:28px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#71717a;">DeltaRAG</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:Georgia,'Iowan Old Style',serif;font-size:28px;line-height:1.25;color:#18181b;">Reset your password</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:15px;line-height:1.6;color:#3f3f46;">Hi {safe_name}, enter this code to choose a new password or sign in. It expires in 10 minutes.</td></tr>
-        <tr><td style="padding:22px 32px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;letter-spacing:.28em;color:#18181b;">{code}</td></tr>
-        <tr><td style="padding:8px 32px 28px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:1.5;color:#a1a1aa;">If you did not request this code, ignore this email. Your password will stay the same.</td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-    return subject, text, html
-
-
-def render_invite_email(*, workspace: str, invite_url: str, role: str) -> tuple[str, str, str]:
-    subject = f"You are invited to {workspace} on DeltaRAG"
-    text = (
-        f"You have been invited to the {workspace} workspace as {role}.\n\n"
-        f"Accept the invitation:\n{invite_url}\n\n"
-        "This link expires in 7 days.\n"
-    )
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<body style="margin:0;padding:0;background:#f4f4f5;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f4f5;padding:40px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px;">
-        <tr><td style="padding:28px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#71717a;">DeltaRAG</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:Georgia,'Iowan Old Style',serif;font-size:28px;line-height:1.25;color:#18181b;">Join {workspace}</td></tr>
-        <tr><td style="padding:14px 32px 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:15px;line-height:1.6;color:#3f3f46;">A workspace administrator invited you to join as <strong>{role}</strong>. Accept to use the knowledge bases shared with that workspace.</td></tr>
-        <tr><td style="padding:24px 32px 28px;">
-          <a href="{invite_url}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;font-weight:600;padding:12px 18px;border-radius:10px;">Accept invitation</a>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
-    return subject, text, html
 
 
 def _send_smtp(config: dict[str, Any], *, to: str, subject: str, text: str, html: str) -> None:

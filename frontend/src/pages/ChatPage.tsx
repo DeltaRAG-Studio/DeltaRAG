@@ -41,6 +41,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, ConfirmDialog } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { conversationPath } from "@/lib/chatRoutes";
+import { assistantTimelineIdentity, syncDisclosureRoute } from "@/lib/replyDisclosure";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStreamStore } from "@/stores/chatStreamStore";
@@ -589,6 +590,13 @@ export function ChatPage() {
     return found?.title || t("chat.newChat");
   }, [conversations, activeConvId, t]);
 
+  const disclosureRoute = syncDisclosureRoute({
+    session: `${activeConvId ?? ""}:${locationKey}`,
+    conversationId: activeConvId,
+    activeUserMessageId: activeStream?.userMsg.message_id ?? null,
+    activeAssistantMessageId: activeStream?.assistantMsg.message_id ?? null,
+  });
+
   if (activeConvId && messagesError) {
     const unavailable = messagesError instanceof ApiError && [403, 404].includes(messagesError.status);
     return (
@@ -748,9 +756,16 @@ export function ChatPage() {
                     ? activeStream.thinkDurationSec
                     : 0;
 
+                const timeline = assistantTimelineIdentity(
+                  activeConvId ?? "",
+                  msg.message_id,
+                  activeStream?.userMsg.message_id ?? null,
+                  activeStream?.assistantMsg.message_id ?? null,
+                  disclosureRoute,
+                );
                 return (
                   <ChatMessageItem
-                    key={`${activeConvId}:${msg.message_id}`}
+                    key={timeline.key}
                     msg={msg}
                     isLast={isLast}
                     isStreaming={isStreaming}
@@ -765,6 +780,8 @@ export function ChatPage() {
                     onDeleteRequest={handleDeleteMsgRequest}
                     onSelectFollowUp={handleSend}
                     onOpenCitation={handleOpenCitation}
+                    disclosureSession={disclosureRoute.session}
+                    watchedLive={timeline.watchedLive}
                   />
                 );
               })

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -9,7 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from deltarag.engine.hasher import compute_phash, compute_visual_exact_hash
-from deltarag.engine.public_sample_catalog import FILE_BACKED_CATALOG
+from deltarag.engine.public_sample_catalog import FILE_BACKED_CATALOG, MISSING_SETUP
+from deltarag.engine.sample_download import REMOTE_PACKS, SampleFetchError, fetch_pack, read_cached
 from deltarag.models import BBox, DiffReceipt, ParsedUnit
 from deltarag.parsers.base import ParseResult
 from deltarag.parsers.docling_parser import _build_toc_tree_from_headings
@@ -18,13 +20,10 @@ from deltarag.storage.bitemporal import ensure_utc
 if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
 
-BUNDLED_SAMPLES_DIR = Path(__file__).resolve().parent / "bundled_samples"
-
-
 def _datasets_dir() -> Path:
     if override := os.getenv("DELTARAG_SAMPLE_DATASETS_DIR"):
         return Path(override).resolve()
-    repo_dir = BUNDLED_SAMPLES_DIR.parents[3] / "benchmarks" / "datasets"
+    repo_dir = Path(__file__).resolve().parents[3] / "benchmarks" / "datasets"
     cwd_dir = Path.cwd() / "benchmarks" / "datasets"
     return next((path for path in (repo_dir, cwd_dir) if path.is_dir()), cwd_dir).resolve()
 
@@ -220,25 +219,57 @@ def _load_local(dataset: str, *, include_text: bool) -> dict[str, Any] | None:
     return data
 
 
-def _load(dataset: str, *, include_text: bool = False) -> dict[str, Any] | None:
+def _cached_pack(dataset: str) -> dict[str, Any] | None:
+    payload = read_cached(dataset)
+    if not payload:
+        return None
+    try:
+        data = json.loads(payload)
+    except json.JSONDecodeError:
+        return None
+    return data if data.get("documents") else None
+
+
+def _offline_pack(dataset: str, *, include_text: bool) -> dict[str, Any] | None:
     if dataset in BUILTIN_DATASETS:
         return BUILTIN_DATASETS[dataset]()
     if dataset not in CATALOG:
         return None
-    data = _load_local(dataset, include_text=include_text)
-    if data is not None:
+    local = _load_local(dataset, include_text=include_text)
+    if local is not None:
+        return local
+    return _cached_pack(dataset) if dataset in REMOTE_PACKS else None
+
+
+def _load(dataset: str, *, include_text: bool = False, fetch: bool = False) -> dict[str, Any] | None:
+    data = _offline_pack(dataset, include_text=include_text)
+    if data is not None or not fetch or dataset not in REMOTE_PACKS:
         return data
-    bundled = BUNDLED_SAMPLES_DIR / f"{dataset}.json"
-    return json.loads(bundled.read_text(encoding="utf-8")) if bundled.is_file() else None
+    try:
+        payload = fetch_pack(dataset)
+    except SampleFetchError as exc:
+        raise ValueError(str(exc)) from exc
+    try:
+        loaded = json.loads(payload)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{dataset} pack is not valid JSON.") from exc
+    if not loaded.get("documents"):
+        raise ValueError(f"{dataset} pack has no documents.")
+    return loaded
 
 
 def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
     cards = []
     for dataset, (title_zh, title_en, desc_zh, desc_en, source_url, tags) in CATALOG.items():
-        data = _load(dataset)
+        data = _offline_pack(dataset, include_text=False)
         documents = data["documents"] if data else []
-        requires_vision = dataset == "vidore_tatdqa"
-        stored_count = int(data.get("docs_count") or 0) if data else 0
+        pinned = REMOTE_PACKS.get(dataset)
+        stored_count = int(data.get("docs_count") or 0) if data else (pinned[1] if pinned else 0)
+        included = data is not None
+        downloadable = pinned is not None and not included
+        reason = None if included or downloadable else "missing"
+        if included and dataset == "vidore_tatdqa" and not supports_vision:
+            reason = "vision"
         cards.append(
             {
                 "id": dataset,
@@ -252,9 +283,11 @@ def list_sample_datasets(supports_vision: bool = True) -> list[dict[str, Any]]:
                 "docs_count": stored_count or len({doc["external_id"] for doc in documents}),
                 "commits_count": stored_count or len(documents),
                 "cases": data["cases"] if data else [],
-                "unavailable_reason": "missing"
-                if data is None
-                else ("vision" if requires_vision and not supports_vision else None),
+                "unavailable_reason": reason,
+                "included": included,
+                "remote": pinned is not None,
+                "downloadable": downloadable,
+                "setup": MISSING_SETUP.get(dataset, "") if reason == "missing" else "",
             }
         )
     return cards
@@ -300,13 +333,17 @@ async def seed_public_datasets(
             )
     else:
         targets = [dataset]
-    receipts = []
+    prepared: list[tuple[str, dict[str, Any]]] = []
     for name in targets:
-        data = _load(name, include_text=True)
+        data = await asyncio.to_thread(_load, name, include_text=True, fetch=True)
         if data is None:
-            raise ValueError(f"{name} is unavailable. Run benchmarks/prepare_studio_samples.py.")
+            hint = MISSING_SETUP.get(name) or "Run benchmarks/prepare_studio_samples.py."
+            raise ValueError(f"{name} is unavailable. {hint}")
         if name == "vidore_tatdqa" and not embedder.supports_vision:
             raise ValueError("ViDoRe TAT-DQA requires a vision embedding model.")
+        prepared.append((name, data))
+    receipts = []
+    for _name, data in prepared:
         for doc in data["documents"]:
             args = {
                 "collection_name": collection,

@@ -18,6 +18,33 @@ class SampleDatasetInfo(BaseModel):
     commits_count: int
     cases: list[dict[str, Any]]
     unavailable_reason: Literal["missing", "vision"] | None
+    included: bool = False
+    remote: bool = False
+    downloadable: bool = False
+    setup: str = ""
+
+
+_ULTRA = (
+    "UltraDomain is not redistributed. Obtain it from "
+    "https://huggingface.co/datasets/TommyChien/UltraDomain and prepare a local studio pack "
+    "with benchmarks/prepare_studio_samples.py. DeltaRAG will not substitute another sample."
+)
+MISSING_SETUP = {
+    "vidore_tatdqa": (
+        "Official pages stay at https://huggingface.co/datasets/vidore/tatdqa_test. "
+        "Prepare a local studio pack with benchmarks/prepare_studio_samples.py. "
+        "DeltaRAG does not download this dataset."
+    ),
+    "nist_fips203": (
+        "Official PDFs: https://csrc.nist.gov/pubs/fips/203/final. "
+        "Prepare them locally with benchmarks/prepare_studio_samples.py. "
+        "DeltaRAG does not republish these files."
+    ),
+    "ultradomain_agriculture": _ULTRA,
+    "ultradomain_cs": _ULTRA,
+    "ultradomain_legal": _ULTRA,
+    "ultradomain_mix": _ULTRA,
+}
 
 
 FILE_BACKED_CATALOG = {

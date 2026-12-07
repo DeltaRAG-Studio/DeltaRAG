@@ -65,6 +65,11 @@ export function DatasetCard({
           </a>
         )}
         <div className="flex flex-wrap items-center gap-1 pt-0.5">
+          {dataset.included && <Badge className="text-[10px]">{t("datasets.statusIncluded")}</Badge>}
+          {dataset.remote && <Badge className="text-[10px]">{t("datasets.statusRemote")}</Badge>}
+          {dataset.downloadable && (
+            <Badge className="text-[10px]">{t("datasets.statusDownloadable")}</Badge>
+          )}
           {dataset.tags.map((tag) => (
             <Badge key={tag} className="text-[10px]">
               {tag}
@@ -98,9 +103,13 @@ export function DatasetCard({
           </ul>
         </details>
       )}
+      {dataset.downloadable && (
+        <p className="text-xs text-fg-muted">{t("datasets.downloadOnImport")}</p>
+      )}
       {unavailable && (
         <p className="text-xs text-fg-muted">
           {t(unavailable === "vision" ? "datasets.requireVision" : "datasets.prepare")}
+          {unavailable === "missing" && dataset.setup ? ` ${dataset.setup}` : ""}
         </p>
       )}
       <div className="flex items-center justify-between border-t border-hairline pt-2.5">

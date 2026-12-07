@@ -48,6 +48,7 @@ from deltarag.interfaces.requests import (
     SmtpTestRequest,
     VerifyEmailRequest,
 )
+from deltarag.mail_templates import render_smtp_test_email
 from deltarag.webauthn import (
     b64url_decode,
     b64url_encode,
@@ -178,11 +179,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         target = req.to.strip() or (user or {}).get("email") or ""
         if "@" not in target:
             raise HTTPException(status_code=400, detail="Enter an address to receive the test message.")
-        _, text, html = render_verification_email(
-            username=(user or {}).get("username") or "there",
-            verify_url=f"{_origin(svc, request, effective)}/login",
+        subject, text, html = render_smtp_test_email(
+            studio_url=f"{_origin(svc, request, effective)}/login"
         )
-        subject = "DeltaRAG SMTP test"
         try:
             await send_email(effective, to=target, subject=subject, text=text, html=html)
         except Exception as exc:

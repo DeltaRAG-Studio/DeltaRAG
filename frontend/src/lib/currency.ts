@@ -69,6 +69,7 @@ export function readStoredCurrency(locale: Locale): CurrencyCode {
   if (locale === "zh") return "CNY";
   if (locale === "zh-TW") return "TWD";
   if (locale === "de" || locale === "fr" || locale === "es") return "EUR";
+  if (locale === "ja") return "JPY";
   return "USD";
 }
 

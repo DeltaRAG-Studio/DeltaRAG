@@ -34,11 +34,11 @@ Interfaz en inglés con tema claro y documentos de ejemplo públicos.
 
 | Vista general | Búsqueda histórica |
 | --- | --- |
-| [![Vista general](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Búsqueda histórica](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![Vista general](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![Búsqueda histórica](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **Esquema en anillos** | **Esquema en mapa de rectángulos** |
-| [![Esquema en anillos](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Esquema en mapa de rectángulos](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Comparación de versiones](docs/screenshots/version-comparison.png)
+| [![Esquema en anillos](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![Esquema en mapa de rectángulos](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **Comparación de versiones** | **Evaluaciones** |
+| [![Comparación de versiones](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![Evaluaciones](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## ¿Por qué DeltaRAG?
 
@@ -140,7 +140,7 @@ sh scripts/deploy.sh --wizard
 .\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-Abre `http://127.0.0.1:18080` y usa `.bootstrap-token` del directorio de datos para crear la primera cuenta administradora. Los puertos de host de Docker usan un rango sin conflictos `+10000` (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`, con servicios internos en `127.0.0.1`). Cuatro conjuntos estáticos BEIR/HotpotQA y dos dinámicos multiversión vienen integrados en la imagen.
+Abre `http://127.0.0.1:18080` y usa `.bootstrap-token` del directorio de datos para crear la primera cuenta administradora. Los puertos de host de Docker usan un rango sin conflictos `+10000` (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`, con servicios internos en `127.0.0.1`). Hay dos ejemplos multiversión disponibles sin conexión. Los cuatro paquetes BEIR/HotpotQA se descargan al importarlos por primera vez desde la etiqueta correspondiente de GitHub y se guardan en caché.
 
 ### Actualizar, respaldar o activar auto-actualización
 
@@ -160,6 +160,8 @@ sh scripts/deploy.sh --auto-update-disable
 ```
 
 Sin `--version` (o con `--latest`) se descarga `latest`. La auto-actualización se adapta automáticamente a macOS (`launchd`), Linux (`systemd --user` / `crontab`) y Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Usa `--plan` para previsualizar.
+
+En modo Full, añade `docling` a los componentes seleccionados para activar el análisis nativo, a partir de una versión que incluya esa imagen. [Comandos y requisitos de modelos](README.md#upgrade-auto-update-or-extend-a-deployment).
 
 ### Modo Demo en Línea (costo API cero, sandbox en 1 clic)
 

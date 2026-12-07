@@ -38,6 +38,8 @@ import type {
   BenchmarkQuery,
   BenchmarkDataset,
   BenchmarkRun,
+  ResearchCatalog,
+  ResearchReplay,
   EditorAssistPayload,
   EditorDocumentContent,
   ConversationShare,
@@ -452,6 +454,8 @@ export const api = {
       `/api/v1/im/channels/${encodeURIComponent(channelId)}/test`,
       { method: "POST" },
     ),
+
+  listTenants: () => request<TenantView[]>("/api/v1/tenants"),
 
   createTenant: (payload: { name: string; plan?: string }) =>
     request<TenantView>("/api/v1/tenants", {
@@ -1057,6 +1061,9 @@ export const api = {
   getBenchmarkRun: (runId: string) =>
     request<BenchmarkRun>(`/api/v1/benchmark/runs/${encodeURIComponent(runId)}`),
   listBenchmarkRuns: () => request<{ runs: BenchmarkRun[] }>("/api/v1/benchmark/runs"),
+  researchCatalog: () => request<ResearchCatalog>("/api/v1/benchmark/research"),
+  researchReplay: (studyId: string) =>
+    request<ResearchReplay>(`/api/v1/benchmark/research/${encodeURIComponent(studyId)}/replay`),
 
   // Versions, Diff & Tree
   listVersions: (collection: string, lineageId: string) =>

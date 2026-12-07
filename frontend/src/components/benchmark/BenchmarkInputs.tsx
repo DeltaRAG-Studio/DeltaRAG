@@ -14,6 +14,7 @@ import type { BenchmarkCustomDataset, BenchmarkQuery, BenchmarkRun } from "@/api
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { formatDateTime } from "@/lib/utils";
 
 export function BenchmarkRunPicker({
   runs,
@@ -39,7 +40,7 @@ export function BenchmarkRunPicker({
     return {
       value: run.run_id,
       label: `${run.dataset} · ${run.mode}`,
-      description: `${new Date(run.created_at).toLocaleString()} · ${run.status}`,
+      description: `${formatDateTime(run.created_at, "full")} · ${run.status}`,
       icon,
     };
   });
@@ -121,6 +122,33 @@ export function BenchmarkFilePicker({
       ) : (
         <span className="text-[11px] text-fg-muted">JSON · max 4 MB</span>
       )}
+    </div>
+  );
+}
+
+export function BenchmarkFusionPicker({
+  value,
+  onChange,
+}: {
+  value: "rrf" | "potas";
+  onChange: (value: "rrf" | "potas") => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-center gap-2.5 text-xs text-fg-secondary">
+      <span className="font-medium">{t("settings.fusionMode")}</span>
+      <div className="min-w-[220px]">
+        <OptionSelect
+          ariaLabel={t("settings.fusionMode")}
+          size="sm"
+          value={value}
+          onValueChange={(next) => onChange(next === "potas" ? "potas" : "rrf")}
+          options={[
+            { value: "rrf", label: t("settings.fusionRrf"), description: t("search.fusionRrf") },
+            { value: "potas", label: t("settings.fusionPotas"), description: t("search.fusionPotas") },
+          ]}
+        />
+      </div>
     </div>
   );
 }

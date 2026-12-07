@@ -115,6 +115,9 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 在 FIPS 203 草案与终稿上完成历史目录加权开关对照。40 个问题与快照组合的章节 Hit@5 从 26/40 提升到 27/40（MRR `0.480 → 0.514`），错误修订版文本命中均为 0。历史目录加权保留为显式选项。见[历史目录加权对照](HISTORICAL_TOC_EVALUATION.md)。
 - [x] 建立带章节、页码和证据片段标注的五版长 PDF 基准，覆盖章节重命名、搬迁、预约生效与历史修订，三项 Hit@5 均为 `10/10`。见[增量与历史导航复测](ROADMAP_REVISION_VALIDATION.md)。
 - [ ] **已按收口决策冻结基线（后续研究项）**：扩大弱结构混排解析基准，覆盖双栏跨页、窄侧栏、混排和无显式标题文档，并待新错误证据后重启专项优化。见[收口验收](WEAK_RETRIEVAL_CLOSEOUT_2026-12-06.md)。
+- [x] 在 12 篇公开 QASPER PDF、36 道既有冻结题上对照 PyMuPDF 与 Docling 2.156.0 的解析和检索阶段。两组入索引均保留 36/36 锚点，差距主要见于排序前候选池。在同一 mock 嵌入配置下，Docling 前五短锚点命中由 3/36 增至 9/36，首位由 1/36 降至 0/36。下一步用原 MiniLM 配置和新增公开留出文档复核。见[配对诊断与逐题结果](QASPER_HOLDOUT_PARSER_STAGES_2026-12-08.md)。
+- [x] 固定已知文档范围、PyMuPDF 和 Mock 嵌入，对照候选窗口 8 与 20。短锚点进入窗口由 6/36 增至 20/36，无重排时实际前五均为 3/36。真实 MiniLM 补测中，重排前五由 12/36 增至 18/36，本地 P50 从 370.4 ms 增至 578.3 ms，默认仍为 8。见[候选预算对照及逐题证据](QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md)。
+- [x] 采集四组官方多版本 PDF，验证原始字节和物理页数，单独记录 NIST 数字身份指南的撤回、通知和发布精度。见[LivingDocBench 采集与评测流程](LIVINGDOCBENCH_INTAKE_2026-12-08.md)。
 - [x] 统一单篇目录深钻与全库混合召回。REST `POST /api/v1/collections/{name}/retrieve`、Scoped Tools `POST /api/v1/tools/routed-search` 和 MCP `routed_search` 支持四种模式、同一双时态快照、跨库 ID 校验与独立检索健康信息。
 - [x] 完成 **Exp 5 真实长文档修订集上与 PageIndex（无向量 LLM 树推理）及 Flat Hybrid RAG 正面同跑**（5 对公开 PDF / 441 页 / 72 题 × 6 路臂 + `N = 1 → 50` 多文档规模扩展，10,000 次配对 Bootstrap）：DeltaRAG `deltarag_toc_hybrid` 较无树基线显著提升 MRR@5 **`+3.67pp [+0.26, +7.54]`**（历史 PIT 首位章节命中 `33.3% → 58.3%`），全程 **0 LLM Token**、`0.0%` 幽灵召回（混版 PageIndex 幽灵 `20.0%` / 串版 `8.3%`），查询费用在 5 篇库便宜 **26.1×**、在 50 篇库便宜 **93.9×**（`¥0.56` vs `¥52.34 / 1k` 题）；同时诚实记录 PageIndex 在小规模纯目录推理上的精度优势（`93.85%` Section Hit@5）及 DeltaRAG `blended` 优于纯 `auto` 深钻回退、结构化 `tree_diff` 查询路由待接入的改进方向。见 [Exp 5 评测报告](EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)。
 

@@ -426,7 +426,9 @@ async def test_official_benchmark_sample_datasets_listed_and_seedable(tmp_path, 
 
     from deltarag.engine import public_samples
     from deltarag.engine.demo_seed import seed_demo_documents
+    from tests.sample_pack_http import isolate_cache, release_bytes
 
+    isolate_cache(monkeypatch, tmp_path / "sample-cache", release_bytes([]))
     monkeypatch.setattr(public_samples, "DATASETS_DIR", tmp_path)
     studio = tmp_path / "studio"
     studio.mkdir()

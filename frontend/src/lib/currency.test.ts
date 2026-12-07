@@ -26,6 +26,7 @@ describe("currency formatting", () => {
     expect(readStoredCurrency("de")).toBe("EUR");
     expect(readStoredCurrency("fr")).toBe("EUR");
     expect(readStoredCurrency("es")).toBe("EUR");
+    expect(readStoredCurrency("ja")).toBe("JPY");
     expect(readStoredCurrency("en")).toBe("USD");
   });
 });

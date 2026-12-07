@@ -36,11 +36,11 @@
 
 | 工作臺總覽 | 歷史檢索 |
 | --- | --- |
-| [![工作臺總覽](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![歷史檢索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![工作臺總覽](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![歷史檢索](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **目錄環形圖** | **目錄矩形樹圖** |
-| [![目錄環形圖](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目錄矩形樹圖](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[版本比對](docs/screenshots/version-comparison.png)
+| [![目錄環形圖](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![目錄矩形樹圖](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **版本比對** | **基準測試** |
+| [![版本比對](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![基準測試](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## 為何選擇 DeltaRAG？
 
@@ -142,7 +142,9 @@ sh scripts/deploy.sh --wizard
 .\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-開啟 `http://127.0.0.1:18080`，用資料目錄中的 `.bootstrap-token` 建立首位平台管理員。所有 Docker 預設宿主机連接埠已改為非衝突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`，底層服務預設僅綁定 `127.0.0.1`），且映像內已內建 4 套 BEIR/HotpotQA 靜態與 2 套多版本動態範例資料集。
+開啟 `http://127.0.0.1:18080`，用資料目錄中的 `.bootstrap-token` 建立首位平台管理員。所有 Docker 預設宿主机連接埠已改為非衝突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`，底層服務預設僅綁定 `127.0.0.1`）。兩套多版本範例支援離線使用。四套 BEIR/HotpotQA 靜態範例會在首次匯入時從相應 GitHub 標籤下載並快取。
+
+Full 模式可在元件清單加入 `docling`，於提供對應映像檔的版本啟用原生解析。[指令與模型設定](README.zh-CN.md#快速升级自动更新与-lite-转-full)。
 
 ### 快速升級、自動更新與生命周期管理
 

@@ -22,7 +22,7 @@ import {
 import { useI18n } from "@/i18n";
 import type { EditorDraft } from "@/lib/editorDraft";
 import { markdownToHtml, tiptapToMarkdown } from "@/lib/editorMarkdown";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime, formatTime } from "@/lib/utils";
 
 interface DocumentEditorProps {
   collection: string;
@@ -146,11 +146,9 @@ export function DocumentEditor({
     }
   };
 
-  const draftTimeLabel = draft
-    ? new Date(draft.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "";
+  const draftTimeLabel = draft ? formatTime(draft.savedAt) : "";
   const draftFullTitle = draft
-    ? `${t("editor.draftAvailable")} · ${new Date(draft.savedAt).toLocaleString()}${
+    ? `${t("editor.draftAvailable")} · ${formatDateTime(draft.savedAt, "full")}${
         version !== undefined && draft.version !== version ? ` · ${t("editor.draftStale")} v${draft.version}` : ""
       }`
     : "";

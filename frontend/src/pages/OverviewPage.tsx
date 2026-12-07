@@ -98,6 +98,7 @@ export function OverviewPage() {
     setImportingId(datasetId);
     try {
       const receipts = await api.seedDemo(activeCollection, datasetId);
+      qc.invalidateQueries({ queryKey: ["sample-datasets"] });
       qc.invalidateQueries({ queryKey: ["collections"] });
       qc.invalidateQueries({ queryKey: ["commits", activeCollection] });
       qc.invalidateQueries({ queryKey: ["documents", activeCollection] });

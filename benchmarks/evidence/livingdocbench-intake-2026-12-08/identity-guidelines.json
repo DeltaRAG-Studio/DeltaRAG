@@ -1,0 +1,1820 @@
+{
+  "schema_version": 1,
+  "benchmark": "LivingDocBench v1",
+  "report": "LivingDocBench intake observation",
+  "mode": "offline",
+  "formal_truth_admission": false,
+  "blind_review_admission": false,
+  "admitted_doc_ids": [],
+  "gold_records": [],
+  "human_review": {
+    "admitted": false,
+    "qualification": "insufficient_for_blind_review",
+    "reasons": [
+      "no_second_annotator",
+      "sp800-63-3_bytes_mix_a_later_withdrawal_cover_with_the_updated_body",
+      "stated_publication_is_month_precision",
+      "page_hash_diff_has_no_section_bbox_or_adjudicated_change_type"
+    ]
+  },
+  "documents": [
+    {
+      "doc_id": "nist-sp800-63",
+      "title": "NIST SP 800-63 Digital Identity Guidelines",
+      "domain": "engineering_standards",
+      "tier": 1,
+      "versions": [
+        {
+          "version": 1,
+          "source_url": "https://doi.org/10.6028/NIST.SP.800-63-3",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "The PDF authority text says the publication is not subject to copyright in the United States and that attribution is appreciated. Third-party components, marks, and territorial scope still need review. This catalog row stores metadata only."
+          },
+          "revision": "SP 800-63-3",
+          "metadata": {
+            "series": "NIST SP 800-63-3",
+            "doi": "10.6028/NIST.SP.800-63-3",
+            "stated_publication": "2017-06",
+            "stated_publication_precision": "month",
+            "content_updates_as_of": "2020-03-02",
+            "content_updates_as_of_precision": "day",
+            "printed_pages": 75,
+            "supersedes": "NIST SP 800-63-2",
+            "superseded_by": "NIST SP 800-63-4",
+            "artifact": "Local bytes include a withdrawal cover that is not part of the June 2017 body."
+          }
+        },
+        {
+          "version": 2,
+          "source_url": "https://doi.org/10.6028/NIST.SP.800-63-4",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "The PDF authority text says the publication is not subject to copyright in the United States and that attribution is appreciated. Third-party components, marks, and territorial scope still need review. This catalog row stores metadata only."
+          },
+          "revision": "SP 800-63-4",
+          "metadata": {
+            "series": "NIST SP 800-63-4",
+            "doi": "10.6028/NIST.SP.800-63-4",
+            "stated_publication": "2025-07",
+            "stated_publication_precision": "month",
+            "editorial_approval": "2025-04-28",
+            "editorial_approval_precision": "day",
+            "supersedes": "NIST SP 800-63-3",
+            "related_csrc_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final"
+          }
+        }
+      ],
+      "status": "catalog_candidate"
+    }
+  ],
+  "excluded_formal_inputs": {
+    "catalog_sha256": "4a91e8c28486b13a38ffffc355370bc76cf9f6b2cea82aed75cefb60aa7568bf",
+    "exp5_fixture_sha256": "63a3d3d8d619c9a7cdf805e62e5b2fab5c4650bab7d40491d03434bbdb8b11e4",
+    "formal_doc_ids_checked": 9
+  },
+  "official_fetch": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "source_url": "https://doi.org/10.6028/NIST.SP.800-63-3",
+      "file_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf",
+      "file_url_status": "conventional_unconfirmed",
+      "filename": "NIST.SP.800-63-3.pdf",
+      "bytes_match_file_url": "unconfirmed",
+      "command": "curl -fsSL -A 'Mozilla/5.0' -o NIST.SP.800-63-3.pdf https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf && shasum -a 256 NIST.SP.800-63-3.pdf"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "source_url": "https://doi.org/10.6028/NIST.SP.800-63-4",
+      "file_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-4.pdf",
+      "file_url_status": "conventional_unconfirmed",
+      "filename": "NIST.SP.800-63-4.pdf",
+      "bytes_match_file_url": "unconfirmed",
+      "command": "curl -fsSL -A 'Mozilla/5.0' -o NIST.SP.800-63-4.pdf https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-4.pdf && shasum -a 256 NIST.SP.800-63-4.pdf"
+    }
+  ],
+  "bytes": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "path": "livingdocbench-intake/nist-sp800-63-3.pdf",
+      "present": true,
+      "sha256": "915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a",
+      "pages": 76,
+      "formal_truth": false,
+      "file_metadata": [
+        {
+          "role": "pdf_creation_date",
+          "clock": "file_metadata",
+          "precision": "instant",
+          "raw": "D:20200228160916-05'00'",
+          "iso": "2020-02-28T16:09:16-05:00",
+          "promoted_to_valid_from": false,
+          "promoted_to_known_from": false
+        },
+        {
+          "role": "pdf_mod_date",
+          "clock": "file_metadata",
+          "precision": "instant",
+          "raw": "D:20250801132854-04'00'",
+          "iso": "2025-08-01T13:28:54-04:00",
+          "promoted_to_valid_from": false,
+          "promoted_to_known_from": false
+        }
+      ]
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "path": "livingdocbench-intake/nist-sp800-63-4.pdf",
+      "present": true,
+      "sha256": "2f5b107de218a0fc3fe7f7e91b2ece5babb001eda5745b7c568a3cc876002f2d",
+      "pages": 96,
+      "formal_truth": false,
+      "file_metadata": [
+        {
+          "role": "pdf_creation_date",
+          "clock": "file_metadata",
+          "precision": "instant",
+          "raw": "D:20250715212757Z",
+          "iso": "2025-07-15T21:27:57Z",
+          "promoted_to_valid_from": false,
+          "promoted_to_known_from": false
+        },
+        {
+          "role": "pdf_mod_date",
+          "clock": "file_metadata",
+          "precision": "instant",
+          "raw": "D:20250814081516-04'00'",
+          "iso": "2025-08-14T08:15:16-04:00",
+          "promoted_to_valid_from": false,
+          "promoted_to_known_from": false
+        }
+      ]
+    }
+  ],
+  "temporal": {
+    "groups": [
+      {
+        "group_id": "sp800-63-3-withdrawal-cover",
+        "doc_id": "nist-sp800-63",
+        "version": 1,
+        "same_source": "same_pdf_page",
+        "contrast": "effective_vs_notice_updated",
+        "points": [
+          {
+            "role": "withdrawal_date",
+            "clock": "effective",
+            "precision": "day",
+            "stated": "2025-08-01",
+            "locator": "physical_page:1",
+            "anchor": "August 1, 2025",
+            "note": "Cover label is Withdrawal Date. Day precision, no clock and no timezone on the page.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "notice_date_updated",
+            "clock": "notice_updated",
+            "precision": "day",
+            "stated": "2025-07-24",
+            "locator": "physical_page:1",
+            "anchor": "July 24, 2025",
+            "note": "Same page says Date updated. This is not recorded as known_from.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      },
+      {
+        "group_id": "sp800-63-3-body-dates",
+        "doc_id": "nist-sp800-63",
+        "version": 1,
+        "same_source": "same_pdf_page",
+        "contrast": "publication_statement_vs_content_as_of",
+        "points": [
+          {
+            "role": "stated_publication",
+            "clock": "publication_statement",
+            "precision": "month",
+            "stated": "2017-06",
+            "locator": "physical_page:3",
+            "anchor": "June 2017",
+            "note": "Title page states June 2017. The local file is not a June 2017 snapshot.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "content_updates_as_of",
+            "clock": "content_as_of",
+            "precision": "day",
+            "stated": "2020-03-02",
+            "locator": "physical_page:3",
+            "anchor": "03-02-2020",
+            "note": "The glyph is 03-02-2020. Read as 2020-03-02 because SP 800-63-4 page 4 says March 2, 2020.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      },
+      {
+        "group_id": "sp800-63-4-publication-and-approval",
+        "doc_id": "nist-sp800-63",
+        "version": 2,
+        "same_source": "same_pdf",
+        "contrast": "publication_statement_vs_approval",
+        "points": [
+          {
+            "role": "stated_publication",
+            "clock": "publication_statement",
+            "precision": "month",
+            "stated": "2025-07",
+            "locator": "physical_page:2",
+            "anchor": "July 2025",
+            "note": "Title page states July 2025. No day is printed there.",
+            "doc_id": "nist-sp800-63",
+            "version": 2,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "editorial_approval",
+            "clock": "approval",
+            "precision": "day",
+            "stated": "2025-04-28",
+            "locator": "physical_page:4",
+            "anchor": "2025-04-28",
+            "note": "Editorial Review Board approval. Not the publication date.",
+            "doc_id": "nist-sp800-63",
+            "version": 2,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      }
+    ],
+    "same_source_contrasts": [
+      {
+        "group_id": "sp800-63-3-withdrawal-cover",
+        "doc_id": "nist-sp800-63",
+        "version": 1,
+        "same_source": "same_pdf_page",
+        "contrast": "effective_vs_notice_updated",
+        "points": [
+          {
+            "role": "withdrawal_date",
+            "clock": "effective",
+            "precision": "day",
+            "stated": "2025-08-01",
+            "locator": "physical_page:1",
+            "anchor": "August 1, 2025",
+            "note": "Cover label is Withdrawal Date. Day precision, no clock and no timezone on the page.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "notice_date_updated",
+            "clock": "notice_updated",
+            "precision": "day",
+            "stated": "2025-07-24",
+            "locator": "physical_page:1",
+            "anchor": "July 24, 2025",
+            "note": "Same page says Date updated. This is not recorded as known_from.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      },
+      {
+        "group_id": "sp800-63-3-body-dates",
+        "doc_id": "nist-sp800-63",
+        "version": 1,
+        "same_source": "same_pdf_page",
+        "contrast": "publication_statement_vs_content_as_of",
+        "points": [
+          {
+            "role": "stated_publication",
+            "clock": "publication_statement",
+            "precision": "month",
+            "stated": "2017-06",
+            "locator": "physical_page:3",
+            "anchor": "June 2017",
+            "note": "Title page states June 2017. The local file is not a June 2017 snapshot.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "content_updates_as_of",
+            "clock": "content_as_of",
+            "precision": "day",
+            "stated": "2020-03-02",
+            "locator": "physical_page:3",
+            "anchor": "03-02-2020",
+            "note": "The glyph is 03-02-2020. Read as 2020-03-02 because SP 800-63-4 page 4 says March 2, 2020.",
+            "doc_id": "nist-sp800-63",
+            "version": 1,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      },
+      {
+        "group_id": "sp800-63-4-publication-and-approval",
+        "doc_id": "nist-sp800-63",
+        "version": 2,
+        "same_source": "same_pdf",
+        "contrast": "publication_statement_vs_approval",
+        "points": [
+          {
+            "role": "stated_publication",
+            "clock": "publication_statement",
+            "precision": "month",
+            "stated": "2025-07",
+            "locator": "physical_page:2",
+            "anchor": "July 2025",
+            "note": "Title page states July 2025. No day is printed there.",
+            "doc_id": "nist-sp800-63",
+            "version": 2,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          },
+          {
+            "role": "editorial_approval",
+            "clock": "approval",
+            "precision": "day",
+            "stated": "2025-04-28",
+            "locator": "physical_page:4",
+            "anchor": "2025-04-28",
+            "note": "Editorial Review Board approval. Not the publication date.",
+            "doc_id": "nist-sp800-63",
+            "version": 2,
+            "promoted_to_valid_from": false,
+            "promoted_to_known_from": false
+          }
+        ],
+        "promoted_to_registry": false
+      }
+    ],
+    "calendar_day_collisions": [
+      {
+        "doc_id": "nist-sp800-63",
+        "version": 1,
+        "stated_role": "withdrawal_date",
+        "stated_clock": "effective",
+        "stated": "2025-08-01",
+        "stated_precision": "day",
+        "file_role": "pdf_mod_date",
+        "file_clock": "file_metadata",
+        "file_instant": "2025-08-01T13:28:54-04:00",
+        "equated": false
+      }
+    ],
+    "registry_valid_from_written": false,
+    "registry_known_from_written": false
+  },
+  "page_accounting": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "printed_pages": 75,
+      "physical_pages": 76,
+      "bytes_present": true
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "printed_pages": null,
+      "physical_pages": 96,
+      "bytes_present": true
+    }
+  ],
+  "anchors_checked": true,
+  "diff_first": {
+    "label_status": "draft_candidate",
+    "gold": false,
+    "human_review": "not_admitted",
+    "match_basis": "exact_normalized_page_text_sha256",
+    "section_alignment": false,
+    "unchanged_pages": 0,
+    "duplicate_hash_pages": {
+      "before": 0,
+      "after": 0
+    },
+    "emitted_change_types": [
+      "added",
+      "removed"
+    ],
+    "withheld_change_types": [
+      "modified",
+      "moved",
+      "renamed"
+    ],
+    "candidates": [
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 1,
+        "page_text_sha256": "35dd3252ea501fff1aea6a2ca9b24904fdf3f7f6a362cb4fcc02ca1d38231a4a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 2,
+        "page_text_sha256": "4055e8f15e09e0040c2ae639a06ef42fb7850f710aaf08fe0f9f9e05aa59a814"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 3,
+        "page_text_sha256": "060b61a574f8e46f17af72cc01883fed34c0efddffbe15eece42d2ffbf5a3fa6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 4,
+        "page_text_sha256": "eeb6bf3b66e28be29c9c17abeb141e14c943aea6006311378e11082fc584bbda"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 5,
+        "page_text_sha256": "e274abab60037c80b0c1f37805ac629ed202e4edd676b7c4bc38438f54ff9666"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 6,
+        "page_text_sha256": "75c923509195441a822657c77fe7d2933cee1cc7eb7f79e8babccbffe05c1634"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 7,
+        "page_text_sha256": "a95304bd45cc69bc80bb99dbf3c1ddf21dae0ab83ad1ec2d87b5bb06bedc27b1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 8,
+        "page_text_sha256": "17a077af3334f193c518518fd1faed3cf50eac7523836cf3cb71a28ac2d982a8"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 9,
+        "page_text_sha256": "3d5b4c7a452ce2d8bc1066d17b0ad1f724510936b05482754612a6c21bdc2477"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 10,
+        "page_text_sha256": "70eb191676f8c93fcb8a92ddadf9d96ea92e8f7319e9cac93cca1e8fdd549f0e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 11,
+        "page_text_sha256": "b6f97e682f5e575273aa58ce6b08a46048a0ba7a82407b45cb0cf4d971c64c1b"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 12,
+        "page_text_sha256": "c850074cbe13878f053653f4d0d6aae19b3b35ab059deb70b65e36da7582b1c0"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 13,
+        "page_text_sha256": "8e6f730539cc6a3d20c7f49df7de44e1bf1c2c072050aa83e7618a6a15cfa292"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 14,
+        "page_text_sha256": "f5bb564efed96bf0b4f4e4b4efa771f53379e73bce72c83875a43d735a42944b"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 15,
+        "page_text_sha256": "0c7c90719828050c97f0fd2c82f08d4a923395bb1c78d91505f0a03dc140b581"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 16,
+        "page_text_sha256": "a5f219886c7628052a5df4ce602c46f92c7cd5ba536a512c0da01256c0bd1f2e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 17,
+        "page_text_sha256": "90671bc6553a748a67adecc3961d483e8677e1590fde56cc812c1d1f4f39ffd9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 18,
+        "page_text_sha256": "d6ac10de09fff9d143ff5cd2ee765478736eff54ef3c70cfae54bdef793ef253"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 19,
+        "page_text_sha256": "a16762055dabe74c44c54976fc113083c589db81a16c9e5e5555c8627c6e94fc"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 20,
+        "page_text_sha256": "4d7de01cff675fb5faf477dfdadab985fe26e315373f70a1a2cb14f6fa296384"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 21,
+        "page_text_sha256": "ce75e4c0d4ff0956a32dd6b0c9ebb0716ec8c7337701ff2e0da3b6d4ad859071"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 22,
+        "page_text_sha256": "94285f72fa77e96ac0565f79854151747cc8ec546a72d0445e7143132103ba9e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 23,
+        "page_text_sha256": "9c8d83c36662a1470ed5959a526c1f8889c6731dfec036d0552e0c2f98db7912"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 24,
+        "page_text_sha256": "88c687fc231e1cf5498996fd4ad0170a35f68f93d91f04458d516478105e536f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 25,
+        "page_text_sha256": "b36f36f1729eaf2de00295707918693d112aa9e9993e9eef13fce2c90c165e47"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 26,
+        "page_text_sha256": "94ac716ddd963531d3636384b42ab0198fd025ed2d1c8b93acafda327beb6778"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 27,
+        "page_text_sha256": "3eadc700134f443a18b1724dc928c3416172b635fe554470a9055719d65fe6ce"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 28,
+        "page_text_sha256": "ba41c4e36956c9c2173c97a0859d5f13583126f0e54127a1faf0c4e09ff7d3de"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 29,
+        "page_text_sha256": "a1640def68139018dbf1cd832cbb7fb1f17fb07c6a451864608e611264ba9795"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 30,
+        "page_text_sha256": "36bba490ef45ac7e6fddb349c04b038a52ac10e463194ad42901f1018c69ced2"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 31,
+        "page_text_sha256": "7cbf69cd7fbd5d261c4aae20fa0faac71e7cf69ec5c47ecb35e30fc82814cee3"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 32,
+        "page_text_sha256": "988bcad24515ab4894929eb4a8bbb0fd4cd8f56a45592fce1b7fee56a063d10a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 33,
+        "page_text_sha256": "97dcfc57fc2df9797f21bd5bce2f7bd1878ca121d5fb4357e94d1781081d259e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 34,
+        "page_text_sha256": "597fb75a2a4c027bffc928a2baf8315a19f7a446f075c33c56ab9a4087eb8519"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 35,
+        "page_text_sha256": "4a72dc827d407f337780a624b0eab12fcea79ce1326145d220c3b3a4c525f25b"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 36,
+        "page_text_sha256": "b208fb3bf2460e1461dcc6507e9d8af4b407b9dc1dd4a5d19a3d926ddc42c2fa"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 37,
+        "page_text_sha256": "eb2521dfa437dfafc9d6241b8527f49452d5f529ae40d508f036796aa602be15"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 38,
+        "page_text_sha256": "75d4779ab8ea5f32c277b215082d71434ece9e5c536173f038907b24e31019e6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 39,
+        "page_text_sha256": "f517028a44c3688ba96ff95cc320edcd1b5700477915e0aa89d723230b56fda1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 40,
+        "page_text_sha256": "bd7914e2c9f5ffe2479f43785a87ee3dcb1a116c4eafb22ccfc9a8284feb9850"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 41,
+        "page_text_sha256": "710bb7105f78c11b2f77a5368104e53ec2e99307223ccfdf99079034d56a06c9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 42,
+        "page_text_sha256": "d3642c8236fefb9d463ae9bd5a68faeaf7a027f0dd4c60c9c5ccfa21eef5459d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 43,
+        "page_text_sha256": "71f42bfe4515a8487de11b67564beac60a1ebcf6ec7e8a2daea8edee13593307"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 44,
+        "page_text_sha256": "735572893a7e45ed0da63927af0f2cc1e40cea5516f75ccb04c7f689a83420d8"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 45,
+        "page_text_sha256": "dfcb5925239917fa8ecc28aef2c38cbd1402096e539d48d131fa4372dee800fa"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 46,
+        "page_text_sha256": "1cea087e77b6b47ad58d0f99ba087bd999b64c8916db79a27cb9b6c41072b7b9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 47,
+        "page_text_sha256": "6ef00df2738a75619671608a03437d0cbbff33c7f7f4307e3edb679a7e871f9a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 48,
+        "page_text_sha256": "ee695ea6aff03212fe3bb3e5bf691ec9d3256529aca6312704a319aa69579433"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 49,
+        "page_text_sha256": "4acd7bd4796fa6a09a53a8a93321e1e2c5edfeaa338c075fe557cb75e9cc93e3"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 50,
+        "page_text_sha256": "12bde134f6c6267f9ea912b2379371536f0df986e0172e9b4b7f30d6042bf7ef"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 51,
+        "page_text_sha256": "2d557e90807d5f38a2db76acbc5ce976bc376230452156e1a83d3faa29f65200"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 52,
+        "page_text_sha256": "d0482edc703d9b4ff573be0fdd57d08949e81d5e8e724374d901836e17d8ffd1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 53,
+        "page_text_sha256": "fc31c296a2fe2463effce8179fb4ae6df56c78ee4ebd264bd05d98990e85d899"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 54,
+        "page_text_sha256": "1ce132adf9413bf39f84cfa2054324044dc198528f1b01952b99c10835c5ea81"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 55,
+        "page_text_sha256": "629fe3cd6eed412fd75636cf7ade8dafbcac1ca416857959c62d5d47a1b3f940"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 56,
+        "page_text_sha256": "9c22acdf34e78c3fa6452b6589325e7592a7e9b5cc289562685b13ff98c14379"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 57,
+        "page_text_sha256": "ba0e9baae0e0c6c54dc9e15f46c9f54699b19dd26de400e84f1e4e5e0b365de7"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 58,
+        "page_text_sha256": "30a93b83920cdcd8cb0e54f74e9d9539ad1e62599591b3923391126f796a2647"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 59,
+        "page_text_sha256": "669d6eae0c407af2d2afde2ef6f5fb1b516780f41d662d8d9a5f4294563ff774"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 60,
+        "page_text_sha256": "9ab04080f866c08eb4f94e1aa8fe2d1d4ba32f5f8be037a67c410f9d66274991"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 61,
+        "page_text_sha256": "6127b858fc1ac240b3f9961a676d6c7cd435ad2af6add0b2463acaaba79853f4"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 62,
+        "page_text_sha256": "eaa6e5e86a05025c541338ec7f69e4d5ba0c06dacf98fe541f23f714544307a1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 63,
+        "page_text_sha256": "815c070f99d7eb0cbe517b1a817c6a8d13c4fe4b8453bfa63847fd93d8ec6cc2"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 64,
+        "page_text_sha256": "b965d3342d9ac764786b55f7d50ea8cee2af9f6f8c75964a8ee3fdb2de75e0df"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 65,
+        "page_text_sha256": "d8074be6c24b88871462a5187a6229bcf1f53f243d71ac131bb4bc66dde2f755"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 66,
+        "page_text_sha256": "3779f9afdc6f865d7493e1302c64ae07ef39a893a960c51001f6131d15fc066f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 67,
+        "page_text_sha256": "178486e0f64c4405367c00e234285528ff8312e802b67d74593391b1181df09d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 68,
+        "page_text_sha256": "c5619dd346daa60344a29abd62041fa98b908ecc841147e6d3c65ead77da2be2"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 69,
+        "page_text_sha256": "2e7f675120b599eb3d3bc800079b9399345b678e1c0c91fbfe0fd8af160a0519"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 70,
+        "page_text_sha256": "3135190e80c31cde9f363b7d01972a564f2a819edba478eff9216ae6fe9b0cc4"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 71,
+        "page_text_sha256": "4b8eb61cec4ccb5c4c50da74811fa0534dfdcad4fc385965ce9edbef493f3c33"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 72,
+        "page_text_sha256": "92294fddf41acf8b8397beab183882db09f3061295109b5661e951a20ec94758"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 73,
+        "page_text_sha256": "d8973017ae574e327b244a5a04d1de58cf6d22fbf452c017b3a5f7af62741a16"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 74,
+        "page_text_sha256": "d1b68e0e04a2c0b90174d6ba764656baaff577b695116d526c6344800af06047"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 75,
+        "page_text_sha256": "cb59136e3c903ac6765f18574b53603b41474c459e43b39c12d256fa8b1f38c6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "removed",
+        "physical_page": 76,
+        "page_text_sha256": "4e44466a8953a7f099e6dbe61b5468eab49bfc823f5136d046da6999e3001008"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 1,
+        "page_text_sha256": "24e311ecfe0e6fc4d0053eba1d046c4c171a6d69c5350186dc0f358c3a0153ee"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 2,
+        "page_text_sha256": "e896a8d22e160ca73af63d9e24c8d0a2ec294728398dbc0a50faccf38c302356"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 3,
+        "page_text_sha256": "054544aaca6f367ec1390f9c987572969c4a31f2fc5d7d0fd2ed6192680df818"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 4,
+        "page_text_sha256": "d129ad8312648bbb561e6c3752cee54d6e1371dcbc01409e7835de84645b40b6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 5,
+        "page_text_sha256": "f252ba42543899ad2635844ac1c8767ccb1ea1e103c23db00ac68758e07a61f6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 6,
+        "page_text_sha256": "6431bc7fd17957da1311c4f9706d1e02896147d43f36ecb1553ce39dd9fbbf4b"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 7,
+        "page_text_sha256": "751302a9c4094c3e8d4bbe2c41bea70f9b92f7ef2d841adc3587e7396cf2bd58"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 8,
+        "page_text_sha256": "ffbe0250b66afea9adb541fa2236aa60857466fcefb9228774f27b48efae7540"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 9,
+        "page_text_sha256": "f63964c85e62a0a86331a814fb2709f355ac097aa8a0001eabc5e91a97be5501"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 10,
+        "page_text_sha256": "85122e2f90f0d8d050c7363957380f245c79b21f70c1e6f2f4ee98f63b650cdc"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 11,
+        "page_text_sha256": "e765203e8ec78dbac022f22a74376e8b1413efbc8b81021439c3db1229d813bc"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 12,
+        "page_text_sha256": "ce1b8d17e2d55e5e476d8550e974bedf4c01d3c98f9a0fe0f1ff4a53c182a8c6"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 13,
+        "page_text_sha256": "acc135fb1e18722793fee7916f3e806e820f1aa32b2e73d78cacc61709de6b84"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 14,
+        "page_text_sha256": "a697708950e8d10b34c55f4bf33b23197d638a97448e7a643bbb0433b7e886cc"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 15,
+        "page_text_sha256": "e5b934329a8758db529d140dd6f71c37e4e54a007b3b1fbddbee56db515adb3c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 16,
+        "page_text_sha256": "ab7409da6872a0579ed61e337bb04898b200e5bfa4ba5b08d7dcab674314ad70"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 17,
+        "page_text_sha256": "cd458100dc038269b40680c1bc6adf8accab16df21932ec0d9fb8102318e3781"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 18,
+        "page_text_sha256": "b740dc0b586baecc2cc2383bd9090fe7fb63dc17fcc5fd20ff8a6177e3233a4e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 19,
+        "page_text_sha256": "1035eb92fda78454617f0a31d8018578726dc6d647c11e577b36993b86ed053d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 20,
+        "page_text_sha256": "ffae2dd5c00ff4332b50c820736023764e83d77a0ff1b55fb7bcfee74b344200"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 21,
+        "page_text_sha256": "384d8d60383d63da7e66be02a93a4086811c2680551952195ff7b7c3b45dd80d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 22,
+        "page_text_sha256": "85968dd26ba8f312b5610d66f5c85e5ebe04ba2f1cae9096d9ead04021e73ddb"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 23,
+        "page_text_sha256": "5ec059b7b1e22090378065d82059b63a30390ecae51cfba47d61661394863438"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 24,
+        "page_text_sha256": "8482a7e2d90b3d2a147b2257e4d62a7551a860f405f02d5937a3551c487ce46a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 25,
+        "page_text_sha256": "b3ce33be612732d5bc760299b7611623e6c73cc97bfddf88a328fbcb748b6cfd"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 26,
+        "page_text_sha256": "287b52e898a2e94373b40c79b105786e69c14ae4da1258a840da87fc79d46b10"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 27,
+        "page_text_sha256": "d4b7cb78cb0efd10a9cc6018d58742dabbe8dd24385dc2b9252639f6a2cb114f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 28,
+        "page_text_sha256": "5c5ad389e3121faaf58229675a7f7127af928f1fc4da612d762e3533052a6d80"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 29,
+        "page_text_sha256": "b9853494dc91106fd18b3524d00a5ac34cac10e9f8df7610ca6d98b0ac614592"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 30,
+        "page_text_sha256": "f41a72fc0c126e95765121eb0e7e47663e21743face167099e7103a85f58dc3a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 31,
+        "page_text_sha256": "de0fa5bd67256a02a00e25955ef33db08c6f519479ec9671943e01954d106eb9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 32,
+        "page_text_sha256": "24815d654d7c96c880f8b8677cce308d7b6da7941590be2cc58cffb408cfd4be"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 33,
+        "page_text_sha256": "642facaa5fe6dd548391ba3aa741ff1464f7dfd8c19c3fb796a7290a15fe336a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 34,
+        "page_text_sha256": "f172f2fe96dc4eb6f469bdd3f64fb44a81a3a28035cc7283ad8a67f858182f0c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 35,
+        "page_text_sha256": "439482f7d3089db95565c8bf087190f95aaf1d8bac6ef4ffa33b06437c0077c1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 36,
+        "page_text_sha256": "e24821c41ca70868b41973a5e774a6d37904b2cc273744d8c688f860a3f0504a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 37,
+        "page_text_sha256": "37d777024cf2cee036dae5a708e38defbd3c659ed06c722861925b6ae306eef9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 38,
+        "page_text_sha256": "ea83889e40ed113f541d1c180f2f63c9bac5996ccb3060d1864bbf517c57e124"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 39,
+        "page_text_sha256": "56e447e68f7e5a045c0b2b16fce96a3cff83d696b4e12c648ecd04bfec5e8a03"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 40,
+        "page_text_sha256": "13dd8a5cf31f795121a4cb839ccfde3dbe8ee142ac1a24d90aafbf3cf8fc1e87"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 41,
+        "page_text_sha256": "efbf77669bd9846844aa0b2d0949a6d9072bef1c381fd9f0f631f15193d15a1f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 42,
+        "page_text_sha256": "6435aa53ab482c65cbae5a770e4c2cc6fbe154265153ca429c04c1b39c00161f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 43,
+        "page_text_sha256": "ffae37b6558202f740b80ae7f93674e4a4e07822da2b3cc5bbf33cd12fce881d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 44,
+        "page_text_sha256": "2d1d529e3377541375733e36efa84df328a284a8b9268b4e68639ba307af44a9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 45,
+        "page_text_sha256": "40b7b70222ead5bcd4e9660b10d99ecfe47d41ac9e6d67369841094c9e2017fb"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 46,
+        "page_text_sha256": "d5da90008c7809d061298615133cee85075e1e9c4f9898a4cc01e23d3de5a528"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 47,
+        "page_text_sha256": "740edaa21ec45fd565888903b993994b99a7bc632adc296852aa94362fa4bf28"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 48,
+        "page_text_sha256": "3b0b1c3eeb9596ce434bcb454b87092d02a2d36af09a71ab9fd1314565245d2c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 49,
+        "page_text_sha256": "ebb4755e6aba7c5a5550b140cd4c216312864f1e328111c15f7aa7e904eaffe0"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 50,
+        "page_text_sha256": "8e18b1aea25a96945e57247782ff86dfcf673c82193dda76cdfc83985a733bbf"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 51,
+        "page_text_sha256": "760ce750ccf4be7cc544df23c409291f2d55db192ee31bf0aa1137822794e5e5"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 52,
+        "page_text_sha256": "edab63d7d1d911aa255e48a333369dccd130816c46f4ecec2b9d2d449f7d282e"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 53,
+        "page_text_sha256": "3a3b4ad358f35033594f17b0886b455331bfc74cbb85baebd8bcec8d939e3a95"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 54,
+        "page_text_sha256": "a292d7bd833a90ce94de26f3d44b50ba48edf39e7974b83fabf307858232858a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 55,
+        "page_text_sha256": "3a63c1b674e7c05c2f32d595d6f1170e7d7cd2c9f1bf3a18bdbb241a3907bb2c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 56,
+        "page_text_sha256": "efc363bea9421687ab515fc0814d50c56aff94fcfb4d9bf6427fc9bb26bf9e8c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 57,
+        "page_text_sha256": "43280c1ee4e101e718c85d0cfd54fc8c23380750ef612440c867affb4506ceb2"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 58,
+        "page_text_sha256": "d359bccde56194a5b4ac7c618a1eac3dfe0d8d09ca921d6ebd603cc8bad0178c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 59,
+        "page_text_sha256": "9d70215870917ab0e4ff2712082c7dc4c6e4a7bdbcfd5b3094a314c91883c6d9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 60,
+        "page_text_sha256": "a10285b16ba2e25eecb6c829195f32aea0b14a2d6b442b69cd9ef7e16bc09346"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 61,
+        "page_text_sha256": "9867d36cbe5e4942fd88de64bfe82a60ec33aa83306678ca07c8164b2ba7efd9"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 62,
+        "page_text_sha256": "969f0a629fa81698c6adb7367059a416252e7fddafd2aaaa68b10f0a7deba772"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 63,
+        "page_text_sha256": "87c7a61dcf32e4b6faad4b3e32996c02e60904e3d4d0ca084128033a04486554"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 64,
+        "page_text_sha256": "2dc3932080d195a8624e9127481705d05736536c2538bf04e6df14d61f3f6f0b"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 65,
+        "page_text_sha256": "0efe0bc32439dfda492eb51a6b4f0cc0b016c8ef9df3aad5339de4d12fece67c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 66,
+        "page_text_sha256": "3c3cb406ffca0e594daa47e03d17acb248864c950c3d4b98bb2f7d8a7978d032"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 67,
+        "page_text_sha256": "062fbf72b749ef541ad8a925df72da8416f23da605aa56cbe86d41dd0608112a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 68,
+        "page_text_sha256": "2aaaed86e57121e39210d95489389c465bc94074fd4830b941de734f0875c2fa"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 69,
+        "page_text_sha256": "6832eaf7674771d5e1979b57f3981ea2607ecbf18e75b0dc32290d509b14c9bc"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 70,
+        "page_text_sha256": "8fee2b05ad9563a699c52b1bc6fae3299d3997390973626019772f7d82153696"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 71,
+        "page_text_sha256": "027e194f5f85e69271f0e15fba5f06b04f39e560cc7efc856a7f68bde54d1977"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 72,
+        "page_text_sha256": "54a514b3411edab7a8115ce3706b468e27c3a91c1feaf682f44aec08dedbdd4c"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 73,
+        "page_text_sha256": "7c1bf337232c079d7c852a6a5c05569d2c291c158380bc47cb3ba580c28ca9a3"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 74,
+        "page_text_sha256": "6405a70b9c91e1e46389f8039f8b8ed6bdb7e0da7965192ac6e5e8f1cfee2d07"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 75,
+        "page_text_sha256": "d7b2e8098e442d85b89bc49a14a2a4bc6495e944d50c2ad079e5db19acbba4c2"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 76,
+        "page_text_sha256": "269b4324e704d6b1644027e33db6d55093b8ec8a6344da751667a8d3de4cbe28"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 77,
+        "page_text_sha256": "11cae70d67edaddb3b9d029a2ab66c8edcca7dd9f24c2c8ba4ea7eee0189c288"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 78,
+        "page_text_sha256": "23276fb721ac693843b712598e040a0485b1d7bc9d4370346ba638b508a503c1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 79,
+        "page_text_sha256": "d542004b9b93db5fe9ca1ec24251760690297d0972a88ad08a5b5c4e5ad99fea"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 80,
+        "page_text_sha256": "679acfdf28cbee77e6604a779d0f3381cfca9c41161fae102adeaa092447225d"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 81,
+        "page_text_sha256": "f4b3b4b09302d28bbd89a034b2818db20d399ccde59d93d68cfb34e8c69340d0"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 82,
+        "page_text_sha256": "30874d6425ef87ae47cc26c06e030f790e863c460829fe4acbfe0a00a57ea366"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 83,
+        "page_text_sha256": "29b8981ed3b186e22089cfd93d32df6ba1154673a7f9f8fbba175fbff60a3774"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 84,
+        "page_text_sha256": "c14749d6fb338711968d04ed64b72af8df21e34ebb38cc4771da6c1f7f8662ed"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 85,
+        "page_text_sha256": "e1469a56de8096b8054075c621c4909aea7a09a855b9d66801e741d480b22722"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 86,
+        "page_text_sha256": "8b42117b6fdbde6036c14163a8fbe6b5180b2e22824857ef13b85bd92b386398"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 87,
+        "page_text_sha256": "4a1ca8cc5721216e637bbe1f6678752caae8843332f7ddcd61872c82e8dafeca"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 88,
+        "page_text_sha256": "1715078ecc349ef198568debe0af7ecacd7922de11f6eefc99282243438169d0"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 89,
+        "page_text_sha256": "5f0350b7134be555540d1ff28b34eaff26ceaa8f241d31c20bcc396c46fd048f"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 90,
+        "page_text_sha256": "04e14d0690d1152ca5add19ae5336b39d1d5949bc73954c186ccd087bc839870"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 91,
+        "page_text_sha256": "bd4fe7d46a0dcc7d5d2fa687087141aeccb8b3ce6a9591552b1880274f8f3878"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 92,
+        "page_text_sha256": "2b4de20198973638474dd931dbaacb2f80f979121d49003bd6d00a06cc86d3a1"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 93,
+        "page_text_sha256": "866da36d6e0826b14393645c158207a31fba902be248189c95680365adf0cfca"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 94,
+        "page_text_sha256": "92be7db9bbfcd3680d837143fdc9b76737ac36de431362867e53d388e4224f8a"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 95,
+        "page_text_sha256": "49ad4f0ddbe7373a61248092ed33a772e80c3623d5b8fc3514ce90598e1a8190"
+      },
+      {
+        "label_status": "draft_candidate",
+        "gold": false,
+        "human_review": "not_admitted",
+        "change_type": "added",
+        "physical_page": 96,
+        "page_text_sha256": "7e8190156e218d776c1f1dc391ab7b5d199baad8d62834ace07890d777ba95f1"
+      }
+    ],
+    "doc_id": "nist-sp800-63",
+    "from_version": 1,
+    "to_version": 2
+  },
+  "status": "draft_only"
+}

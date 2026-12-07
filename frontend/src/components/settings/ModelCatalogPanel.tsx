@@ -21,6 +21,7 @@ import {
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { useI18n } from "@/i18n";
+import { formatDateTime } from "@/lib/utils";
 
 interface ModelCatalogPanelProps {
   open: boolean;
@@ -170,7 +171,7 @@ export function ModelCatalogPanel({
             <span>{sourceLabel}</span>
             {data?.fetched_at && (
               <span className="font-mono">
-                {new Date(data.fetched_at).toLocaleString()}
+                {formatDateTime(data.fetched_at, "full")}
               </span>
             )}
             {data?.detail && <span className="text-delta-danger">{data.detail}</span>}

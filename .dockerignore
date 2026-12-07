@@ -6,5 +6,6 @@ frontend/node_modules
 frontend/dist
 data
 benchmarks
+release/public-samples
 .codex
 **/.env*

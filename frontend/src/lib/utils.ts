@@ -1,5 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { toBcp47Locale } from "@/i18n";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+
+function activeDateLocale(): string | undefined {
+  const pref = useWorkspaceStore.getState().locale;
+  return pref === "system" ? undefined : toBcp47Locale(pref);
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -25,10 +32,12 @@ export function shortHash(hash: string | null | undefined, len = 8): string {
   return hash.slice(0, len);
 }
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string | number, style: "compact" | "full" = "compact"): string {
   try {
     const d = new Date(iso);
-    return d.toLocaleString(undefined, {
+    if (Number.isNaN(d.getTime())) return String(iso);
+    if (style === "full") return d.toLocaleString(activeDateLocale());
+    return d.toLocaleString(activeDateLocale(), {
       month: "short",
       day: "2-digit",
       hour: "2-digit",
@@ -37,7 +46,20 @@ export function formatDateTime(iso: string): string {
       hour12: false,
     });
   } catch {
-    return iso;
+    return String(iso);
+  }
+}
+
+export function formatTime(value: string | number): string {
+  try {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString(activeDateLocale(), {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
   }
 }
 

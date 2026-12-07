@@ -1,4 +1,5 @@
 import { conversationPath } from "@/lib/chatRoutes";
+import { notePendingLiveReply } from "@/lib/replyDisclosure";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -192,6 +193,7 @@ export const useChatStreamStore = create<ChatStreamStore>((set, get) => ({
       created_at: nowIso,
     };
 
+    notePendingLiveReply(conversationId, userMsg.message_id);
     set((state) => {
       revokeStreamPreviews(state.streams[conversationId]);
       const next: Record<string, ActiveStreamState> = {

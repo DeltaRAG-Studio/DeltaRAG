@@ -98,6 +98,8 @@ interface ChatMessageItemProps {
   onDeleteRequest: (id: string, preview: string) => void;
   onSelectFollowUp: (prompt: string) => void;
   onOpenCitation?: (citation: KbDocumentCitation) => void;
+  disclosureSession: string;
+  watchedLive: boolean;
 }
 
 export const ChatMessageItem = React.memo(function ChatMessageItem({
@@ -114,6 +116,8 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onDeleteRequest,
   onSelectFollowUp,
   onOpenCitation,
+  disclosureSession,
+  watchedLive,
 }: ChatMessageItemProps) {
   const isUser = msg.role === "user";
 
@@ -161,12 +165,16 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
             thinking={msg.thinking}
             toolCalls={msg.tool_calls}
             isThinkingLive={
+              watchedLive &&
               isLastStreaming &&
               !msg.content &&
               !msg.tool_calls.some((tool) => tool.status === "running")
             }
             isStreaming={isLastStreaming}
             elapsedSec={elapsedSec}
+            disclosureSession={disclosureSession}
+            messageId={msg.message_id}
+            watchedLive={watchedLive}
             onOpenCitation={onOpenCitation}
           />
 

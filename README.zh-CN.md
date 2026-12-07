@@ -36,11 +36,11 @@
 
 | 工作台概览 | 历史检索 |
 | --- | --- |
-| [![工作台概览](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![历史检索](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![工作台概览](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![历史检索](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **目录环形图** | **目录面积图** |
-| [![目录环形图](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![目录面积图](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[版本对比](docs/screenshots/version-comparison.png)
+| [![目录环形图](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![目录面积图](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **版本对比** | **基准测试** |
+| [![版本对比](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![基准测试](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## 为什么选择 DeltaRAG？
 
@@ -146,7 +146,13 @@ SQLite 数据及附件保存在 Docker 的 `deltarag_data` 卷中。为避免与
 docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
 ```
 
-打开 `http://localhost:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。只在本机试用时，可将端口映射改为 `127.0.0.1:18080:8080`。镜像内已打包 4 套 BEIR/HotpotQA 静态示例与 2 套多版本动态示例，全新服务器即可直接导入。
+打开 `http://localhost:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。只在本机试用时，可将端口映射改为 `127.0.0.1:18080:8080`。两套多版本示例支持离线使用。四套 BEIR/HotpotQA 静态示例首次导入时从对应 GitHub 标签下载，随后使用数据目录中的缓存。
+
+### 示例数据与科研评测
+
+概览页首次导入[可选示例包](release/public-samples/)时会从对应 GitHub 标签获取并校验。可用 `DELTARAG_PUBLIC_SAMPLE_CACHE` 调整缓存目录，或用 `DELTARAG_SAMPLE_DATASETS_DIR` 指向已有样本。
+
+基准测试页提供全量 BEIR 的官方来源链接，以及 LivingDocBench 和 QASPER 的已记录逐题结果。Docker 部署可将解压后的 BEIR 语料放入数据卷，并将 `DELTARAG_SAMPLE_DATASETS_DIR` 指向容器中的对应目录，例如 `/app/data/benchmarks/datasets`。科研记录包含复现命令与来源，完整证据可从 GitHub Release 单独下载。
 
 ### 使用 Compose 部署
 
@@ -175,7 +181,7 @@ Caddy 需通过公网 DNS 解析，并可从公网访问 TCP 80 和 443 端口�
 
 ### 本地开发（无需 Docker）
 
-默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。注：默认 Docker 镜像内置 PyMuPDF（不含 `--extra docling`），如需原生 Docling 版面解析请在本地安装 `--extra docling`；MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
+默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。默认 Docker 镜像使用 PyMuPDF。原生 Docling 版面解析可通过 [Full 部署组件](#快速升级自动更新与-lite-转-full)或本地 `--extra docling` 启用。MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
 
 ```bash
 # 1. 安装后端依赖（Python 3.12 + uv）
@@ -215,6 +221,14 @@ sh scripts/deploy.sh --auto-update-disable
 ```
 
 省略 `--version` 或使用 `--latest` 默认拉取 `latest`。Full 模式默认启用 PostgreSQL、Qdrant、RustFS 和 Redis。Lite 转 Full 会保留 SQLite 快照和本地附件。升级前自动备份，新镜像健康检查失败时会重启旧镜像。同一标签连续升级失败三次后，自动更新会跳过该标签。用 `--plan` 预览部署或自动更新计划，用 `--uninstall` 移除容器并保留数据与卷。
+
+Full 部署可选原生 Docling 版面解析。把 `docling` 加入要保留的组件清单。
+
+```bash
+sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --upgrade
+```
+
+对应版本发布变体镜像后，启动器会拉取 `latest-docling`，指定 `--version vX.Y.Z` 时拉取 `vX.Y.Z-docling`。从源码全新部署可省略 `--upgrade` 在本地构建。Windows 对应参数为 `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`。首次原生解析可能下载版面模型，模型缓存保存在部署数据目录。使用区域视觉检索时，还需配置支持视觉的嵌入和精排模型。见[嵌入维度与兼容性](docs/EMBEDDING_DIMENSIONS.md)。
 
 自动更新会按操作系统自动适配持久化调度器——**Linux**（优先 `systemd --user` timer，回退 `crontab`）、**macOS**（`launchd` LaunchAgent，登录/开机自启）、**Windows PowerShell**（`.\scripts\deploy.ps1 -AutoUpdate` 注册 Task Scheduler）——安装后台/自启任务前必须经用户明确确认（无人值守场景可显式传入 `--yes` / `-Yes`）。
 

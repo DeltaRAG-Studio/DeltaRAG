@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.2.8"
+version = "0.2.9"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -41,6 +41,11 @@ redis = [
 docling = [
     "docling>=2.15.0",
 ]
+docling-container = [
+    "docling>=2.15.0; sys_platform == 'linux'",
+    "torch; sys_platform == 'linux'",
+    "torchvision; sys_platform == 'linux'",
+]
 dev = [
     "psycopg[binary,pool]>=3.2.0",
     "pytest>=8.3.0",
@@ -50,6 +55,18 @@ dev = [
 metal = [
     "vllm-metal>=0.1.0; python_version >= '3.12'",
 ]
+
+[tool.uv]
+conflicts = [[{ extra = "docling" }, { extra = "docling-container" }]]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", extra = "docling-container" }
+torchvision = { index = "pytorch-cpu", extra = "docling-container" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [project.scripts]
 deltarag-api = "deltarag.interfaces.api:main"
@@ -62,6 +79,16 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/deltarag"]
+
+# Read-only benchmark evidence is not part of the PyPI sdist. The offline
+# LivingDocBench scorecard hashes this pinned Exp 6 directory, so the narrow
+# re-include stays. Experiment sources, tests, and fixtures are not excluded.
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/benchmarks/evidence/**",
+  "!/benchmarks/evidence/exp6-ablation-churn-2026-12-06/**",
+  "/release/public-samples/**",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

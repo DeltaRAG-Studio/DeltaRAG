@@ -60,6 +60,16 @@ def _run(*args, env=None, check=True, timeout=15):
 
 @pytest.mark.parametrize(("options", "expected"), [
     (("--full", "--components", "postgres"), ["mode=full", "services=app paradedb\n"]),
+    (("--full", "--components", "postgres,docling"), [
+        "services=app paradedb\n", "image=deltarag-full-docling:local", "build_target=docling",
+    ]),
+    (("--full", "--components", "postgres,docling", "--version", "v0.2.9"), [
+        "image=ghcr.io/deltarag-studio/deltarag:v0.2.9-docling", "build_target=docling",
+    ]),
+    (("--lite-to-full", "--components", "postgres,docling"), [
+        "mode=transition", "services=app paradedb\n", "build_target=docling",
+    ]),
+    (("--demo",), ["build_target=runtime"]),
     (("--full", "--proxy", "caddy", "--domain", "rag.example.test"), [
         "mode=full", "domain=rag.example.test", "services=app paradedb qdrant rustfs redis caddy",
     ]),
@@ -151,15 +161,34 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
     assert (data / ".deployment-version").read_text().strip() == "v0.2.6"
 
 
+def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "full"
+    data.mkdir()
+    (data / ".deployment-components").write_text("postgres,docling\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.9-docling\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.2.9"}))
+    env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
+    unchanged = _run("--full", "--data-dir", data, "--auto-update-once", env=env)
+    assert "Up to date (v0.2.9)" in unchanged.stdout
+    release.write_text(json.dumps({"tag_name": "v0.3.0"}))
+    _run("--full", "--data-dir", data, "--auto-update-once", env=env)
+    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0-docling" in log.read_text()
+    assert (data / ".deployment-version").read_text().strip() == "v0.3.0"
+
+
 @pytest.mark.skipif(shutil.which("pwsh") is None, reason="PowerShell is unavailable")
-def test_powershell_plan_supports_minimal_full_proxy_and_ollama(tmp_path):
+@pytest.mark.parametrize(("components", "build_target"), [("postgres", "runtime"), ("postgres,docling", "docling")])
+def test_powershell_plan_supports_full_components_proxy_and_ollama(tmp_path, components, build_target):
     data = tmp_path / "windows"
     result = subprocess.run(
-        ["pwsh", "-NoProfile", "-File", "scripts/deploy.ps1", "-Full", "-Components", "postgres",
+        ["pwsh", "-NoProfile", "-File", "scripts/deploy.ps1", "-Full", "-Components", components,
          "-Proxy", "caddy", "-Domain", "rag.example.test", "-Ollama", "-DataDir", str(data), "-Plan"],
         cwd=ROOT, check=True, capture_output=True, text=True, timeout=30,
     )
     assert "services=app paradedb ollama caddy" in result.stdout
+    assert f"build_target={build_target}" in result.stdout
     assert not data.exists()
 
 

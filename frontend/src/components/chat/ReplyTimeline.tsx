@@ -3,6 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import type { ChatToolCallRecord } from "@/api/types";
 import type { KbDocumentCitation } from "@/components/chat/MarkdownRenderer";
 import { ToolCallsTimeline } from "@/components/chat/ToolCallsTimeline";
+import {
+  disclosureKeysLinked,
+  observeToolsDisclosure,
+  readToolsSnapshot,
+  sameToolsState,
+  toggleToolsDisclosure,
+  writeToolsSnapshot,
+} from "@/lib/replyDisclosure";
 import { Collapsible } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -16,6 +24,9 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
   isThinkingLive,
   isStreaming,
   elapsedSec,
+  disclosureSession,
+  messageId,
+  watchedLive,
   onOpenCitation,
 }: {
   thinking: string;
@@ -23,6 +34,9 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
   isThinkingLive: boolean;
   isStreaming: boolean;
   elapsedSec: number;
+  disclosureSession: string;
+  messageId: string;
+  watchedLive: boolean;
   onOpenCitation?: (citation: KbDocumentCitation) => void;
 }) {
   const { t } = useI18n();
@@ -30,12 +44,45 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
   const toolsLive = isStreaming && toolCalls.some((tool) => tool.status === "running");
 
   const [thinkingOpen, setThinkingOpen] = useState(thinkingLive);
-  const [toolsOpen, setToolsOpen] = useState(toolsLive);
+  const toolCount = toolCalls.length;
+  const [tools, setTools] = useState(() =>
+    observeToolsDisclosure(null, {
+      session: disclosureSession,
+      messageId,
+      toolCount,
+      watchedLive,
+      linked: false,
+      restored: readToolsSnapshot(disclosureSession, messageId),
+    }).state,
+  );
+  const toolSig = `${disclosureSession}\0${messageId}\0${toolCount}\0${watchedLive ? 1 : 0}`;
+  const toolSigRef = useRef(toolSig);
+  let toolState = tools;
+  if (toolSigRef.current !== toolSig) {
+    const observed = observeToolsDisclosure(toolState, {
+      session: disclosureSession,
+      messageId,
+      toolCount,
+      watchedLive,
+      linked: toolState.session === disclosureSession && toolState.messageId !== messageId && disclosureKeysLinked(disclosureSession, toolState.messageId, messageId),
+      restored: readToolsSnapshot(disclosureSession, messageId),
+    });
+    toolSigRef.current = toolSig;
+    if (!sameToolsState(observed.state, toolState)) {
+      toolState = observed.state;
+      setTools(observed.state);
+    }
+    if (observed.snapshot) writeToolsSnapshot(disclosureSession, observed.state.messageId, observed.snapshot);
+  }
+
+  useEffect(() => {
+    if (tools.open || tools.override) {
+      writeToolsSnapshot(tools.session, tools.messageId, { open: tools.open, override: tools.override });
+    }
+  }, [tools]);
 
   const prevThinkingLiveRef = useRef(thinkingLive);
-  const prevToolsLiveRef = useRef(toolsLive);
   const userToggledThinkingWhileLiveRef = useRef(false);
-  const userToggledToolsWhileLiveRef = useRef(false);
   const thinkingBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Auto-open while deep thinking streams; auto-collapse as soon as deep thinking finishes.
@@ -52,21 +99,6 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
     }
     prevThinkingLiveRef.current = thinkingLive;
   }, [thinkingLive]);
-
-  // Auto-open while tool calls are running; auto-collapse once all tool calls complete.
-  useEffect(() => {
-    const wasLive = prevToolsLiveRef.current;
-    if (toolsLive && !wasLive) {
-      userToggledToolsWhileLiveRef.current = false;
-      setToolsOpen(true);
-    } else if (toolsLive && !userToggledToolsWhileLiveRef.current) {
-      setToolsOpen(true);
-    } else if (!toolsLive && wasLive) {
-      userToggledToolsWhileLiveRef.current = false;
-      setToolsOpen(false);
-    }
-    prevToolsLiveRef.current = toolsLive;
-  }, [toolsLive]);
 
   // Keep live thinking output scrolled to the latest tokens while open.
   useEffect(() => {
@@ -116,10 +148,13 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
         <div className="space-y-1.5">
           <button
             type="button"
-            aria-expanded={toolsOpen}
+            aria-expanded={toolState.open}
             onClick={() => {
-              if (toolsLive) userToggledToolsWhileLiveRef.current = true;
-              setToolsOpen((open) => !open);
+              setTools((current) => {
+                const toggled = toggleToolsDisclosure(current);
+                writeToolsSnapshot(disclosureSession, toggled.state.messageId, toggled.snapshot);
+                return toggled.state;
+              });
             }}
             className={disclosureClass}
           >
@@ -129,9 +164,9 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
               <Wrench className="h-3.5 w-3.5 text-fg-muted" />
             )}
             <span className="font-medium">{t("chat.toolCalls", { count: toolCalls.length })}</span>
-            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", !toolsOpen && "-rotate-90")} />
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", !toolState.open && "-rotate-90")} />
           </button>
-          <Collapsible open={toolsOpen}>
+          <Collapsible open={toolState.open}>
             <div className="pt-0.5">
               <ToolCallsTimeline toolCalls={toolCalls} isStreaming={isStreaming} onOpenCitation={onOpenCitation} />
             </div>

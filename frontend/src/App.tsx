@@ -7,7 +7,8 @@ import { registerUnauthorizedHandler } from "@/api/client";
 import { PwaManager } from "@/components/layout/PwaManager";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
-import { AuthBootSkeleton, PageSkeleton } from "@/components/ui/Skeleton";
+import { RouteFallback } from "@/components/layout/RouteFallback";
+import { AuthBootSkeleton } from "@/components/ui/Skeleton";
 import { applyLocaleToDom, useI18n } from "@/i18n";
 import { PageTitleManager } from "@/components/layout/PageTitleManager";
 import { ErrorPage } from "@/pages/ErrorPage";
@@ -74,16 +75,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-function RouteFallback() {
-  const location = useLocation();
-  const publicPaths = ["/", "/login", "/401", "/403", "/404", "/500"];
-  const isPublic =
-    publicPaths.includes(location.pathname) ||
-    location.pathname.startsWith("/legal/") ||
-    location.pathname.startsWith("/share/");
-  return isPublic ? <PageSkeleton /> : <AuthBootSkeleton />;
-}
 
 function GlobalNavBridge() {
   const navigate = useNavigate();

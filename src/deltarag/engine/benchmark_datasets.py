@@ -74,6 +74,26 @@ BEIR_TEST_SIZES = {
 }
 
 
+_BEIR_UPSTREAM = {
+    "beir_scifact": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+    "beir_nfcorpus": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
+    "beir_fiqa": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip",
+}
+
+
+def _beir_setup(dataset_id: str, directory_name: str) -> tuple[str, str]:
+    url = _BEIR_UPSTREAM[dataset_id]
+    place = f"benchmarks/datasets/{directory_name}"
+    files = "corpus.jsonl, queries.jsonl, qrels/test.tsv"
+    command = "`python benchmarks/download_benchmarks.py`"
+    english = (
+        f"Official archive: {url}. Extract it to {place} ({files}) or run {command}. "
+        "The overview sample pack is not a substitute."
+    )
+    chinese = f"官方压缩包：{url}。解压到 {place}（{files}），或运行 {command}。不要用概览示例包代替全量语料。"
+    return english, chinese
+
+
 BEIR_DATASETS: dict[str, dict[str, str]] = {
     "beir_scifact": {
         "dir": "scifact",
@@ -157,20 +177,26 @@ def list_datasets() -> list[dict[str, Any]]:
         directory = BENCH_DATASETS_DIR / meta["dir"]
         available = all((directory / part).is_file() for part in _BEIR_FILES)
         docs = queries = 0
+        description, description_zh = meta["description"], meta["description_zh"]
         if available:
             docs, queries = BEIR_TEST_SIZES[dataset_id]
+        else:
+            setup_en, setup_zh = _beir_setup(dataset_id, meta["dir"])
+            description = f"{description} {setup_en}"
+            description_zh = f"{description_zh} {setup_zh}"
         datasets.append(
             {
                 "id": dataset_id,
                 "label": meta["label"],
                 "label_zh": meta["label_zh"],
-                "description": meta["description"],
-                "description_zh": meta["description_zh"],
+                "description": description,
+                "description_zh": description_zh,
                 "documents": docs,
                 "queries": queries,
                 "available": available,
                 "comparable": available,
                 "source": "BEIR (Thakur et al., 2021)",
+                "source_url": _BEIR_UPSTREAM[dataset_id],
                 "baselines": PUBLISHED_BASELINES.get(dataset_id, []),
             }
         )
@@ -187,10 +213,8 @@ def load_dataset(
         raise ValueError(f"Unknown dataset '{dataset}'.")
     directory = BENCH_DATASETS_DIR / meta["dir"]
     if not (directory / "corpus.jsonl").exists():
-        raise ValueError(
-            f"Dataset '{dataset}' is not available locally. Run "
-            "`python benchmarks/download_benchmarks.py` first."
-        )
+        setup_en, _setup_zh = _beir_setup(dataset, meta["dir"])
+        raise ValueError(f"Dataset '{dataset}' is not available locally. {setup_en}")
     if mode == "full":
         for filename, expected in zip(_BEIR_FILES, _BEIR_DIGESTS[dataset], strict=True):
             with (directory / filename).open("rb") as source:

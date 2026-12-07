@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { BenchmarkCustomDataset, BenchmarkQuery, BenchmarkRun } from "@/api/types";
-import { BenchmarkFilePicker, BenchmarkRerankPicker, BenchmarkRunPicker } from "@/components/benchmark/BenchmarkInputs";
+import { BenchmarkFilePicker, BenchmarkFusionPicker, BenchmarkRerankPicker, BenchmarkRunPicker } from "@/components/benchmark/BenchmarkInputs";
+import { BenchmarkCorpusSources } from "@/components/benchmark/BenchmarkCorpusSources";
+import { ResearchPanel } from "@/components/benchmark/ResearchPanel";
 import { BenchmarkResults } from "@/components/benchmark/BenchmarkResults";
 import { RagPipelineVisualizer } from "@/components/benchmark/RagPipelineVisualizer";
 import { Badge, Button, Card } from "@/components/ui/primitives";
@@ -43,6 +45,7 @@ function WorkspaceBenchmark({
   const [selected, setSelected] = useState("deltarag_core");
   const [mode, setMode] = useState<"sample" | "full">("full");
   const [rerank, setRerank] = useState(true);
+  const [fusion, setFusion] = useState<"rrf" | "potas">("rrf");
   const [custom, setCustom] = useState<BenchmarkCustomDataset | null>(null);
   const [judgments, setJudgments] = useState<BenchmarkQuery[]>([]);
   const [fileName, setFileName] = useState("");
@@ -95,6 +98,7 @@ function WorkspaceBenchmark({
         mode: selected.startsWith("beir_") ? mode : "full",
         top_k: 10,
         latency_mode: rerank ? "accurate" : "fast",
+        fusion_mode: fusion,
         custom_dataset: selected === "custom" ? custom ?? undefined : undefined,
         collection: selected === "knowledge_base" ? collection : undefined,
         queries: selected === "knowledge_base" ? judgments : undefined,
@@ -263,6 +267,7 @@ function WorkspaceBenchmark({
           })}
         </div>
 
+        {!demoMode && <BenchmarkCorpusSources datasets={datasets.data?.datasets ?? []} />}
         {!demoMode && (
         <BenchmarkFilePicker
           fileName={(selected === "custom" && custom) || (usesKnowledgeBase && judgments.length) ? fileName : ""}
@@ -295,7 +300,10 @@ function WorkspaceBenchmark({
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3.5">
-          <BenchmarkRerankPicker enabled={rerank} onChange={setRerank} />
+          <div className="flex flex-wrap items-center gap-3">
+            <BenchmarkRerankPicker enabled={rerank} onChange={setRerank} />
+            <BenchmarkFusionPicker value={fusion} onChange={setFusion} />
+          </div>
           {selected.startsWith("beir_") && (
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center rounded-lg border border-hairline bg-sidebar p-0.5">
@@ -333,6 +341,8 @@ function WorkspaceBenchmark({
           </div>
         )}
       </Card>
+
+      <ResearchPanel demo={demoMode} />
 
       {run.data && (status === "queued" || status === "running" || Boolean(result)) && (
         <div ref={pipelineRef} className="scroll-mt-4">

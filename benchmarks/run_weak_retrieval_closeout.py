@@ -13,10 +13,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pymupdf
-from public_text_embeddings import MiniLMEmbedder
-from public_text_reranker import MiniLMCrossEncoder
-from run_public_weak_layout import is_evidence, is_section, normalize, run_arm, summarize
-from run_qasper_mixed import normalized_evidence
 
 from deltarag.engine.retrieval import TemporalRetrievalEngine
 from deltarag.parsers.docling_parser import DoclingParser
@@ -25,6 +21,8 @@ from deltarag.parsers.docling_parser import DoclingParser
 def load_gold(fixture, source):
     if source is None:
         return {}
+    from run_qasper_mixed import normalized_evidence
+
     gold = json.loads(source.read_text())
     details = {}
     for filename, _, _, question, anchor in fixture["cases"]:
@@ -47,6 +45,10 @@ def index_positions(entries, match):
 
 
 async def evaluate(args):
+    from public_text_embeddings import MiniLMEmbedder
+    from public_text_reranker import MiniLMCrossEncoder
+    from run_public_weak_layout import is_evidence, is_section, normalize, run_arm, summarize
+
     fixture = json.loads(args.fixture.read_text())
     gold = load_gold(fixture, args.gold)
     embedder = MiniLMEmbedder(args.model, args.tokenizer)
@@ -166,7 +168,7 @@ async def evaluate(args):
         begin = perf_counter()
         with (
             patch.object(engine, "reranker", reranker),
-            patch.object(engine, "rerank_candidates", 20),
+            patch.object(engine, "rerank_candidates", args.rerank_candidates),
         ):
             result = await search(engine, **{**kwargs, "latency_mode": "accurate"})
         query_ms.append(round((perf_counter() - begin) * 1000, 3))
@@ -218,9 +220,12 @@ if __name__ == "__main__":
     parser.add_argument("--diagnose", action="store_true")
     parser.add_argument("--reranker-model", type=Path)
     parser.add_argument("--reranker-tokenizer", type=Path)
+    parser.add_argument("--rerank-candidates", type=int, default=20)
     args = parser.parse_args()
     if bool(args.reranker_model) != bool(args.reranker_tokenizer):
         parser.error("provide both reranker files")
     if args.diagnose and args.reranker_model:
         parser.error("run the baseline diagnosis separately from the candidate comparison")
+    if args.rerank_candidates < 1:
+        parser.error("rerank candidate budget must be positive")
     asyncio.run(evaluate(args))

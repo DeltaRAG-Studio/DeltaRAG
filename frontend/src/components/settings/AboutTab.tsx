@@ -6,11 +6,11 @@ import { cn } from "@/lib/utils";
 import { AboutAvailableRelease } from "./AboutAvailableRelease";
 import { OpenSourceCredits } from "./OpenSourceCredits";
 import { AboutOverview } from "./AboutOverview";
-import { GITHUB_REPO_URL, RELEASE_NOTES } from "./aboutContent";
+import { GITHUB_REPO_URL, releaseNotesFor } from "./aboutContent";
 
 export function AboutTab() {
   const { locale, t } = useI18n();
-  const notes = RELEASE_NOTES[locale === "zh" || locale === "zh-TW" ? "zh" : "en"];
+  const notes = releaseNotesFor(locale);
   const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>(
     () => Object.fromEntries(notes.map((release) => [release.version, release.tag === "Current"])),
   );

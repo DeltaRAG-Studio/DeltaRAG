@@ -24,6 +24,7 @@ import {
   Save,
   Shield,
   Sliders,
+  Users,
   Trash2,
   User,
   XCircle,
@@ -49,8 +50,15 @@ import { LabTab } from "@/components/settings/LabTab";
 import { McpTab } from "@/components/settings/McpTab";
 import { ModelPoolSection } from "@/components/settings/ModelPoolSection";
 import { OthersTab } from "@/components/settings/OthersTab";
+import { PlatformUsersTab } from "@/components/settings/PlatformUsersTab";
 import { ProfileTab } from "@/components/settings/ProfileTab";
 import { RbacTab } from "@/components/settings/RbacTab";
+import {
+  allowedSettingsTabs,
+  isValidSettingsTab,
+  settingsTabGate,
+  type SettingsTabSlug,
+} from "@/components/settings/settingsAccess";
 import { RoleConfigSection } from "@/components/settings/RoleConfigSection";
 import { ScopedSkillsTab } from "@/components/settings/ScopedSkillsTab";
 import {
@@ -81,25 +89,6 @@ import { ErrorPage } from "@/pages/ErrorPage";
 import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/stores/authStore";
 
-const VALID_SETTINGS_TABS = [
-  "profile",
-  "models",
-  "engine",
-  "mcp",
-  "skills",
-  "teams",
-  "im",
-  "api",
-  "others",
-  "lab",
-  "about",
-] as const;
-type SettingsTabSlug = (typeof VALID_SETTINGS_TABS)[number];
-
-function isValidSettingsTab(value: string | undefined): value is SettingsTabSlug {
-  return Boolean(value && (VALID_SETTINGS_TABS as readonly string[]).includes(value));
-}
-
 export function SettingsMcpPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -107,40 +96,19 @@ export function SettingsMcpPage() {
   const { t } = useI18n();
   const { initialized: rbacInitialized, demoMode, currentUser, activeTenant } = useAuthStore();
 
-  const effectiveRole = currentUser?.effective_role ?? currentUser?.role;
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
-  const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
 
-  const allowedTabs = useMemo<SettingsTabSlug[]>(() => {
-    if (demoMode && !isAdmin) {
-      return ["profile", "mcp", "about"];
-    }
-    if (isAdmin) {
-      return [
-        "profile",
-        "models",
-        "engine",
-        "mcp",
-        "skills",
-        "teams",
-        "im",
-        "api",
-        "others",
-        "lab",
-        "about",
-      ];
-    }
-    if (isWorkspaceAdmin) return ["profile", "models", "mcp", "skills", "teams", "im", "api", "about"];
-    if (effectiveRole === "member") return ["profile", "models", "mcp", "skills", "im", "about"];
-    return ["profile", "mcp", "im", "about"];
-  }, [demoMode, isAdmin, isWorkspaceAdmin, effectiveRole]);
+  const allowedTabs = useMemo(
+    () => allowedSettingsTabs({ initialized: rbacInitialized, demoMode, currentUser }),
+    [rbacInitialized, demoMode, currentUser],
+  );
 
-  const fallbackTab: SettingsTabSlug = isAdmin ? "models" : "profile";
-  const tabIsKnown = isValidSettingsTab(tab);
-  const tabIsForbidden = Boolean(tab && tabIsKnown && !allowedTabs.includes(tab));
-  const tabIsNotFound = Boolean(tab && !tabIsKnown);
+  const fallbackTab = isAdmin ? "models" : "profile";
+  const gate = settingsTabGate(tab, { initialized: rbacInitialized, demoMode, currentUser });
+  const tabIsForbidden = gate === "forbidden";
+  const tabIsNotFound = gate === "missing";
   const activeTab: SettingsTabSlug =
-    tabIsKnown && allowedTabs.includes(tab) ? tab : fallbackTab;
+    gate === "allow" && isValidSettingsTab(tab) ? tab : fallbackTab;
 
   useEffect(() => {
     if (!tab) {
@@ -636,6 +604,11 @@ export function SettingsMcpPage() {
           {allowedTabs.includes("teams") && (
             <TabsTrigger value="teams">
               <Shield className="h-3.5 w-3.5" /> {t("settings.tabRbac")}
+            </TabsTrigger>
+          )}
+          {allowedTabs.includes("users") && (
+            <TabsTrigger value="users">
+              <Users className="h-3.5 w-3.5" /> {t("settings.tabUsers")}
             </TabsTrigger>
           )}
           {allowedTabs.includes("im") && (
@@ -1179,6 +1152,12 @@ export function SettingsMcpPage() {
         {allowedTabs.includes("teams") && (
           <TabsContent value="teams">
             <RbacTab />
+          </TabsContent>
+        )}
+
+        {allowedTabs.includes("users") && (
+          <TabsContent value="users">
+            <PlatformUsersTab />
           </TabsContent>
         )}
 

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "kind": "local_byte_observation",
+  "formal_truth": false,
+  "files": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "path": "livingdocbench-intake/nist-sp800-63-3.pdf",
+      "pages": 76,
+      "sha256": "915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a",
+      "pdf_creation_date": "D:20200228160916-05'00'",
+      "pdf_mod_date": "D:20250801132854-04'00'"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "path": "livingdocbench-intake/nist-sp800-63-4.pdf",
+      "pages": 96,
+      "sha256": "2f5b107de218a0fc3fe7f7e91b2ece5babb001eda5745b7c568a3cc876002f2d",
+      "pdf_creation_date": "D:20250715212757Z",
+      "pdf_mod_date": "D:20250814081516-04'00'"
+    }
+  ],
+  "official_fetch": [
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 1,
+      "source_url": "https://doi.org/10.6028/NIST.SP.800-63-3",
+      "file_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf",
+      "file_url_status": "conventional_unconfirmed",
+      "filename": "NIST.SP.800-63-3.pdf"
+    },
+    {
+      "doc_id": "nist-sp800-63",
+      "version": 2,
+      "source_url": "https://doi.org/10.6028/NIST.SP.800-63-4",
+      "file_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-4.pdf",
+      "file_url_status": "conventional_unconfirmed",
+      "filename": "NIST.SP.800-63-4.pdf"
+    }
+  ]
+}

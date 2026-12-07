@@ -3,10 +3,11 @@ import { useWorkspaceStore, type LocalePreference } from "@/stores/workspaceStor
 import { de } from "./locales/de";
 import { es } from "./locales/es";
 import { fr } from "./locales/fr";
+import { ja } from "./locales/ja";
 import { zhTW } from "./locales/zh-TW";
 import { messages, type MessageKey } from "./messages";
 
-export const SUPPORTED_LOCALES = ["zh", "zh-TW", "en", "de", "fr", "es"] as const;
+export const SUPPORTED_LOCALES = ["zh", "zh-TW", "en", "de", "fr", "es", "ja"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type { MessageKey, LocalePreference };
 
@@ -20,6 +21,7 @@ export const LOCALE_META: Record<
   de: { label: "Deutsch", shortLabel: "DE", bcp47: "de-DE" },
   fr: { label: "Français", shortLabel: "FR", bcp47: "fr-FR" },
   es: { label: "Español", shortLabel: "ES", bcp47: "es-ES" },
+  ja: { label: "日本語", shortLabel: "JA", bcp47: "ja-JP" },
 };
 
 export const ALL_MESSAGES: Record<Locale, Record<MessageKey, string>> = {
@@ -29,6 +31,7 @@ export const ALL_MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   de,
   fr,
   es,
+  ja,
 };
 
 export function isZhLocale(locale: Locale): boolean {
@@ -55,6 +58,7 @@ export function detectLocaleFromLanguages(langs: readonly (string | undefined)[]
     if (lang.startsWith("de")) return "de";
     if (lang.startsWith("fr")) return "fr";
     if (lang.startsWith("es")) return "es";
+    if (lang.startsWith("ja")) return "ja";
     if (lang.startsWith("en")) return "en";
   }
   return "en";

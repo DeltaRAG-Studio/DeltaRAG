@@ -10,7 +10,7 @@ import {
   ConfirmDialog,
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
-import { copyToClipboard } from "@/lib/utils";
+import { copyToClipboard, formatDateTime } from "@/lib/utils";
 
 import { useAuthStore } from "@/stores/authStore";
 import { ApiKeyCreateDialog } from "./ApiKeyCreateDialog";
@@ -160,7 +160,7 @@ function WorkspaceApiTab({ tenantId, workspaceName, userId }: { tenantId: string
                   </td>
                   <td className="py-2.5 pr-4 text-[11px] text-fg-muted">
                     {key.last_used_at
-                      ? new Date(key.last_used_at).toLocaleString()
+                      ? formatDateTime(key.last_used_at, "full")
                       : t("api.neverUsed")}
                   </td>
                   <td className="py-2.5 text-right">

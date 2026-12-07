@@ -34,6 +34,7 @@ from deltarag.engine.benchmark_metrics import (
     percentile,
     recall_at_k,
 )
+from deltarag.engine.benchmark_research import is_recorded_study
 from deltarag.engine.model_usage import model_usage_scope
 from deltarag.storage.tenant_context import tenant_scope
 
@@ -141,6 +142,8 @@ class BenchmarkRunner:
         latency_mode: str = "accurate",
         fusion_mode: str = "rrf",
     ) -> dict[str, Any]:
+        if is_recorded_study(dataset):
+            raise ValueError("Recorded research evidence cannot be launched as a benchmark run.")
         if self._task and not self._task.done():
             raise RuntimeError("A benchmark run is already in progress. Wait for it to finish.")
         existing = None

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { APP_VERSION, RELEASE_NOTES } from "@/components/settings/aboutContent";
+import { APP_VERSION, releaseNotesFor } from "@/components/settings/aboutContent";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { hasSeenRelease, markReleaseSeen } from "@/lib/releaseSeen";
+import { ConfettiBurst } from "./ConfettiBurst";
 
 export function WhatsNewDialog() {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const note = RELEASE_NOTES[locale === "zh" || locale === "zh-TW" ? "zh" : "en"].find(
+  const note = releaseNotesFor(locale).find(
     (entry) => entry.version === `v${APP_VERSION}`,
   );
 
@@ -31,6 +32,7 @@ export function WhatsNewDialog() {
         if (!next) dismiss();
       }}
     >
+      {open && <ConfettiBurst />}
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{t("release.whatsNew", { version: APP_VERSION })}</DialogTitle>

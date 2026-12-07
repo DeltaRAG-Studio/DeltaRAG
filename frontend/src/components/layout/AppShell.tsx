@@ -21,6 +21,7 @@ import {
   Search,
   Shield,
   Sun,
+  Users,
   Sparkles,
   Trash2,
   Upload,
@@ -31,7 +32,10 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
+import { canOpenPlatformUsers } from "@/components/settings/settingsAccess";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { GlobalScopeBadge } from "./GlobalScopeBadge";
+import { headerScopeFor } from "./shellScope";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { PageSkeleton, SidebarChatListSkeleton } from "@/components/ui/Skeleton";
@@ -107,6 +111,7 @@ export function AppShell() {
     currentUser,
     activeTenant,
     tenants,
+    initialized: authInitialized,
     demoMode,
     demoInfo,
     refresh: refreshAuth,
@@ -212,16 +217,13 @@ export function AppShell() {
     prev7: t("chat.prev7Days"),
     earlier: t("chat.earlier"),
   });
-  const [, page, settingsTab] = location.pathname.split("/");
-  const headerScope = page === "settings"
-    ? settingsTab === "teams" || settingsTab === "api"
-      ? "workspace"
-      : settingsTab === "profile" || settingsTab === "im" || (!settingsTab && currentUser?.role !== "admin")
-        ? "personal"
-        : "platform"
-    : page === "kb" || page === "usage" || page === "people"
-      ? "workspace"
-      : "collection";
+  const showPlatformUsers = canOpenPlatformUsers({
+    initialized: authInitialized,
+    demoMode,
+    currentUser,
+  });
+  const requestedScope = headerScopeFor(location.pathname, currentUser?.role);
+  const headerScope = requestedScope === "global" && !showPlatformUsers ? "personal" : requestedScope;
 
   // Fallback to first existing collection if localStorage points to a removed one
   useEffect(() => {
@@ -273,6 +275,7 @@ export function AppShell() {
         lab: "settings.tabLab",
         about: "settings.tabAbout",
       };
+      if (sub === "users") return `${t("page.settings")} / ${t("settings.tabUsers")}`;
       return sub && subMap[sub] ? `${t("page.settings")} / ${t(subMap[sub])}` : t("page.settings");
     }
     return "DeltaRAG";
@@ -358,6 +361,9 @@ export function AppShell() {
         {/* Workspace (Tenant) Switcher */}
         {!isCollapsed && (
           <div className="px-2.5 pb-2" data-tour="sidebar-workspace">
+            {headerScope === "global" ? (
+              <GlobalScopeBadge variant="sidebar" />
+            ) : (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button
@@ -428,6 +434,7 @@ export function AppShell() {
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
+            )}
           </div>
         )}
 
@@ -722,6 +729,16 @@ export function AppShell() {
                   </DropdownMenu.Item>
                 )}
 
+                {showPlatformUsers && (
+                  <DropdownMenu.Item
+                    onSelect={() => navigate("/settings/users")}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
+                  >
+                    <Users className="h-3.5 w-3.5 text-fg-muted" />
+                    <span>{t("settings.tabUsers")}</span>
+                  </DropdownMenu.Item>
+                )}
+
                 <DropdownMenu.Item
                   onSelect={() => openTour()}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-fg outline-none hover:bg-muted cursor-pointer"
@@ -769,7 +786,9 @@ export function AppShell() {
             >
               <Menu className="h-4 w-4" />
             </button>
-            {headerScope === "personal" || headerScope === "platform" ? (
+            {headerScope === "global" ? (
+              <GlobalScopeBadge variant="header" />
+            ) : headerScope === "personal" || headerScope === "platform" ? (
               <span className="inline-flex min-w-0 items-center gap-1.5 px-1.5 font-medium text-fg sm:px-2">
                 {headerScope === "platform" ? (
                   <BrandLogo className="size-4 shrink-0" />

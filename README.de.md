@@ -34,11 +34,11 @@ Englische Oberfläche im hellen Design mit öffentlichen Beispieldokumenten.
 
 | Übersicht | Historische Suche |
 | --- | --- |
-| [![Übersicht](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historische Suche](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![Übersicht](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![Historische Suche](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **Gliederung als Ringdiagramm** | **Gliederung als Treemap** |
-| [![Gliederung als Ringdiagramm](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Gliederung als Treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Versionsvergleich](docs/screenshots/version-comparison.png)
+| [![Gliederung als Ringdiagramm](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![Gliederung als Treemap](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **Versionsvergleich** | **Benchmarks** |
+| [![Versionsvergleich](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![Benchmarks](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## Warum DeltaRAG?
 
@@ -140,7 +140,7 @@ sh scripts/deploy.sh --wizard
 .\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-Öffne `http://127.0.0.1:18080` und verwende `.bootstrap-token` aus dem Datenverzeichnis für das erste Administratorkonto. Alle Standard-Host-Ports nutzen einen konfliktfreien `+10000`-Bereich (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`; interne Dienste binden standardmäßig nur an `127.0.0.1`). Vier statische BEIR/HotpotQA-Datensätze und zwei dynamische Multi-Version-Datensätze sind direkt im Image enthalten.
+Öffne `http://127.0.0.1:18080` und verwende `.bootstrap-token` aus dem Datenverzeichnis für das erste Administratorkonto. Alle Standard-Host-Ports nutzen einen konfliktfreien `+10000`-Bereich (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`; interne Dienste binden standardmäßig nur an `127.0.0.1`). Zwei Beispiele mit mehreren Versionen stehen offline bereit. Vier kompakte BEIR/HotpotQA-Pakete werden beim ersten Import vom passenden GitHub-Tag geladen und im Datenverzeichnis zwischengespeichert.
 
 ### Upgrade, Backup, Auto-Update & Lebenszyklus
 
@@ -160,6 +160,8 @@ sh scripts/deploy.sh --auto-update-disable
 ```
 
 Ohne `--version` (oder mit `--latest`) wird `latest` geladen. Auto-Update nutzt je nach System macOS `launchd`, Linux `systemd --user` / `crontab` oder unter Windows PowerShell den Task Scheduler (`.\scripts\deploy.ps1 -AutoUpdate`). `--plan` zeigt die Auswahl vorab an.
+
+Für natives Docling im Full-Modus ergänze die gewünschten Komponenten um `docling` (ab Releases mit Docling-Image). [Befehle und Modellanforderungen](README.md#upgrade-auto-update-or-extend-a-deployment).
 
 ### Online-Demo-Modus (keine API-Kosten, 1-Klick-Sandbox)
 

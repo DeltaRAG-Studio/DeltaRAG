@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { ClearKnowledgeBase } from "./ClearKnowledgeBase";
 import { OptionSelect } from "@/components/ui/OptionSelect";
+import { ParserCapability } from "./ParserCapability";
 import { type SettingsDraft } from "./types";
 
 interface EngineTabProps {
@@ -47,6 +48,7 @@ export function EngineTab({ draft, health, onUpdateDraft, adminToken, canInspect
         <div>
           <h2 className="text-sm font-semibold text-fg">{t("settings.parserTitle")}</h2>
           <p className="text-xs text-fg-muted">{t("settings.parserSub")}</p>
+          {health && <ParserCapability health={health} />}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

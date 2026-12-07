@@ -34,11 +34,11 @@ English interface in light mode, using public sample documents.
 
 | Overview | Historical search |
 | --- | --- |
-| [![Overview](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Historical search](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![Overview](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![Historical search](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **Outline ring** | **Outline treemap** |
-| [![Outline ring](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Outline treemap](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Version comparison](docs/screenshots/version-comparison.png)
+| [![Outline ring](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![Outline treemap](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **Version comparison** | **Benchmarks** |
+| [![Version comparison](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![Benchmarks](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## Why DeltaRAG?
 
@@ -144,7 +144,13 @@ No repository checkout is required. Docker keeps the SQLite database and attachm
 docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
 ```
 
-Open `http://localhost:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. Add `127.0.0.1:` before the port mapping to restrict this HTTP quickstart to your machine. Four BEIR/HotpotQA static sample packs and two multi-version dynamic packs are bundled inside the image and work out of the box.
+Open `http://localhost:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. Add `127.0.0.1:` before the port mapping to restrict this HTTP quickstart to your machine. Two multi-version examples are ready offline. The four compact BEIR/HotpotQA packs download from the matching GitHub tag on first import and are cached in the data directory.
+
+### Example data and research in Studio
+
+The Overview page imports optional [sample packs](release/public-samples/) from the matching GitHub tag. Self-hosted instances cache verified bytes under their data directory. Use `DELTARAG_PUBLIC_SAMPLE_CACHE` to change the cache location or supply existing extracts through `DELTARAG_SAMPLE_DATASETS_DIR`.
+
+The Benchmarks page links the full BEIR corpora at their upstream source and provides verified research replays for LivingDocBench and QASPER. For Docker deployments, store the extracted BEIR folders in the mounted data directory and point `DELTARAG_SAMPLE_DATASETS_DIR` to the corresponding container path, such as `/app/data/benchmarks/datasets`. Research commands and raw-data provenance are available with each recorded result. The optional benchmark evidence archive is attached to the GitHub Release.
 
 ### Deploy with Compose
 
@@ -191,6 +197,14 @@ sh scripts/deploy.sh --auto-update-disable
 
 Omit `--version` (or pass `--latest`) to pull `latest`. Full mode defaults to PostgreSQL, Qdrant, RustFS and Redis. Lite-to-Full keeps a SQLite snapshot and local attachments. Upgrades save a pre-upgrade backup and restart the previous app image if the new one fails its health check. Auto-update skips a release tag after three failed attempts. Use `--plan` to preview a deployment or update schedule and `--uninstall` to remove containers while preserving data and volumes.
 
+Full deployments can opt into native Docling layout parsing. Include `docling` alongside the backing components you want to keep:
+
+```bash
+sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --upgrade
+```
+
+With a release that includes the variant, the launcher pulls `latest-docling` or `vX.Y.Z-docling` for a pinned `--version`. A fresh source deployment can omit `--upgrade` to build locally. On Windows, use `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`. The first native parse can download layout models, cached in the deployment data directory. For regional visual retrieval, configure a vision-capable embedder and reranker as well. See [embedding dimensions and compatibility](docs/EMBEDDING_DIMENSIONS.md).
+
 Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchAgent), **Linux** (`systemd --user` timer or user `crontab`), and **Windows PowerShell** (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler) — and always prompts for explicit user approval before registering a persistent startup/background task (pass `--yes` / `-Yes` for headless automation).
 
 ### Online Demo Mode (zero API cost, 1-click viewer sandbox)
@@ -215,7 +229,7 @@ Capture a golden snapshot and schedule periodic resets with `./scripts/demo_rese
 
 ### 1. Local Development (Zero-Docker)
 
-Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. Note: the default Docker image installs PyMuPDF (not `--extra docling`); install `--extra docling` locally for native Docling layout parsing. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
+Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. The default Docker image uses PyMuPDF. For native Docling layout parsing, select the [Full deployment component](#upgrade-auto-update-or-extend-a-deployment) or install the local `--extra docling`. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
 
 ```bash
 # 1. Install backend dependencies (Python 3.12 via uv)

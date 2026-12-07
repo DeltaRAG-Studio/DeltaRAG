@@ -1,0 +1,1636 @@
+{
+  "release_tag": "v0.2.9",
+  "runnable": false,
+  "studies": [
+    {
+      "id": "livingdocbench-v1-offline",
+      "title": "LivingDocBench v1 offline scorecard",
+      "title_zh": "LivingDocBench v1 离线评分卡",
+      "method": "Historical offline scorecard for the original five PDF pairs: byte and page verification, Stage-0 assertions, Exp 5 offline simulation, and frozen Exp 6 hashes. Studio does not replay it as a live retrieval run.",
+      "method_zh": "原有五对 PDF 的历史离线评分卡：字节与页数核验、Stage-0 断言、Exp 5 离线模拟，以及冻结的 Exp 6 哈希。Studio 不会把它当成实时检索重跑。",
+      "scope": "Original 5 pairs, 10 PDFs, 441 physical pages. The four acquired 2026-12-08 pairs are outside this score.",
+      "scope_zh": "原有 5 对、10 份 PDF、441 个物理页。2026-12-08 另采的四对不计入这份评分。",
+      "semantics": "historical_frozen",
+      "comparison": "frozen_protocol",
+      "gold": true,
+      "verified": true,
+      "runnable": false,
+      "metrics": [
+        {
+          "label": "Stage-0 assertions",
+          "label_zh": "Stage-0 断言",
+          "value": "306/306",
+          "comparable": true
+        },
+        {
+          "label": "Verified files",
+          "label_zh": "核验文件",
+          "value": "10/10",
+          "comparable": true
+        },
+        {
+          "label": "Pairs / pages",
+          "label_zh": "版本对 / 页",
+          "value": "5 / 441",
+          "comparable": true
+        },
+        {
+          "label": "Exp 5 anchors",
+          "label_zh": "Exp 5 锚点",
+          "value": "72 query, 10 forbidden, 11 changes",
+          "comparable": false
+        },
+        {
+          "label": "Exp 5 rows",
+          "label_zh": "Exp 5 结果行",
+          "value": "391",
+          "comparable": false
+        },
+        {
+          "label": "Exp 6 evidence",
+          "label_zh": "Exp 6 证据",
+          "value": "frozen_evidence",
+          "comparable": false
+        },
+        {
+          "label": "Stage-0 embedding",
+          "label_zh": "Stage-0 嵌入",
+          "value": "stage0-mock-vl",
+          "comparable": false
+        }
+      ],
+      "cli": [
+        "uv run --no-sync python benchmarks/run_livingdocbench.py --mode offline --output /tmp/livingdocbench-scorecard.json"
+      ],
+      "dataset_path": "benchmarks/fixtures/livingdocbench-v1-catalog.json",
+      "sources": [
+        {
+          "label": "Dataset fixture",
+          "label_zh": "数据清单",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/benchmarks/fixtures/livingdocbench-v1-catalog.json"
+        },
+        {
+          "label": "LIVINGDOCBENCH_SPEC.md",
+          "label_zh": "LIVINGDOCBENCH_SPEC.md",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/docs/LIVINGDOCBENCH_SPEC.md"
+        }
+      ],
+      "reports": [
+        {
+          "id": "scorecard",
+          "label": "Offline scorecard",
+          "label_zh": "离线评分卡",
+          "sha256": "bd26cb5b617e9214feefd29d255c1f1bc8f87fe0c184234530d13d76b71a6f76",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/livingdocbench-intake-2026-12-08/baseline-scorecard.json",
+          "asset": "livingdocbench-v1-offline-scorecard.json"
+        }
+      ],
+      "columns": [
+        {
+          "key": "doc_id",
+          "label": "Document",
+          "label_zh": "文档"
+        },
+        {
+          "key": "version",
+          "label": "Version",
+          "label_zh": "版本"
+        },
+        {
+          "key": "pages",
+          "label": "Pages",
+          "label_zh": "页数"
+        },
+        {
+          "key": "passed",
+          "label": "Passed",
+          "label_zh": "通过"
+        },
+        {
+          "key": "sha256",
+          "label": "SHA-256",
+          "label_zh": "SHA-256"
+        }
+      ],
+      "rows": [
+        {
+          "doc_id": "fips203",
+          "version": "1",
+          "pages": "50",
+          "passed": "true",
+          "sha256": "e42caa15e0ce8194f6499608a9b49fa30ce4238fc4cd88852f4b36630df1864e"
+        },
+        {
+          "doc_id": "fips203",
+          "version": "2",
+          "pages": "56",
+          "passed": "true",
+          "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac"
+        },
+        {
+          "doc_id": "fips204",
+          "version": "1",
+          "pages": "56",
+          "passed": "true",
+          "sha256": "68d89b94bd248461ce6610b6241c05f1f34ecb462bacf7880a921d3cae41a27a"
+        },
+        {
+          "doc_id": "fips204",
+          "version": "2",
+          "pages": "65",
+          "passed": "true",
+          "sha256": "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b"
+        },
+        {
+          "doc_id": "fips205",
+          "version": "1",
+          "pages": "59",
+          "passed": "true",
+          "sha256": "97b3d9bd8d6c1bf82eacd6ba1060957418879b600a0f6511f0ad9f18d2809998"
+        },
+        {
+          "doc_id": "fips205",
+          "version": "2",
+          "pages": "61",
+          "passed": "true",
+          "sha256": "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d"
+        },
+        {
+          "doc_id": "rag-survey",
+          "version": "1",
+          "pages": "26",
+          "passed": "true",
+          "sha256": "c3a866efb9711bb2b25585fed1ac81fb26554528e4d2ab4afb50988947393090"
+        },
+        {
+          "doc_id": "rag-survey",
+          "version": "2",
+          "pages": "28",
+          "passed": "true",
+          "sha256": "e4a2e6886ffae9ca87b774498291336f8379bfbed00b5dfdb858a2f3b02d8f1c"
+        },
+        {
+          "doc_id": "colpali",
+          "version": "1",
+          "pages": "20",
+          "passed": "true",
+          "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa"
+        },
+        {
+          "doc_id": "colpali",
+          "version": "2",
+          "pages": "20",
+          "passed": "true",
+          "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827"
+        }
+      ]
+    },
+    {
+      "id": "livingdocbench-acquired-candidates",
+      "title": "LivingDocBench acquired PDF candidates",
+      "title_zh": "LivingDocBench 另采 PDF 候选",
+      "method": "Diff-First matches normalized page-text hashes and emits only unmatched pages as draft added or removed candidates. Modified, moved, and renamed labels are withheld. These rows are not gold.",
+      "method_zh": "Diff-First 只按规范化页文本哈希配对，未配对页记为草拟新增或删除。modified、moved、renamed 不产出。这些记录不是金标准。",
+      "scope": "Four official pairs acquired separately on 2026-12-08 (8 PDFs, 2,551 physical pages). The NIST SP 800-63 time precheck is an observation and is not admitted.",
+      "scope_zh": "2026-12-08 另行采集的四对官方 PDF（8 份、2,551 个物理页）。NIST SP 800-63 的时间预检只是观察，未获准入。",
+      "semantics": "candidate",
+      "comparison": "not_comparable",
+      "gold": false,
+      "verified": true,
+      "runnable": false,
+      "metrics": [
+        {
+          "label": "Pairs / pages",
+          "label_zh": "版本对 / 页",
+          "value": "4 / 2551",
+          "comparable": false
+        },
+        {
+          "label": "Gold records",
+          "label_zh": "金标准记录",
+          "value": "0",
+          "comparable": false
+        },
+        {
+          "label": "Identity admission",
+          "label_zh": "身份预检准入",
+          "value": "false",
+          "comparable": false
+        },
+        {
+          "label": "Label status",
+          "label_zh": "标注状态",
+          "value": "draft_candidate",
+          "comparable": false
+        }
+      ],
+      "cli": [
+        "uv run --no-sync python benchmarks/run_livingdocbench_acquired.py --output benchmarks/runs/livingdocbench-acquired-2026-12-08.json"
+      ],
+      "dataset_path": "benchmarks/fixtures/livingdocbench-acquired-batch-2026-12-08.json",
+      "sources": [
+        {
+          "label": "Dataset fixture",
+          "label_zh": "数据清单",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/benchmarks/fixtures/livingdocbench-acquired-batch-2026-12-08.json"
+        },
+        {
+          "label": "LIVINGDOCBENCH_INTAKE_2026-12-08.md",
+          "label_zh": "LIVINGDOCBENCH_INTAKE_2026-12-08.md",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/docs/LIVINGDOCBENCH_INTAKE_2026-12-08.md"
+        },
+        {
+          "label": "SP 800-63-3",
+          "label_zh": "SP 800-63-3",
+          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf"
+        },
+        {
+          "label": "SP 800-63-4",
+          "label_zh": "SP 800-63-4",
+          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-4.pdf"
+        },
+        {
+          "label": "SP 800-53 Rev. 4",
+          "label_zh": "SP 800-53 Rev. 4",
+          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r4.pdf"
+        },
+        {
+          "label": "SP 800-53 Rev. 5",
+          "label_zh": "SP 800-53 Rev. 5",
+          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf"
+        },
+        {
+          "label": "20240411",
+          "label_zh": "20240411",
+          "href": "https://docs.riscv.org/reference/isa/v20240411/_attachments/riscv-unprivileged.pdf"
+        },
+        {
+          "label": "20260120",
+          "label_zh": "20260120",
+          "href": "https://docs.riscv.org/reference/isa/v20260120/_attachments/riscv-unprivileged.pdf"
+        },
+        {
+          "label": "Step 4, 26 January 2023 corrigendum",
+          "label_zh": "Step 4, 26 January 2023 corrigendum",
+          "href": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2023_0126_0.pdf"
+        },
+        {
+          "label": "Step 4, 15 January 2025 corrigendum",
+          "label_zh": "Step 4, 15 January 2025 corrigendum",
+          "href": "https://database.ich.org/sites/default/files/ICH_Q9%28R1%29_Guideline_Step4_2025_0115_0.pdf"
+        }
+      ],
+      "reports": [
+        {
+          "id": "diff-first",
+          "label": "Diff-First candidates",
+          "label_zh": "页差候选",
+          "sha256": "04f106515484ed29b9630228f74d3922c4b5dddac925794aa8ca8b1e50e635c3",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/livingdocbench-intake-2026-12-08/acquired-diff-first.json",
+          "asset": "livingdocbench-acquired-diff-first.json"
+        },
+        {
+          "id": "identity",
+          "label": "Identity precheck (not admitted)",
+          "label_zh": "身份指南预检（未准入）",
+          "sha256": "61b50fec6ff56c486fbb4fa26874303a6bbd3d6429a27811a38ce60cb9b4b4d8",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/livingdocbench-intake-2026-12-08/identity-guidelines.json",
+          "asset": "livingdocbench-identity-guidelines.json"
+        }
+      ],
+      "columns": [
+        {
+          "key": "family",
+          "label": "Family",
+          "label_zh": "文档族"
+        },
+        {
+          "key": "editions",
+          "label": "Editions",
+          "label_zh": "版本"
+        },
+        {
+          "key": "unchanged",
+          "label": "Unchanged pages",
+          "label_zh": "未改页"
+        },
+        {
+          "key": "removed",
+          "label": "Draft removed",
+          "label_zh": "草拟删除"
+        },
+        {
+          "key": "added",
+          "label": "Draft added",
+          "label_zh": "草拟新增"
+        },
+        {
+          "key": "gold",
+          "label": "Gold",
+          "label_zh": "金标准"
+        },
+        {
+          "key": "label",
+          "label": "Label",
+          "label_zh": "标签"
+        }
+      ],
+      "rows": [
+        {
+          "family": "nist-sp800-63-digital-identity",
+          "editions": "SP 800-63-3 (76) → SP 800-63-4 (96)",
+          "unchanged": "0",
+          "removed": "76",
+          "added": "96",
+          "gold": "false",
+          "label": "draft_candidate"
+        },
+        {
+          "family": "nist-sp800-53-controls",
+          "editions": "SP 800-53 Rev. 4 (463) → SP 800-53 Rev. 5 (492)",
+          "unchanged": "0",
+          "removed": "463",
+          "added": "492",
+          "gold": "false",
+          "label": "draft_candidate"
+        },
+        {
+          "family": "riscv-isa-unprivileged",
+          "editions": "20240411 (670) → 20260120 (696)",
+          "unchanged": "1",
+          "removed": "669",
+          "added": "695",
+          "gold": "false",
+          "label": "draft_candidate"
+        },
+        {
+          "family": "ich-q9-r1-corrigenda",
+          "editions": "Step 4, 26 January 2023 corrigendum (29) → Step 4, 15 January 2025 corrigendum (29)",
+          "unchanged": "20",
+          "removed": "9",
+          "added": "9",
+          "gold": "false",
+          "label": "draft_candidate"
+        }
+      ]
+    },
+    {
+      "id": "qasper-parser-stages",
+      "title": "QASPER parser stage diagnostic",
+      "title_zh": "QASPER 解析阶段诊断",
+      "method": "Paired PyMuPDF and Docling 2.156.0 on the frozen holdout. Both arms use mock-hash-384, known-document scope, fast mode, top 5, and no reranker. Comparable only inside this mock configuration.",
+      "method_zh": "在冻结留出集上对照 PyMuPDF 与 Docling 2.156.0。两组都用 mock-hash-384、已知文档范围、Fast、Top-5，且无重排。只可在这组 mock 配置内比较。",
+      "scope": "12 public PDFs and 36 frozen questions. Mock embeddings isolate parsing and indexing. This is not a MiniLM result.",
+      "scope_zh": "12 篇公开 PDF、36 道冻结题。Mock 嵌入用来隔离解析和索引。这不是 MiniLM 结果。",
+      "semantics": "historical_frozen",
+      "comparison": "within_protocol",
+      "gold": false,
+      "verified": true,
+      "runnable": false,
+      "metrics": [
+        {
+          "label": "PyMuPDF top 5",
+          "label_zh": "PyMuPDF 前五",
+          "value": "3/36",
+          "comparable": true
+        },
+        {
+          "label": "Docling top 5",
+          "label_zh": "Docling 前五",
+          "value": "9/36",
+          "comparable": true
+        },
+        {
+          "label": "Docling version",
+          "label_zh": "Docling 版本",
+          "value": "2.156.0",
+          "comparable": false
+        },
+        {
+          "label": "Rank-input pool",
+          "label_zh": "排序前候选",
+          "value": "6/36 vs 13/36",
+          "comparable": true
+        },
+        {
+          "label": "Fused pool",
+          "label_zh": "融合候选",
+          "value": "23/36 vs 24/36",
+          "comparable": true
+        },
+        {
+          "label": "Top-5 paired difference",
+          "label_zh": "前五配对差",
+          "value": "16.67 pp (5.71–28.21)",
+          "comparable": true
+        },
+        {
+          "label": "Embedder",
+          "label_zh": "嵌入",
+          "value": "mock-hash-384",
+          "comparable": false
+        }
+      ],
+      "cli": [
+        "uv run --no-sync python benchmarks/run_qasper_holdout_parser_stages.py --output /tmp/qasper-holdout-parser-stages.json"
+      ],
+      "dataset_path": "benchmarks/fixtures/qasper_weak_holdout.json",
+      "sources": [
+        {
+          "label": "QASPER paper",
+          "label_zh": "QASPER 论文",
+          "href": "https://aclanthology.org/2021.naacl-main.365/"
+        },
+        {
+          "label": "QASPER test set",
+          "label_zh": "QASPER 测试集",
+          "href": "https://huggingface.co/datasets/allenai/qasper"
+        },
+        {
+          "label": "Dataset fixture",
+          "label_zh": "数据清单",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/benchmarks/fixtures/qasper_weak_holdout.json"
+        },
+        {
+          "label": "QASPER_HOLDOUT_PARSER_STAGES_2026-12-08.md",
+          "label_zh": "QASPER_HOLDOUT_PARSER_STAGES_2026-12-08.md",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/docs/QASPER_HOLDOUT_PARSER_STAGES_2026-12-08.md"
+        }
+      ],
+      "reports": [
+        {
+          "id": "parser",
+          "label": "Parser stage run",
+          "label_zh": "解析阶段记录",
+          "sha256": "f05ec6c5bc63f0511e10f5ae2d3ed994e6df939b1b4fa806108314eb3fd18710",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/qasper-holdout-parser-stages-2026-12-08/run.json",
+          "asset": "qasper-parser-stages-run.json"
+        }
+      ],
+      "columns": [
+        {
+          "key": "query",
+          "label": "Query",
+          "label_zh": "问题"
+        },
+        {
+          "key": "document",
+          "label": "Document",
+          "label_zh": "文档"
+        },
+        {
+          "key": "pymupdf_top5",
+          "label": "PyMuPDF top 5",
+          "label_zh": "PyMuPDF 前五"
+        },
+        {
+          "key": "docling_top5",
+          "label": "Docling top 5",
+          "label_zh": "Docling 前五"
+        },
+        {
+          "key": "relation",
+          "label": "Earliest-loss relation",
+          "label_zh": "最早丢失关系"
+        }
+      ],
+      "rows": [
+        {
+          "query": "What were the baseline methods?",
+          "document": "1907.00937.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What dataset is used for training?",
+          "document": "1907.00937.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_earlier"
+        },
+        {
+          "query": "Is this model trained in unsuperized manner?",
+          "document": "2001.05540.pdf",
+          "pymupdf_top5": "true",
+          "docling_top5": "true",
+          "relation": "same"
+        },
+        {
+          "query": "How much is BELU score difference between proposed approach and insertion-only method?",
+          "document": "2001.05540.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_later"
+        },
+        {
+          "query": "how does end of utterance and token tags affect the performance",
+          "document": "1802.02614.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "what are the baselines?",
+          "document": "1802.02614.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "what kind of conversations are in the douban conversation corpus?",
+          "document": "1802.02614.pdf",
+          "pymupdf_top5": "true",
+          "docling_top5": "true",
+          "relation": "same"
+        },
+        {
+          "query": "what pretrained word embeddings are used?",
+          "document": "1802.02614.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "Is there a metric that also rewards good stylistic response?",
+          "document": "2004.02214.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What are existing baseline models on these benchmark datasets?",
+          "document": "2004.02214.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "On what two languages is experimented on?",
+          "document": "2004.02214.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What three benchmark datasets are used?",
+          "document": "2004.02214.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What sizes were their datasets?",
+          "document": "1910.10762.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "How many layers does their model have?",
+          "document": "1910.10762.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_earlier"
+        },
+        {
+          "query": "What is their model's architecture?",
+          "document": "1910.10762.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What languages did they use?",
+          "document": "1910.10762.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What are the three SOTA models evaluated?",
+          "document": "1909.02855.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What is the morphological constraint added?",
+          "document": "1909.02855.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What inter-annotator agreement did they obtain?",
+          "document": "2003.08437.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_later"
+        },
+        {
+          "query": "How did they annotate the corpus?",
+          "document": "2003.08437.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What is the size of the corpus?",
+          "document": "2003.08437.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "How do they define their tokens (words, word-piece)?",
+          "document": "1912.03010.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "docling_later"
+        },
+        {
+          "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+          "document": "1912.03010.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "By how much did the new model outperform multilingual BERT?",
+          "document": "1912.07076.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What previous proposed methods did they explore?",
+          "document": "1912.07076.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What was the new Finnish model trained on?",
+          "document": "1912.07076.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What previous approaches are presented for comparison?",
+          "document": "1910.03355.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What kind of data is used to train the model?",
+          "document": "1910.03355.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "Does proposed approach use neural networks?",
+          "document": "1910.03355.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What machine learning techniques are used in the model architecture?",
+          "document": "1910.03355.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "What language(s) is the model tested on?",
+          "document": "1910.03355.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "Do they compare against manually-created lexicons?",
+          "document": "1612.05202.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "Do they compare to non-lexicon methods?",
+          "document": "1612.05202.pdf",
+          "pymupdf_top5": "true",
+          "docling_top5": "true",
+          "relation": "same"
+        },
+        {
+          "query": "What language pairs are considered?",
+          "document": "1612.05202.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        },
+        {
+          "query": "what is the baseline model",
+          "document": "1703.05320.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "true",
+          "relation": "docling_later"
+        },
+        {
+          "query": "What contribute to improve the accuracy on legal question answering task?",
+          "document": "1703.05320.pdf",
+          "pymupdf_top5": "false",
+          "docling_top5": "false",
+          "relation": "same"
+        }
+      ]
+    },
+    {
+      "id": "qasper-minilm-budget",
+      "title": "QASPER MiniLM budget 8 vs 20",
+      "title_zh": "QASPER MiniLM 预算 8 对 20",
+      "method": "Two recorded CPU ONNX runs with all-MiniLM-L6-v2 and ms-marco-MiniLM-L6-v2. The only recorded change is the rerank candidate budget, 8 versus 20. Short-anchor hits are not answer correctness.",
+      "method_zh": "两次已记录的 CPU ONNX 运行，使用 all-MiniLM-L6-v2 与 ms-marco-MiniLM-L6-v2。记录中只改变重排候选预算：8 对 20。短锚点命中不是答案正确性。",
+      "scope": "Same frozen 12 PDFs and 36 questions, known-document scope. Studio does not launch another charged or local model run.",
+      "scope_zh": "同一冻结的 12 篇 PDF、36 道题，已知文档范围。Studio 不会再发起一次计费或本地模型运行。",
+      "semantics": "historical_frozen",
+      "comparison": "within_protocol",
+      "gold": false,
+      "verified": true,
+      "runnable": false,
+      "metrics": [
+        {
+          "label": "Top 5",
+          "label_zh": "前五",
+          "value": "12/36 vs 18/36",
+          "comparable": true
+        },
+        {
+          "label": "First position",
+          "label_zh": "首位",
+          "value": "5/36 vs 8/36",
+          "comparable": true
+        },
+        {
+          "label": "Localized top 5",
+          "label_zh": "章节定位前五",
+          "value": "8/36 vs 13/36",
+          "comparable": true
+        },
+        {
+          "label": "Local P50",
+          "label_zh": "本地 P50",
+          "value": "370.4 ms vs 578.3 ms",
+          "comparable": true
+        },
+        {
+          "label": "Embedder",
+          "label_zh": "嵌入",
+          "value": "all-MiniLM-L6-v2",
+          "comparable": false
+        }
+      ],
+      "cli": [
+        "for budget in 8 20; do .venv/bin/python benchmarks/run_weak_retrieval_closeout.py --model /path/to/embedding.onnx --tokenizer /path/to/embedding-tokenizer.json --reranker-model /path/to/reranker.onnx --reranker-tokenizer /path/to/reranker-tokenizer.json --fixture benchmarks/fixtures/qasper_weak_holdout.json --pdfs benchmarks/datasets/qasper-weak-holdout --known-document --rerank-candidates \"$budget\" --output \"minilm-crossencoder-$budget.json\"; done"
+      ],
+      "dataset_path": "benchmarks/fixtures/qasper_weak_holdout.json",
+      "sources": [
+        {
+          "label": "QASPER paper",
+          "label_zh": "QASPER 论文",
+          "href": "https://aclanthology.org/2021.naacl-main.365/"
+        },
+        {
+          "label": "Dataset fixture",
+          "label_zh": "数据清单",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/benchmarks/fixtures/qasper_weak_holdout.json"
+        },
+        {
+          "label": "QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md",
+          "label_zh": "QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/docs/QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md"
+        }
+      ],
+      "reports": [
+        {
+          "id": "budget-8",
+          "label": "MiniLM budget 8",
+          "label_zh": "MiniLM 预算 8",
+          "sha256": "afdf4246da0d9c5064662d8b1e65cb6721a93acaa5122bda2af2b7bfca1f06c7",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/qasper-holdout-candidate-budget-2026-12-08/minilm-crossencoder-8.json",
+          "asset": "qasper-minilm-crossencoder-8.json"
+        },
+        {
+          "id": "budget-20",
+          "label": "MiniLM budget 20",
+          "label_zh": "MiniLM 预算 20",
+          "sha256": "84b1eb9f4ab7bc9fde51816a5e6da1d6d69f50f8dc094929906a2ec36555441f",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/qasper-holdout-candidate-budget-2026-12-08/minilm-crossencoder-20.json",
+          "asset": "qasper-minilm-crossencoder-20.json"
+        }
+      ],
+      "columns": [
+        {
+          "key": "query",
+          "label": "Query",
+          "label_zh": "问题"
+        },
+        {
+          "key": "document",
+          "label": "Document",
+          "label_zh": "文档"
+        },
+        {
+          "key": "page",
+          "label": "Page",
+          "label_zh": "页"
+        },
+        {
+          "key": "rank_8",
+          "label": "Budget 8 rank",
+          "label_zh": "预算 8 名次"
+        },
+        {
+          "key": "rank_20",
+          "label": "Budget 20 rank",
+          "label_zh": "预算 20 名次"
+        },
+        {
+          "key": "ms_8",
+          "label": "Budget 8 ms",
+          "label_zh": "预算 8 毫秒"
+        },
+        {
+          "key": "ms_20",
+          "label": "Budget 20 ms",
+          "label_zh": "预算 20 毫秒"
+        }
+      ],
+      "rows": [
+        {
+          "query": "What were the baseline methods?",
+          "document": "1907.00937.pdf",
+          "page": "7",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "362.8",
+          "ms_20": "742.4"
+        },
+        {
+          "query": "What dataset is used for training?",
+          "document": "1907.00937.pdf",
+          "page": "5",
+          "rank_8": "1",
+          "rank_20": "1",
+          "ms_8": "370.1",
+          "ms_20": "584.0"
+        },
+        {
+          "query": "Is this model trained in unsuperized manner?",
+          "document": "2001.05540.pdf",
+          "page": "3",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "390.4",
+          "ms_20": "726.8"
+        },
+        {
+          "query": "How much is BELU score difference between proposed approach and insertion-only method?",
+          "document": "2001.05540.pdf",
+          "page": "3",
+          "rank_8": "miss",
+          "rank_20": "3",
+          "ms_8": "349.3",
+          "ms_20": "703.1"
+        },
+        {
+          "query": "how does end of utterance and token tags affect the performance",
+          "document": "1802.02614.pdf",
+          "page": "9",
+          "rank_8": "4",
+          "rank_20": "5",
+          "ms_8": "325.7",
+          "ms_20": "1131.4"
+        },
+        {
+          "query": "what are the baselines?",
+          "document": "1802.02614.pdf",
+          "page": "1",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "319.4",
+          "ms_20": "491.8"
+        },
+        {
+          "query": "what kind of conversations are in the douban conversation corpus?",
+          "document": "1802.02614.pdf",
+          "page": "5",
+          "rank_8": "1",
+          "rank_20": "1",
+          "ms_8": "308.8",
+          "ms_20": "917.3"
+        },
+        {
+          "query": "what pretrained word embeddings are used?",
+          "document": "1802.02614.pdf",
+          "page": "6",
+          "rank_8": "3",
+          "rank_20": "3",
+          "ms_8": "337.7",
+          "ms_20": "718.1"
+        },
+        {
+          "query": "Is there a metric that also rewards good stylistic response?",
+          "document": "2004.02214.pdf",
+          "page": "6",
+          "rank_8": "miss",
+          "rank_20": "4",
+          "ms_8": "423.7",
+          "ms_20": "643.6"
+        },
+        {
+          "query": "What are existing baseline models on these benchmark datasets?",
+          "document": "2004.02214.pdf",
+          "page": "5",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "374.5",
+          "ms_20": "544.0"
+        },
+        {
+          "query": "On what two languages is experimented on?",
+          "document": "2004.02214.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "299.2",
+          "ms_20": "621.2"
+        },
+        {
+          "query": "What three benchmark datasets are used?",
+          "document": "2004.02214.pdf",
+          "page": "4",
+          "rank_8": "3",
+          "rank_20": "3",
+          "ms_8": "282.2",
+          "ms_20": "475.8"
+        },
+        {
+          "query": "What sizes were their datasets?",
+          "document": "1910.10762.pdf",
+          "page": "1",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "560.6",
+          "ms_20": "572.6"
+        },
+        {
+          "query": "How many layers does their model have?",
+          "document": "1910.10762.pdf",
+          "page": "2",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "401.9",
+          "ms_20": "1283.7"
+        },
+        {
+          "query": "What is their model's architecture?",
+          "document": "1910.10762.pdf",
+          "page": "1",
+          "rank_8": "1",
+          "rank_20": "1",
+          "ms_8": "337.2",
+          "ms_20": "542.1"
+        },
+        {
+          "query": "What languages did they use?",
+          "document": "1910.10762.pdf",
+          "page": "2",
+          "rank_8": "4",
+          "rank_20": "5",
+          "ms_8": "361.6",
+          "ms_20": "568.7"
+        },
+        {
+          "query": "What are the three SOTA models evaluated?",
+          "document": "1909.02855.pdf",
+          "page": "2",
+          "rank_8": "1",
+          "rank_20": "1",
+          "ms_8": "554.7",
+          "ms_20": "667.4"
+        },
+        {
+          "query": "What is the morphological constraint added?",
+          "document": "1909.02855.pdf",
+          "page": "8",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "734.0",
+          "ms_20": "735.3"
+        },
+        {
+          "query": "What inter-annotator agreement did they obtain?",
+          "document": "2003.08437.pdf",
+          "page": "3",
+          "rank_8": "4",
+          "rank_20": "4",
+          "ms_8": "471.7",
+          "ms_20": "775.4"
+        },
+        {
+          "query": "How did they annotate the corpus?",
+          "document": "2003.08437.pdf",
+          "page": "3",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "440.3",
+          "ms_20": "588.4"
+        },
+        {
+          "query": "What is the size of the corpus?",
+          "document": "2003.08437.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "350.4",
+          "ms_20": "546.5"
+        },
+        {
+          "query": "How do they define their tokens (words, word-piece)?",
+          "document": "1912.03010.pdf",
+          "page": "1",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "451.3",
+          "ms_20": "422.7"
+        },
+        {
+          "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+          "document": "1912.03010.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "659.0",
+          "ms_20": "771.1"
+        },
+        {
+          "query": "By how much did the new model outperform multilingual BERT?",
+          "document": "1912.07076.pdf",
+          "page": "5",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "497.5",
+          "ms_20": "1049.0"
+        },
+        {
+          "query": "What previous proposed methods did they explore?",
+          "document": "1912.07076.pdf",
+          "page": "2",
+          "rank_8": "miss",
+          "rank_20": "1",
+          "ms_8": "433.0",
+          "ms_20": "867.1"
+        },
+        {
+          "query": "What was the new Finnish model trained on?",
+          "document": "1912.07076.pdf",
+          "page": "2",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "524.6",
+          "ms_20": "1244.4"
+        },
+        {
+          "query": "What previous approaches are presented for comparison?",
+          "document": "1910.03355.pdf",
+          "page": "6",
+          "rank_8": "1",
+          "rank_20": "1",
+          "ms_8": "371.8",
+          "ms_20": "521.9"
+        },
+        {
+          "query": "What kind of data is used to train the model?",
+          "document": "1910.03355.pdf",
+          "page": "5",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "368.6",
+          "ms_20": "305.4"
+        },
+        {
+          "query": "Does proposed approach use neural networks?",
+          "document": "1910.03355.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "374.7",
+          "ms_20": "475.1"
+        },
+        {
+          "query": "What machine learning techniques are used in the model architecture?",
+          "document": "1910.03355.pdf",
+          "page": "4",
+          "rank_8": "2",
+          "rank_20": "2",
+          "ms_8": "360.4",
+          "ms_20": "346.9"
+        },
+        {
+          "query": "What language(s) is the model tested on?",
+          "document": "1910.03355.pdf",
+          "page": "5",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "462.5",
+          "ms_20": "336.7"
+        },
+        {
+          "query": "Do they compare against manually-created lexicons?",
+          "document": "1612.05202.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "1",
+          "ms_8": "290.4",
+          "ms_20": "509.8"
+        },
+        {
+          "query": "Do they compare to non-lexicon methods?",
+          "document": "1612.05202.pdf",
+          "page": "3",
+          "rank_8": "3",
+          "rank_20": "5",
+          "ms_8": "370.7",
+          "ms_20": "451.4"
+        },
+        {
+          "query": "What language pairs are considered?",
+          "document": "1612.05202.pdf",
+          "page": "1",
+          "rank_8": "miss",
+          "rank_20": "2",
+          "ms_8": "299.7",
+          "ms_20": "340.6"
+        },
+        {
+          "query": "what is the baseline model",
+          "document": "1703.05320.pdf",
+          "page": "8",
+          "rank_8": "miss",
+          "rank_20": "1",
+          "ms_8": "311.6",
+          "ms_20": "320.6"
+        },
+        {
+          "query": "What contribute to improve the accuracy on legal question answering task?",
+          "document": "1703.05320.pdf",
+          "page": "4",
+          "rank_8": "miss",
+          "rank_20": "miss",
+          "ms_8": "365.1",
+          "ms_20": "422.6"
+        }
+      ]
+    },
+    {
+      "id": "qasper-mock-budget",
+      "title": "QASPER mock window diagnostic",
+      "title_zh": "QASPER mock 窗口诊断",
+      "method": "Paired windows 8 and 20 on one frozen fusion ranking, using PyMuPDF, mock-hash-384, RRF, and no reranker. Window membership is a truncation upper bound, not a reranked top 5.",
+      "method_zh": "在同一条冻结融合排序上对照窗口 8 与 20，使用 PyMuPDF、mock-hash-384、RRF，且无重排。窗口命中只是截断上界，不是重排后的前五。",
+      "scope": "Same 12 documents and 36 questions. recall_k stays 80. This diagnostic is not MiniLM and does not adopt budget 20.",
+      "scope_zh": "同样 12 篇文档、36 道题。recall_k 保持 80。该诊断不是 MiniLM，也不采纳预算 20。",
+      "semantics": "historical_frozen",
+      "comparison": "within_protocol",
+      "gold": false,
+      "verified": true,
+      "runnable": false,
+      "metrics": [
+        {
+          "label": "Window hit",
+          "label_zh": "窗口命中",
+          "value": "6/36 vs 20/36",
+          "comparable": true
+        },
+        {
+          "label": "Unreranked top 5",
+          "label_zh": "无重排前五",
+          "value": "3/36 vs 3/36",
+          "comparable": true
+        },
+        {
+          "label": "Window gain / loss",
+          "label_zh": "窗口增减",
+          "value": "+14 / -0",
+          "comparable": true
+        },
+        {
+          "label": "Adopt budget 20",
+          "label_zh": "采纳预算 20",
+          "value": "false",
+          "comparable": false
+        },
+        {
+          "label": "Embedder",
+          "label_zh": "嵌入",
+          "value": "mock-hash-384",
+          "comparable": false
+        }
+      ],
+      "cli": [
+        ".venv/bin/python -u benchmarks/run_qasper_holdout_candidate_budget.py"
+      ],
+      "dataset_path": "benchmarks/fixtures/qasper_weak_holdout.json",
+      "sources": [
+        {
+          "label": "Dataset fixture",
+          "label_zh": "数据清单",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/benchmarks/fixtures/qasper_weak_holdout.json"
+        },
+        {
+          "label": "QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md",
+          "label_zh": "QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md",
+          "href": "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.2.9/docs/QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md"
+        }
+      ],
+      "reports": [
+        {
+          "id": "mock-window",
+          "label": "Mock window result",
+          "label_zh": "Mock 窗口结果",
+          "sha256": "abddf520c7954eddbe12c0169af6efc5e5f505b07ef1fd88fa7a936cd1c5b248",
+          "release_url": "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/benchmarks/evidence/qasper-holdout-candidate-budget-2026-12-08/result.json",
+          "asset": "qasper-mock-candidate-budget.json"
+        }
+      ],
+      "columns": [
+        {
+          "key": "query",
+          "label": "Query",
+          "label_zh": "问题"
+        },
+        {
+          "key": "document",
+          "label": "Document",
+          "label_zh": "文档"
+        },
+        {
+          "key": "page",
+          "label": "Page",
+          "label_zh": "页"
+        },
+        {
+          "key": "fused_rank",
+          "label": "Fusion rank",
+          "label_zh": "融合名次"
+        },
+        {
+          "key": "window_8",
+          "label": "Window 8",
+          "label_zh": "窗口 8"
+        },
+        {
+          "key": "window_20",
+          "label": "Window 20",
+          "label_zh": "窗口 20"
+        },
+        {
+          "key": "top5",
+          "label": "Top 5",
+          "label_zh": "前五"
+        }
+      ],
+      "rows": [
+        {
+          "query": "What were the baseline methods?",
+          "document": "1907.00937.pdf",
+          "page": "7",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What dataset is used for training?",
+          "document": "1907.00937.pdf",
+          "page": "5",
+          "fused_rank": "8",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "Is this model trained in unsuperized manner?",
+          "document": "2001.05540.pdf",
+          "page": "3",
+          "fused_rank": "1",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "true"
+        },
+        {
+          "query": "How much is BELU score difference between proposed approach and insertion-only method?",
+          "document": "2001.05540.pdf",
+          "page": "3",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "how does end of utterance and token tags affect the performance",
+          "document": "1802.02614.pdf",
+          "page": "9",
+          "fused_rank": "7",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "what are the baselines?",
+          "document": "1802.02614.pdf",
+          "page": "1",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "what kind of conversations are in the douban conversation corpus?",
+          "document": "1802.02614.pdf",
+          "page": "5",
+          "fused_rank": "4",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "true"
+        },
+        {
+          "query": "what pretrained word embeddings are used?",
+          "document": "1802.02614.pdf",
+          "page": "6",
+          "fused_rank": "6",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "Is there a metric that also rewards good stylistic response?",
+          "document": "2004.02214.pdf",
+          "page": "6",
+          "fused_rank": "61",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What are existing baseline models on these benchmark datasets?",
+          "document": "2004.02214.pdf",
+          "page": "5",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "On what two languages is experimented on?",
+          "document": "2004.02214.pdf",
+          "page": "4",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What three benchmark datasets are used?",
+          "document": "2004.02214.pdf",
+          "page": "4",
+          "fused_rank": "9",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What sizes were their datasets?",
+          "document": "1910.10762.pdf",
+          "page": "1",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "How many layers does their model have?",
+          "document": "1910.10762.pdf",
+          "page": "2",
+          "fused_rank": "10",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What is their model's architecture?",
+          "document": "1910.10762.pdf",
+          "page": "1",
+          "fused_rank": "24",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What languages did they use?",
+          "document": "1910.10762.pdf",
+          "page": "2",
+          "fused_rank": "11",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What are the three SOTA models evaluated?",
+          "document": "1909.02855.pdf",
+          "page": "2",
+          "fused_rank": "9",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What is the morphological constraint added?",
+          "document": "1909.02855.pdf",
+          "page": "8",
+          "fused_rank": "10",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What inter-annotator agreement did they obtain?",
+          "document": "2003.08437.pdf",
+          "page": "3",
+          "fused_rank": "15",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "How did they annotate the corpus?",
+          "document": "2003.08437.pdf",
+          "page": "3",
+          "fused_rank": "9",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What is the size of the corpus?",
+          "document": "2003.08437.pdf",
+          "page": "4",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "How do they define their tokens (words, word-piece)?",
+          "document": "1912.03010.pdf",
+          "page": "1",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+          "document": "1912.03010.pdf",
+          "page": "4",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "By how much did the new model outperform multilingual BERT?",
+          "document": "1912.07076.pdf",
+          "page": "5",
+          "fused_rank": "33",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What previous proposed methods did they explore?",
+          "document": "1912.07076.pdf",
+          "page": "2",
+          "fused_rank": "16",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What was the new Finnish model trained on?",
+          "document": "1912.07076.pdf",
+          "page": "2",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What previous approaches are presented for comparison?",
+          "document": "1910.03355.pdf",
+          "page": "6",
+          "fused_rank": "12",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What kind of data is used to train the model?",
+          "document": "1910.03355.pdf",
+          "page": "5",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "Does proposed approach use neural networks?",
+          "document": "1910.03355.pdf",
+          "page": "4",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What machine learning techniques are used in the model architecture?",
+          "document": "1910.03355.pdf",
+          "page": "4",
+          "fused_rank": "miss",
+          "window_8": "false",
+          "window_20": "false",
+          "top5": "false"
+        },
+        {
+          "query": "What language(s) is the model tested on?",
+          "document": "1910.03355.pdf",
+          "page": "5",
+          "fused_rank": "10",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "Do they compare against manually-created lexicons?",
+          "document": "1612.05202.pdf",
+          "page": "4",
+          "fused_rank": "20",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "Do they compare to non-lexicon methods?",
+          "document": "1612.05202.pdf",
+          "page": "3",
+          "fused_rank": "3",
+          "window_8": "true",
+          "window_20": "true",
+          "top5": "true"
+        },
+        {
+          "query": "What language pairs are considered?",
+          "document": "1612.05202.pdf",
+          "page": "1",
+          "fused_rank": "16",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "what is the baseline model",
+          "document": "1703.05320.pdf",
+          "page": "8",
+          "fused_rank": "15",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        },
+        {
+          "query": "What contribute to improve the accuracy on legal question answering task?",
+          "document": "1703.05320.pdf",
+          "page": "4",
+          "fused_rank": "15",
+          "window_8": "false",
+          "window_20": "true",
+          "top5": "false"
+        }
+      ]
+    }
+  ]
+}

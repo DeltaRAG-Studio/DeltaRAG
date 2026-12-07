@@ -31,12 +31,21 @@ const SETTINGS_TABS: Record<string, MessageKey> = {
   mcp: "settings.tabMcp",
   skills: "settings.tabSkills",
   teams: "settings.tabRbac",
+  users: "settings.tabUsers",
   im: "settings.tabIm",
   others: "settings.tabOthers",
   api: "settings.tabApi",
   lab: "settings.tabLab",
   about: "settings.tabAbout",
 };
+
+export function formatDocumentTitle(
+  pathname: string,
+  t: (key: MessageKey) => string,
+): string {
+  const key = resolveTitleKey(pathname);
+  return key ? `${t(key)} · DeltaRAG Studio` : "DeltaRAG Studio";
+}
 
 function resolveTitleKey(pathname: string): MessageKey | null {
   const settings = pathname.match(/^\/settings\/([^/]+)/);
@@ -57,8 +66,7 @@ export function PageTitleManager() {
   const { t } = useI18n();
 
   useEffect(() => {
-    const key = resolveTitleKey(pathname);
-    document.title = key ? `${t(key)} · DeltaRAG Studio` : "DeltaRAG Studio";
+    document.title = formatDocumentTitle(pathname, t);
   }, [pathname, t]);
 
   return null;

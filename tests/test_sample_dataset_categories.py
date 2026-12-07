@@ -11,6 +11,7 @@ from deltarag.config import DeltaRAGConfig
 from deltarag.engine import public_samples
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.api import create_app
+from tests.sample_pack_http import isolate_cache, release_bytes
 
 BUILTINS = {"dynamic_sla_policy", "dynamic_architecture_rfc"}
 BUNDLED_STATIC = {"beir_scifact", "beir_nfcorpus", "beir_fiqa", "hotpotqa_distractor"}
@@ -46,11 +47,24 @@ def test_sample_category_metadata_is_available_without_local_assets(
 ) -> None:
     empty_datasets = tmp_path / "datasets"
     empty_datasets.mkdir()
+    calls: list[str] = []
+    isolate_cache(monkeypatch, tmp_path / "cache", release_bytes(calls))
     monkeypatch.setattr(public_samples, "DATASETS_DIR", empty_datasets)
     listed = public_samples.list_sample_datasets()
+    assert calls == []
     ready = {row["id"]: row for row in listed if row["unavailable_reason"] is None}
     assert ready.keys() == BUNDLED_STATIC | BUILTINS
     assert all(row["docs_count"] > 0 for row in ready.values())
+    for row in listed:
+        if row["id"] in BUILTINS:
+            assert row["included"] and not row["remote"] and not row["downloadable"]
+        elif row["id"] in BUNDLED_STATIC:
+            assert not row["included"] and row["remote"] and row["downloadable"]
+            assert row["cases"] == []
+        else:
+            assert row["unavailable_reason"] == "missing"
+            assert row["setup"]
+            assert not row["downloadable"] and not row["included"]
 
     with _client(tmp_path) as client:
         response = client.get("/api/v1/collections/sample-datasets")
@@ -78,19 +92,24 @@ def test_sample_category_metadata_is_available_without_local_assets(
     {"documents": [{"asset": "missing.pdf"}]},
     {"corpus_jsonl": "missing.jsonl"},
 ])
-def test_bundled_sample_replaces_local_pack_with_missing_assets(
+def test_broken_local_pack_stays_remote_until_import_downloads_release(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     local_pack: dict[str, Any],
 ) -> None:
     studio = tmp_path / "studio"
     studio.mkdir()
+    calls: list[str] = []
+    isolate_cache(monkeypatch, tmp_path / "cache", release_bytes(calls))
     (studio / "beir_scifact.json").write_text(json.dumps(local_pack), encoding="utf-8")
     monkeypatch.setattr(public_samples, "DATASETS_DIR", tmp_path)
     row = next(row for row in public_samples.list_sample_datasets() if row["id"] == "beir_scifact")
+    assert calls == []
+    assert row["downloadable"] and row["remote"] and not row["included"]
     assert row["unavailable_reason"] is None
     with _client(tmp_path) as client:
         assert len(_import(client, "beir_scifact")) == row["docs_count"] > 0
+    assert calls and all(url.startswith("https://raw.githubusercontent.com/") for url in calls)
 
 
 def test_static_and_dynamic_imports_are_disjoint_and_keep_revision_history(
@@ -104,6 +123,10 @@ def test_static_and_dynamic_imports_are_disjoint_and_keep_revision_history(
         '"text": "Static benchmark text."}], "cases": []}',
         encoding="utf-8",
     )
+    def fail_closed(url: str) -> bytes:
+        raise AssertionError(url)
+
+    isolate_cache(monkeypatch, tmp_path / "cache", fail_closed)
     monkeypatch.setattr(public_samples, "DATASETS_DIR", tmp_path)
     with _client(tmp_path) as client:
         created = client.post("/api/v1/collections", json={"name": "static-samples"})

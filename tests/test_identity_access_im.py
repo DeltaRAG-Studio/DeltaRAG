@@ -63,7 +63,11 @@ def test_smtp_test_uses_unsaved_draft_without_persisting(smtp_client) -> None:
     assert smtp["from_address"] == "sender@example.test"
     assert smtp["port"] == 465
     assert smtp["security"] == "ssl"
-    assert "http://testserver/login" in send_email.await_args.kwargs["html"]
+    message = send_email.await_args.kwargs
+    assert message["subject"] == "DeltaRAG SMTP test"
+    assert "http://testserver/login" in message["html"]
+    assert "SMTP delivery works" in message["html"]
+    assert "Open DeltaRAG Studio" in message["text"]
     assert client.portal.call(svc.storage.get_setting, IDENTITY_CONFIG_KEY) == before
 
 

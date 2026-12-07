@@ -3,15 +3,28 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from collections.abc import AsyncIterator
 from typing import Any, Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, Field, field_validator
 
 from deltarag.engine.benchmark_inputs import BenchmarkQuery, CustomBenchmarkDataset
+from deltarag.engine.benchmark_research import (
+    ResearchError,
+    download_verified_report,
+    is_recorded_study,
+)
+from deltarag.engine.benchmark_research import (
+    catalog as research_catalog,
+)
+from deltarag.engine.benchmark_research import (
+    replay as research_replay,
+)
 from deltarag.engine.demo_mode import DEMO_BENCHMARK_DATASET, enforce_demo_rate_limit
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.usage import usage_actor
@@ -27,6 +40,13 @@ class BenchmarkRequest(BaseModel):
     top_k: int = Field(default=10, ge=10, le=50)
     latency_mode: Literal["fast", "accurate"] = "accurate"
     fusion_mode: Literal["rrf", "potas"] = "rrf"
+
+    @field_validator("dataset")
+    @classmethod
+    def recorded_evidence_is_not_a_run(cls, value: str) -> str:
+        if is_recorded_study(value):
+            raise ValueError("Recorded research evidence cannot be launched as a benchmark run.")
+        return value
 
 
 async def start_benchmark(
@@ -132,6 +152,47 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             headers={
                 "Cache-Control": "no-cache",
                 "X-Accel-Buffering": "no",
+            },
+        )
+
+    @router.get("/api/v1/benchmark/research")
+    async def research(request: Request) -> dict[str, Any]:
+        scope = "docs:read" if svc.cfg.demo.enabled else "benchmark:run"
+        await access.authorize_programmatic(request, scope=scope)
+        return research_catalog()
+
+    @router.get("/api/v1/benchmark/research/{study_id}/replay")
+    async def research_rows(study_id: str, request: Request) -> dict[str, Any]:
+        scope = "docs:read" if svc.cfg.demo.enabled else "benchmark:run"
+        await access.authorize_programmatic(request, scope=scope)
+        try:
+            return research_replay(study_id)
+        except ResearchError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+    @router.post("/api/v1/benchmark/research/{study_id}/report")
+    async def research_report(study_id: str, request: Request, report_id: str) -> Response:
+        scope = "docs:read" if svc.cfg.demo.enabled else "benchmark:run"
+        await access.authorize_programmatic(request, scope=scope)
+        if svc.cfg.demo.enabled:
+            raise HTTPException(
+                status_code=403,
+                detail="Online demo mode can view recorded research evidence but cannot download release reports.",
+            )
+        try:
+            body, asset = await download_verified_report(study_id, report_id)
+        except ResearchError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+        except (httpx.HTTPError, OSError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="The pinned GitHub release could not be downloaded.") from exc
+        return Response(
+            content=body,
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="{asset}"',
+                "X-Content-SHA256": hashlib.sha256(body).hexdigest(),
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
             },
         )
 

@@ -5,6 +5,36 @@ All notable changes to **DeltaRAG** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.9] - 2026-12-08
+
+### Added
+
+- Optional native Docling parsing in Full deployments via the `docling` component, with separate versioned container images and persistent model caching.
+- Studio shows the active PDF parser and indicates when the MinerU option delegates to a fallback.
+- A shared SQLite and PostgreSQL baseline for PDF upload, lexical searchability and vector readiness (DR-RM-02, #10).
+- Paired parser and retrieval-stage evidence on the frozen public QASPER holdout.
+- Japanese Studio localization with browser detection, persisted language selection, and Japanese formatting.
+- A sign-in skeleton for the route bundle and session check, using the Studio skeleton components.
+- LivingDocBench intake for public PDF revisions with byte verification and draft page diffs.
+- A platform-only `/settings/users` page for searching, creating, editing, and deleting workspaces and managing users across tenants.
+- A research panel on `/benchmark` with verified LivingDocBench and QASPER result replay, downloadable reports, and local reproduction commands.
+- RRF and PoTAS fusion selection for live benchmark runs, plus official source links for full BEIR corpora.
+- Separate benchmark evidence archive and SHA-256 checksum file for release downloads.
+
+### Changed
+
+- Adopted Studio styling across SMTP test, verification, password reset, and invitation emails. The SMTP test now confirms delivery in its own message.
+- Updated the Chinese Alibaba Cloud Bailian label to 「国际版」 and refreshed the README showcase with six English light-theme screenshots.
+- Download the four compact BEIR and HotpotQA Overview packs on first import from the matching GitHub tag and cache them after SHA-256 verification. The dynamic examples and DeltaRAG Core continue to run offline.
+- Move bulk archived research results out of the Python source distribution. Keep the pinned Exp 6 evidence used by the offline LivingDocBench scorecard.
+- Keep tool calls open through the current reply. Collapse thinking when it finishes and open existing conversations with both timelines collapsed.
+
+### Fixed
+
+- Restored the colorful confetti in the installed-version release dialog, respecting reduced-motion settings.
+- Repaired LivingDocBench's offline rebuild baseline after the storage layer began verifying the collection's embedding binding on commit.
+- Corrected the workspace deletion confirmation to identify the knowledge bases and conversations that are deleted.
+
 ## [0.2.8] - 2026-12-07
 
 ### Added
@@ -341,7 +371,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.8...HEAD
 [0.2.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.2...v0.2.3

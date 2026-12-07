@@ -34,11 +34,11 @@ Interface en anglais avec thème clair et documents d’exemple publics.
 
 | Vue d’ensemble | Recherche historique |
 | --- | --- |
-| [![Vue d’ensemble](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Recherche historique](docs/screenshots/historical-search.png)](docs/screenshots/historical-search.png) |
+| [![Vue d’ensemble](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg) | [![Recherche historique](docs/screenshots/historical-search.jpg)](docs/screenshots/historical-search.jpg) |
 | **Plan en anneaux** | **Plan en carte arborescente** |
-| [![Plan en anneaux](docs/screenshots/outline-ring.png)](docs/screenshots/outline-ring.png) | [![Plan en carte arborescente](docs/screenshots/outline-treemap.png)](docs/screenshots/outline-treemap.png) |
-
-[Comparaison de versions](docs/screenshots/version-comparison.png)
+| [![Plan en anneaux](docs/screenshots/outline-ring.jpg)](docs/screenshots/outline-ring.jpg) | [![Plan en carte arborescente](docs/screenshots/outline-treemap.jpg)](docs/screenshots/outline-treemap.jpg) |
+| **Comparaison de versions** | **Évaluations** |
+| [![Comparaison de versions](docs/screenshots/version-comparison.jpg)](docs/screenshots/version-comparison.jpg) | [![Évaluations](docs/screenshots/benchmark.jpg)](docs/screenshots/benchmark.jpg) |
 
 ## Pourquoi DeltaRAG ?
 
@@ -140,7 +140,7 @@ sh scripts/deploy.sh --wizard
 .\scripts\deploy.ps1 -Full -Components postgres
 ```
 
-Ouvrez `http://127.0.0.1:18080` et utilisez `.bootstrap-token` du dossier de données pour créer le premier administrateur. Les ports hôtes Docker utilisent par défaut une plage sans conflit `+10000` (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`, services internes liés à `127.0.0.1`). Quatre jeux statiques BEIR/HotpotQA et deux jeux dynamiques multi-versions sont intégrés dans l’image.
+Ouvrez `http://127.0.0.1:18080` et utilisez `.bootstrap-token` du dossier de données pour créer le premier administrateur. Les ports hôtes Docker utilisent par défaut une plage sans conflit `+10000` (Studio `18080`, ParadeDB `15432`, Qdrant `16333`/`16334`, Redis `16379`, RustFS `19000`/`19001`, vLLM `18001`–`18003`, Ollama `21434`, services internes liés à `127.0.0.1`). Deux exemples multiversions sont disponibles hors ligne. Les quatre jeux BEIR/HotpotQA sont téléchargés depuis le tag GitHub correspondant au premier import, puis mis en cache.
 
 ### Mettre à jour, sauvegarder ou activer la mise à jour auto
 
@@ -160,6 +160,8 @@ sh scripts/deploy.sh --auto-update-disable
 ```
 
 Sans `--version` (ou avec `--latest`), l’image `latest` est utilisée. La mise à jour automatique s’adapte à l’OS — macOS (`launchd`), Linux (`systemd --user` / `crontab`) et Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Utilisez `--plan` pour prévisualiser.
+
+En mode Full, ajoutez `docling` aux composants choisis pour activer l’analyse native, à partir d’une version qui fournit cette image. [Commandes et modèles requis](README.md#upgrade-auto-update-or-extend-a-deployment).
 
 ### Mode Démo en Ligne (coût API nul, bac à sable en 1 clic)
 

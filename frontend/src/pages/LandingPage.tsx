@@ -24,6 +24,7 @@ import { LandingBenchmarkStats } from "@/components/landing/LandingBenchmarkStat
 import { OfflineBanner } from "@/components/layout/PwaManager";
 import { APP_VERSION } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -37,7 +38,7 @@ type AuthMode = "login" | "register";
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const { theme, setTheme } = useWorkspaceStore();
   const {
     loaded,
@@ -191,7 +192,11 @@ export function LandingPage() {
     }
   };
 
-  if (loaded && currentUser) {
+  if (!loaded) {
+    return <LoginSkeleton />;
+  }
+
+  if (currentUser) {
     const dest = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/overview";
     return <Navigate to={dest} replace />;
   }
@@ -498,12 +503,6 @@ export function LandingPage() {
 
           {/* Centered Auth Panel */}
           <div className={cn("mx-auto my-auto w-full py-6 sm:py-8", experimentalLoginPrism ? "max-w-[416px]" : "max-w-[392px]")}>
-            {!loaded ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 text-fg-muted">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span className="text-xs">{locale === "zh" ? "正在加载…" : "Loading…"}</span>
-              </div>
-            ) : (
               <div className="relative">
                 <div
                   className={cn(
@@ -986,7 +985,6 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-            )}
           </div>
 
           {/* Bottom Legal Links */}

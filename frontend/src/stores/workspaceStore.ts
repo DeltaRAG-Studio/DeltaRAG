@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export type ThemePreference = "system" | "light" | "dark";
-export type LocalePreference = "system" | "zh" | "zh-TW" | "en" | "de" | "fr" | "es";
+export type LocalePreference = "system" | "zh" | "zh-TW" | "en" | "de" | "fr" | "es" | "ja";
 
 const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
   "system",
@@ -11,6 +11,7 @@ const VALID_LOCALE_PREFS: ReadonlySet<string> = new Set([
   "de",
   "fr",
   "es",
+  "ja",
 ]);
 
 function readBool(key: string, fallback: boolean): boolean {

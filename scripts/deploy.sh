@@ -69,7 +69,7 @@ DeltaRAG launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
   --latest               shorthand for --upgrade --version latest
   --version <tag>        target for --upgrade: latest or vX.Y.Z (default: latest)
   --lite-to-full         preserve Lite data and add selected Full services
-  --components <csv>     with --full or --lite-to-full: postgres,qdrant,rustfs,redis,vllm,ollama
+  --components <csv>     with --full or --lite-to-full: postgres,qdrant,rustfs,redis,vllm,ollama,docling
   --auto-update          install persistent background auto-update (polls GitHub Releases every 60 min)
   --auto-update-disable  stop and remove the background auto-update schedule for this deployment
   --auto-update-status   show auto-update scheduler status, current version, and recent log lines
@@ -227,6 +227,8 @@ if [ "$MODE" = "lite" ]; then
 fi
 
 SERVICES=""
+IMAGE_SUFFIX=""
+DELTARAG_BUILD_TARGET=runtime
 if [ "$ORIG_MODE" = full ] && [ -z "$COMPONENTS" ] && [ -s "$STATE" ]; then
   COMPONENTS=$(cat "$STATE")
 fi
@@ -251,6 +253,7 @@ if [ -n "$COMPONENTS" ]; then
       redis) DELTARAG_CACHE_BACKEND=redis ;;
       vllm) PROFILE=vllm ;;
       ollama) OLLAMA=1 ;;
+      docling) IMAGE_SUFFIX=-docling; DELTARAG_BUILD_TARGET=docling ;;
       *) echo "Unknown component: $component" >&2; exit 2 ;;
     esac
   done
@@ -283,12 +286,25 @@ BACKING_SERVICES="$SERVICES"
 if [ -n "$PROXY" ]; then SERVICES="$SERVICES $PROXY"; fi
 
 if [ "$UPGRADE" -eq 1 ]; then
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
+  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION$IMAGE_SUFFIX"
   BUILD=0
 elif [ -s "$IMAGE_STATE" ]; then
+  recorded_components=""
+  if [ -s "$STATE" ]; then recorded_components=$(cat "$STATE"); fi
+  case ",$recorded_components," in
+    *,docling,*) recorded_suffix=-docling ;;
+    *) recorded_suffix="" ;;
+  esac
+  if [ "$ACTION" = up ] && [ "$IMAGE_SUFFIX" != "$recorded_suffix" ]; then
+    echo "Use --upgrade when changing the Docling component on an image-based deployment." >&2
+    exit 2
+  fi
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
   BUILD=0
+elif [ -n "$IMAGE_SUFFIX" ]; then
+  DELTARAG_IMAGE="deltarag-full-docling:local"
 fi
+export DELTARAG_BUILD_TARGET
 case "$BIND_HOST" in
   localhost) APP_BIND=127.0.0.1 ;;
   *:*) case "$BIND_HOST" in \[*\]) APP_BIND="$BIND_HOST" ;; *) APP_BIND="[$BIND_HOST]" ;; esac ;;
@@ -498,6 +514,7 @@ read_current_version() {
     case "$img" in
       *:v*)
         cur="${img##*:}"
+        cur="${cur%-docling}"
         if is_valid_release_tag "$cur"; then
           printf '%s\n' "$cur"
           return 0
@@ -764,7 +781,7 @@ auto_update_once() {
   autoupdate_log "New release detected: ${current_tag:-unknown} -> $latest_tag. Upgrading ($MODE)..."
   UPGRADE=1
   VERSION="$latest_tag"
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
+  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION$IMAGE_SUFFIX"
   BUILD=0
   export DELTARAG_IMAGE
   ACTION="up"
@@ -790,6 +807,7 @@ if [ "$PLAN" -eq 1 ]; then
     *)
       printf 'action=%s\nmode=%s\ndata=%s\nservices=app%s\nimage=%s\nproxy=%s\ndomain=%s\n' \
         "$ACTION" "$MODE" "$DATA_DIR" "$SERVICES" "${DELTARAG_IMAGE:-local build}" "$PROXY" "$DOMAIN"
+      printf 'build_target=%s\n' "$DELTARAG_BUILD_TARGET"
       ;;
   esac
   exit 0

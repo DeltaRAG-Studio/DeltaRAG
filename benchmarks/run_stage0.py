@@ -76,16 +76,18 @@ async def upsert(
             valid_from=valid_from,
         )
     collection = await svc.ensure_collection(COLLECTION)
-    # Invoke the engine's existing forced replacement path without changing the actual model.
-    # A plain rebuild has no cross-version similarity alignment or persistent embedding cache.
-    forced = collection.model_copy(update={"embed_model": "stage0-rebuild-sentinel"})
+    # Trigger the engine's full-replacement branch with a temporary embedder name.
+    # Mock vectors ignore model_name, and the stored collection binding stays real so
+    # commit_delta still checks the production embedding guard. A plain rebuild has no
+    # cross-version similarity alignment or persistent embedding cache.
     with (
+        patch.object(svc.embedder, "model_name", "stage0-rebuild-sentinel"),
         patch.object(svc.storage, "get_cached_embeddings", return_value={}),
         patch.object(svc.storage, "put_cached_embeddings", return_value=None),
         patch.object(svc.diff_engine, "_two_stage_evolution_align", return_value=({}, [])),
     ):
         return await svc.diff_engine.upsert(
-            collection=forced,
+            collection=collection,
             external_id=DOCUMENT,
             title=title,
             file_path=path,

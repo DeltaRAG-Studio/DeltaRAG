@@ -26,7 +26,7 @@ Docling 前五净增加 6 题，保住了原先的 3 个前五命中。前五差
 
 ## 复现
 
-将 12 份 PDF 放在 `benchmarks/datasets/qasper-weak-holdout/`。文件名使用 `<arXiv ID>.pdf`，下载地址为 `https://arxiv.org/pdf/<arXiv ID>`，以已提交的校验值核对内容。Docling 环境可用 Full 部署镜像，或在本机安装 `--extra docling`。
+将 12 份 PDF 放在 `benchmarks/datasets/qasper-weak-holdout/`。文件名使用 `<arXiv ID>.pdf`，下载地址为 `https://arxiv.org/pdf/<arXiv ID>`，以已提交的校验值核对内容。Docling 环境可在本机安装 `--extra docling`，或在 Full 部署中加入 `docling` sidecar。基准脚本仍调用本机已安装的 Docling。
 
 ```bash
 uv run --no-sync python benchmarks/run_qasper_holdout_parser_stages.py \

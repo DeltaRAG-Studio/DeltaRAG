@@ -161,7 +161,7 @@ sh scripts/deploy.sh --auto-update-disable
 
 Ohne `--version` (oder mit `--latest`) wird `latest` geladen. Auto-Update nutzt je nach System macOS `launchd`, Linux `systemd --user` / `crontab` oder unter Windows PowerShell den Task Scheduler (`.\scripts\deploy.ps1 -AutoUpdate`). `--plan` zeigt die Auswahl vorab an.
 
-Für natives Docling im Full-Modus ergänze die gewünschten Komponenten um `docling` (ab Releases mit Docling-Image). [Befehle und Modellanforderungen](README.md#upgrade-auto-update-or-extend-a-deployment).
+Für Docling im Full-Modus ergänze die Komponenten um `docling`. Das startet den offiziellen Docling-Serve-Sidecar nur im Compose-Netz; das App-Image bleibt das Standard-Image. [Befehle](README.md#upgrade-auto-update-or-extend-a-deployment).
 
 ### Online-Demo-Modus (keine API-Kosten, 1-Klick-Sandbox)
 

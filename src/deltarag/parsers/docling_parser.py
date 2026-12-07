@@ -20,6 +20,12 @@ from deltarag.engine.hasher import (
 )
 from deltarag.models import BBox, ChunkRecord, CrossRefEdge, ParsedUnit, TocNode
 from deltarag.parsers.base import BaseParser, ParseResult
+from deltarag.parsers.docling_serve import (
+    SIDECAR_FINGERPRINT_NAME,
+    DoclingServeError,
+    docling_serve_url,
+    parse_with_docling_serve,
+)
 from deltarag.parsers.heading_infer import (
     EXPLICIT_STRUCTURE_CONFIDENCE,
     SYNTHETIC_STRUCTURE_CONFIDENCE,
@@ -1142,18 +1148,27 @@ class DoclingParser(BaseParser):
 
         page_fps: dict[str, str] = {}
         if ext == "pdf":
-            ocr_signature = ""
-            if self.cfg.ocr_fallback == "scanned_only":
-                provider = self._resolve_ocr_provider()
-                if provider.available:
-                    ocr_signature = f"{self.cfg.ocr_provider}:{provider.model_signature}"
-            page_fps = compute_pdf_page_fingerprints(
-                file_path,
-                parser_signature=f"{self.name}:{self.cfg.render_dpi}",
-                scanned_ocr_signature=ocr_signature,
-            )
+            # Installed Docling and the PyMuPDF fallback keep the historical
+            # `docling:{dpi}` signature. The sidecar hash is separate so a
+            # fallback page is not reused as a sidecar page.
+            fingerprint_name = self.name
+            if not is_docling_installed() and docling_serve_url():
+                fingerprint_name = SIDECAR_FINGERPRINT_NAME
+            page_fps = self._pdf_fingerprints(file_path, fingerprint_name)
         return self._parse_fingerprinted_document(
             file_path, ext, root_section, page_fps, prev_page_fingerprints, prev_active_chunks
+        )
+
+    def _pdf_fingerprints(self, file_path: Path, parser_name: str) -> dict[str, str]:
+        ocr_signature = ""
+        if self.cfg.ocr_fallback == "scanned_only":
+            provider = self._resolve_ocr_provider()
+            if provider.available:
+                ocr_signature = f"{self.cfg.ocr_provider}:{provider.model_signature}"
+        return compute_pdf_page_fingerprints(
+            file_path,
+            parser_signature=f"{parser_name}:{self.cfg.render_dpi}",
+            scanned_ocr_signature=ocr_signature,
         )
 
     def _parse_fingerprinted_document(
@@ -1164,6 +1179,7 @@ class DoclingParser(BaseParser):
         page_fps: dict[str, str],
         prev_page_fingerprints: dict[str, str] | None = None,
         prev_active_chunks: list[ChunkRecord] | None = None,
+        allow_sidecar: bool = True,
     ) -> ParseResult:
         pages_total = len(page_fps) if ext == "pdf" else 1
         dirty_ranges: list[tuple[int, int]] | None = None
@@ -1214,6 +1230,7 @@ class DoclingParser(BaseParser):
             invalidated_old_pages,
         )
         use_docling = is_docling_installed()
+        serve_url = "" if use_docling else docling_serve_url()
 
         new_units: list[ParsedUnit] = []
         dirty_headings: list[HeadingRec] = []
@@ -1233,6 +1250,38 @@ class DoclingParser(BaseParser):
                     root_section=root_section,
                 )
             parser_used = "docling"
+        elif serve_url and allow_sidecar:
+            try:
+                new_units, dirty_headings = parse_with_docling_serve(
+                    file_path, dirty_ranges, root_section=root_section, cfg=self.cfg
+                )
+            except DoclingServeError as exc:
+                if ext != "pdf":
+                    raise RuntimeError(
+                        f"Parsing '.{ext}' requires Docling. Install with: uv sync --extra docling. "
+                        f"Sidecar request failed: {exc}"
+                    ) from exc
+                # Drop the sidecar reuse plan. Replanning with `docling:{dpi}`
+                # keeps fallback pages from being cached or mixed as sidecar pages.
+                return self._parse_fingerprinted_document(
+                    file_path,
+                    ext,
+                    root_section,
+                    self._pdf_fingerprints(file_path, self.name),
+                    prev_page_fingerprints,
+                    prev_active_chunks,
+                    allow_sidecar=False,
+                )
+            else:
+                if ext == "pdf":
+                    new_units = self._supplement_scanned_ocr(
+                        file_path,
+                        new_units,
+                        page_fps,
+                        dirty_ranges,
+                        root_section=root_section,
+                    )
+                parser_used = "docling-serve"
         elif ext == "pdf":
             new_units, dirty_headings = self._parse_pdf_pymupdf_fallback(
                 file_path,
@@ -1286,7 +1335,9 @@ class DoclingParser(BaseParser):
             )
         ):
             # Only the parse plan was invalidated. The current PDF's fingerprints are unchanged.
-            return self._parse_fingerprinted_document(file_path, ext, root_section, page_fps)
+            return self._parse_fingerprinted_document(
+                file_path, ext, root_section, page_fps, allow_sidecar=allow_sidecar
+            )
 
         # Reconstruct authoritative heading stack across all pages & update units' section_path cleanly
         heading_stack: list[tuple[int, str]] = []

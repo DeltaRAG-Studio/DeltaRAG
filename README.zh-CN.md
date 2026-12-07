@@ -181,7 +181,7 @@ Caddy 需通过公网 DNS 解析，并可从公网访问 TCP 80 和 443 端口�
 
 ### 本地开发（无需 Docker）
 
-默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。默认 Docker 镜像使用 PyMuPDF。原生 Docling 版面解析可通过 [Full 部署组件](#快速升级自动更新与-lite-转-full)或本地 `--extra docling` 启用。MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
+默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。默认 Docker 镜像使用 PyMuPDF。Docling 版面解析可通过 [Full 部署 sidecar](#快速升级自动更新与-lite-转-full)或本地 `--extra docling` 启用。MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
 
 ```bash
 # 1. 安装后端依赖（Python 3.12 + uv）
@@ -222,13 +222,13 @@ sh scripts/deploy.sh --auto-update-disable
 
 省略 `--version` 或使用 `--latest` 默认拉取 `latest`。Full 模式默认启用 PostgreSQL、Qdrant、RustFS 和 Redis。Lite 转 Full 会保留 SQLite 快照和本地附件。升级前自动备份，新镜像健康检查失败时会重启旧镜像。同一标签连续升级失败三次后，自动更新会跳过该标签。用 `--plan` 预览部署或自动更新计划，用 `--uninstall` 移除容器并保留数据与卷。
 
-Full 部署可选原生 Docling 版面解析。把 `docling` 加入要保留的组件清单。
+Full 部署可以把 `docling` 加入组件清单，启用官方 Docling Serve sidecar，而不再构建单独的应用镜像。
 
 ```bash
 sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --upgrade
 ```
 
-对应版本发布变体镜像后，启动器会拉取 `latest-docling`，指定 `--version vX.Y.Z` 时拉取 `vX.Y.Z-docling`。从源码全新部署可省略 `--upgrade` 在本地构建。Windows 对应参数为 `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`。首次原生解析可能下载版面模型，模型缓存保存在部署数据目录。使用区域视觉检索时，还需配置支持视觉的嵌入和精排模型。见[嵌入维度与兼容性](docs/EMBEDDING_DIMENSIONS.md)。
+应用容器仍使用标准镜像（`latest` 或 `vX.Y.Z`）。`docling` 组件只在 Compose 网络内启动 `ghcr.io/docling-project/docling-serve:v1.41.0`，不映射宿主机端口，并设置 `DELTARAG_DOCLING_SERVE_URL=http://docling:5001`。源码部署可省略 `--upgrade`，sidecar 仍会拉取该固定镜像。Windows 对应参数为 `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`。本机已安装 `docling` extra 时继续走进程内 SDK。Sidecar 返回带 provenance 的 JSON，PDF 区域图由 DeltaRAG 本地裁切；扫描页 OCR 与 PyMuPDF 回退仍在应用内。使用区域视觉检索时，还需配置支持视觉的嵌入和精排模型。见[嵌入维度与兼容性](docs/EMBEDDING_DIMENSIONS.md)。
 
 自动更新会按操作系统自动适配持久化调度器——**Linux**（优先 `systemd --user` timer，回退 `crontab`）、**macOS**（`launchd` LaunchAgent，登录/开机自启）、**Windows PowerShell**（`.\scripts\deploy.ps1 -AutoUpdate` 注册 Task Scheduler）——安装后台/自启任务前必须经用户明确确认（无人值守场景可显式传入 `--yes` / `-Yes`）。
 

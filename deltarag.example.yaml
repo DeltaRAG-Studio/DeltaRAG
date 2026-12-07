@@ -14,7 +14,8 @@ storage:
 
 parser:
   # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)
-  # 若未安装 docling 依赖，自动平滑回退到内置轻量解析以保证 Demo 可跑通
+  # 若未安装 docling 依赖，且未设置 DELTARAG_DOCLING_SERVE_URL，自动回退到 PyMuPDF。
+  # Full 部署的 docling 组件会把该变量设为 http://docling:5001（仅容器网络）。
   backend: "docling"
   enable_page_skip: true
   render_dpi: 150

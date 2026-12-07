@@ -81,6 +81,7 @@ $versionState = Join-Path $dataDirAbs ".deployment-version"
 $logFile = Join-Path $dataDirAbs "autoupdate.log"
 $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
 $releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "DeltaRAG-Studio/DeltaRAG" }
+$doclingServeImage = "ghcr.io/docling-project/docling-serve:v1.41.0"
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
 
@@ -107,8 +108,8 @@ if ($originalMode -eq "lite" -and (Test-Path $pendingState) -and
 }
 $backing = @()
 $postgres = $Full.IsPresent
-$imageSuffix = ""
 $buildTarget = "runtime"
+$useDocling = $false
 if ($Components) {
   foreach ($component in $Components.Split(",")) {
     switch ($component) {
@@ -118,7 +119,7 @@ if ($Components) {
       "redis" { $backing += "redis" }
       "vllm" { $Vllm = $true }
       "ollama" { $Ollama = $true }
-      "docling" { $imageSuffix = "-docling"; $buildTarget = "docling" }
+      "docling" { $useDocling = $true }
       default { throw "Unknown component: $component" }
     }
   }
@@ -126,17 +127,18 @@ if ($Components) {
     throw "-Full -Components requires postgres."
   }
   if ($postgres) { $backing = @("paradedb") + $backing }
+  if ($useDocling) { $backing += "docling" }
 } elseif ($Full) {
   $backing = @("paradedb", "qdrant", "rustfs", "redis")
 }
-$recordedImage = if (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
-$recordedDocling = (Test-Path $componentState) -and
-  ((Get-Content $componentState -Raw).Trim().Split(",") -contains "docling")
-if ($recordedImage -and -not ($Upgrade -or $AutoUpdateOnce -or $AutoUpdate -or $DisableAutoUpdate -or
-    $AutoUpdateStatus -or $Stop -or $Status -or $Logs -or $Backup -or $Restore -or $Uninstall) -and
-    $recordedDocling -ne ($buildTarget -eq "docling")) {
-  throw "Use -Upgrade when changing the Docling component on an image-based deployment."
+if ($useDocling) {
+  $env:DELTARAG_DOCLING_SERVE_URL = "http://docling:5001"
+  $env:DELTARAG_DOCLING_SERVE_IMAGE = $doclingServeImage
+} else {
+  Remove-Item Env:DELTARAG_DOCLING_SERVE_URL -ErrorAction SilentlyContinue
+  Remove-Item Env:DELTARAG_DOCLING_SERVE_IMAGE -ErrorAction SilentlyContinue
 }
+$recordedImage = if (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
 if ($Demo -and ($Ollama -or $Vllm)) { throw "Demo mode uses mock models." }
 if ($Vllm -and $mode -eq "lite") { throw "-Vllm requires -Full or -LiteToFull." }
 if ($Vllm) { $backing += @("vllm-embedding", "vllm-reranker", "vllm-llm") }
@@ -203,12 +205,13 @@ function Get-TickArgs {
 if ($Plan) {
   $services = @("app") + $backing
   if ($Proxy) { $services += $Proxy }
-  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version$imageSuffix" }
+  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version" }
     elseif ($recordedImage) { $recordedImage }
-    elseif ($imageSuffix) { "deltarag-full-docling:local" }
     else { "local build" }
+  $plannedDocling = if ($useDocling) { $doclingServeImage } else { "" }
   Write-Output "mode=$mode" "data=$DataDir" "services=$($services -join ' ')" "image=$plannedImage" "proxy=$Proxy" "domain=$Domain"
   Write-Output "build_target=$buildTarget"
+  Write-Output "docling_image=$plannedDocling"
   if ($AutoUpdate) {
     Write-Output "action=auto-update" "interval=${IntervalMinutes}m" "scheduler=task-scheduler" "command=$(Get-TickArgs)"
   } elseif ($AutoUpdateOnce) {
@@ -309,13 +312,11 @@ if ($LASTEXITCODE -ne 0) { throw "Cannot reach the Docker daemon. Start Docker D
 
 $env:DELTARAG_BUILD_TARGET = $buildTarget
 if ($Upgrade) {
-  $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version$imageSuffix"
+  $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version"
   $NoBuild = $true
 } elseif ($recordedImage) {
   $env:DELTARAG_IMAGE = $recordedImage
   $NoBuild = $true
-} elseif ($imageSuffix) {
-  $env:DELTARAG_IMAGE = "deltarag-full-docling:local"
 }
 
 $env:DELTARAG_APP_PORT = "$Port"

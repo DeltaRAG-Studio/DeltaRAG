@@ -144,7 +144,7 @@ sh scripts/deploy.sh --wizard
 
 `http://127.0.0.1:18080` を開き、データディレクトリの `.bootstrap-token` を使って最初のプラットフォーム管理者を登録します。既定の Docker ホストポートは競合回避のため `+10000` 帯に変更されています（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`、依存サービスは `127.0.0.1` のみ公開）。複数版の動的サンプル 2 件はオフラインで利用できます。BEIR/HotpotQA のサンプル 4 件は、初回のインポート時に対応する GitHub タグから取得してキャッシュします。
 
-Full モードではコンポーネント一覧に `docling` を追加すると、対応イメージが公開されたリリースでネイティブ解析を利用できます。[コマンドとモデル要件](README.md#upgrade-auto-update-or-extend-a-deployment)。
+Full モードのコンポーネントに `docling` を加えると、公式 Docling Serve sidecar（内部ネットワークのみ、ホストポートなし）で版面解析します。アプリイメージは標準のままです。[コマンド](README.md#upgrade-auto-update-or-extend-a-deployment)。
 
 ### 更新・自動更新とライフサイクル管理
 

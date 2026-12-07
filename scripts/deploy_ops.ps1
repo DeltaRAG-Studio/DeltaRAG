@@ -189,6 +189,10 @@ function Update-DeltaRagImage {
   $target = $env:DELTARAG_IMAGE
   & docker pull $target
   if ($LASTEXITCODE -ne 0) { throw "Failed to pull $target." }
+  if ($env:DELTARAG_DOCLING_SERVE_IMAGE) {
+    & docker pull $env:DELTARAG_DOCLING_SERVE_IMAGE
+    if ($LASTEXITCODE -ne 0) { throw "Failed to pull $($env:DELTARAG_DOCLING_SERVE_IMAGE)." }
+  }
   try {
     Start-Or-Migrate "--no-build"
   } catch {

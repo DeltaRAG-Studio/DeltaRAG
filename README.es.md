@@ -161,7 +161,7 @@ sh scripts/deploy.sh --auto-update-disable
 
 Sin `--version` (o con `--latest`) se descarga `latest`. La auto-actualización se adapta automáticamente a macOS (`launchd`), Linux (`systemd --user` / `crontab`) y Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Usa `--plan` para previsualizar.
 
-En modo Full, añade `docling` a los componentes seleccionados para activar el análisis nativo, a partir de una versión que incluya esa imagen. [Comandos y requisitos de modelos](README.md#upgrade-auto-update-or-extend-a-deployment).
+En modo Full, añade `docling` a los componentes para arrancar el sidecar oficial de Docling Serve, solo en la red de Compose. La imagen de la aplicación sigue siendo la estándar. [Comandos](README.md#upgrade-auto-update-or-extend-a-deployment).
 
 ### Modo Demo en Línea (costo API cero, sandbox en 1 clic)
 

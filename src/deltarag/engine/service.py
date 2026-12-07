@@ -119,7 +119,7 @@ from deltarag.models import (
     WebSearchSettingsView,
 )
 from deltarag.parsers.base import ParseResult
-from deltarag.parsers.factory import create_parser, is_docling_available
+from deltarag.parsers.factory import create_parser, health_parser_backend, is_docling_available
 from deltarag.providers.base import ModalInput
 from deltarag.providers.factory import (
     create_embedder,
@@ -3005,7 +3005,7 @@ class DeltaRAGService:
             status="degraded" if rls_warning else "ok",
             version=__version__,
             storage_backend=self.storage.backend_name,
-            parser_backend=self.parser.name,
+            parser_backend=health_parser_backend(self.parser.name),
             docling_available=is_docling_available(),
             embedding_dim=self.embedder.dimensions,
             cas_blob_count=blob_count,

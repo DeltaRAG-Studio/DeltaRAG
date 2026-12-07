@@ -5,6 +5,13 @@ All notable changes to **DeltaRAG** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - v0.3.0 RC
+
+### Changed
+
+- Full's optional `docling` component uses the pinned official Docling Serve image alongside the standard DeltaRAG image. DeltaRAG releases no longer build a separate Docling image.
+- Remote Docling parsing retains PDF page provenance and local region cropping. Partial or failed PDF conversions fall back to PyMuPDF with a separate page-cache identity.
+
 ## [0.2.9] - 2026-12-08
 
 ### Added

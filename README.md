@@ -197,13 +197,15 @@ sh scripts/deploy.sh --auto-update-disable
 
 Omit `--version` (or pass `--latest`) to pull `latest`. Full mode defaults to PostgreSQL, Qdrant, RustFS and Redis. Lite-to-Full keeps a SQLite snapshot and local attachments. Upgrades save a pre-upgrade backup and restart the previous app image if the new one fails its health check. Auto-update skips a release tag after three failed attempts. Use `--plan` to preview a deployment or update schedule and `--uninstall` to remove containers while preserving data and volumes.
 
-Full deployments can opt into native Docling layout parsing. Include `docling` alongside the backing components you want to keep:
+Full deployments can opt into Docling layout parsing without a separate app image. Include `docling` alongside the backing components you want to keep:
 
 ```bash
 sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --upgrade
 ```
 
-With a release that includes the variant, the launcher pulls `latest-docling` or `vX.Y.Z-docling` for a pinned `--version`. A fresh source deployment can omit `--upgrade` to build locally. On Windows, use `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`. The first native parse can download layout models, cached in the deployment data directory. For regional visual retrieval, configure a vision-capable embedder and reranker as well. See [embedding dimensions and compatibility](docs/EMBEDDING_DIMENSIONS.md).
+The app container stays the standard image (`latest` or `vX.Y.Z`). The `docling` component starts `ghcr.io/docling-project/docling-serve:v1.41.0` on the compose network only, with no published host port, and sets `DELTARAG_DOCLING_SERVE_URL=http://docling:5001`. A source checkout can omit `--upgrade` and still pulls that sidecar. On Windows, use `-Full -Components 'postgres,qdrant,rustfs,redis,docling' -Upgrade`. An installed `docling` extra keeps using the in-process SDK. The sidecar asks Docling for JSON provenance and DeltaRAG crops PDF regions locally; scanned-page OCR and PyMuPDF fallback stay in the app. For regional visual retrieval, configure a vision-capable embedder and reranker as well. See [embedding dimensions and compatibility](docs/EMBEDDING_DIMENSIONS.md).
+
+When upgrading a deployment that used a DeltaRAG `-docling` image, update this checkout and its deployment scripts before upgrading the app. The Docling Serve integration requires a DeltaRAG build that includes the HTTP parser.
 
 Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchAgent), **Linux** (`systemd --user` timer or user `crontab`), and **Windows PowerShell** (`.\scripts\deploy.ps1 -AutoUpdate` via Task Scheduler) — and always prompts for explicit user approval before registering a persistent startup/background task (pass `--yes` / `-Yes` for headless automation).
 
@@ -229,7 +231,7 @@ Capture a golden snapshot and schedule periodic resets with `./scripts/demo_rese
 
 ### 1. Local Development (Zero-Docker)
 
-Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. The default Docker image uses PyMuPDF. For native Docling layout parsing, select the [Full deployment component](#upgrade-auto-update-or-extend-a-deployment) or install the local `--extra docling`. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
+Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. The default Docker image uses PyMuPDF. For Docling layout parsing, select the [Full deployment sidecar](#upgrade-auto-update-or-extend-a-deployment) or install the local `--extra docling`. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
 
 ```bash
 # 1. Install backend dependencies (Python 3.12 via uv)

@@ -61,13 +61,16 @@ def _run(*args, env=None, check=True, timeout=15):
 @pytest.mark.parametrize(("options", "expected"), [
     (("--full", "--components", "postgres"), ["mode=full", "services=app paradedb\n"]),
     (("--full", "--components", "postgres,docling"), [
-        "services=app paradedb\n", "image=deltarag-full-docling:local", "build_target=docling",
+        "services=app paradedb docling\n", "image=local build", "build_target=runtime",
+        "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--full", "--components", "postgres,docling", "--version", "v0.2.9"), [
-        "image=ghcr.io/deltarag-studio/deltarag:v0.2.9-docling", "build_target=docling",
+        "image=ghcr.io/deltarag-studio/deltarag:v0.2.9\n", "build_target=runtime",
+        "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--lite-to-full", "--components", "postgres,docling"), [
-        "mode=transition", "services=app paradedb\n", "build_target=docling",
+        "mode=transition", "services=app paradedb docling\n", "build_target=runtime",
+        "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--demo",), ["build_target=runtime"]),
     (("--full", "--proxy", "caddy", "--domain", "rag.example.test"), [
@@ -174,21 +177,30 @@ def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     assert "Up to date (v0.2.9)" in unchanged.stdout
     release.write_text(json.dumps({"tag_name": "v0.3.0"}))
     _run("--full", "--data-dir", data, "--auto-update-once", env=env)
-    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0-docling" in log.read_text()
+    text = log.read_text()
+    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0" in text
+    assert "v0.3.0-docling" not in text
+    assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
     assert (data / ".deployment-version").read_text().strip() == "v0.3.0"
 
 
 @pytest.mark.skipif(shutil.which("pwsh") is None, reason="PowerShell is unavailable")
-@pytest.mark.parametrize(("components", "build_target"), [("postgres", "runtime"), ("postgres,docling", "docling")])
-def test_powershell_plan_supports_full_components_proxy_and_ollama(tmp_path, components, build_target):
+@pytest.mark.parametrize(("components", "docling_image"), [
+    ("postgres", ""),
+    ("postgres,docling", "ghcr.io/docling-project/docling-serve:v1.41.0"),
+])
+def test_powershell_plan_supports_full_components_proxy_and_ollama(tmp_path, components, docling_image):
     data = tmp_path / "windows"
     result = subprocess.run(
         ["pwsh", "-NoProfile", "-File", "scripts/deploy.ps1", "-Full", "-Components", components,
          "-Proxy", "caddy", "-Domain", "rag.example.test", "-Ollama", "-DataDir", str(data), "-Plan"],
         cwd=ROOT, check=True, capture_output=True, text=True, timeout=30,
     )
-    assert "services=app paradedb ollama caddy" in result.stdout
-    assert f"build_target={build_target}" in result.stdout
+    services = "app paradedb docling ollama caddy" if docling_image else "app paradedb ollama caddy"
+    assert f"services={services}" in result.stdout
+    assert "build_target=runtime" in result.stdout
+    assert f"docling_image={docling_image}" in result.stdout
+    assert "-docling" not in result.stdout
     assert not data.exists()
 
 

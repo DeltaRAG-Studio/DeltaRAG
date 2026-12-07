@@ -48,6 +48,8 @@ SCHEDULER="auto"
 ASSUME_YES=0
 RELEASE_REPO="${DELTARAG_RELEASE_REPO:-DeltaRAG-Studio/DeltaRAG}"
 RELEASE_API_URL="${DELTARAG_RELEASE_API_URL:-}"
+DOCLING_SERVE_IMAGE="ghcr.io/docling-project/docling-serve:v1.41.0"
+USE_DOCLING=0
 
 usage() {
   cat <<'EOF'
@@ -227,7 +229,6 @@ if [ "$MODE" = "lite" ]; then
 fi
 
 SERVICES=""
-IMAGE_SUFFIX=""
 DELTARAG_BUILD_TARGET=runtime
 if [ "$ORIG_MODE" = full ] && [ -z "$COMPONENTS" ] && [ -s "$STATE" ]; then
   COMPONENTS=$(cat "$STATE")
@@ -253,7 +254,7 @@ if [ -n "$COMPONENTS" ]; then
       redis) DELTARAG_CACHE_BACKEND=redis ;;
       vllm) PROFILE=vllm ;;
       ollama) OLLAMA=1 ;;
-      docling) IMAGE_SUFFIX=-docling; DELTARAG_BUILD_TARGET=docling ;;
+      docling) USE_DOCLING=1 ;;
       *) echo "Unknown component: $component" >&2; exit 2 ;;
     esac
   done
@@ -265,9 +266,19 @@ if [ -n "$COMPONENTS" ]; then
   [ "$DELTARAG_VECTOR_BACKEND" != qdrant ] || SERVICES="$SERVICES qdrant"
   [ "$DELTARAG_OBJECT_STORE" != rustfs_s3 ] || SERVICES="$SERVICES rustfs"
   [ "$DELTARAG_CACHE_BACKEND" != redis ] || SERVICES="$SERVICES redis"
+  if [ "$USE_DOCLING" -eq 1 ]; then
+    SERVICES="$SERVICES docling"
+    DELTARAG_DOCLING_SERVE_URL="http://docling:5001"
+    export DELTARAG_DOCLING_SERVE_URL
+  else
+    unset DELTARAG_DOCLING_SERVE_URL
+  fi
   export DELTARAG_TRANSITION_STORAGE DELTARAG_VECTOR_BACKEND DELTARAG_OBJECT_STORE DELTARAG_CACHE_BACKEND
 elif [ "$MODE" = "full" ]; then
   SERVICES=" paradedb qdrant rustfs redis"
+fi
+if [ "$USE_DOCLING" -ne 1 ]; then
+  unset DELTARAG_DOCLING_SERVE_URL
 fi
 if [ "$MODE" = demo ] && { [ -n "$PROFILE" ] || [ "$OLLAMA" -eq 1 ]; }; then
   echo "Demo mode uses mock models and cannot start vLLM or Ollama." >&2
@@ -286,23 +297,11 @@ BACKING_SERVICES="$SERVICES"
 if [ -n "$PROXY" ]; then SERVICES="$SERVICES $PROXY"; fi
 
 if [ "$UPGRADE" -eq 1 ]; then
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION$IMAGE_SUFFIX"
+  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
   BUILD=0
 elif [ -s "$IMAGE_STATE" ]; then
-  recorded_components=""
-  if [ -s "$STATE" ]; then recorded_components=$(cat "$STATE"); fi
-  case ",$recorded_components," in
-    *,docling,*) recorded_suffix=-docling ;;
-    *) recorded_suffix="" ;;
-  esac
-  if [ "$ACTION" = up ] && [ "$IMAGE_SUFFIX" != "$recorded_suffix" ]; then
-    echo "Use --upgrade when changing the Docling component on an image-based deployment." >&2
-    exit 2
-  fi
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
   BUILD=0
-elif [ -n "$IMAGE_SUFFIX" ]; then
-  DELTARAG_IMAGE="deltarag-full-docling:local"
 fi
 export DELTARAG_BUILD_TARGET
 case "$BIND_HOST" in
@@ -781,7 +780,7 @@ auto_update_once() {
   autoupdate_log "New release detected: ${current_tag:-unknown} -> $latest_tag. Upgrading ($MODE)..."
   UPGRADE=1
   VERSION="$latest_tag"
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION$IMAGE_SUFFIX"
+  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
   BUILD=0
   export DELTARAG_IMAGE
   ACTION="up"
@@ -808,6 +807,11 @@ if [ "$PLAN" -eq 1 ]; then
       printf 'action=%s\nmode=%s\ndata=%s\nservices=app%s\nimage=%s\nproxy=%s\ndomain=%s\n' \
         "$ACTION" "$MODE" "$DATA_DIR" "$SERVICES" "${DELTARAG_IMAGE:-local build}" "$PROXY" "$DOMAIN"
       printf 'build_target=%s\n' "$DELTARAG_BUILD_TARGET"
+      if [ "$USE_DOCLING" -eq 1 ]; then
+        printf 'docling_image=%s\n' "$DOCLING_SERVE_IMAGE"
+      else
+        printf 'docling_image=\n'
+      fi
       ;;
   esac
   exit 0
@@ -934,6 +938,9 @@ upgrade_stack() {
     DELTARAG_IMAGE="$previous_image" create_backup || return 1
   fi
   docker pull "$DELTARAG_IMAGE" || return 1
+  if [ "$USE_DOCLING" -eq 1 ]; then
+    docker pull "$DOCLING_SERVE_IMAGE" || return 1
+  fi
   if ! transition_start --no-build; then
     echo "Upgrade failed while waiting for the new deployment." >&2
     if [ -n "$previous_image" ]; then

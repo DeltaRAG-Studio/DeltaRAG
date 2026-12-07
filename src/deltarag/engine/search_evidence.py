@@ -20,6 +20,8 @@ SCORE_NOTE = (
 
 
 def score_kind(hit: SearchHit, fusion_mode: FusionMode) -> str:
+    if hit.daily_quote is not None:
+        return "daily_quote_exact"
     return "rerank_plus_tree_prior" if hit.rerank_score is not None else fusion_mode
 
 

@@ -415,6 +415,13 @@ class LabConfig(BaseModel):
     rrf_visual_slot_reservation_no_rerank: bool = Field(default=False, strict=True)
 
 
+class DailyQuotesConfig(BaseModel):
+    """An explicit operator-owned, collection-bound snapshot. Disabled when absent."""
+    database: str = Field(min_length=1)
+    tenant_id: str = Field(min_length=1)
+    collection: str = Field(min_length=1)
+
+
 class DeltaRAGConfig(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     parser: ParserConfig = Field(default_factory=ParserConfig)
@@ -424,6 +431,7 @@ class DeltaRAGConfig(BaseModel):
     auth: AuthConfig = Field(default_factory=AuthConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
     lab: LabConfig = Field(default_factory=LabConfig)
+    daily_quotes: DailyQuotesConfig | None = None
 
 
 def _env_truthy(value: str | None) -> bool:

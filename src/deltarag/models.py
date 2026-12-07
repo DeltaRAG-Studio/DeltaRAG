@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -389,8 +389,31 @@ class SearchTimings(BaseModel):
     total_ms: float = 0.0
 
 
+class DailyQuoteEvidence(BaseModel):
+    """Unadjusted cash-equity day bar preserved as decimal strings."""
+    code: str
+    name: str
+    exchange: str
+    trade_date: date
+    open: str
+    close: str
+    high: str
+    low: str
+    volume_lots: str | None = None
+    volume_shares: str | None = None
+    amount_cny: str | None = None
+    change_pct: str | None = None
+    source: str
+    source_url: str
+    requested_field: str
+    requested_value: str | None = None
+    document_id: str
+    adjustment: Literal["none"] = "none"
+
+
 class SearchHit(BaseModel):
     chunk: ChunkRecord
+    daily_quote: DailyQuoteEvidence | None = None
     vector_score: float | None = None
     visual_score: float | None = None
     bm25_score: float | None = None
@@ -432,6 +455,8 @@ SearchDegradationCode = Literal[
     "rerank_image_unsupported",
     "visual_candidates_unranked",
     "index_empty",
+    "daily_quote_not_found",
+    "daily_quote_document_unavailable",
 ]
 SearchResultStatus = Literal["ok", "empty", "degraded_empty", "not_ready"]
 VectorReadiness = Literal["ready", "partial_pending", "failed_chunks", "mixed", "unknown"]
@@ -456,6 +481,7 @@ class SearchChannelReport(BaseModel):
     dense_visual: int = 0
     lexical: int = 0
     tree: int = 0
+    daily_quote: int = 0
 
 
 class SearchHealth(BaseModel):

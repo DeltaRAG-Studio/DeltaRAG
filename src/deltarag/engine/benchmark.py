@@ -434,7 +434,7 @@ class BenchmarkRunner:
                     "latency_mode": run["latency_mode"], "fusion_mode": run["fusion_mode"],
                 }
                 if existing is not None:
-                    res = await engine.search(collection=existing, **options)
+                    res = await self.service.search_in_collection(existing, **options)
                 else:
                     res = await self.service.search(collection_name=collection, **options)
                 if res.result_status in {"degraded_empty", "not_ready"} or any(

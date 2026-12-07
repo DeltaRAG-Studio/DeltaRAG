@@ -44,6 +44,7 @@ from deltarag.engine.benchmark_datasets import list_datasets
 from deltarag.engine.change_retrieval import section_changes
 from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.chat_usage import record_chat_usage
+from deltarag.engine.daily_quotes import DailyQuoteIndex, QuoteResolution, resolve
 from deltarag.engine.demo_mode import DemoRateLimiter, bootstrap_demo_environment
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
@@ -98,9 +99,11 @@ from deltarag.models import (
     SearchChannelReport,
     SearchDegradation,
     SearchHealth,
+    SearchHit,
     SearchLatencyMode,
     SearchResponse,
     SearchTemporalMode,
+    SearchTimings,
     SecurityPostureView,
     SystemHealth,
     SystemSettingsResponse,
@@ -156,6 +159,8 @@ class DeltaRAGService:
 
     def __init__(self, cfg: DeltaRAGConfig | None = None) -> None:
         self.cfg = enforce_demo_config(cfg or load_config())
+        self.daily_quotes: DailyQuoteIndex | None = None
+        self.load_daily_quotes()
         self.demo_limiter = DemoRateLimiter()
         self.storage = create_storage(self.cfg.storage)
         self.cas = create_cas(self.cfg.storage)
@@ -2640,6 +2645,45 @@ class DeltaRAGService:
                 change_routing=self.cfg.lab.tree_diff_change_routing,
             )
 
+    def load_daily_quotes(self) -> None:
+        binding = self.cfg.daily_quotes
+        self.daily_quotes = (
+            DailyQuoteIndex(binding.database) if binding and not self.cfg.demo.enabled else None
+        )
+
+    async def _quote_route(
+        self,
+        collections: list[CollectionInfo],
+        query: str,
+        *,
+        temporal_mode: SearchTemporalMode,
+        image_bytes: bytes | None,
+        lineage_ids: list[str] | None,
+        snapshot_override: bool = False,
+    ) -> tuple[CollectionInfo, QuoteResolution] | None:
+        binding, index = self.cfg.daily_quotes, self.daily_quotes
+        if (binding is None or index is None or temporal_mode != "latest"
+                or image_bytes is not None or lineage_ids is not None or snapshot_override):
+            return None
+        collection = next((c for c in collections if
+                           (c.tenant_id, c.name) == (binding.tenant_id, binding.collection)), None)
+        if collection is None or (intent := index.intent(query)) is None:
+            return None
+        await self.storage.activate_due_staged(datetime.now(UTC))
+        return collection, await resolve(index, self.storage, collection, intent)
+
+    @staticmethod
+    def _merge_quote(
+        route: tuple[CollectionInfo, QuoteResolution],
+        hits: list[tuple[str, SearchHit]],
+        top_k: int,
+    ) -> list[tuple[str, SearchHit]]:
+        collection, resolution = route
+        # For a mixed query the remaining text is the report/news task, not fuzzy price evidence.
+        remaining = [(name, h) for name, h in hits
+                     if name != collection.name or not h.chunk.external_id.startswith("price:")]
+        return ([(collection.name, resolution.hit)] + remaining if resolution.hit else remaining)[:top_k]
+
     async def search(
         self,
         *,
@@ -2664,39 +2708,90 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
+        return await self.search_in_collection(
+            col, query=query, image_bytes=image_bytes, temporal_mode=temporal_mode,
+            latency_mode=latency_mode, fusion_mode=fusion_mode,
+            tree_boost_enabled=tree_boost_enabled, historical_tree_boost=historical_tree_boost,
+            at_time=at_time, at_tx_time=at_tx_time, top_k=top_k, lineage_ids=lineage_ids,
+            frozen_now=frozen_now, structural_hop=structural_hop, max_hop2_chunks=max_hop2_chunks,
+        )
+
+    async def search_in_collection(
+        self, col: CollectionInfo, *, query: str, **options: Any,
+    ) -> SearchResponse:
+        """Search an already-authorized collection, preserving its exact identity."""
+        started = time.perf_counter()
+        route = await self._quote_route(
+            [col], query, temporal_mode=options.get("temporal_mode", "latest"),
+            image_bytes=options.get("image_bytes"), lineage_ids=options.get("lineage_ids"),
+            snapshot_override=any(options.get(k) is not None for k in
+                                  ("at_time", "at_tx_time", "frozen_now"))
+            or bool(options.get("structural_hop")),
+        )
+        if route and not route[1].intent.rag_query:
+            resolved = route[1]
+            ms = (time.perf_counter() - started) * 1000.0
+            return SearchResponse(
+                collection=col.name, query=query, temporal_mode="latest",
+                latency_mode=options.get("latency_mode", "accurate"),
+                fusion_mode=options.get("fusion_mode", "rrf"),
+                tree_boost_enabled=options.get("tree_boost_enabled", True),
+                hits=[resolved.hit] if resolved.hit else [],
+                result_status=("ok" if resolved.hit else
+                               "degraded_empty" if resolved.note and resolved.note.severity == "warning"
+                               else "empty"),
+                vector_readiness="unknown",
+                channels=SearchChannelReport(daily_quote=int(resolved.hit is not None)),
+                degradations=[resolved.note] if resolved.note else [],
+                timings=SearchTimings(recall_ms=ms, total_ms=ms),
+            )
+        rag_query = route[1].intent.rag_query if route else query
+        temporal_mode = options.get("temporal_mode", "latest")
+        top_k = options.get("top_k", 5)
+        historical_tree_boost = options.get("historical_tree_boost")
+        if historical_tree_boost is None:
+            historical_tree_boost = self.cfg.lab.historical_tree_boost_default
+        options["historical_tree_boost"] = historical_tree_boost
+        result = None
         if (
             (self.cfg.lab.routed_retrieval_default or (
-                self.cfg.lab.tree_diff_change_routing and temporal_mode == "timeline_diff" and lineage_ids
+                self.cfg.lab.tree_diff_change_routing and temporal_mode == "timeline_diff"
+                and options.get("lineage_ids")
             ))
-            and not image_bytes and frozen_now is None and not structural_hop and top_k <= 30
+            and not options.get("image_bytes") and options.get("frozen_now") is None
+            and not options.get("structural_hop") and top_k <= 30
         ):
-            routed = await self._search_via_route(
-                col, query=query, temporal_mode=temporal_mode, latency_mode=latency_mode,
-                fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
-                historical_tree_boost=historical_tree_boost, at_time=at_time, at_tx_time=at_tx_time,
-                top_k=top_k, lineage_ids=lineage_ids,
-            )
-            if routed is not None:
-                return routed
-        engine = self.retrieval_for_collection(col)
-        with model_usage_scope(self.usage, col.tenant_id, col.name):
-            return await engine.search(
-                collection=col,
-                query=query,
-                image_bytes=image_bytes,
-                temporal_mode=temporal_mode,
-                latency_mode=latency_mode,
-                fusion_mode=fusion_mode,
-                tree_boost_enabled=tree_boost_enabled,
+            result = await self._search_via_route(
+                col, query=rag_query, temporal_mode=temporal_mode,
+                latency_mode=options.get("latency_mode", "accurate"),
+                fusion_mode=options.get("fusion_mode", "rrf"),
+                tree_boost_enabled=options.get("tree_boost_enabled", True),
                 historical_tree_boost=historical_tree_boost,
-                at_time=at_time,
-                at_tx_time=at_tx_time,
-                top_k=top_k,
-                lineage_ids=lineage_ids,
-                frozen_now=frozen_now,
-                structural_hop=structural_hop,
-                max_hop2_chunks=max_hop2_chunks,
+                at_time=options.get("at_time"), at_tx_time=options.get("at_tx_time"),
+                top_k=top_k, lineage_ids=options.get("lineage_ids"),
             )
+        if result is None:
+            engine = self.retrieval_for_collection(col)
+            with model_usage_scope(self.usage, col.tenant_id, col.name):
+                result = await engine.search(collection=col, query=rag_query, **options)
+        if route:
+            resolved = route[1]
+            result.query = query
+            result.hits = [hit for _, hit in self._merge_quote(
+                route, [(col.name, h) for h in result.hits], options.get("top_k", 5)
+            )]
+            if resolved.hit:
+                result.channels.daily_quote = 1
+                result.result_status = "ok"
+            if resolved.note:
+                result.degradations.append(resolved.note)
+                if not result.hits:
+                    if resolved.note.severity == "warning":
+                        result.result_status = "degraded_empty"
+                    elif result.result_status == "ok":
+                        result.result_status = "empty"
+            result.timings.total_ms = (time.perf_counter() - started) * 1000.0
+        return result
 
     async def _search_via_route(
         self, collection: CollectionInfo, *, lineage_ids: list[str] | None = None, **options: Any,
@@ -2805,6 +2900,45 @@ class DeltaRAGService:
             return [], 0.0, []
 
         target_cols = [existing_map[col_name] for col_name in targets]
+        quote_started = time.perf_counter()
+        route = await self._quote_route(
+            target_cols, query, temporal_mode=temporal_mode, image_bytes=image_bytes,
+            lineage_ids=lineage_ids, snapshot_override=at_time is not None or at_tx_time is not None,
+        )
+        if route and not route[1].intent.rag_query:
+            if health is not None:
+                q = route[1]
+                health.result_status = ("ok" if q.hit else "degraded_empty"
+                                        if q.note and q.note.severity == "warning" else "empty")
+                health.vector_readiness = "unknown"
+                health.channels = SearchChannelReport(daily_quote=int(q.hit is not None))
+                health.degradations = [q.note] if q.note else []
+                health.counts = {}
+            return (self._merge_quote(route, [], top_k),
+                    (time.perf_counter() - quote_started) * 1000.0, targets)
+        if route:
+            query = route[1].intent.rag_query
+
+        def finish(
+            hits: list[tuple[str, SearchHit]], elapsed: float,
+        ) -> tuple[list[tuple[str, SearchHit]], float, list[str]]:
+            if route:
+                hits = self._merge_quote(route, hits, top_k)
+                if health is not None:
+                    q = route[1]
+                    if q.hit:
+                        health.channels.daily_quote = 1
+                        health.result_status = "ok"
+                    if q.note:
+                        health.degradations.append(q.note)
+                        if not hits:
+                            if q.note.severity == "warning":
+                                health.result_status = "degraded_empty"
+                            elif health.result_status == "ok":
+                                health.result_status = "empty"
+                elapsed = (time.perf_counter() - quote_started) * 1000.0
+            return hits, elapsed, targets
+
         groups: dict[int, tuple[TemporalRetrievalEngine, list[CollectionInfo]]] = {}
         for col in target_cols:
             engine = self.retrieval_for_collection(col)
@@ -2828,7 +2962,7 @@ class DeltaRAGService:
                 lineage_ids=lineage_ids,
                 health=health,
             )
-            return merged_hits, elapsed_ms, targets
+            return finish(merged_hits, elapsed_ms)
 
         # Heterogeneous knowledge bases: each group embeds the query with its own model,
         # then results are fused by rank so scores from different vector spaces never mix.
@@ -2873,7 +3007,7 @@ class DeltaRAGService:
         elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
         if health is not None:
             self._merge_group_health(health, group_healths, len(merged))
-        return merged, elapsed_ms, targets
+        return finish(merged, elapsed_ms)
 
     async def _search_group(
         self, engine: TemporalRetrievalEngine, collections: list[CollectionInfo], **options: Any

@@ -12,6 +12,12 @@ storage:
   qdrant_deleted_threshold: 0.1
   qdrant_vacuum_min_vector_number: 256
 
+# 可选：给一个已授权知识库绑定只读日线表；不配置时保持纯 RAG。
+# daily_quotes:
+#   database: "./data/daily-quotes.sqlite"
+#   tenant_id: "default"
+#   collection: "ashare"
+
 parser:
   # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)
   # 若未安装 docling 依赖，自动平滑回退到内置轻量解析以保证 Demo 可跑通

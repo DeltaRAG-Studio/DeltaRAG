@@ -51,6 +51,7 @@ from deltarag.providers.base import (
     mrl_truncate_and_normalize,
 )
 from deltarag.providers.key_pool import ProviderKeyPool
+from deltarag.providers.local_net import runtime_model_http_options
 from deltarag.token_counts import capture_provider_usage
 
 
@@ -61,7 +62,7 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
     Supports direct local PNG Base64 Data URI + enable_fusion + MRL dimension (1024/512/...).
     """
 
-    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
+    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None, *, allow_local: bool = True) -> None:
         self.cfg = cfg
         self._key_pool = key_pool
         self.provider_name = "dashscope"
@@ -69,7 +70,9 @@ class DashScopeMultimodalEmbedder(BaseEmbedder):
         self.dimensions = cfg.dimensions
         self.supports_vision = cfg.supports_vision
         self._base_url = cfg.base_url.rstrip("/")
-        self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+        self._client = httpx.AsyncClient(
+            timeout=cfg.timeout_seconds, **runtime_model_http_options(cfg.base_url, allow_local=allow_local),
+        )
 
     def _endpoint_url(self) -> str:
         if "/services/embeddings/" in self._base_url:
@@ -146,14 +149,16 @@ class DashScopeMultimodalReranker(BaseReranker):
     Endpoint: POST {base_url}/services/rerank/text-rerank/text-rerank
     """
 
-    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
+    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None, *, allow_local: bool = True) -> None:
         self.cfg = cfg
         self._key_pool = key_pool
         self.provider_name = "dashscope"
         self.model_name = cfg.model
         self.supports_vision = cfg.supports_vision
         self._base_url = cfg.base_url.rstrip("/")
-        self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+        self._client = httpx.AsyncClient(
+            timeout=cfg.timeout_seconds, **runtime_model_http_options(cfg.base_url, allow_local=allow_local),
+        )
 
     def _endpoint_url(self) -> str:
         if "/services/rerank/" in self._base_url:

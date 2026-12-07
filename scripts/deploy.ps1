@@ -208,6 +208,7 @@ if ($Demo) {
 
 function Invoke-Compose {
   $options = @("-f", $composeFile)
+  if ($Full) { $options += @("--profile", "enterprise") }
   if ($Vllm) { $options += @("--profile", "vllm") }
   if ($Proxy) { $options += @("--profile", $Proxy) }
   & docker compose @options @args

@@ -35,6 +35,7 @@ from deltarag.engine.benchmark_metrics import (
     recall_at_k,
 )
 from deltarag.engine.model_usage import model_usage_scope
+from deltarag.storage.tenant_context import tenant_scope
 
 if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
@@ -189,7 +190,8 @@ class BenchmarkRunner:
         existing: CollectionInfo | None, queries: list[BenchmarkQuery] | None,
     ) -> None:
         # Scratch data never joins a user's searchable workspace.
-        with model_usage_scope(
+        data_tenant = existing.tenant_id if existing else BENCHMARK_TENANT
+        with tenant_scope(data_tenant), model_usage_scope(
             self.service.usage, run["tenant_id"], run["collection"] or "",
             user_id=run["user_id"], benchmark=True,
         ):

@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from deltarag.config import StorageConfig
 from deltarag.storage.adapters import RustFSBlobStore
+from deltarag.storage.tenant_context import system_rls_bypass
+
+if TYPE_CHECKING:
+    from deltarag.storage.base import StorageBackend
 
 
 class LocalCAS:
@@ -122,6 +128,13 @@ class MirroredRustFSCAS(LocalCAS):
                 raise ValueError(f"RustFS blob checksum mismatch: {uri}")
             count += 1
         return count
+
+
+async def purge_unreferenced_blob(storage: StorageBackend, cas: LocalCAS, uri: str) -> bool:
+    with system_rls_bypass("Check all workspaces for references to a shared CAS blob"):
+        if await storage.list_blob_acls(uri):
+            return False
+    return await asyncio.to_thread(cas.delete_blob, uri)
 
 
 def create_cas(cfg: StorageConfig) -> LocalCAS:

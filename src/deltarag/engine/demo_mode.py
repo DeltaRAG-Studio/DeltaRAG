@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
+import os
 import tempfile
 import time
 from collections import deque
@@ -83,17 +85,19 @@ class DemoRateLimiter:
 
 
 def client_ip_from_request(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "").strip()
-    if forwarded:
-        first = forwarded.split(",", 1)[0].strip()
-        if first:
-            return first[:64]
-    real_ip = request.headers.get("x-real-ip", "").strip()
-    if real_ip:
-        return real_ip[:64]
-    if request.client and request.client.host:
-        return str(request.client.host)[:64]
-    return "unknown"
+    peer = request.client.host if request.client else "unknown"
+    trusted = {ip.strip() for ip in os.getenv("DELTARAG_TRUSTED_PROXY_IPS", "").split(",") if ip.strip()}
+    if peer not in trusted:
+        return peer[:64]
+    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip", "")
+    for entry in reversed(forwarded.split(",")):
+        try:
+            ip = str(ipaddress.ip_address(entry.strip()))
+        except ValueError:
+            return peer[:64]
+        if ip not in trusted:
+            return ip
+    return peer[:64]
 
 
 def reject_in_demo_mode(service: DeltaRAGService, feature: str = "This action") -> None:

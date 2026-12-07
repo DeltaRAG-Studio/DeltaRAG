@@ -216,12 +216,20 @@ async def run_strategy(
     return rows, checks, snapshots
 
 
-async def run(args: argparse.Namespace, directory: Path) -> dict:
+async def run(
+    args: argparse.Namespace,
+    directory: Path,
+    *,
+    datasets: Path = ROOT / "datasets",
+    local_only: bool = False,
+) -> dict:
     workloads = {"controlled": controlled_revisions(directory / "fixtures")}
     if args.public:
         for standard in PUBLIC_PDFS:
             workload = "public" if standard == "fips203" else f"public-{standard}"
-            workloads[workload] = public_revisions(ROOT / "datasets" / "stage0", standard)
+            workloads[workload] = public_revisions(
+                datasets / "stage0", standard, local_only=local_only
+            )
     report = {
         "environment": {
             "python": platform.python_version(),

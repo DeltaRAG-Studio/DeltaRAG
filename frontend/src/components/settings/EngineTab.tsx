@@ -15,20 +15,24 @@ import { type SettingsDraft } from "./types";
 
 interface EngineTabProps {
   draft: SettingsDraft;
+  adminToken?: string;
+  canInspect: boolean;
   health?: SystemHealth;
   onUpdateDraft: (updater: (prev: SettingsDraft) => SettingsDraft) => void;
 }
 
-export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
+export function EngineTab({ draft, health, onUpdateDraft, adminToken, canInspect }: EngineTabProps) {
   const { t } = useI18n();
   const activeCollection = useWorkspaceStore((s) => s.activeCollection);
   const canWrite = useAuthStore(
     (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
   );
 
-  const { data: infraItems = [] } = useQuery({
-    queryKey: ["system-infrastructure"],
-    queryFn: api.getInfrastructure,
+  const { data: infraItems = [], error: infraError } = useQuery({
+    queryKey: ["system-infrastructure", adminToken],
+    queryFn: () => api.getInfrastructure(adminToken),
+    enabled: canInspect,
+    retry: false,
   });
 
   const compactMutation = useMutation({
@@ -233,7 +237,8 @@ export function EngineTab({ draft, health, onUpdateDraft }: EngineTabProps) {
           <p className="mt-0.5 text-xs text-fg-muted">{t("infra.subtitle")}</p>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {infraItems.map((item) => (
+          {infraError && <p role="alert" className="text-xs text-delta-danger">{infraError.message}</p>}
+          {canInspect && infraItems.map((item) => (
             <div
               key={item.id}
               className="rounded-xl border border-hairline bg-sidebar/25 p-3.5 space-y-1.5"

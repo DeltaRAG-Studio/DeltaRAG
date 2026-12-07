@@ -7,6 +7,7 @@ import re
 import time
 import uuid
 from collections import deque
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -50,7 +51,9 @@ from deltarag.parsers.pdf_snapshot_order import record_pdf_chunk_order
 from deltarag.providers.base import BaseEmbedder, ModalInput
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc, intersect_valid, partition_for_valid
-from deltarag.storage.cas import LocalCAS
+from deltarag.storage.cas import LocalCAS, purge_unreferenced_blob
+from deltarag.storage.ingest_jobs import IngestCommit, IngestLease
+from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 HUNGARIAN_MATCH_THRESHOLD = 0.72
 CONTAINMENT_THRESHOLD = 0.45
@@ -580,103 +583,121 @@ class DeltaDiffEngine:
         chunk_ids: list[str] | None = None,
         batch_size: int = 32,
         max_batches: int = 8,
+        cross_tenant: bool = False,
     ) -> int:
         """Claim and execute persistent async embedding & TOC backfill jobs with retry/backoff."""
         model_fp = self._model_fingerprint()
-        dim = self.embedder.dimensions
         processed = 0
+        revisions: set[tuple[str, str, int]] = set()
 
         for _ in range(max_batches):
-            jobs = await self.storage.claim_due_embedding_jobs(
-                model_fp,
-                job_kind="chunk",
-                limit=batch_size,
-                lease_seconds=60.0,
-                chunk_ids=chunk_ids,
-            )
+            with (
+                system_rls_bypass("Claim due embedding jobs across workspaces")
+                if cross_tenant else nullcontext()
+            ):
+                jobs = await self.storage.claim_due_embedding_jobs(
+                    model_fp, job_kind="chunk", limit=batch_size, lease_seconds=60.0,
+                    chunk_ids=chunk_ids,
+                )
             if not jobs:
                 break
-
-            cache_keys = [j["cache_key"] for j in jobs if j["cache_key"]]
-            cached_vecs = await self.storage.get_cached_embeddings(cache_keys) if cache_keys else {}
-
-            miss_jobs: list[dict[str, Any]] = []
-            miss_inputs: list[ModalInput] = []
-            ready_pairs: list[tuple[dict[str, Any], list[float]]] = []
-
+            by_tenant: dict[str, list[dict[str, Any]]] = {}
             for job in jobs:
-                ck = job["cache_key"]
-                hit = cached_vecs.get(ck) if ck else None
-                valid_hit = self._validate_embedding_vector(hit, dim) if hit is not None else None
-                if valid_hit is not None:
-                    ready_pairs.append((job, valid_hit))
-                else:
-                    img_bytes = (
-                        self.cas.read_bytes(job["blob_uri"])
-                        if job["modality"] == "visual_region" and job.get("blob_uri")
-                        else None
-                    )
-                    miss_jobs.append(job)
-                    miss_inputs.append(
-                        ModalInput(text=job.get("text_content", ""), image_bytes=img_bytes)
-                    )
-
-            new_cache_entries: list[tuple[str, str, int, list[float]]] = []
-            if miss_jobs:
-                try:
-                    vectors = await self._embed_pending_jobs(miss_jobs, miss_inputs)
-                    if len(vectors) != len(miss_jobs):
-                        raise RuntimeError(
-                            f"Embedder returned {len(vectors)} vectors for {len(miss_jobs)} items."
-                        )
-                    for job, raw_vec in zip(miss_jobs, vectors, strict=True):
-                        valid_vec = self._validate_embedding_vector(raw_vec, dim)
-                        if valid_vec is None:
-                            delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
-                            await self.storage.fail_embedding_job(
-                                job["job_id"],
-                                job["lease_token"],
-                                error=f"Invalid embedding vector returned (expected dim={dim}).",
-                                next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
-                            )
-                            continue
-                        ready_pairs.append((job, valid_vec))
-                        if job["cache_key"]:
-                            new_cache_entries.append((job["cache_key"], model_fp, dim, valid_vec))
-                except Exception as exc:
-                    err_msg = f"{type(exc).__name__}: {exc}"
-                    for job in miss_jobs:
-                        delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
-                        await self.storage.fail_embedding_job(
-                            job["job_id"],
-                            job["lease_token"],
-                            error=err_msg,
-                            next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
-                        )
-
-            if new_cache_entries:
-                await self.storage.put_cached_embeddings(new_cache_entries)
-
-            for job, vec in ready_pairs:
-                await self.storage.cas_write_embedding(
-                    chunk_id=job["chunk_id"],
-                    generation=job["generation"],
-                    exact_hash=job["exact_hash"],
-                    embedding=vec,
-                    is_staged=job["is_staged"],
-                    anchor_id=job["anchor_id"] or None,
-                )
-                await self.storage.complete_embedding_job(job["job_id"], job["lease_token"])
-                processed += 1
-
-            # After chunk batch, only break early if targeted chunk_ids were handled
+                tenant_id = job["usage_tenant_id"] or "default"
+                by_tenant.setdefault(tenant_id, []).append(job)
+                revisions.add((tenant_id, job["lineage_id"], job["version"]))
+            for tenant_id, batch in by_tenant.items():
+                with tenant_scope(tenant_id):
+                    processed += await self._process_embedding_batch(batch, model_fp)
             if chunk_ids is not None:
                 break
 
         async with self._toc_lock:
-            processed += await self._process_toc_backfill_jobs(model_fp)
+            processed += await self._process_toc_backfill_jobs(model_fp, cross_tenant=cross_tenant)
 
+        for tenant_id, lineage_id, version in revisions:
+            with tenant_scope(tenant_id):
+                await self.storage.mark_ingest_jobs_vector_ready(lineage_id, version)
         return processed
+
+    async def _process_embedding_batch(self, jobs: list[dict[str, Any]], model_fp: str) -> int:
+        dim = self.embedder.dimensions
+        cache_keys = [j["cache_key"] for j in jobs if j["cache_key"]]
+        cached_vecs = await self.storage.get_cached_embeddings(cache_keys) if cache_keys else {}
+
+        miss_jobs: list[dict[str, Any]] = []
+        miss_inputs: list[ModalInput] = []
+        ready_pairs: list[tuple[dict[str, Any], list[float]]] = []
+
+        for job in jobs:
+            ck = job["cache_key"]
+            hit = cached_vecs.get(ck) if ck else None
+            valid_hit = self._validate_embedding_vector(hit, dim) if hit is not None else None
+            if valid_hit is not None:
+                ready_pairs.append((job, valid_hit))
+            else:
+                img_bytes = (
+                    self.cas.read_bytes(job["blob_uri"])
+                    if job["modality"] == "visual_region" and job.get("blob_uri")
+                    else None
+                )
+                miss_jobs.append(job)
+                miss_inputs.append(
+                    ModalInput(text=job.get("text_content", ""), image_bytes=img_bytes)
+                )
+
+        new_cache_entries: list[tuple[str, str, int, list[float]]] = []
+        if miss_jobs:
+            try:
+                vectors = await self._embed_pending_jobs(miss_jobs, miss_inputs)
+                if len(vectors) != len(miss_jobs):
+                    raise RuntimeError(
+                        f"Embedder returned {len(vectors)} vectors for {len(miss_jobs)} items."
+                    )
+                for job, raw_vec in zip(miss_jobs, vectors, strict=True):
+                    valid_vec = self._validate_embedding_vector(raw_vec, dim)
+                    if valid_vec is None:
+                        delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
+                        await self.storage.fail_embedding_job(
+                            job["job_id"],
+                            job["lease_token"],
+                            error=f"Invalid embedding vector returned (expected dim={dim}).",
+                            next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                        )
+                        continue
+                    ready_pairs.append((job, valid_vec))
+                    if job["cache_key"]:
+                        new_cache_entries.append((job["cache_key"], model_fp, dim, valid_vec))
+            except Exception as exc:
+                err_msg = f"{type(exc).__name__}: {exc}"
+                for job in miss_jobs:
+                    delay = min(60.0, 0.25 * (2 ** job["attempts"])) + random.uniform(0.0, 0.08)
+                    await self.storage.fail_embedding_job(
+                        job["job_id"],
+                        job["lease_token"],
+                        error=err_msg,
+                        next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                    )
+
+        if new_cache_entries:
+            await self.storage.put_cached_embeddings(new_cache_entries)
+
+        embedded_job_ids = {job["job_id"] for job in miss_jobs}
+        for job, vec in ready_pairs:
+            await self.storage.cas_write_embedding(
+                chunk_id=job["chunk_id"],
+                generation=job["generation"],
+                exact_hash=job["exact_hash"],
+                embedding=vec,
+                is_staged=job["is_staged"],
+                anchor_id=job["anchor_id"] or None,
+            )
+            await self.storage.complete_embedding_job(
+                job["job_id"], job["lease_token"],
+                embedded_items=int(job["job_id"] in embedded_job_ids),
+            )
+
+        return len(ready_pairs)
 
     async def _embed_pending_jobs(
         self, jobs: list[dict[str, Any]], inputs: list[ModalInput]
@@ -699,84 +720,134 @@ class DeltaDiffEngine:
                 vectors[index] = vector
         return vectors
 
-    async def _process_toc_backfill_jobs(self, model_fp: str) -> int:
+    async def _process_toc_backfill_jobs(self, model_fp: str, *, cross_tenant: bool) -> int:
         processed = 0
         # Process due TOC backfill jobs whose chunk dependencies have all landed
-        toc_jobs = await self.storage.claim_due_embedding_jobs(
-            model_fp,
-            job_kind="toc",
-            limit=8,
-            lease_seconds=60.0,
-        )
-        for tjob in toc_jobs:
-            open_chunks = await self.storage.count_open_chunk_jobs(
-                tjob["lineage_id"], tjob["version"]
+        with (
+            system_rls_bypass("Claim due TOC jobs across workspaces")
+            if cross_tenant else nullcontext()
+        ):
+            toc_jobs = await self.storage.claim_due_embedding_jobs(
+                model_fp,
+                job_kind="toc",
+                limit=8,
+                lease_seconds=60.0,
             )
-            # A concurrently running micro-batch may still hold its lease; wait briefly
-            # so immediate callers (and tests) observe a fully backfilled TOC.
-            for _ in range(4):
-                if open_chunks == 0:
-                    break
-                await asyncio.sleep(0.05)
+        for tjob in toc_jobs:
+            with tenant_scope(tjob["usage_tenant_id"] or "default"):
                 open_chunks = await self.storage.count_open_chunk_jobs(
                     tjob["lineage_id"], tjob["version"]
                 )
-            if open_chunks > 0:
-                await self.storage.fail_embedding_job(
-                    tjob["job_id"],
-                    tjob["lease_token"],
-                    error="Waiting for pending chunk embeddings.",
-                    next_retry_at=datetime.now(UTC) + timedelta(seconds=0.25),
-                    permanent=False,
-                )
-                continue
-            try:
-                doc_ver = await self.storage.get_version(tjob["lineage_id"], tjob["version"])
-                if not doc_ver or not doc_ver.toc_tree:
-                    await self.storage.complete_embedding_job(tjob["job_id"], tjob["lease_token"])
+                # A concurrently running micro-batch may still hold its lease; wait briefly
+                # so immediate callers (and tests) observe a fully backfilled TOC.
+                for _ in range(4):
+                    if open_chunks == 0:
+                        break
+                    await asyncio.sleep(0.05)
+                    open_chunks = await self.storage.count_open_chunk_jobs(
+                        tjob["lineage_id"], tjob["version"]
+                    )
+                if open_chunks > 0:
+                    await self.storage.fail_embedding_job(
+                        tjob["job_id"],
+                        tjob["lease_token"],
+                        error="Waiting for pending chunk embeddings.",
+                        next_retry_at=datetime.now(UTC) + timedelta(seconds=0.25),
+                        permanent=False,
+                    )
                     continue
-                enriched = await self.storage.get_version_chunks_with_embeddings(
-                    tjob["lineage_id"], tjob["version"]
-                )
-                with model_usage_scope(
-                    UsageRecorder(self.storage), tjob["usage_tenant_id"] or "default",
-                    tjob["usage_collection"] or "", user_id=tjob["usage_user_id"],
-                ):
-                    toc_vecs = await build_toc_node_vectors(
-                        collection_id=tjob["collection_id"],
-                        lineage_id=tjob["lineage_id"],
-                        version=tjob["version"],
-                        doc_title=tjob.get("text_content", ""),
-                        toc_tree=doc_ver.toc_tree,
-                        chunks_with_vecs=enriched,
-                        embedder=self.embedder,
-                        storage=self.storage,
-                        model_fingerprint=model_fp,
+                try:
+                    doc_ver = await self.storage.get_version(tjob["lineage_id"], tjob["version"])
+                    if not doc_ver or not doc_ver.toc_tree:
+                        await self.storage.complete_embedding_job(tjob["job_id"], tjob["lease_token"])
+                        continue
+                    enriched = await self.storage.get_version_chunks_with_embeddings(
+                        tjob["lineage_id"], tjob["version"]
                     )
-                if toc_vecs:
-                    await self.storage.upsert_toc_vectors_for_version(
-                        collection_id=tjob["collection_id"],
-                        lineage_id=tjob["lineage_id"],
-                        version=tjob["version"],
-                        toc_vectors=toc_vecs,
+                    item_counts: list[int] = []
+                    with model_usage_scope(
+                        UsageRecorder(self.storage), tjob["usage_tenant_id"] or "default",
+                        tjob["usage_collection"] or "", user_id=tjob["usage_user_id"],
+                    ):
+                        toc_vecs = await build_toc_node_vectors(
+                            collection_id=tjob["collection_id"],
+                            lineage_id=tjob["lineage_id"],
+                            version=tjob["version"],
+                            doc_title=tjob.get("text_content", ""),
+                            toc_tree=doc_ver.toc_tree,
+                            chunks_with_vecs=enriched,
+                            embedder=self.embedder,
+                            storage=self.storage,
+                            model_fingerprint=model_fp,
+                            count_embedded_items=item_counts.append,
+                        )
+                    if toc_vecs:
+                        await self.storage.upsert_toc_vectors_for_version(
+                            collection_id=tjob["collection_id"],
+                            lineage_id=tjob["lineage_id"],
+                            version=tjob["version"],
+                            toc_vectors=toc_vecs,
+                        )
+                    await self.storage.complete_embedding_job(
+                        tjob["job_id"], tjob["lease_token"], embedded_items=sum(item_counts),
                     )
-                await self.storage.complete_embedding_job(tjob["job_id"], tjob["lease_token"])
-                processed += 1
-            except Exception as exc:
-                delay = min(60.0, 0.25 * (2 ** tjob["attempts"])) + random.uniform(0.0, 0.08)
-                await self.storage.fail_embedding_job(
-                    tjob["job_id"],
-                    tjob["lease_token"],
-                    error=f"{type(exc).__name__}: {exc}",
-                    next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
-                )
+                    processed += 1
+                except Exception as exc:
+                    delay = min(60.0, 0.25 * (2 ** tjob["attempts"])) + random.uniform(0.0, 0.08)
+                    await self.storage.fail_embedding_job(
+                        tjob["job_id"],
+                        tjob["lease_token"],
+                        error=f"{type(exc).__name__}: {exc}",
+                        next_retry_at=datetime.now(UTC) + timedelta(seconds=delay),
+                    )
 
+        for job in toc_jobs:
+            with tenant_scope(job["usage_tenant_id"] or "default"):
+                await self.storage.mark_ingest_jobs_vector_ready(job["lineage_id"], job["version"])
         return processed
 
-    async def recover_pending_embeddings(self) -> int:
+    async def recover_pending_embeddings(self, *, cross_tenant: bool = False) -> int:
         """Seed legacy PENDING chunks into embedding_jobs and process due backfill batches."""
-        await self.storage.seed_legacy_pending_embedding_jobs(self._model_fingerprint())
-        return await self.process_pending_embedding_jobs(batch_size=32, max_batches=16)
+        with system_rls_bypass("Recover legacy pending embedding jobs") if cross_tenant else nullcontext():
+            await self.storage.seed_legacy_pending_embedding_jobs(self._model_fingerprint())
+        return await self.process_pending_embedding_jobs(
+            batch_size=32, max_batches=16, cross_tenant=cross_tenant
+        )
+
+    def _parse_file(
+        self, path: Path, title: str, fingerprints: dict[str, str] | None,
+        previous: list[ChunkRecord],
+    ) -> tuple[ParseResult, str | None]:
+        if path.suffix.lower() in {".md", ".markdown", ".txt"}:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            return self.parser.parse_text(text, title=title, source_format=path.suffix[1:].lower()), text
+        return self.parser.parse_file(
+            path, title=title, prev_page_fingerprints=fingerprints, prev_active_chunks=previous,
+        ), None
+
+    async def _parse_queued_file(
+        self, commit: IngestCommit, path: Path, title: str,
+        fingerprints: dict[str, str] | None, previous: list[ChunkRecord],
+    ) -> tuple[ParseResult, str | None]:
+        commit.parse_started_at = datetime.now(UTC)
+        if not await self.storage.update_ingest_job(
+            commit.lease, parse_started_at=commit.parse_started_at,
+        ):
+            raise RuntimeError("Ingest lease lost before parsing the document.")
+        start = time.perf_counter()
+        try:
+            parsed, text = await asyncio.to_thread(self._parse_file, path, title, fingerprints, previous)
+            commit.reparsed_pages = parsed.pages_total - parsed.pages_skipped
+            commit.skipped_pages = parsed.pages_skipped
+            return parsed, text
+        finally:
+            commit.parse_finished_at = datetime.now(UTC)
+            commit.parse_ms = (time.perf_counter() - start) * 1000
+            await self.storage.update_ingest_job(
+                commit.lease, parse_started_at=commit.parse_started_at,
+                parse_finished_at=commit.parse_finished_at, parse_ms=commit.parse_ms,
+                reparsed_pages=commit.reparsed_pages, skipped_pages=commit.skipped_pages,
+            )
 
     async def upsert(
         self,
@@ -791,6 +862,7 @@ class DeltaDiffEngine:
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
+        ingest_lease: IngestLease | None = None,
     ) -> DiffReceipt:
         if collection.embedding_dim != self.embedder.dimensions:
             raise ValueError(
@@ -812,6 +884,7 @@ class DeltaDiffEngine:
                     valid_from=valid_from,
                     valid_to=valid_to,
                     async_embed=async_embed,
+                    ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
                 )
             except ConcurrencyConflictError as exc:
                 last_err = exc
@@ -833,6 +906,7 @@ class DeltaDiffEngine:
         valid_from: datetime | None,
         valid_to: datetime | None,
         async_embed: bool,
+        ingest_commit: IngestCommit | None,
     ) -> DiffReceipt:
         t_start = time.perf_counter()
         timings = StageTimings()
@@ -883,19 +957,19 @@ class DeltaDiffEngine:
 
         # Stage 0 & 1: Layout-Aware Parse (Tall-Box XY-Cut + Sound Page Skip)
         t_parse = time.perf_counter()
-        if parsed_override is not None:
+        if ingest_commit is not None and file_path is not None:
+            parsed, text_content = await self._parse_queued_file(
+                ingest_commit, file_path, title,
+                prev_lineage.page_fingerprints if can_skip_pages and prev_lineage else None,
+                prev_active_for_skip,
+            )
+        elif parsed_override is not None:
             parsed = parsed_override
-        elif file_path is not None and file_path.suffix.lower() in {".md", ".markdown", ".txt"}:
-            text_content = file_path.read_text(encoding="utf-8", errors="ignore")
-            parsed = self.parser.parse_text(text_content, title=title, source_format=file_path.suffix[1:].lower())
         elif file_path is not None:
-            parsed = self.parser.parse_file(
-                file_path,
-                title=title,
-                prev_page_fingerprints=(
-                    prev_lineage.page_fingerprints if can_skip_pages and prev_lineage else None
-                ),
-                prev_active_chunks=prev_active_for_skip,
+            parsed, text_content = self._parse_file(
+                file_path, title,
+                prev_lineage.page_fingerprints if can_skip_pages and prev_lineage else None,
+                prev_active_for_skip,
             )
         elif text_content is not None:
             parsed = self.parser.parse_text(text_content, title=title, source_format=source_format)
@@ -1030,6 +1104,7 @@ class DeltaDiffEngine:
             i for i, vec in enumerate(inserted_vectors) if vec is None and embeddable[i]
         ]
 
+        item_counts: list[int] = []
         if miss_indices and not async_embed:
             # Deduplicate identical cache-miss items in the same commit
             unique_miss_keys: list[str] = []
@@ -1046,6 +1121,7 @@ class DeltaDiffEngine:
                 self.embedder.embed_items(unique_miss_inputs), self.embedder,
                 "ingest.embed", unique_miss_inputs,
             ))
+            item_counts.append(len(unique_miss_inputs))
             fresh_map = dict(zip(unique_miss_keys, fresh_vecs, strict=False))
             await self.storage.put_cached_embeddings(
                 [(ck, model_fp, dim, vec) for ck, vec in fresh_map.items()]
@@ -1057,9 +1133,14 @@ class DeltaDiffEngine:
 
         # Stage 4: Sound Two-Stage Evolution DAG Alignment
         t_align = time.perf_counter()
-        matched_1to1, dag_triples = self._two_stage_evolution_align(
-            inserted_units, inserted_vectors, expired_chunks
-        )
+        if ingest_commit is not None:
+            matched_1to1, dag_triples = await asyncio.to_thread(
+                self._two_stage_evolution_align, inserted_units, inserted_vectors, expired_chunks,
+            )
+        else:
+            matched_1to1, dag_triples = self._two_stage_evolution_align(
+                inserted_units, inserted_vectors, expired_chunks
+            )
         timings.align_ms = round((time.perf_counter() - t_align) * 1000.0, 2)
 
         # Assemble Commit Records, Bi-Temporal Shifted Revisions, Lineage Edges, Cross-Refs & Diff Events
@@ -1441,6 +1522,7 @@ class DeltaDiffEngine:
                 embedder=self.embedder,
                 storage=self.storage,
                 model_fingerprint=model_fp,
+                count_embedded_items=item_counts.append,
             )
 
         reused_total = len(reused_pairs) + len(interval_reuse_pairs)
@@ -1496,6 +1578,15 @@ class DeltaDiffEngine:
             timings=timings,
         )
 
+        if ingest_commit is not None:
+            ingest_commit.embedded_items = sum(item_counts)
+            ingest_commit.reused_chunks = reused_total + len(shifted_pairs)
+            ingest_commit.pending_embed_chunks = sum(
+                chunk.embed_status == "PENDING" for chunk in version_snapshot_chunks
+            )
+            ingest_commit.failed_chunks = sum(
+                chunk.embed_status == "FAILED" for chunk in version_snapshot_chunks
+            )
         lineage, committed_ver = await self.storage.commit_delta(
             collection_id=collection.collection_id,
             external_id=external_id,
@@ -1526,6 +1617,7 @@ class DeltaDiffEngine:
             embedding_jobs=pending_job_specs or None,
             toc_backfill_spec=toc_backfill_spec,
             source_markdown=text_content,
+            ingest_commit=ingest_commit,
         )
         timings.commit_ms = round((time.perf_counter() - t_commit) * 1000.0, 2)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
@@ -1581,7 +1673,7 @@ class DeltaDiffEngine:
         if hard_delete:
             deleted_count, zero_blobs = await self.storage.hard_delete_lineage(lineage.lineage_id)
             for uri in zero_blobs:
-                if self.cas.delete_blob(uri):
+                if await purge_unreferenced_blob(self.storage, self.cas, uri):
                     blobs_purged += 1
         else:
             deleted_count = await self.storage.soft_delete_lineage(

@@ -192,6 +192,14 @@ export interface DiffReceipt {
   toc_tree: TocNode[];
 }
 
+export interface IngestJobStatusView {
+  job_id: string;
+  status: "QUEUED" | "PARSING" | "COMMITTED" | "READY" | "FAILED";
+  lineage_id: string | null;
+  version: number | null;
+  error_message: string;
+}
+
 export interface DeleteReceipt {
   collection: string;
   lineage_id: string;
@@ -880,6 +888,16 @@ export interface EngineDefaultsView {
   default_async_embed: boolean;
 }
 
+export interface LabSettingsView {
+  routed_retrieval_default: boolean;
+  historical_tree_boost_default: boolean;
+  async_ingest_pipeline: boolean;
+  tree_diff_change_routing: boolean;
+  rrf_visual_slot_reservation_no_rerank: boolean;
+}
+
+export type LabSettingsUpdate = Partial<LabSettingsView>;
+
 export interface SecurityPostureView {
   bind_host: string;
   encryption_enabled: boolean;
@@ -904,6 +922,7 @@ export interface SystemSettingsResponse {
   web_fetch: WebFetchSettingsView;
   parser: ParserSettingsView;
   engine: EngineDefaultsView;
+  lab?: LabSettingsView;
   security: SecurityPostureView;
   model_profiles?: ModelProfileView[];
   updated_at: string | null;
@@ -1006,6 +1025,7 @@ export interface SystemSettingsUpdateRequest {
   web_fetch?: WebFetchSettingsUpdate;
   parser?: ParserSettingsView;
   engine?: EngineDefaultsView;
+  lab?: LabSettingsUpdate;
   model_profiles?: ModelProfileUpdate[];
   deleted_profile_ids?: string[];
 }
@@ -1440,7 +1460,7 @@ export interface InfrastructureItem {
 }
 
 export interface ProviderKeyInput {
-  provider: "openai_compat" | "dashscope" | "deepseek" | "vllm";
+  provider: "openai_compat" | "dashscope" | "jina" | "deepseek" | "vllm";
   base_url: string;
   label: string;
   models: string[];

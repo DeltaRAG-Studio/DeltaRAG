@@ -37,11 +37,11 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { emptyResource, type Resource, type ResourceScope } from "./scopedResources";
 
-const PROVIDER_META: Record<string, { label: string; descZh: string; descEn: string }> = {
+const PROVIDER_META: Record<string, { label: string; descZh: string; descEn: string; localOnly?: boolean }> = {
   openai_compat: { label: "OpenAI-Compatible", descZh: "OpenAI 及标准兼容接口", descEn: "OpenAI and compatible APIs" },
   deepseek: { label: "DeepSeek", descZh: "DeepSeek 官方对话/推理 API", descEn: "Official DeepSeek API" },
-  ollama: { label: "Ollama", descZh: "本地 Ollama 模型服务", descEn: "Local Ollama server" },
-  vllm: { label: "vLLM", descZh: "私有化 vLLM 推理服务", descEn: "Self-hosted vLLM server" },
+  ollama: { label: "Ollama", descZh: "本地 Ollama 模型服务（仅平台作用域）", descEn: "Local Ollama server (Platform scope only)", localOnly: true },
+  vllm: { label: "vLLM", descZh: "私有化 vLLM 推理服务（仅平台作用域）", descEn: "Self-hosted vLLM server (Platform scope only)", localOnly: true },
 };
 
 const SCOPE_ICON = {
@@ -500,13 +500,22 @@ function ResourceList({ path, kind, scope, actor, workspace }: {
                   ariaLabel={zh ? "供应商" : "Provider"}
                   value={form.provider}
                   onValueChange={(provider) => setForm((prev) => ({ ...prev, provider }))}
-                  options={Object.entries(PROVIDER_META).map(([value, meta]) => ({
-                    value,
-                    label: meta.label,
-                    description: zh ? meta.descZh : meta.descEn,
-                    icon: <ProviderBrandIcon provider={value} size={14} />,
-                  }))}
+                  options={Object.entries(PROVIDER_META)
+                    .filter(([, meta]) => scope === "platform" || !meta.localOnly)
+                    .map(([value, meta]) => ({
+                      value,
+                      label: meta.label,
+                      description: zh ? meta.descZh : meta.descEn,
+                      icon: <ProviderBrandIcon provider={value} size={14} />,
+                    }))}
                 />
+                {scope !== "platform" && (
+                  <p className="text-[11px] text-fg-muted">
+                    {zh
+                      ? "工作区与个人对话模型仅允许受控 HTTPS 云端主机。Jina AI 嵌入与精排可在平台模型池配置。"
+                      : "Workspace and personal chat models use approved HTTPS hosts. Configure Jina AI embeddings and reranking in the platform model pool."}
+                  </p>
+                )}
               </div>
             )}
 

@@ -9,6 +9,7 @@ from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import ShareConversationRequest
+from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -92,7 +93,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/public/shares/{token}")
     async def read_public_share(token: str, request: Request) -> dict[str, Any]:
-        share = await svc.storage.get_share_by_token(token)
+        with system_rls_bypass("Resolve a conversation share by its bearer token"):
+            share = await svc.storage.get_share_by_token(token)
         if share is None:
             raise HTTPException(status_code=404, detail="This share link no longer exists.")
         user, _status = await _viewer(request)
@@ -105,10 +107,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     else "This conversation was shared with other workspaces only."
                 ),
             )
-        conv = await svc.storage.get_conversation(share["conversation_id"])
-        if conv is None:
-            raise HTTPException(status_code=404, detail="The shared conversation was deleted.")
-        messages = await svc.storage.list_chat_messages(share["conversation_id"])
+        with tenant_scope(share["tenant_id"]):
+            conv = await svc.storage.get_conversation(share["conversation_id"])
+            if conv is None:
+                raise HTTPException(status_code=404, detail="The shared conversation was deleted.")
+            messages = await svc.storage.list_chat_messages(share["conversation_id"])
         can_clone = bool(user and user.get("effective_role") != "pending") and share["allow_clone"] and share["scope"] != "public"
         return {
             **_share_payload(share),
@@ -141,7 +144,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         _rbac_active, active_tid, active_tenant, user = await access.resolve_tenant_context(
             request, required_permission="chat:use"
         )
-        share = await svc.storage.get_share_by_token(token)
+        with system_rls_bypass("Resolve a conversation share by its bearer token"):
+            share = await svc.storage.get_share_by_token(token)
         if share is None:
             raise HTTPException(status_code=404, detail="This share link no longer exists.")
         if not _accessible(share, user):
@@ -154,9 +158,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 status_code=403,
                 detail="The owner did not allow cloning this conversation.",
             )
-        source = await svc.storage.get_conversation(share["conversation_id"])
-        if source is None:
-            raise HTTPException(status_code=404, detail="The shared conversation was deleted.")
+        with tenant_scope(share["tenant_id"]):
+            source = await svc.storage.get_conversation(share["conversation_id"])
+            if source is None:
+                raise HTTPException(status_code=404, detail="The shared conversation was deleted.")
+            messages = await svc.storage.list_chat_messages(share["conversation_id"])
         starter = await access.ensure_tenant_starter_collection(
             active_tenant or {"tenant_id": active_tid, "slug": active_tid}
         )
@@ -172,7 +178,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             conv["conversation_id"], active_tid, user_id=(user or {}).get("user_id") or None
         )
         cloned = 0
-        for message in await svc.storage.list_chat_messages(share["conversation_id"]):
+        for message in messages:
             await svc.storage.append_chat_message(
                 message_id=str(uuid.uuid4()),
                 conversation_id=conv["conversation_id"],

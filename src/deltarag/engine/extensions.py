@@ -11,6 +11,7 @@ import yaml
 
 from deltarag.config import WEB_SEARCH_URLS, WebSearchConfig
 from deltarag.engine.mcp_http import initialize_http, list_http_tools, mcp_http_rpc, mcp_result
+from deltarag.providers.local_net import runtime_model_http_options
 from deltarag.security import validate_provider_base_url
 
 
@@ -53,7 +54,8 @@ async def execute_web_search(
                 cfg.resolved_base_url(), allow_local=allow_local
             )
             url = base if base.endswith("/search") else f"{base}/search"
-            async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
+            options = {} if allow_local else runtime_model_http_options(base, allow_local=False)
+            async with httpx.AsyncClient(timeout=cfg.timeout_seconds, **options) as client:
                 resp = await client.post(
                     url,
                     headers={"Content-Type": "application/json"},
@@ -99,7 +101,8 @@ async def execute_web_search(
             query_text = query.strip()[:128]
             if not query_text:
                 return {"ok": False, "error": "DeepSeek search query is empty."}
-            async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
+            options = {} if allow_local else runtime_model_http_options(base, allow_local=False)
+            async with httpx.AsyncClient(timeout=cfg.timeout_seconds, **options) as client:
                 resp = await client.post(
                     url,
                     headers={
@@ -135,7 +138,8 @@ async def execute_web_search(
             cfg.resolved_base_url(), allow_local=allow_local
         )
         url = base if base.endswith("/search") else f"{base}/search"
-        async with httpx.AsyncClient(timeout=cfg.timeout_seconds) as client:
+        options = {} if allow_local else runtime_model_http_options(base, allow_local=False)
+        async with httpx.AsyncClient(timeout=cfg.timeout_seconds, **options) as client:
             resp = await client.post(
                 url,
                 headers={

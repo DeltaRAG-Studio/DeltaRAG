@@ -1,3 +1,4 @@
+import { canShareModelKey } from "@/components/settings/jina";
 import { ProviderKeysPanel } from "@/components/settings/ProviderKeysPanel";
 import { ScopedResourcesPanel } from "@/components/settings/ScopedResourcesPanel";
 import { PurposeModelSettings } from "@/components/settings/PurposeModelSettings";
@@ -158,7 +159,7 @@ export function SettingsMcpPage() {
   >({});
   const [testingRole, setTestingRole] = useState<TestRoleKey | null>(null);
 
-  const settingsQueryKey = ["system-settings", adminToken, activeTenant?.tenant_id];
+  const settingsQueryKey = ["system-settings", currentUser?.user_id, adminToken, activeTenant?.tenant_id];
 
   const {
     data: settings,
@@ -181,7 +182,7 @@ export function SettingsMcpPage() {
     if (settings && !isDirty) {
       setDraft(buildDraftFromServer(settings));
       setShareApiKey(
-        settings.embedding.provider === "dashscope" ||
+        settings.embedding.provider === "jina" || settings.embedding.provider === "dashscope" ||
           settings.embedding.provider === "openai_compat",
       );
     }
@@ -222,6 +223,11 @@ export function SettingsMcpPage() {
   };
 
   const updateRole = (role: RoleKey, patch: Partial<RoleDraft>) => {
+    if (role === "embedding" && (patch.provider ?? draft?.embedding.provider) === "jina" &&
+        (patch.provider !== undefined || patch.base_url !== undefined)) setSharedKeyInput("");
+    if (role === "embedding" && draft?.embedding.provider === "jina" && patch.provider !== undefined) {
+      setSharedKeyInput("");
+    }
     updateDraft((prev) => ({
       ...prev,
       [role]: { ...prev[role], ...patch },
@@ -240,6 +246,7 @@ export function SettingsMcpPage() {
   };
 
   const makeProfileDefault = (profile: SettingsDraft["model_profiles"][number]) => {
+    if (profile.role === "embedding") setSharedKeyInput("");
     updateDraft((prev) => {
       const patch = {
         provider: profile.provider,
@@ -267,6 +274,7 @@ export function SettingsMcpPage() {
   };
 
   const applyPreset = (preset: PresetDef) => {
+    setSharedKeyInput("");
     updateDraft((prev) => ({
       ...prev,
       embedding: { ...prev.embedding, ...preset.embedding, clear_api_key: false },
@@ -278,9 +286,12 @@ export function SettingsMcpPage() {
     toast(t("settings.presetApplied", { name: t(preset.titleKey) }));
   };
 
+  const sharesKeyWith = (role: RoleKey) =>
+    Boolean(draft && shareApiKey && canShareModelKey(draft.embedding, draft[role]));
+
   const resolveKeyForRole = (role: RoleKey): string | undefined => {
     if (!draft || draft[role].provider === "ollama") return undefined;
-    if (draft[role].provider !== "deepseek" && shareApiKey && sharedKeyInput.trim()) {
+    if (sharesKeyWith(role) && sharedKeyInput.trim()) {
       return sharedKeyInput.trim();
     }
     return draft[role].api_key.trim() || undefined;
@@ -465,7 +476,7 @@ export function SettingsMcpPage() {
         ? "vllm"
         : draft.embedding.provider === "openai_compat"
           ? "openai_compat"
-          : "mock"
+          : draft.embedding.provider === "mock" ? "mock" : null
     : null;
 
   if (settingsError && settingsError.message.toLowerCase().includes("admin token")) {
@@ -491,6 +502,24 @@ export function SettingsMcpPage() {
   const showDraftActions = Boolean(
     isAdmin && draft && (activeTab === "models" || activeTab === "engine"),
   );
+  const settingsUnavailable = settingsError ? (
+    <Card className="p-6 text-center space-y-3">
+      <div className="text-sm font-medium text-delta-danger">
+        {t("settings.loadErrorTitle")}
+      </div>
+      <p className="text-xs text-fg-muted">{settingsError.message}</p>
+      <Button variant="secondary" size="sm" onClick={() => void refetchSettings()}>
+        <RefreshCw className="h-3.5 w-3.5" />
+        {t("common.retry")}
+      </Button>
+    </Card>
+  ) : (
+    <div className="flex items-center justify-center gap-2 py-12 text-xs text-fg-muted">
+      <Loader2 className="h-4 w-4 animate-spin" />
+      {t("settings.loading")}
+    </div>
+  );
+
   const draftActions = showDraftActions && (
     <SettingsSaveBar
       label={t("settings.modelEngineDraft")}
@@ -621,22 +650,8 @@ export function SettingsMcpPage() {
 
         {/* TAB 1: MODELS & WEB SEARCH */}
         <TabsContent value="models" className="space-y-6">
-          {isAdmin && (settingsError ? (
-            <Card className="p-6 text-center space-y-3">
-              <div className="text-sm font-medium text-delta-danger">
-                {t("settings.loadErrorTitle")}
-              </div>
-              <p className="text-xs text-fg-muted">{settingsError.message}</p>
-              <Button variant="secondary" size="sm" onClick={() => void refetchSettings()}>
-                <RefreshCw className="h-3.5 w-3.5" />
-                {t("common.retry")}
-              </Button>
-            </Card>
-          ) : loadingSettings || !draft || !settings ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-xs text-fg-muted">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t("settings.loading")}
-            </div>
+          {isAdmin && (settingsError || loadingSettings || !draft || !settings ? (
+            settingsUnavailable
           ) : (
             <div className="flex flex-col gap-6 divide-y divide-hairline">
               {/* Presets */}
@@ -766,12 +781,13 @@ export function SettingsMcpPage() {
                 adminToken={adminToken || undefined}
                 providers={[
                   { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
+                  { value: "jina", label: "Jina AI" },
                   { value: "vllm", label: "Local vLLM" },
                   { value: "ollama", label: t("settings.ollamaProvider") },
                   { value: "openai_compat", label: "OpenAI-Compatible" },
                   { value: "mock", label: "Local Demo (Mock)" },
                 ]}
-                hideKeyInput={shareApiKey && draft.embedding.provider !== "mock"}
+                hideKeyInput={sharesKeyWith("embedding")}
                 showKey={Boolean(showKey.embedding)}
                 onToggleShowKey={() =>
                   setShowKey((s) => ({ ...s, embedding: !s.embedding }))
@@ -805,16 +821,13 @@ export function SettingsMcpPage() {
                 adminToken={adminToken || undefined}
                 providers={[
                   { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
+                  { value: "jina", label: "Jina AI" },
                   { value: "vllm", label: "Local vLLM" },
                   { value: "openai_compat", label: "OpenAI-Compatible" },
                   { value: "mock", label: "Local Demo (Mock)" },
                   { value: "none", label: "Disabled" },
                 ]}
-                hideKeyInput={
-                  shareApiKey &&
-                  draft.reranker.provider !== "mock" &&
-                  draft.reranker.provider !== "none"
-                }
+                hideKeyInput={sharesKeyWith("reranker")}
                 showKey={Boolean(showKey.reranker)}
                 onToggleShowKey={() =>
                   setShowKey((s) => ({ ...s, reranker: !s.reranker }))
@@ -855,7 +868,7 @@ export function SettingsMcpPage() {
                   { value: "ollama", label: t("settings.ollamaProvider") },
                   { value: "none", label: "Disabled" },
                 ]}
-                hideKeyInput={shareApiKey && !["none", "deepseek"].includes(draft.llm.provider)}
+                hideKeyInput={sharesKeyWith("llm")}
                 showKey={Boolean(showKey.llm)}
                 onToggleShowKey={() => setShowKey((s) => ({ ...s, llm: !s.llm }))}
                 onChange={(patch) => updateRole("llm", patch)}
@@ -1119,9 +1132,15 @@ export function SettingsMcpPage() {
 
         {/* TAB 2: ENGINE & PARSER */}
         <TabsContent value="engine" className="space-y-6">
-          {draft && (
-            <EngineTab draft={draft} health={health} onUpdateDraft={updateDraft} />
-          )}
+          {isAdmin && (settingsError || loadingSettings || !draft ? settingsUnavailable : (
+            <EngineTab
+              draft={draft}
+              health={health}
+              onUpdateDraft={updateDraft}
+              adminToken={adminToken || undefined}
+              canInspect={currentUser?.role === "admin" || Boolean(adminToken)}
+            />
+          ))}
         </TabsContent>
 
         {/* TAB 3: MCP */}
@@ -1160,7 +1179,7 @@ export function SettingsMcpPage() {
 
         {/* TAB: LAB */}
         <TabsContent value="lab">
-          <LabTab />
+          <LabTab adminToken={adminToken || undefined} settingsQueryKey={settingsQueryKey} />
         </TabsContent>
 
         {/* TAB 6: ABOUT */}

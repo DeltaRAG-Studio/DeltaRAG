@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import time
 from datetime import UTC, datetime
@@ -11,7 +12,7 @@ import numpy as np
 from deltarag.config import DEFAULT_RERANK_CANDIDATES
 from deltarag.engine.field_rescue import form_field_lexical_bonus
 from deltarag.engine.historical_ranking import apply_historical_prior
-from deltarag.engine.historical_refs import historical_cross_refs
+from deltarag.engine.historical_refs import historical_cross_refs, snapshot_title
 from deltarag.engine.model_usage import measure_model_call
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
@@ -36,6 +37,9 @@ from deltarag.storage.cas import LocalCAS
 from deltarag.storage.sqlite import _bm25_score_rows
 
 _UNSET: Any = object()
+
+
+logger = logging.getLogger(__name__)
 
 
 def chunk_in_snapshot(
@@ -273,12 +277,14 @@ class TemporalRetrievalEngine:
         embedder: BaseEmbedder,
         reranker: BaseReranker,
         rerank_candidates: int = DEFAULT_RERANK_CANDIDATES,
+        rrf_visual_slot_reservation_no_rerank: bool = False,
     ) -> None:
         self.storage = storage
         self.cas = cas
         self.embedder = embedder
         self.reranker = reranker
         self.rerank_candidates = rerank_candidates
+        self.rrf_visual_slot_reservation_no_rerank = rrf_visual_slot_reservation_no_rerank
 
     async def _embed_query_safe(
         self, modal_query: ModalInput
@@ -323,6 +329,23 @@ class TemporalRetrievalEngine:
                             break
         return candidates
 
+    async def _search_lexical(
+        self, collection_id: str, query: str, *, top_k: int, as_of_valid: datetime,
+        degradations: list[SearchDegradation] | None = None,
+    ) -> list[tuple[ChunkRecord, float]]:
+        try:
+            return await self.storage.bm25_search_active(
+                collection_id, query, top_k=top_k, as_of_valid=as_of_valid,
+            )
+        except Exception:
+            logger.warning("Active lexical retrieval failed", exc_info=True)
+            if degradations is not None:
+                degradations.append(SearchDegradation(
+                    code="lexical_search_failed", severity="warning",
+                    detail="Lexical search is unavailable. Results use the remaining retrieval channels.",
+                ))
+            return []
+
     async def _recall_and_fuse_collection(
         self,
         *,
@@ -339,6 +362,7 @@ class TemporalRetrievalEngine:
         lineage_ids: list[str] | None,
         now: datetime,
         skip_staged_activation: bool = False,
+        strict_lineage_scope: bool = False,
         degradations: list[SearchDegradation] | None = None,
         channels: SearchChannelReport | None = None,
     ) -> tuple[list[dict[str, Any]], float, float]:
@@ -390,7 +414,7 @@ class TemporalRetrievalEngine:
         def _in_scope(ch: ChunkRecord) -> bool:
             if not allowed_scope:
                 return True
-            return ch.lineage_id in allowed_scope or ch.external_id in allowed_scope
+            return ch.lineage_id in allowed_scope or (not strict_lineage_scope and ch.external_id in allowed_scope)
 
         if temporal_mode == "point_in_time":
             target_valid = at_time or now
@@ -419,8 +443,9 @@ class TemporalRetrievalEngine:
                 text_vec_hits = []
                 vis_vec_hits = []
 
-            lex_hits = await self.storage.bm25_search_active(
-                collection.collection_id, query, top_k=recall_k, as_of_valid=now
+            lex_hits = await self._search_lexical(
+                collection.collection_id, query, top_k=recall_k, as_of_valid=now,
+                degradations=degradations,
             )
 
             # Bounded TOC Supplementary Recall. Weak outlines (low structure_confidence) add nothing.
@@ -453,7 +478,8 @@ class TemporalRetrievalEngine:
                 | {ch.chunk_id for ch, _ in vis_vec_hits}
                 | {ch.chunk_id for ch, _ in lex_hits}
             )
-            if temporal_mode != "point_in_time" and len(unique_seen) < top_k:
+            historical_scope = strict_lineage_scope and temporal_mode == "point_in_time"
+            if (historical_scope or temporal_mode != "point_in_time") and len(unique_seen) < top_k:
                 seen_vec_ids = {ch.chunk_id for ch, _ in text_vec_hits} | {
                     ch.chunk_id for ch, _ in vis_vec_hits
                 }
@@ -465,20 +491,31 @@ class TemporalRetrievalEngine:
                     and float(np.linalg.norm(q_arr)) > 1e-8
                 )
                 q_norm = float(np.linalg.norm(q_arr)) if q_valid and q_arr is not None else 0.0
-                col_lineages = await self.storage.list_lineages(collection.collection_id, include_deleted=False)
-                matched_lids = [
-                    ln.lineage_id
-                    for ln in col_lineages
-                    if ln.lineage_id in allowed_scope or ln.external_id in allowed_scope
-                ]
+                if strict_lineage_scope:
+                    matched_lids = sorted(allowed_scope)
+                else:
+                    col_lineages = await self.storage.list_lineages(collection.collection_id, include_deleted=False)
+                    matched_lids = [
+                        ln.lineage_id for ln in col_lineages
+                        if ln.lineage_id in allowed_scope or ln.external_id in allowed_scope
+                    ]
                 lex_candidates: list[tuple[ChunkRecord, str]] = []
                 for lid in matched_lids:
-                    for ch in await self.storage.get_active_chunks_for_lineage(lid):
-                        if ch.valid_from > now or (ch.valid_to is not None and ch.valid_to <= now):
+                    scoped_chunks = (
+                        await self.storage.get_lineage_chunks_at(lid, at_time or now, at_tx_time)
+                        if historical_scope else await self.storage.get_active_chunks_for_lineage(lid)
+                    )
+                    for ch in scoped_chunks:
+                        if ch.collection_id != collection.collection_id:
+                            continue
+                        if not historical_scope and (
+                            ch.valid_from > now or (ch.valid_to is not None and ch.valid_to <= now)
+                        ):
                             continue
                         if ch.chunk_id not in seen_lex_ids:
                             lex_candidates.append(
-                                (ch, f"{ch.doc_title} {ch.section_path} {ch.text_content}")
+                                (ch, f"{ch.section_path} {ch.text_content}" if historical_scope
+                                 else f"{ch.doc_title} {ch.section_path} {ch.text_content}")
                             )
                         if (
                             ch.chunk_id not in seen_vec_ids
@@ -610,6 +647,7 @@ class TemporalRetrievalEngine:
         modal_query: ModalInput,
         temporal_mode: SearchTemporalMode,
         latency_mode: SearchLatencyMode,
+        fusion_mode: FusionMode = "rrf",
         top_k: int,
         degradations: list[SearchDegradation] | None = None,
     ) -> tuple[list[tuple[str, SearchHit]], float]:
@@ -688,7 +726,11 @@ class TemporalRetrievalEngine:
                         )
                     )
         else:
-            final_entries = candidates[:top_k]
+            final_entries = (
+                self._reserve_visual_candidates(ranked, top_k)
+                if fusion_mode == "rrf" and self.rrf_visual_slot_reservation_no_rerank
+                else candidates[:top_k]
+            )
             for ent in final_entries:
                 ent["rerank_score"] = None
                 ent["final_score"] = round(ent["fused"], 6)
@@ -786,7 +828,7 @@ class TemporalRetrievalEngine:
                     top_k=limit,
                 )
                 return [chunk for chunk, _score in lex]
-            pairs = await self.storage.bm25_search_active(
+            pairs = await self._search_lexical(
                 collection.collection_id,
                 query_text,
                 top_k=limit,
@@ -853,6 +895,8 @@ class TemporalRetrievalEngine:
         frozen_now: datetime | None = None,
         structural_hop: bool = False,
         max_hop2_chunks: int = 4,
+        query_embedding: tuple[list[float] | None, float, str] | None = None,
+        routed_snapshot: bool = False,
     ) -> SearchResponse:
         t_start = time.perf_counter()
         timings = SearchTimings()
@@ -870,7 +914,9 @@ class TemporalRetrievalEngine:
             )
             image_bytes = None
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
-        q_vec, timings.embed_ms, embed_error = await self._embed_query_safe(modal_query)
+        q_vec, timings.embed_ms, embed_error = (
+            query_embedding or await self._embed_query_safe(modal_query)
+        )
         if q_vec is None and embed_error:
             degradations.append(
                 SearchDegradation(
@@ -903,14 +949,27 @@ class TemporalRetrievalEngine:
             lineage_ids=lineage_ids,
             now=now,
             skip_staged_activation=frozen_now is not None,
+            strict_lineage_scope=routed_snapshot,
             degradations=degradations,
             channels=channels,
         )
+        if routed_snapshot:
+            # Lineage titles are mutable metadata. The routed snapshot formats evidence
+            # using immutable outline text (or the stable document identifier).
+            titles: dict[tuple[str, int], str] = {}
+            for entry in self._reserve_visual_candidates(ranked, max(top_k, self.rerank_candidates)):
+                chunk = entry["chunk"]
+                key = (chunk.lineage_id, chunk.version)
+                if key not in titles:
+                    version = await self.storage.get_version(*key)
+                    titles[key] = snapshot_title(version.toc_tree if version else [], chunk.external_id)
+                chunk.doc_title = titles[key]
         final_pairs, timings.rerank_ms = await self._rerank_and_finalize(
             ranked=ranked,
             modal_query=modal_query,
             temporal_mode=recall_mode,
             latency_mode=latency_mode,
+            fusion_mode=fusion_mode,
             top_k=top_k,
             degradations=degradations,
         )
@@ -1067,6 +1126,7 @@ class TemporalRetrievalEngine:
             modal_query=modal_query,
             temporal_mode=temporal_mode,
             latency_mode=latency_mode,
+            fusion_mode=fusion_mode,
             top_k=top_k,
             degradations=degradations,
         )

@@ -34,6 +34,11 @@ const PROVIDER_META: Record<
     descZh: "阿里云百炼模型服务平台",
     descEn: "Alibaba Cloud Model Studio (DashScope)",
   },
+  jina: {
+    label: "Jina AI",
+    descZh: "Jina 多模态嵌入（v4）与精排（m0 / v3.5）接口",
+    descEn: "Jina Search Foundation API (embeddings-v4 & reranker-m0/v3.5)",
+  },
   deepseek: {
     label: "DeepSeek",
     descZh: "DeepSeek 官方推理与对话接口",

@@ -52,14 +52,14 @@ class PageText(HTMLParser):
             self.parts.append(data)
 
 
-def public_url(raw: str) -> httpx.URL:
+def public_url(raw: str, *, standard_ports_only: bool = True) -> httpx.URL:
     raw = raw.strip()
     if not raw or len(raw) > 8192 or any(ord(char) < 32 for char in raw):
         raise ValueError("Enter a valid public HTTP(S) URL.")
     url = httpx.URL(raw)
     if url.scheme not in {"http", "https"} or not url.host or url.userinfo:
         raise ValueError("Only HTTP(S) URLs without credentials are supported.")
-    if url.port not in {None, 80 if url.scheme == "http" else 443}:
+    if standard_ports_only and url.port not in {None, 80 if url.scheme == "http" else 443}:
         raise ValueError("Only standard HTTP(S) ports are supported.")
     host = url.host.rstrip(".").lower()
     if "." not in host and ":" not in host or host.endswith((".localhost", ".local", ".internal")):

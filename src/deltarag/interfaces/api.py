@@ -13,6 +13,7 @@ from deltarag import __version__
 from deltarag.config import load_config
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.request_tenant import RequestTenantMiddleware
 from deltarag.interfaces.routers import (
     api_keys,
     auth,
@@ -61,6 +62,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.service = svc
+    app.add_middleware(RequestTenantMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
@@ -71,7 +73,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     )
 
     access = RequestAccess(svc)
-    app.include_router(system.create_router(svc))
+    app.include_router(system.create_router(svc, access))
     app.include_router(auth.create_router(svc, access))
     app.include_router(identity.create_router(svc, access))
     app.include_router(im.create_router(svc, access))
@@ -148,6 +150,7 @@ def main() -> None:
         host=cfg.server.host,
         port=cfg.server.port,
         reload=False,
+        proxy_headers=False,
     )
 
 

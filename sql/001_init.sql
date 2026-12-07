@@ -26,6 +26,47 @@ CREATE TABLE IF NOT EXISTS collections (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS ingest_jobs (
+    job_id TEXT PRIMARY KEY,
+    collection_id UUID NOT NULL REFERENCES collections(collection_id) ON DELETE CASCADE,
+    external_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    source_filename TEXT NOT NULL,
+    payload_uri TEXT NOT NULL,
+    valid_from TIMESTAMPTZ,
+    valid_to TIMESTAMPTZ,
+    async_embed BOOLEAN NOT NULL DEFAULT TRUE,
+    initiator_user_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'QUEUED'
+        CHECK (status IN ('QUEUED', 'PARSING', 'COMMITTED', 'READY', 'FAILED')),
+    lineage_id UUID,
+    version INTEGER,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    error_message TEXT NOT NULL DEFAULT '',
+    enqueued_at TIMESTAMPTZ NOT NULL,
+    parse_started_at TIMESTAMPTZ,
+    parse_finished_at TIMESTAMPTZ,
+    committed_at TIMESTAMPTZ,
+    vector_ready_at TIMESTAMPTZ,
+    parse_ms DOUBLE PRECISION,
+    commit_visible_ms DOUBLE PRECISION,
+    vector_ready_ms DOUBLE PRECISION,
+    not_ready_duration_ms DOUBLE PRECISION,
+    reparsed_pages INTEGER NOT NULL DEFAULT 0,
+    skipped_pages INTEGER NOT NULL DEFAULT 0,
+    embedded_items INTEGER NOT NULL DEFAULT 0,
+    reused_chunks INTEGER NOT NULL DEFAULT 0,
+    pending_embed_chunks INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL,
+    lease_token TEXT,
+    lease_until TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_ingest_jobs_queue ON ingest_jobs(status, enqueued_at, job_id);
+CREATE INDEX IF NOT EXISTS idx_ingest_jobs_collection ON ingest_jobs(collection_id, enqueued_at, job_id);
+CREATE INDEX IF NOT EXISTS idx_ingest_jobs_revision ON ingest_jobs(lineage_id, version);
+CREATE INDEX IF NOT EXISTS idx_ingest_jobs_document ON ingest_jobs(collection_id, external_id, status);
+
 -- 2. 文档谱系主干表
 CREATE TABLE IF NOT EXISTS doc_lineages (
     lineage_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),

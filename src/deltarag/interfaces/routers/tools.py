@@ -14,15 +14,16 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
-from deltarag.engine.demo_mode import reject_in_demo_mode
+from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.interfaces.deps import RequestAccess
-from deltarag.interfaces.requests import UpsertTextRequest
+from deltarag.interfaces.requests import RoutedSearchRequest, UpsertTextRequest
 from deltarag.interfaces.routers.benchmark import BenchmarkRequest, start_benchmark
 from deltarag.interfaces.routers.documents import ingest_upload
 from deltarag.interfaces.routers.tool_search import ToolSearch, ToolTimeTravel, run_tool_search
+from deltarag.models import RoutedSearchResponse
 
 TOOL_CATALOG: list[dict[str, str]] = [
     {
@@ -31,6 +32,13 @@ TOOL_CATALOG: list[dict[str, str]] = [
         "path": "/api/v1/tools/search",
         "scope": "search:read",
         "description": "Hybrid retrieval over one or more knowledge bases, with explicit degradation reporting.",
+    },
+    {
+        "name": "routed_search",
+        "method": "POST",
+        "path": "/api/v1/tools/routed-search",
+        "scope": "search:read",
+        "description": "Route a query to hybrid search, outline drilldown, or both.",
     },
     {
         "name": "time_travel",
@@ -79,6 +87,10 @@ TOOL_CATALOG: list[dict[str, str]] = [
     },
 ]
 
+class ToolRoutedSearch(RoutedSearchRequest):
+    collection: str = Field(min_length=1)
+
+
 class ToolIngestText(UpsertTextRequest):
     collection: str = Field(min_length=1)
 
@@ -112,6 +124,17 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post("/api/v1/tools/search")
     async def tool_search(body: ToolSearch, request: Request) -> dict[str, Any]:
         return await run_tool_search(svc, access, request, body, scope="search:read")
+
+    @router.post("/api/v1/tools/routed-search", response_model=RoutedSearchResponse)
+    async def tool_routed_search(body: ToolRoutedSearch, request: Request) -> RoutedSearchResponse:
+        enforce_demo_rate_limit(svc, request, bucket="search")
+        await access.authorize_programmatic(request, scope="search:read", collection=body.collection)
+        try:
+            return await svc.routed_search(collection_name=body.collection, request=body)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.post("/api/v1/tools/time-travel")
     async def tool_time_travel(body: ToolTimeTravel, request: Request) -> dict[str, Any]:
@@ -179,6 +202,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/tools/ingest-text")
     async def tool_ingest_text(body: ToolIngestText, request: Request) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Document ingestion")
         await access.authorize_programmatic(request, scope="ingest:write", collection=body.collection)
         receipt = await svc.upsert_text(
             collection_name=body.collection, external_id=body.external_id,
@@ -219,6 +243,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request, collection: str, external_id: str,
         hard_delete: bool = False,
     ) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Document deletion")
         scope = "docs:purge" if hard_delete else "docs:delete"
         await access.authorize_programmatic(request, scope=scope, collection=collection)
         try:

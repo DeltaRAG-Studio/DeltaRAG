@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
@@ -17,7 +19,25 @@ from deltarag.models import (
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
+    IngestJobList,
+    IngestJobRecord,
 )
+
+MAX_DOCUMENT_UPLOAD_BYTES = 100 * 1024 * 1024
+
+
+async def check_document_upload(file: UploadFile) -> None:
+    size = file.size
+    if size is None:
+        size = await asyncio.to_thread(file.file.seek, 0, 2)
+        await file.seek(0)
+    if size > MAX_DOCUMENT_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Document uploads are limited to 100 MiB.")
+
+
+def _copy_upload(file: UploadFile, dest: Path) -> None:
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out)
 
 
 async def ingest_upload(
@@ -25,13 +45,14 @@ async def ingest_upload(
     title: str | None, valid_from: datetime | None, valid_to: datetime | None,
     async_embed: bool,
 ) -> DiffReceipt:
+    reject_in_demo_mode(svc, "Document ingestion")
+    await check_document_upload(file)
     filename = file.filename or "upload.txt"
     suffix = Path(filename).suffix or ".txt"
     ext_id = external_id or filename
     with tempfile.TemporaryDirectory(prefix="deltarag_up_") as tmpdir:
         dest = Path(tmpdir) / f"doc{suffix}"
-        with dest.open("wb") as out:
-            shutil.copyfileobj(file.file, out)
+        await asyncio.to_thread(_copy_upload, file, dest)
         try:
             return await svc.upsert_file(
                 collection_name=name,
@@ -75,6 +96,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/collections/{name}/documents/upsert-text", response_model=DiffReceipt)
     async def upsert_text(name: str, req: UpsertTextRequest, request: Request) -> DiffReceipt:
+        reject_in_demo_mode(svc, "Document ingestion")
         await access.assert_collection_access(request, name, required_permission="docs:write")
         _, _, _, user = await access.resolve_tenant_context(request)
         try:
@@ -92,26 +114,95 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @router.post("/api/v1/collections/{name}/documents/upsert-file", response_model=DiffReceipt)
+    @router.post(
+        "/api/v1/collections/{name}/documents/upsert-file", response_model=DiffReceipt | IngestJobRecord,
+        responses={202: {"model": IngestJobRecord}},
+    )
     async def upsert_file(
         name: str,
         request: Request,
+        response: Response,
         file: UploadFile = File(...),
         external_id: str | None = Form(default=None),
         title: str | None = Form(default=None),
         valid_from: str | None = Form(default=None),
         valid_to: str | None = Form(default=None),
         async_embed: bool = Form(default=False),
-    ) -> DiffReceipt:
+    ) -> DiffReceipt | IngestJobRecord:
+        reject_in_demo_mode(svc, "Document ingestion")
         await access.assert_collection_access(request, name, required_permission="docs:write")
         try:
             parsed_vf = datetime.fromisoformat(valid_from) if valid_from else None
             parsed_vt = datetime.fromisoformat(valid_to) if valid_to else None
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Use ISO-8601 validity timestamps.") from exc
+        if svc.cfg.lab.async_ingest_pipeline:
+            await check_document_upload(file)
+            job = await queue_upload(
+                name, request, file, external_id, title, parsed_vf, parsed_vt, async_embed,
+            )
+            response.status_code = 202
+            return job
         return await ingest_upload(
             svc, name, file, external_id, title, parsed_vf, parsed_vt, async_embed,
         )
+
+    @router.post(
+        "/api/v1/collections/{name}/documents/upsert-file-async",
+        status_code=202, response_model=IngestJobRecord,
+    )
+    async def upsert_file_async(
+        name: str,
+        request: Request,
+        file: UploadFile = File(...),
+        external_id: str | None = Form(default=None),
+        title: str | None = Form(default=None),
+        valid_from: datetime | None = Form(default=None),
+        valid_to: datetime | None = Form(default=None),
+        async_embed: bool = Form(default=True),
+    ) -> IngestJobRecord:
+        reject_in_demo_mode(svc, "Asynchronous file ingestion")
+        await access.assert_collection_access(request, name, required_permission="docs:write")
+        await check_document_upload(file)
+        return await queue_upload(name, request, file, external_id, title, valid_from, valid_to, async_embed)
+
+    async def queue_upload(
+        name: str, request: Request, file: UploadFile, external_id: str | None,
+        title: str | None, valid_from: datetime | None, valid_to: datetime | None, async_embed: bool,
+    ) -> IngestJobRecord:
+        _, _, _, user = await access.resolve_tenant_context(request)
+        filename = file.filename or "upload.txt"
+        try:
+            return await svc.enqueue_file_ingest(
+                collection_name=name, external_id=external_id or filename, upload=file.file,
+                source_filename=filename, title=title, valid_from=valid_from, valid_to=valid_to,
+                async_embed=async_embed, initiator_user_id=(user or {}).get("user_id", ""),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @router.get("/api/v1/collections/{name}/ingest-jobs", response_model=IngestJobList)
+    async def list_ingest_jobs(
+        name: str, request: Request, limit: int = Query(default=50, ge=1, le=200),
+    ) -> IngestJobList:
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        try:
+            return IngestJobList(
+                jobs=await svc.list_ingest_jobs(name, limit),
+                metrics=await svc.ingest_job_metrics(name),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.get("/api/v1/collections/{name}/ingest-jobs/{job_id}", response_model=IngestJobRecord)
+    async def get_ingest_job(name: str, job_id: str, request: Request) -> IngestJobRecord:
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        try:
+            return await svc.get_ingest_job(name, job_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @router.delete(
         "/api/v1/collections/{name}/documents/{external_id:path}", response_model=DeleteReceipt
@@ -122,6 +213,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request,
         hard_delete: bool = Query(default=False),
     ) -> DeleteReceipt:
+        reject_in_demo_mode(svc, "Document deletion")
         await access.assert_collection_access(request, name, required_permission="docs:write")
         try:
             return await svc.delete_document(

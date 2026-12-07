@@ -116,7 +116,9 @@ PUBLIC_RELOCATED = "NIST will develop a validation program"
 PUBLIC_REMOVED = "Withdrawal Date August 13, 2024"
 
 
-def public_revisions(directory: Path, standard: str = "fips203") -> list[Revision]:
+def public_revisions(
+    directory: Path, standard: str = "fips203", *, local_only: bool = False
+) -> list[Revision]:
     from hashlib import sha256
     from urllib.request import Request, urlopen
 
@@ -134,6 +136,8 @@ def public_revisions(directory: Path, standard: str = "fips203") -> list[Revisio
         url = f"https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.{number}{suffix}.pdf"
         if path.exists():
             data = path.read_bytes()
+        elif local_only:
+            raise FileNotFoundError(path)
         else:
             request = Request(url, headers={"User-Agent": "DeltaRAG-Stage0/1.0"})
             with urlopen(request, timeout=45) as response:

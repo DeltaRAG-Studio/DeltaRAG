@@ -30,6 +30,7 @@ from deltarag.engine.scoped_skills import PLATFORM_SKILLS, ScopeType, SkillScope
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
 from deltarag.interfaces.routers.skills import parse_skill_version
+from deltarag.providers.local_net import runtime_model_http_options
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import validate_provider_base_url
 
@@ -69,6 +70,8 @@ async def _validated_fields(
         policy = ScopePolicy.model_validate(await read_scope_value(service, PLATFORM_SKILLS, "policy"))
         url = scoped_https(raw_url, MODEL_HOSTS if kind == "models" else set(policy.mcp_hosts))
     if kind == "models":
+        if scope.type != "platform" and merged.get("provider") in {"ollama", "vllm"}:
+            raise ValueError("Configure local model providers in platform settings.")
         if not str(merged.get("model", "")).strip() or not merged.get("provider"):
             raise ValueError("A provider and model name are required.")
     else:
@@ -187,7 +190,11 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 url = ollama_base_url(item["url"]) if item["provider"] == "ollama" else item["url"]
                 secret = service.secret_box.decrypt(item.get("secret"))
                 headers = {"Authorization": f"Bearer {secret}"} if secret else {}
-                async with httpx.AsyncClient(timeout=15, **public_http_options(scope.type != "platform")) as client:
+                options = (
+                    public_http_options(True) if scope.type != "platform"
+                    else runtime_model_http_options(url, allow_local=service.cfg.server.allow_local_provider_urls)
+                )
+                async with httpx.AsyncClient(timeout=15, **options) as client:
                     response = await client.post(_build_chat_endpoint_url(url), headers=headers, json={
                         "model": item["model"], "messages": [{"role": "user", "content": "Reply OK"}],
                     })

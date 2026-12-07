@@ -9,12 +9,14 @@ from fastapi import HTTPException, Request
 from deltarag.engine.api_keys import looks_like_api_key
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.request_tenant import bind_request_tenant
 
 MCP_TOOL_SCOPES = {
     "web_fetch": ("web:fetch",),
     "upsert_document": ("ingest:write",),
     "delete_document": ("docs:delete", "docs:purge"),
     "search_latest": ("search:read",),
+    "routed_search": ("search:read",),
     "time_travel_search": ("time_travel:read",),
     "compare_versions": ("docs:read",),
     "browse_doc_tree": ("tree:read",),
@@ -40,6 +42,7 @@ async def authorize_mcp_tool(
         if not token and service.cfg.server.is_loopback_bound():
             status = await service.rbac.get_status()
             if not status["initialized"]:
+                bind_request_tenant("default")
                 return
 
     if not looks_like_api_key(token):

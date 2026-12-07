@@ -178,7 +178,7 @@ class RustFSBlobStore(BlobStore):
 
     async def ping(self) -> tuple[bool, str]:
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
                 for path in ("/health", "/minio/health/live"):
                     resp = await client.get(f"{self.endpoint_url}{path}")
                     if resp.status_code < 500:
@@ -370,7 +370,7 @@ class QdrantVectorAdapter(VectorStoreAdapter):
 
     async def ping(self) -> tuple[bool, str]:
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
                 resp = await client.get(f"{self.url}/healthz", headers=self._headers())
                 return resp.status_code == 200, f"HTTP {resp.status_code}"
         except Exception as exc:
@@ -536,6 +536,17 @@ class RedisEventBus(InMemoryEventBus):
             return False, str(exc)[:160]
 
 
+def _public_endpoint(value: str) -> str:
+    try:
+        parsed = urlparse(value)
+        if parsed.scheme in {"postgres", "postgresql", "redis", "rediss", "http", "https"} and parsed.hostname:
+            authority = parsed.netloc.rsplit("@", 1)[-1]
+            return f"{parsed.scheme}://{authority}"
+    except ValueError:
+        pass
+    return ""
+
+
 def inspect_infrastructure_readiness(cfg: StorageConfig) -> list[dict[str, Any]]:
     """Summarize pluggable infra connectors (PostgreSQL, RustFS, Qdrant, Redis) for Settings UI."""
     return [
@@ -544,27 +555,27 @@ def inspect_infrastructure_readiness(cfg: StorageConfig) -> list[dict[str, Any]]
             "name": "PostgreSQL + ParadeDB",
             "active": cfg.backend == "postgres",
             "mode": "pgvector + BM25" if cfg.backend == "postgres" else "SQLite local (switch via DELTARAG_STORAGE_BACKEND=postgres)",
-            "endpoint": cfg.postgres_dsn.split("@")[-1] if "@" in cfg.postgres_dsn else cfg.postgres_dsn,
+            "endpoint": _public_endpoint(cfg.postgres_dsn),
         },
         {
             "id": "rustfs",
             "name": "RustFS (S3 CAS)",
             "active": cfg.object_store_backend == "rustfs_s3",
             "mode": f"Bucket: {cfg.s3_bucket}" if cfg.object_store_backend == "rustfs_s3" else "Local filesystem CAS (switch via DELTARAG_OBJECT_STORE=rustfs_s3)",
-            "endpoint": cfg.s3_endpoint_url,
+            "endpoint": _public_endpoint(cfg.s3_endpoint_url),
         },
         {
             "id": "qdrant",
             "name": "Qdrant Vector DB",
             "active": cfg.vector_backend == "qdrant",
             "mode": f"Prefix: {cfg.qdrant_collection_prefix}" if cfg.vector_backend == "qdrant" else "Embedded cosine / pgvector (switch via DELTARAG_VECTOR_BACKEND=qdrant)",
-            "endpoint": cfg.qdrant_url,
+            "endpoint": _public_endpoint(cfg.qdrant_url),
         },
         {
             "id": "redis",
             "name": "Redis Stream & Cache Bus",
             "active": cfg.cache_backend == "redis",
             "mode": f"Prefix: {cfg.redis_prefix}" if cfg.cache_backend == "redis" else "In-memory replay bus (switch via DELTARAG_CACHE_BACKEND=redis)",
-            "endpoint": cfg.redis_url,
+            "endpoint": _public_endpoint(cfg.redis_url),
         },
     ]

@@ -12,6 +12,8 @@ def create_storage(cfg: StorageConfig) -> StorageBackend:
         return PostgresStorage(
             cfg.postgres_dsn,
             default_dim=cfg.default_embedding_dim,
+            rls_enabled=cfg.postgres_rls_enabled,
+            rls_role=cfg.postgres_rls_role,
             qdrant_cfg=cfg if cfg.vector_backend == "qdrant" else None,
         )
     if cfg.backend == "sqlite":

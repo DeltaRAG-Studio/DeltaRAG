@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
+from itertools import zip_longest
 from math import isfinite
 
-from deltarag.models import FusionMode, SearchHealth, SearchHit
+from deltarag.engine.retrieval import format_context_envelope
+from deltarag.models import FusionMode, RoutedSearchResponse, SearchHealth, SearchHit
+
+_BRANCH_TOKEN = re.compile(r"[\u4e00-\u9fff]|[a-z0-9]+")
 
 SCORE_NOTE = (
     "Scores rank chunks for this query and configuration. "
@@ -81,3 +86,34 @@ class SearchEvidence:
             "above_threshold_count": len(eligible) if self.min_score is not None else None,
             "score_note": SCORE_NOTE,
         }
+
+
+def blended_hits(result: RoutedSearchResponse, top_k: int) -> list[SearchHit]:
+    """Interleave hybrid citations with diverse passages from the chosen branches."""
+    if not result.search:
+        return []
+    terms = set(_BRANCH_TOKEN.findall(result.search.query.casefold()))
+    branches = [
+        sorted(section.chunks, key=lambda chunk: -len(
+            terms.intersection(_BRANCH_TOKEN.findall(chunk.text_content.casefold()))
+        ))
+        for section in result.drilldown
+    ]
+    refs = {key: edges for section in result.drilldown for key, edges in section.cross_refs.items()}
+    structural = [
+        SearchHit(
+            chunk=chunk, rrf_score=0.0, final_score=0.0,
+            cross_refs=refs.get(chunk.chunk_id, []), context_envelope=format_context_envelope(chunk),
+        )
+        for row in zip_longest(*branches) for chunk in row if chunk is not None
+    ]
+    hybrid_ids = {hit.chunk.chunk_id for hit in result.search.hits}
+    structural = [hit for hit in structural if hit.chunk.chunk_id not in hybrid_ids]
+    hits: dict[str, SearchHit] = {}
+    for row in zip_longest(result.search.hits, structural):
+        for hit in row:
+            if hit is not None:
+                hits.setdefault(hit.chunk.chunk_id, hit)
+                if len(hits) >= top_k:
+                    return list(hits.values())
+    return list(hits.values())

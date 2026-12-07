@@ -15,6 +15,7 @@ from deltarag.models import (
     TestConnectionRequest,
     TestConnectionResponse,
 )
+from deltarag.storage.tenant_context import tenant_scope
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -46,6 +47,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request,
     ) -> SystemSettingsResponse:
         reject_in_demo_mode(svc, "Global model and engine configuration")
+        if req.lab is not None and not svc.cfg.server.resolved_admin_token():
+            status = await svc.rbac.get_status(access.extract_session_token(request))
+            if not status["initialized"]:
+                raise HTTPException(status_code=403, detail="Register a platform administrator to change lab settings.")
         try:
             return await svc.update_settings(req, warning_tenant_id=await warning_tenant_id(request))
         except ValueError as exc:
@@ -65,7 +70,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         user_id = (status.get("current_user") or {}).get("user_id", "")
         bind_usage_actor(tenant_id, user_id)
         try:
-            return await svc.test_provider_connection(req, usage_tenant_id=tenant_id)
+            with tenant_scope(tenant_id):
+                return await svc.test_provider_connection(req, usage_tenant_id=tenant_id)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

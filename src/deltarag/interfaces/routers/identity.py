@@ -500,6 +500,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         _cookie(response, svc, token)
         return {"user": user, "token": token}
 

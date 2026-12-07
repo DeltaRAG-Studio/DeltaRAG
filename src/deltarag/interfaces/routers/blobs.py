@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from deltarag.auth import has_permission
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.storage.tenant_context import system_rls_bypass
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -30,7 +31,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             uid = user["user_id"]
             is_platform_admin = user["role"] == "admin"
 
-            acls = await svc.storage.list_blob_acls(blob_uri)
+            # Avatar owners and platform admins may read across workspace boundaries.
+            # The ACL checks below still gate every blob read.
+            with system_rls_bypass("Authenticated blob ACL lookup"):
+                acls = await svc.storage.list_blob_acls(blob_uri)
             authorized = False
             for acl in acls:
                 kind = acl["resource_kind"]
@@ -41,16 +45,17 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 ):
                     authorized = True
                     break
-                if kind == "editor_image" and acl["tenant_id"] == active_tid and acl["owner_user_id"] == uid:
-                    authorized = True
-                    break
-                if (
-                    kind == "doc_chunk"
-                    and acl["tenant_id"] == active_tid
-                    and has_permission(eff_role, "docs:read")
-                ):
-                    authorized = True
-                    break
+                if kind == "editor_image" and acl["owner_user_id"] != uid:
+                    continue
+                if kind in {"doc_chunk", "editor_image"} and acl["tenant_id"] == active_tid:
+                    collection_id = acl["resource_id"].split(":", 1)[0]
+                    with system_rls_bypass("Check collection for blob ACL"):
+                        col = await svc.storage.get_collection_by_id(collection_id)
+                    if col and col.tenant_id == active_tid and await svc.rbac.collection_access_level(
+                        user, name=col.name, tenant_id=col.tenant_id, created_by=col.created_by
+                    ) is not None:
+                        authorized = True
+                        break
                 if (
                     kind == "chat_attachment"
                     and acl["tenant_id"] == active_tid
@@ -82,6 +87,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             ".gif": "image/gif",
             ".svg": "image/svg+xml",
         }
-        return Response(content=data, media_type=media_map.get(ext, "application/octet-stream"))
+        headers = (
+            {"Content-Security-Policy": "default-src 'none'; sandbox", "X-Content-Type-Options": "nosniff"}
+            if ext == ".svg" else None
+        )
+        return Response(content=data, media_type=media_map.get(ext, "application/octet-stream"), headers=headers)
 
     return router

@@ -29,6 +29,7 @@ import type {
   ImChannel,
   ImChannelUpsert,
   InfrastructureItem,
+  IngestJobStatusView,
   McpConfigResponse,
   ApiKeyScope,
   ApiKeyView,
@@ -148,7 +149,10 @@ export const api = {
   getHealth: (probe = false) =>
     request<SystemHealth>(`/api/v1/system/health?probe=${probe ? "true" : "false"}`),
 
-  getInfrastructure: () => request<InfrastructureItem[]>("/api/v1/system/infrastructure"),
+  getInfrastructure: (adminToken?: string) =>
+    request<InfrastructureItem[]>("/api/v1/system/infrastructure", {
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
 
   getRepositoryInfo: () => request<{ repo_url: string; stars: number | null }>("/api/v1/system/repository"),
   checkUpdate: () => request<UpdateCheckResult>("/api/v1/system/check-update"),
@@ -897,7 +901,7 @@ export const api = {
     if (title) fd.append("title", title);
     if (validFrom) fd.append("valid_from", validFrom);
     if (asyncEmbed) fd.append("async_embed", "true");
-    return request<DiffReceipt>(
+    return request<DiffReceipt | IngestJobStatusView>(
       `/api/v1/collections/${encodeURIComponent(collection)}/documents/upsert-file`,
       {
         method: "POST",
@@ -905,6 +909,11 @@ export const api = {
       },
     );
   },
+
+  getIngestJob: (collection: string, jobId: string) =>
+    request<IngestJobStatusView>(
+      `/api/v1/collections/${encodeURIComponent(collection)}/ingest-jobs/${encodeURIComponent(jobId)}`,
+    ),
 
   deleteDocument: (collection: string, externalId: string, hardDelete = false) =>
     request<DeleteReceipt>(
@@ -1075,6 +1084,7 @@ export const api = {
       latency_mode: SearchLatencyMode;
       fusion_mode?: "rrf" | "potas";
       tree_boost_enabled?: boolean;
+      historical_tree_boost?: boolean;
       at_time?: string | null;
       at_tx_time?: string | null;
       top_k?: number;
@@ -1090,6 +1100,9 @@ export const api = {
       if (params.fusion_mode) fd.append("fusion_mode", params.fusion_mode);
       if (params.tree_boost_enabled !== undefined) {
         fd.append("tree_boost_enabled", String(params.tree_boost_enabled));
+      }
+      if (params.historical_tree_boost !== undefined) {
+        fd.append("historical_tree_boost", String(params.historical_tree_boost));
       }
       if (params.at_time) fd.append("at_time", params.at_time);
       if (params.at_tx_time) fd.append("at_tx_time", params.at_tx_time);
@@ -1109,8 +1122,9 @@ export const api = {
           query: params.query,
           temporal_mode: params.temporal_mode,
           latency_mode: params.latency_mode,
-          fusion_mode: params.fusion_mode ?? "rrf",
+          fusion_mode: params.fusion_mode ?? "potas",
           tree_boost_enabled: params.tree_boost_enabled ?? true,
+          historical_tree_boost: params.historical_tree_boost ?? false,
           at_time: params.at_time ?? null,
           at_tx_time: params.at_tx_time ?? null,
           top_k: params.top_k ?? 5,

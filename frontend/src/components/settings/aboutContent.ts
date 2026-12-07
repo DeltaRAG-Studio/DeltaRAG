@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.2.6";
+export const APP_VERSION = "0.2.7";
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
 
 export const RELEASE_NOTES: Record<
@@ -7,9 +7,20 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     {
-      version: "v0.2.6",
+      version: "v0.2.7",
       date: "2026-12-07",
       tag: "Current",
+      items: [
+        "统一路由检索与持久化异步解析：新增 REST /retrieve、Scoped Tools /routed-search 与 MCP routed_search（支持 auto/corpus_hybrid/tree_drilldown/blended 与双时态快照），新增 POST .../upsert-file-async（202 毫秒级入队）与 ingest_jobs 崩溃恢复及分阶段 P50/P95 延迟统计。",
+        "新增 PostgreSQL Row-Level Security（19 张租户表可选引擎级物理隔离、连接池租户绑定与归还防串流清理）及一揽子高危安全加固（封堵非存在库写入绕过、Demo 写入锁定、私有库 /blobs ACL、SVG 沙箱 CSP、系统探针鉴权脱敏、重置码防爆破与 XFF 信任边界）。",
+        "新增 Jina AI 云端多模态适配（jina-embeddings-v4/v3、jina-reranker-m0/v3.5/v3/v2-base-multilingual），修复 Docker 容器内 DeltaRAG 连接宿主机本地 vLLM/Ollama 的网关与代理劫持问题，并修复 Qdrant <1024 维补零向量静默零召回与 ParadeDB BM25 标点 500。",
+        "升级 /settings/lab 新增 5 项默认关闭的平台级科研实验开关（含零 LLM Merkle tree_diff 变更路由），统一 /login 与 /settings/teams 平台管理员文案，并完成 Exp 5（Merkle 目录树 vs PageIndex）、LivingDocBench v1 规范及产业落地场景实证报告，同步真实化更新全部 7 份 README。",
+      ],
+    },
+    {
+      version: "v0.2.6",
+      date: "2026-12-07",
+      tag: "",
       items: [
         "科研成果反哺线上 RAG 核心引擎：跨模态精排默认候选预算下调至 Pareto 最优点 8（约降 30% 重排费用并降低 P95 延迟）；FastCDC 针对中文长句启用自适应 Gear 掩码，中文头/中/尾编辑复用率由 34.9% / 48.4% / 87.1% 跃升至 97.1% / 94.2% / 97.1%；CSR 演化对齐实现 100% 确定性索引排序与并列打平；Qdrant 活跃投影新增 Churn-Aware 段压缩阈值配置；修复跨页回退缺失坐标继承旧框的隐患并保持 100% 正文向量复用。",
         "上线零费用在线演示模式（DELTARAG_DEMO_MODE=true）：内置 4 套多版本示例库、一键只读体验入口、限流反代与快照重置脚本；部署脚本新增 --demo、--latest 与跨系统后台自动更新（macOS launchd / Linux systemd & cron / Windows Task Scheduler）。",
@@ -103,9 +114,20 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     {
-      version: "v0.2.6",
+      version: "v0.2.7",
       date: "2026-12-07",
       tag: "Current",
+      items: [
+        "Unified routed retrieval & durable async parsing: added REST /retrieve, Scoped Tools /routed-search, and MCP routed_search (auto/corpus_hybrid/tree_drilldown/blended with bi-temporal snapshots), plus POST .../upsert-file-async (202 immediate enqueue), crash-recoverable ingest_jobs, and stage P50/P95 latency metrics.",
+        "Added optional 19-table PostgreSQL Row-Level Security (RLS) with pool-safe tenant context binding and closed critical security audit findings (non-existent KB write bypass, demo upload lockouts, private KB /blobs ACL, SVG CSP sandbox, authenticated infrastructure/probe endpoints with credential redaction, password-reset brute-force lockout, and trusted-proxy XFF handling).",
+        "Added Jina AI cloud multimodal support (jina-embeddings-v4/v3 and jina-reranker-m0/v3.5/v3/v2-base-multilingual), fixed Docker-to-host local vLLM/Ollama connectivity via host.docker.internal + proxy bypass, and fixed Qdrant <1024d zero-recall and ParadeDB BM25 punctuation HTTP 500s.",
+        "Expanded /settings/lab with 5 opt-in platform research toggles (all off by default, including zero-LLM Merkle tree_diff change routing), clarified Platform Admin vs Workspace Admin copy across /login and /settings/teams, published Exp 5 (Merkle TOC vs PageIndex), LivingDocBench v1 Spec, and real-world scenario research, and synced factual results across all 7 READMEs.",
+      ],
+    },
+    {
+      version: "v0.2.6",
+      date: "2026-12-07",
+      tag: "",
       items: [
         "Research-backed production RAG upgrades: lowered default rerank candidate budget to the Pareto optimum of 8 (~30% lower rerank cost and lower P95 latency); added CJK-aware FastCDC Gear masks boosting Chinese head/mid/tail edit reuse from 34.9% / 48.4% / 87.1% to 97.1% / 94.2% / 97.1%; enforced 100% deterministic CSR tie-breaking; added churn-aware Qdrant compaction thresholds; and decoupled cross-page exact-content vector reuse from stale bounding boxes.",
         "Added zero-API-cost Online Demo Mode (DELTARAG_DEMO_MODE=true) with four seeded multi-version KBs, 1-click viewer entry, rate-limiting proxies, and snapshot reset tooling, plus universal deploy upgrades (--demo, --latest, and cross-OS background auto-update).",

@@ -11,6 +11,7 @@ services:
     build: .
     image: ${DELTARAG_IMAGE:-deltarag-lite:local}
     restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       DELTARAG_HOST: 0.0.0.0
       DELTARAG_PORT: 8000
@@ -28,10 +29,12 @@ services:
       DELTARAG_EMBED_PROVIDER: ${DELTARAG_EMBED_PROVIDER:-}
       DELTARAG_RERANK_PROVIDER: ${DELTARAG_RERANK_PROVIDER:-}
       DELTARAG_COOKIE_SECURE: ${DELTARAG_COOKIE_SECURE:-false}
+      DELTARAG_TRUSTED_PROXY_IPS: ${DELTARAG_TRUSTED_PROXY_IPS:-}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       EXA_API_KEY: ${EXA_API_KEY:-}
+      JINA_API_KEY: ${JINA_API_KEY:-}
     command:
       - /bin/sh
       - -ec

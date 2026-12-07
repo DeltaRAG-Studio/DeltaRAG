@@ -228,7 +228,8 @@ if [ -n "$COMPONENTS" ]; then
   [ "$DELTARAG_CACHE_BACKEND" != redis ] || SERVICES="$SERVICES redis"
   export DELTARAG_TRANSITION_STORAGE DELTARAG_VECTOR_BACKEND DELTARAG_OBJECT_STORE DELTARAG_CACHE_BACKEND
 elif [ "$MODE" = "full" ]; then
-  SERVICES=" paradedb"
+  SERVICES=" paradedb qdrant rustfs redis"
+  # Keep the configured backends on upgrades. Storage migration is explicit.
   if [ "$PROFILE" = "vllm" ]; then SERVICES="$SERVICES vllm-embedding vllm-reranker vllm-llm"; fi
 elif [ "$MODE" = "demo" ]; then
   if [ -n "$PROFILE" ]; then
@@ -778,6 +779,8 @@ fi
 compose() {
   if [ "$MODE" = "transition" ]; then
     docker compose -p "${COMPOSE_PROJECT_NAME:-deltarag-lite}" -f "$COMPOSE_FILE" -f docker-compose.transition.yml --profile enterprise --profile vllm --profile ollama "$@"
+  elif [ "$MODE" = "full" ]; then
+    docker compose -f "$COMPOSE_FILE" --profile enterprise ${PROFILE:+--profile "$PROFILE"} "$@"
   else
     docker compose -f "$COMPOSE_FILE" ${PROFILE:+--profile "$PROFILE"} "$@"
   fi

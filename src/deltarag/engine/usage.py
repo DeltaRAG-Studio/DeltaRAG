@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from contextlib import nullcontext
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -16,6 +17,7 @@ from typing import Any
 from deltarag.engine.pricing import CatalogPriceIndex, fx_service
 from deltarag.model_catalog import catalog_service
 from deltarag.storage.base import StorageBackend
+from deltarag.storage.tenant_context import tenant_scope
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +106,9 @@ class UsageRecorder:
             "created_at": (created_at or datetime.now(UTC)).isoformat(),
         }
         try:
-            await self.storage.record_usage([event])
+            # Benchmark accounting uses the request actor even when data is in a scratch workspace.
+            with tenant_scope(event["tenant_id"]) if source.startswith("benchmark.") else nullcontext():
+                await self.storage.record_usage([event])
         except Exception as exc:  # accounting must never break a request
             logger.warning("Failed to record usage event: %s", exc)
 

@@ -9,6 +9,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
+from deltarag.storage.tenant_context import system_rls_bypass
+
 if TYPE_CHECKING:
     from deltarag.storage.base import StorageBackend
 
@@ -137,7 +139,8 @@ class RBACManager:
         }
 
     async def _load(self) -> dict[str, Any]:
-        row = await self.storage.get_setting(RBAC_STATE_KEY)
+        with system_rls_bypass("Load platform RBAC identities and sessions"):
+            row = await self.storage.get_setting(RBAC_STATE_KEY)
         if not row:
             return self._empty_state()
         data, _ = row
@@ -146,7 +149,8 @@ class RBACManager:
         return data
 
     async def _save(self, state: dict[str, Any]) -> None:
-        await self.storage.put_setting(RBAC_STATE_KEY, state)
+        with system_rls_bypass("Persist platform RBAC identities and sessions"):
+            await self.storage.put_setting(RBAC_STATE_KEY, state)
 
     @staticmethod
     def _effective_role(u: dict[str, Any], tenant_id: str | None = None) -> str:
@@ -331,7 +335,7 @@ class RBACManager:
                 and joined is None
                 and not state.get("allow_open_signup", True)
             ):
-                raise PermissionError("Open signup is disabled by the workspace administrator.")
+                raise PermissionError("Open signup is disabled by the platform administrator.")
 
             allowed_domains = [
                 str(d).strip().lower().lstrip("@")
@@ -913,7 +917,7 @@ class RBACManager:
                         and u.get("is_active", True)
                     ]
                     if not other_admins:
-                        raise ValueError("Cannot demote the last remaining workspace admin.")
+                        raise ValueError("Cannot demote the last remaining platform administrator.")
                 target["role"] = role
             if is_active is not None:
                 if target["role"] == "admin" and not is_active:
@@ -925,7 +929,7 @@ class RBACManager:
                         and u.get("is_active", True)
                     ]
                     if not other_admins:
-                        raise ValueError("Cannot deactivate the last remaining admin.")
+                        raise ValueError("Cannot deactivate the last remaining platform administrator.")
                 target["is_active"] = is_active
                 if not is_active:
                     # Revoke active sessions of deactivated user immediately
@@ -991,7 +995,7 @@ class RBACManager:
                     and u.get("is_active", True)
                 ]
                 if not other_admins:
-                    raise ValueError("Cannot delete the last remaining active admin.")
+                    raise ValueError("Cannot delete the last remaining active platform administrator.")
             state["users"] = [u for u in state["users"] if u["user_id"] != user_id]
             sessions = state.get("sessions") or {}
             state["sessions"] = {
@@ -2130,14 +2134,21 @@ class RBACManager:
             )
             if user is None:
                 raise KeyError("No account matches that username or email.")
+            if not user.get("is_active", True):
+                raise PermissionError("This account is disabled.")
             reset = dict(user.get("password_reset") or {})
             expected = reset.get("hash") or ""
             expires = reset.get("expires_at") or ""
-            digest = hashlib.sha256(f"{user['user_id']}:{code.strip()}".encode()).hexdigest()
-            if not expected or not hmac.compare_digest(expected, digest):
-                raise ValueError("That code is not correct.")
-            if expires <= datetime.now(UTC).isoformat():
+            if not expected or expires <= datetime.now(UTC).isoformat():
                 raise ValueError("That code has expired. Request a new one.")
+            digest = hashlib.sha256(f"{user['user_id']}:{code.strip()}".encode()).hexdigest()
+            if not hmac.compare_digest(expected, digest):
+                reset["failed_attempts"] = int(reset.get("failed_attempts") or 0) + 1
+                if reset["failed_attempts"] >= 5:
+                    reset.pop("hash", None)
+                user["password_reset"] = reset
+                await self._save(state)
+                raise ValueError("That code is not correct.")
             if new_password:
                 min_pw = max(6, int(state.get("min_password_length", 6)))
                 if len(new_password) < min_pw:

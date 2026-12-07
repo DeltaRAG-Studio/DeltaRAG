@@ -12,9 +12,11 @@ from deltarag.engine.benchmark import BENCHMARK_TENANT
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.usage import bind_usage_actor
+from deltarag.interfaces.request_tenant import bind_request_tenant
 from deltarag.models import (
     CollectionInfo,
 )
+from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 logger = logging.getLogger(__name__)
 
@@ -46,9 +48,16 @@ class RequestAccess:
             raise HTTPException(status_code=403, detail=f"Insufficient permissions: requires '{permission}'.")
         if user["role"] == "admin" and tenant_id not in user["tenant_ids"]:
             logger.info("Platform admin %s accessed workspace %s with %s", user["user_id"], tenant_id, permission)
+        bind_request_tenant(tenant_id)
         return tenant_id, {**user, "effective_role": role}
 
     async def require_settings_access(self, request: Request) -> None:
+        await self._require_platform_access(request, allow_local_setup=True)
+
+    async def require_platform_admin(self, request: Request) -> None:
+        await self._require_platform_access(request, allow_local_setup=False)
+
+    async def _require_platform_access(self, request: Request, *, allow_local_setup: bool) -> None:
         admin_token = self.service.cfg.server.resolved_admin_token()
         supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()
         auth_header = request.headers.get("Authorization", "")
@@ -63,7 +72,7 @@ class RequestAccess:
             return
 
         # A forwarded client address does not establish administrative trust.
-        if status["initialized"] or admin_token:
+        if status["initialized"] or admin_token or not allow_local_setup:
             raise HTTPException(status_code=401, detail="Platform admin authentication or a valid admin token required.")
         if not self.service.cfg.server.is_loopback_bound():
             raise HTTPException(status_code=403, detail="Register the first platform administrator or configure DELTARAG_ADMIN_TOKEN.")
@@ -88,7 +97,7 @@ class RequestAccess:
                 raise HTTPException(
                     status_code=401,
                     detail=(
-                        "Authentication required. Register the first administrator account "
+                        "Authentication required. Register the first platform administrator account "
                         "before using administration endpoints."
                     ),
                 )
@@ -97,7 +106,7 @@ class RequestAccess:
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         if not has_permission(user["role"], "users:manage"):
-            raise HTTPException(status_code=403, detail="Admin role required.")
+            raise HTTPException(status_code=403, detail="Platform admin role required.")
         return user
 
     async def resolve_tenant_context(
@@ -122,6 +131,7 @@ class RequestAccess:
                         "before performing write operations."
                     ),
                 )
+            bind_request_tenant("default")
             return False, "default", status.get("active_tenant"), None
         user = status.get("current_user")
         if not user:
@@ -130,7 +140,7 @@ class RequestAccess:
         if eff_role == "pending":
             raise HTTPException(
                 status_code=403,
-                detail="Account is pending administrator approval.",
+                detail="Account is pending platform administrator approval.",
             )
         if required_permission and not has_permission(eff_role, required_permission):
             raise HTTPException(
@@ -138,6 +148,7 @@ class RequestAccess:
                 detail=f"Insufficient permissions: requires '{required_permission}'.",
             )
         active_tenant = status.get("active_tenant") or {"tenant_id": "default", "slug": "default"}
+        bind_request_tenant(str(active_tenant["tenant_id"]))
         bind_usage_actor(str(active_tenant["tenant_id"]), user["user_id"])
         return True, str(active_tenant["tenant_id"]), active_tenant, user
 
@@ -181,6 +192,7 @@ class RequestAccess:
                     status_code=403,
                     detail=f"This API key lacks the '{scope}' scope.",
                 )
+            bind_request_tenant(key["tenant_id"])
             if scope and await tool_scope_denied(self.service, key["tenant_id"], scope):
                 raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
             if require_workspace_admin:
@@ -189,12 +201,12 @@ class RequestAccess:
                     detail="This operation requires a workspace administrator session, not an API key.",
                 )
             if collection is not None:
-                col = await self.service.get_collection(collection)
-                if col is None and not allow_new_collection:
+                owner = await self.lookup_collection_owner(collection)
+                if owner is None and not allow_new_collection:
                     raise HTTPException(
                         status_code=404, detail=f"Collection '{collection}' not found."
                     )
-                if col is not None and col.tenant_id != key["tenant_id"]:
+                if owner is not None and owner != key["tenant_id"]:
                     raise HTTPException(
                         status_code=403,
                         detail="The API key belongs to a different workspace.",
@@ -241,6 +253,10 @@ class RequestAccess:
         }
 
     async def ensure_tenant_starter_collection(self, tenant: dict[str, Any]) -> CollectionInfo:
+        with tenant_scope(str(tenant["tenant_id"])):
+            return await self._ensure_starter_collection(tenant)
+
+    async def _ensure_starter_collection(self, tenant: dict[str, Any]) -> CollectionInfo:
         tid = str(tenant["tenant_id"])
         if tid == "default":
             col = await self.service.ensure_collection(
@@ -250,9 +266,9 @@ class RequestAccess:
             return col
         slug = str(tenant.get("slug") or tid).strip("-") or "workspace"
         base_name = f"{slug}-kb"
-        existing_col = await self.service.get_collection(base_name)
+        owner = await self.lookup_collection_owner(base_name)
         candidate = base_name
-        if existing_col and existing_col.tenant_id != tid:
+        if owner is not None and owner != tid:
             candidate = f"{slug}-{tid[-4:]}-kb"
         col = await self.service.ensure_collection(
             candidate,
@@ -262,11 +278,15 @@ class RequestAccess:
         await self.service.rbac.assign_collection(col.name, tid)
         return col
 
+    async def lookup_collection_owner(self, collection_name: str) -> str | None:
+        with system_rls_bypass("Collection ownership lookup for RBAC or unique name validation"):
+            return await self.service.storage.find_collection_owner(collection_name)
+
     async def get_collection_owner_tid(self, collection_name: str) -> str:
-        col = await self.service.get_collection(collection_name)
-        if col is not None:
-            return col.tenant_id
-        return await self.service.rbac.get_collection_owner(collection_name)
+        return (
+            await self.lookup_collection_owner(collection_name)
+            or await self.service.rbac.get_collection_owner(collection_name)
+        )
 
     async def assert_collection_access(
         self, request: Request, collection_name: str, *, required_permission: str = "docs:read"
@@ -292,6 +312,8 @@ class RequestAccess:
                     detail=f"Collection '{collection_name}' does not belong to the active workspace.",
                 )
             collection = await self.service.get_collection(collection_name)
+            if collection is None and required_permission.endswith(":write"):
+                await self.resolve_tenant_context(request, required_permission=required_permission)
             if collection is not None and user is not None:
                 level = await self.service.rbac.collection_access_level(
                     user,
@@ -307,6 +329,10 @@ class RequestAccess:
                     )
         return active_tid
 
+    async def lookup_conversation_owner(self, conversation_id: str) -> str | None:
+        with system_rls_bypass("Conversation ownership lookup for RBAC"):
+            return await self.service.storage.find_conversation_owner(conversation_id)
+
     async def assert_conversation_access(
         self, request: Request, conversation_id: str, *, required_permission: str = "chat:use"
     ) -> str:
@@ -315,11 +341,11 @@ class RequestAccess:
         )
         if rbac_active:
             conv = await self.service.storage.get_conversation(conversation_id)
-            owner_tid = (
-                conv.get("tenant_id", "default")
-                if conv is not None
-                else await self.service.rbac.get_conversation_owner(conversation_id)
-            )
+            if conv is None:
+                owner = await self.lookup_conversation_owner(conversation_id)
+                owner_tid = owner or await self.service.rbac.get_conversation_owner(conversation_id)
+            else:
+                owner_tid = conv.get("tenant_id", "default")
             if owner_tid != active_tid:
                 raise HTTPException(
                     status_code=403,

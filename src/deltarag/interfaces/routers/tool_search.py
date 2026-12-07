@@ -24,7 +24,7 @@ class ToolSearch(BaseModel):
     latency_mode: SearchLatencyMode = "accurate"
     fusion_mode: FusionMode = "rrf"
     tree_boost: bool = True
-    historical_tree_boost: bool = False
+    historical_tree_boost: bool | None = None
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     lineage_ids: list[str] | None = Field(default=None, max_length=200)
@@ -128,4 +128,5 @@ async def run_tool_search(
             "counts": result.chunk_counts,
         },
         "results": _hits_payload([(result.collection, hit) for hit in result.hits]),
+        **({"section_changes": result.section_changes.model_dump()} if result.section_changes else {}),
     }

@@ -105,7 +105,9 @@ jobs:
           DELTARAG_TEST_S3_ENDPOINT: "http://127.0.0.1:9000"
           RUSTFS_ACCESS_KEY: "deltarag"
           RUSTFS_SECRET_KEY: "deltaragsecret"
-        run: uv run pytest -v tests/test_docker_enterprise_stack.py tests/test_storage_contract.py
+        run: >-
+          uv run pytest -v tests/test_docker_enterprise_stack.py tests/test_storage_contract.py
+          tests/test_routed_retrieval.py tests/test_async_ingest_jobs.py tests/test_postgres_rls.py
 
       - name: Build and smoke-test the application image
         env:

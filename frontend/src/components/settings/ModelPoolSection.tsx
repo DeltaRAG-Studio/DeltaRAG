@@ -26,6 +26,7 @@ import {
   type ModelProfileDraft,
   type RoleKey,
 } from "@/components/settings/types";
+import { JINA_BASE_URL, jinaModels, jinaSupportsVision } from "./jina";
 import { Switch } from "@/components/ui/Switch";
 import { ModelCombobox } from "@/components/ui/ModelCombobox";
 import { OptionSelect } from "@/components/ui/OptionSelect";
@@ -45,6 +46,7 @@ import { cn, formatMs } from "@/lib/utils";
 const PROVIDERS: Record<RoleKey, { value: string; label: string }[]> = {
   embedding: [
     { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
+    { value: "jina", label: "Jina AI" },
     { value: "vllm", label: "Local vLLM" },
     { value: "ollama", label: "Ollama" },
     { value: "openai_compat", label: "OpenAI-compatible" },
@@ -52,6 +54,7 @@ const PROVIDERS: Record<RoleKey, { value: string; label: string }[]> = {
   ],
   reranker: [
     { value: "dashscope", label: "Alibaba Bailian (DashScope)" },
+    { value: "jina", label: "Jina AI" },
     { value: "vllm", label: "Local vLLM" },
     { value: "openai_compat", label: "OpenAI-compatible" },
     { value: "mock", label: "Local demo (Mock)" },
@@ -75,6 +78,7 @@ const ROLE_LABEL: Record<RoleKey, MessageKey> = {
 
 const DEFAULT_BASE_URL: Record<string, string> = {
   dashscope: "https://dashscope.aliyuncs.com/api/v1",
+  jina: JINA_BASE_URL,
   deepseek: "https://api.deepseek.com",
   ollama: "http://127.0.0.1:11434",
   mock: "local://mock",
@@ -378,7 +382,11 @@ export function ModelPoolSection({
                   <OptionSelect
                     value={editing.provider}
                     onValueChange={(provider) =>
-                      setEditing({ ...editing, provider, base_url: baseUrlFor(provider, editing.role) })
+                      setEditing({
+                        ...editing, provider, base_url: baseUrlFor(provider, editing.role),
+                        ...(provider === "jina" && { model: jinaModels(editing.role)[0], supports_vision: true, dimensions: 1024 }),
+                        ...((editing.provider === "jina" || provider === "jina") && { api_key: "" }),
+                      })
                     }
                     options={PROVIDERS[editing.role].map((p) => ({
                       value: p.value,
@@ -399,9 +407,9 @@ export function ModelPoolSection({
                     apiKey={editing.api_key.trim() || undefined}
                     adminToken={adminToken}
                     value={editing.model}
-                    fallbackModels={[]}
+                    fallbackModels={editing.provider === "jina" ? jinaModels(editing.role) : []}
                     placeholder={t("settings.poolModelPlaceholder")}
-                    onChange={(model) => setEditing({ ...editing, model })}
+                    onChange={(model) => setEditing({ ...editing, model, supports_vision: editing.provider === "jina" ? jinaSupportsVision(editing.role, model) : editing.supports_vision })}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -529,6 +537,7 @@ export function ModelPoolSection({
                 <label className="flex cursor-pointer select-none items-center gap-2">
                   <Switch
                     checked={editing.supports_vision}
+                    disabled={editing.provider === "jina"}
                     onChange={(e) => setEditing({ ...editing, supports_vision: e.target.checked })}
                   />
                   <Images className="h-3.5 w-3.5" />

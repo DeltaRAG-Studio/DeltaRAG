@@ -28,6 +28,7 @@ from deltarag.engine.search_evidence import (
 from deltarag.engine.usage import bind_usage_actor, usage_actor
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.models import SearchHealth
+from deltarag.providers.local_net import runtime_model_http_options
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.storage.adapters import InMemoryEventBus
 
@@ -816,6 +817,7 @@ async def execute_mcp_tool(
                 "version_b": cmp.version_b,
                 "counts": cmp.summary,
                 "changes": changes,
+                **({"section_changes": cmp.section_changes.model_dump(mode="json")} if cmp.section_changes else {}),
             }
 
         if tool_name == "browse_doc_tree":
@@ -1130,7 +1132,11 @@ async def stream_chat_turn(
     full_content = ""
     recorded_tools: list[dict[str, Any]] = []
 
-    async with httpx.AsyncClient(timeout=max(60.0, llm_cfg.timeout_seconds), **public_http_options(llm_cfg.public_endpoint_only)) as client:
+    http_options = (
+        public_http_options(True) if llm_cfg.public_endpoint_only
+        else runtime_model_http_options(chat_base_url, allow_local=service.cfg.server.allow_local_provider_urls)
+    )
+    async with httpx.AsyncClient(timeout=max(60.0, llm_cfg.timeout_seconds), **http_options) as client:
         for _round in range(5):
             payload: dict[str, Any] = {
                 "model": active_model,

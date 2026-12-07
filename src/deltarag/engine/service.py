@@ -8,7 +8,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import httpx
 
@@ -16,9 +16,11 @@ from deltarag import __version__
 from deltarag.auth import RBACManager
 from deltarag.config import (
     DEFAULT_RERANK_CANDIDATES,
+    JINA_BASE_URL,
     WEB_SEARCH_URLS,
     DeltaRAGConfig,
     EmbeddingModelConfig,
+    LabConfig,
     LLMModelConfig,
     ModelProfileConfig,
     ModelPurpose,
@@ -27,6 +29,7 @@ from deltarag.config import (
     WebFetchConfig,
     WebSearchConfig,
     enforce_demo_config,
+    jina_vision_capable,
     load_config,
 )
 from deltarag.engine.api_keys import (
@@ -38,6 +41,7 @@ from deltarag.engine.api_keys import (
 )
 from deltarag.engine.benchmark import BENCHMARK_TENANT, BenchmarkRunner
 from deltarag.engine.benchmark_datasets import list_datasets
+from deltarag.engine.change_retrieval import section_changes
 from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.chat_usage import record_chat_usage
 from deltarag.engine.demo_mode import DemoRateLimiter, bootstrap_demo_environment
@@ -49,6 +53,7 @@ from deltarag.engine.extensions import (
     probe_external_mcp_server,
 )
 from deltarag.engine.historical_refs import historical_cross_refs
+from deltarag.engine.ingest_jobs import IngestWorker, summarize_ingest_metrics
 from deltarag.engine.mcp_discovery import DISCOVERY_REVISION
 from deltarag.engine.model_usage import measure_model_call, model_usage_scope
 from deltarag.engine.multihop import (
@@ -59,7 +64,9 @@ from deltarag.engine.multihop import (
 )
 from deltarag.engine.resource_scopes import ResourceStore
 from deltarag.engine.retrieval import TemporalRetrievalEngine, classify_result_status
+from deltarag.engine.routed_retrieval import routed_search
 from deltarag.engine.scoped_skills import PLATFORM_SKILLS, ScopedSkills
+from deltarag.engine.search_evidence import blended_hits
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
@@ -78,12 +85,16 @@ from deltarag.models import (
     FetchModelsRequest,
     FetchModelsResponse,
     FusionMode,
+    IngestJobMetrics,
+    IngestJobRecord,
     ModelCatalogEntry,
     ModelCatalogResponse,
     ModelProfileUpdate,
     ModelProfileView,
     ParserSettingsView,
     ProviderRoleSettingsView,
+    RoutedSearchRequest,
+    RoutedSearchResponse,
     SearchChannelReport,
     SearchDegradation,
     SearchHealth,
@@ -111,6 +122,7 @@ from deltarag.providers.factory import (
     ping_embedder,
 )
 from deltarag.providers.key_pool import ProviderKeyPool
+from deltarag.providers.local_net import runtime_model_client
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
 from deltarag.storage.adapters import (
@@ -118,17 +130,23 @@ from deltarag.storage.adapters import (
     RedisEventBus,
     inspect_infrastructure_readiness,
 )
-from deltarag.storage.cas import create_cas
+from deltarag.storage.cas import create_cas, purge_unreferenced_blob
 from deltarag.storage.factory import create_storage
 from deltarag.storage.postgres_vectors import POSTGRES_VECTOR_DIMENSIONS
+from deltarag.storage.tenant_context import (
+    current_tenant_context,
+    system_rls_bypass,
+    tenant_scope,
+    unbound_tenant_scope,
+)
 
 logger = logging.getLogger(__name__)
 
 EDITABLE_TEXT_FORMATS = frozenset({"md", "markdown", "txt", "text", "plain"})
 
 RUNTIME_SETTINGS_KEY = "runtime_config"
-_VALID_EMBED_PROVIDERS = {"dashscope", "vllm", "ollama", "openai_compat", "mock"}
-_VALID_RERANK_PROVIDERS = {"dashscope", "vllm", "openai_compat", "none", "mock"}
+_VALID_EMBED_PROVIDERS = {"jina", "dashscope", "vllm", "ollama", "openai_compat", "mock"}
+_VALID_RERANK_PROVIDERS = {"jina", "dashscope", "vllm", "openai_compat", "none", "mock"}
 _VALID_LLM_PROVIDERS = {"openai_compat", "vllm", "ollama", "deepseek", "none"}
 _VALID_WEB_SEARCH_PROVIDERS = {"none", *WEB_SEARCH_URLS}
 
@@ -155,8 +173,14 @@ class DeltaRAGService:
         )
         self.stream_broker = ChatStreamBroker(self.event_bus)
         self.parser = create_parser(self.cfg.parser)
-        self.embedder = create_embedder(self.cfg.models.embedding, self.provider_keys)
-        self.reranker = create_reranker(self.cfg.models.reranker, self.provider_keys)
+        self.embedder = create_embedder(
+            self.cfg.models.embedding, self.provider_keys,
+            allow_local=self.cfg.server.allow_local_provider_urls,
+        )
+        self.reranker = create_reranker(
+            self.cfg.models.reranker, self.provider_keys,
+            allow_local=self.cfg.server.allow_local_provider_urls,
+        )
         self.diff_engine = DeltaDiffEngine(
             storage=self.storage,
             cas=self.cas,
@@ -170,13 +194,16 @@ class DeltaRAGService:
             embedder=self.embedder,
             reranker=self.reranker,
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+            rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
         )
         self._settings_updated_at: datetime | None = None
+        self._settings_lock = asyncio.Lock()
         self._embedder_cache: dict[str, Any] = {}
         self._reranker_cache: dict[str, Any] = {}
         self._diff_engine_cache: dict[str, DeltaDiffEngine] = {}
         self._retrieval_cache: dict[str, TemporalRetrievalEngine] = {}
         self._backfill_worker_task: asyncio.Task[None] | None = None
+        self._ingest_worker = IngestWorker(self, self.cas.root.with_name(f".{self.cas.root.name}-ingest-uploads"))
         self._initialized = False
 
     def _resolve_master_key_path(self) -> Path:
@@ -208,15 +235,15 @@ class DeltaRAGService:
 
         async def _loop() -> None:
             with contextlib.suppress(Exception):
-                await self.diff_engine.recover_pending_embeddings()
+                await self.diff_engine.recover_pending_embeddings(cross_tenant=True)
             while True:
                 try:
                     processed = 0
                     for engine in self._embedding_engines():
                         with contextlib.suppress(Exception):
-                            await engine.recover_pending_embeddings()
+                            await engine.recover_pending_embeddings(cross_tenant=True)
                         processed += await engine.process_pending_embedding_jobs(
-                            batch_size=32, max_batches=2
+                            batch_size=32, max_batches=2, cross_tenant=True
                         )
                     await asyncio.sleep(0.15 if processed > 0 else 0.25)
                 except asyncio.CancelledError:
@@ -224,7 +251,8 @@ class DeltaRAGService:
                 except Exception:
                     await asyncio.sleep(0.5)
 
-        self._backfill_worker_task = asyncio.create_task(_loop())
+        with unbound_tenant_scope():
+            self._backfill_worker_task = asyncio.create_task(_loop())
 
     def _embedding_engines(self) -> list[DeltaDiffEngine]:
         engines: list[DeltaDiffEngine] = [self.diff_engine]
@@ -251,23 +279,34 @@ class DeltaRAGService:
             await self.storage.init()
             await self._load_persisted_settings()
             await self.provider_keys.refresh()
-            await self.ensure_collection("default", description="Default DeltaRAG workspace")
-            await self._sync_legacy_rbac_ownership_columns()
-            for collection in await self.storage.list_collections():
-                if collection.tenant_id == BENCHMARK_TENANT:
-                    await self.delete_collection(collection.name)
+            with tenant_scope("default"):
+                await self.ensure_collection("default", description="Default DeltaRAG workspace")
+            with system_rls_bypass("Backfill legacy RBAC ownership columns"):
+                await self._sync_legacy_rbac_ownership_columns()
+            with tenant_scope(BENCHMARK_TENANT):
+                for collection in await self.storage.list_collections():
+                    if collection.tenant_id == BENCHMARK_TENANT:
+                        await self.delete_collection(collection.name)
             self._start_backfill_worker()
+            if not self.cfg.demo.enabled:
+                await self._ingest_worker.start()
             self._initialized = True
             if self.cfg.demo.enabled:
-                await bootstrap_demo_environment(self)
+                with system_rls_bypass("Bootstrap trusted demo fixtures across workspaces"):
+                    await bootstrap_demo_environment(self)
 
     async def stop(self) -> None:
         if self._benchmark_runner is not None:
             await self._benchmark_runner.stop()
+        await self._ingest_worker.stop()
         await self._stop_backfill_worker()
-        # Cancel any lingering background async embedding tasks cleanly
-        for t in list(self.diff_engine._bg_tasks):
-            t.cancel()
+        tasks = {
+            task for engine in [self.diff_engine, *self._diff_engine_cache.values()]
+            for task in engine._bg_tasks
+        }
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await self.embedder.close()
         await self.reranker.close()
         for engine in self._embedder_cache.values():
@@ -288,8 +327,14 @@ class DeltaRAGService:
 
         self.cfg.storage.default_embedding_dim = self.cfg.models.embedding.dimensions
         self.parser = create_parser(self.cfg.parser)
-        self.embedder = create_embedder(self.cfg.models.embedding, self.provider_keys)
-        self.reranker = create_reranker(self.cfg.models.reranker, self.provider_keys)
+        self.embedder = create_embedder(
+            self.cfg.models.embedding, self.provider_keys,
+            allow_local=self.cfg.server.allow_local_provider_urls,
+        )
+        self.reranker = create_reranker(
+            self.cfg.models.reranker, self.provider_keys,
+            allow_local=self.cfg.server.allow_local_provider_urls,
+        )
         self.diff_engine = DeltaDiffEngine(
             storage=self.storage,
             cas=self.cas,
@@ -303,6 +348,7 @@ class DeltaRAGService:
             embedder=self.embedder,
             reranker=self.reranker,
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+            rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
         )
         for task in old_bg_tasks:
             task.cancel()
@@ -372,7 +418,9 @@ class DeltaRAGService:
         key = self._embedder_signature(cfg)
         cached = self._embedder_cache.get(key)
         if cached is None:
-            cached = create_embedder(cfg, self.provider_keys)
+            cached = create_embedder(
+                cfg, self.provider_keys, allow_local=self.cfg.server.allow_local_provider_urls,
+            )
             self._embedder_cache[key] = cached
         return cached
 
@@ -383,7 +431,9 @@ class DeltaRAGService:
         key = self._reranker_signature(cfg)
         cached = self._reranker_cache.get(key)
         if cached is None:
-            cached = create_reranker(cfg, self.provider_keys)
+            cached = create_reranker(
+                cfg, self.provider_keys, allow_local=self.cfg.server.allow_local_provider_urls,
+            )
             self._reranker_cache[key] = cached
         return cached
 
@@ -438,6 +488,7 @@ class DeltaRAGService:
                 embedder=embedder,
                 reranker=reranker,
                 rerank_candidates=rr_cfg.top_n_candidates,
+                rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
             )
             self._retrieval_cache[key] = engine
         return engine
@@ -489,6 +540,9 @@ class DeltaRAGService:
             return
         data, updated_at = row
         self._settings_updated_at = updated_at
+
+        if isinstance(data.get("lab"), dict):
+            self.cfg.lab = LabConfig.model_validate(data["lab"])
 
         emb_data = data.get("embedding")
         if isinstance(emb_data, dict):
@@ -628,7 +682,7 @@ class DeltaRAGService:
     def _mask_role_view(self, role: str) -> ProviderRoleSettingsView:
         if role == "embedding":
             m = self.cfg.models.embedding
-            env_val = os.getenv(m.api_key_env, "").strip() if m.provider != "ollama" else ""
+            env_val = m.resolved_api_key() if m.provider != "ollama" else ""
             ui_val = (m.api_key or "").strip()
             source = "ui" if ui_val else ("env" if env_val else "none")
             resolved = ui_val or env_val
@@ -637,17 +691,20 @@ class DeltaRAGService:
                 model=m.model,
                 base_url=m.base_url,
                 dimensions=m.dimensions,
-                supports_vision=m.supports_vision and m.provider != "ollama",
+                supports_vision=(
+                    jina_vision_capable("embedding", m.model) if m.provider == "jina"
+                    else m.supports_vision and m.provider != "ollama"
+                ),
                 batch_size=m.batch_size,
                 timeout_seconds=m.timeout_seconds,
-                api_key_env=m.api_key_env,
+                api_key_env=m.key_env_name(),
                 has_api_key=bool(resolved),
                 api_key_masked=mask_secret(resolved),
                 api_key_source=source,
             )
         if role == "reranker":
             m = self.cfg.models.reranker
-            env_val = os.getenv(m.api_key_env, "").strip()
+            env_val = m.resolved_api_key()
             ui_val = (m.api_key or "").strip()
             source = "ui" if ui_val else ("env" if env_val else "none")
             resolved = ui_val or env_val
@@ -655,10 +712,12 @@ class DeltaRAGService:
                 provider=m.provider,
                 model=m.model,
                 base_url=m.base_url,
-                supports_vision=m.supports_vision,
+                supports_vision=(
+                    jina_vision_capable("reranker", m.model) if m.provider == "jina" else m.supports_vision
+                ),
                 top_n_candidates=m.top_n_candidates,
                 timeout_seconds=m.timeout_seconds,
-                api_key_env=m.api_key_env,
+                api_key_env=m.key_env_name(),
                 has_api_key=bool(resolved),
                 api_key_masked=mask_secret(resolved),
                 api_key_source=source,
@@ -731,7 +790,9 @@ class DeltaRAGService:
         )
 
     async def _compute_collection_warnings(self, tenant_id: str | None = None) -> list[CollectionCompatibilityWarning]:
-        cols = await self.storage.list_collections()
+        scope = tenant_scope(tenant_id) if tenant_id else system_rls_bypass("Read platform collection warnings")
+        with scope:
+            cols = await self.storage.list_collections()
         emb = self.cfg.models.embedding
         warnings: list[CollectionCompatibilityWarning] = []
         for c in cols:
@@ -764,7 +825,7 @@ class DeltaRAGService:
 
     def _mask_profile_view(self, profile: ModelProfileConfig) -> ModelProfileView:
         ui_key = (profile.api_key or "").strip()
-        env_key = os.getenv(profile.api_key_env, "").strip() if profile.api_key_env else ""
+        env_key = profile.resolved_api_key()
         resolved = ui_key or env_key
         return ModelProfileView(
             id=profile.id,
@@ -791,6 +852,7 @@ class DeltaRAGService:
     ) -> SystemSettingsResponse:
         warnings = await self._compute_collection_warnings(warning_tenant_id)
         return SystemSettingsResponse(
+            lab=self.cfg.lab,
             embedding=self._mask_role_view("embedding"),
             reranker=self._mask_role_view("reranker"),
             llm=self._mask_role_view("llm"),
@@ -823,13 +885,21 @@ class DeltaRAGService:
     async def update_settings(
         self, req: SystemSettingsUpdateRequest, *, warning_tenant_id: str | None = None
     ) -> SystemSettingsResponse:
+        async with self._settings_lock:
+            return await self._update_settings(req, warning_tenant_id=warning_tenant_id)
+
+    async def _update_settings(
+        self, req: SystemSettingsUpdateRequest, *, warning_tenant_id: str | None,
+    ) -> SystemSettingsResponse:
+        if req.lab is not None and self.cfg.demo.enabled:
+            raise ValueError("Lab settings are locked in Demo mode.")
         allow_local = self.cfg.server.allow_local_provider_urls
         existing_row = await self.storage.get_setting(RUNTIME_SETTINGS_KEY)
         stored: dict[str, Any] = dict(existing_row[0]) if existing_row else {}
 
         if req.embedding is not None:
             upd = req.embedding
-            if upd.provider == "ollama" and self.cfg.storage.backend == "postgres":
+            if self.cfg.storage.backend == "postgres":
                 dimension = upd.dimensions or self.cfg.models.embedding.dimensions
                 if dimension > POSTGRES_VECTOR_DIMENSIONS:
                     raise ValueError(
@@ -838,6 +908,8 @@ class DeltaRAGService:
             if upd.provider not in _VALID_EMBED_PROVIDERS:
                 raise ValueError(f"Unsupported embedding provider: {upd.provider}")
             base_url = upd.base_url.strip()
+            if upd.provider == "jina":
+                base_url = base_url or JINA_BASE_URL
             if upd.provider != "mock":
                 base_url = validate_provider_base_url(base_url, allow_local=allow_local)
 
@@ -848,6 +920,10 @@ class DeltaRAGService:
             elif upd.api_key is not None and upd.api_key.strip():
                 live_key = upd.api_key.strip()
                 new_enc = self.secret_box.encrypt(live_key)
+            elif (self.cfg.models.embedding.provider, self.cfg.models.embedding.base_url) != (upd.provider, base_url) and (
+                "jina" in {self.cfg.models.embedding.provider, upd.provider}
+            ):
+                new_enc, live_key = "", None
             else:
                 new_enc = prev_enc
                 live_key = self.secret_box.decrypt(prev_enc) or self.cfg.models.embedding.api_key
@@ -867,6 +943,11 @@ class DeltaRAGService:
                 self.cfg.models.embedding.timeout_seconds = upd.timeout_seconds
             self.cfg.models.embedding.api_key = live_key
 
+            if upd.provider == "jina":
+                self.cfg.models.embedding.supports_vision = jina_vision_capable(
+                    "embedding", self.cfg.models.embedding.model,
+                )
+
             stored["embedding"] = {
                 "provider": self.cfg.models.embedding.provider,
                 "model": self.cfg.models.embedding.model,
@@ -883,6 +964,8 @@ class DeltaRAGService:
             if upd.provider not in _VALID_RERANK_PROVIDERS:
                 raise ValueError(f"Unsupported reranker provider: {upd.provider}")
             base_url = upd.base_url.strip()
+            if upd.provider == "jina":
+                base_url = base_url or JINA_BASE_URL
             if upd.provider not in {"mock", "none"}:
                 base_url = validate_provider_base_url(base_url, allow_local=allow_local)
 
@@ -893,6 +976,10 @@ class DeltaRAGService:
             elif upd.api_key is not None and upd.api_key.strip():
                 live_key = upd.api_key.strip()
                 new_enc = self.secret_box.encrypt(live_key)
+            elif (self.cfg.models.reranker.provider, self.cfg.models.reranker.base_url) != (upd.provider, base_url) and (
+                "jina" in {self.cfg.models.reranker.provider, upd.provider}
+            ):
+                new_enc, live_key = "", None
             else:
                 new_enc = prev_enc
                 live_key = self.secret_box.decrypt(prev_enc) or self.cfg.models.reranker.api_key
@@ -907,6 +994,11 @@ class DeltaRAGService:
             if upd.timeout_seconds is not None:
                 self.cfg.models.reranker.timeout_seconds = upd.timeout_seconds
             self.cfg.models.reranker.api_key = live_key
+
+            if upd.provider == "jina":
+                self.cfg.models.reranker.supports_vision = jina_vision_capable(
+                    "reranker", self.cfg.models.reranker.model,
+                )
 
             stored["reranker"] = {
                 "provider": self.cfg.models.reranker.provider,
@@ -1055,14 +1147,21 @@ class DeltaRAGService:
                 allow_local=allow_local,
             )
 
+        if req.lab is not None:
+            stored["lab"] = self.cfg.lab.model_dump() | req.lab.model_dump(exclude_unset=True)
         self._settings_updated_at = await self.storage.put_setting(RUNTIME_SETTINGS_KEY, stored)
+        if req.lab is not None:
+            self.cfg.lab = LabConfig.model_validate(stored["lab"])
+        if req.model_fields_set == {"lab"}:
+            for engine in (self.retrieval, *self._retrieval_cache.values()):
+                engine.rrf_visual_slot_reservation_no_rerank = self.cfg.lab.rrf_visual_slot_reservation_no_rerank
+            return await self.get_masked_settings(warning_tenant_id=warning_tenant_id)
         await self._rebuild_runtime_components()
 
         # Auto-align completely empty collections (like fresh 'default') to the new embedding spec
-        cols = await self.storage.list_collections()
-        for c in cols:
-            if c.active_chunks == 0 and c.staged_chunks == 0 and c.history_chunks == 0:
-                if c.embedding_profile_id:
+        with system_rls_bypass("Align empty collections following the platform embedding model"):
+            for c in await self.storage.list_collections():
+                if c.active_chunks or c.staged_chunks or c.history_chunks or c.embedding_profile_id:
                     continue
                 await self.storage.update_collection_embed_spec(
                     c.collection_id,
@@ -1089,7 +1188,8 @@ class DeltaRAGService:
             if isinstance(item, dict)
         }
         deleted = {str(i) for i in (deleted_ids or []) if str(i).strip()}
-        cols = await self.storage.list_collections()
+        with system_rls_bypass("Check platform model profile bindings across all workspaces"):
+            cols = await self.storage.list_collections()
 
         if updates is not None:
             profiles: list[ModelProfileConfig] = []
@@ -1109,6 +1209,8 @@ class DeltaRAGService:
                 if not model:
                     raise ValueError("Model profile requires a model name.")
                 base_url = upd.base_url.strip()
+                if upd.provider == "jina":
+                    base_url = base_url or JINA_BASE_URL
                 if upd.provider not in {"mock", "none", "ollama"} and base_url:
                     base_url = validate_provider_base_url(base_url, allow_local=allow_local)
                 pid = (upd.id or "").strip() or uuid.uuid4().hex[:12]
@@ -1122,6 +1224,10 @@ class DeltaRAGService:
                 elif upd.api_key is not None and upd.api_key.strip():
                     live_key = upd.api_key.strip()
                     enc = self.secret_box.encrypt(live_key)
+                elif prior and (prior.provider, prior.base_url) != (upd.provider, base_url) and (
+                    "jina" in {prior.provider, upd.provider}
+                ):
+                    enc, live_key = "", None
                 else:
                     enc = prev_enc.get(pid, "")
                     live_key = self.secret_box.decrypt(enc) or (prior.api_key if prior else None)
@@ -1237,6 +1343,8 @@ class DeltaRAGService:
     ) -> TestConnectionResponse:
         allow_local = self.cfg.server.allow_local_provider_urls
         base_url = req.base_url.strip()
+        if req.provider == "jina" and req.role in {"embedding", "reranker"}:
+            base_url = base_url or JINA_BASE_URL
         if req.role != "web_fetch" and req.provider not in {"mock", "none", "exa_free"}:
             if req.role == "web_search" and not base_url:
                 base_url = WEB_SEARCH_URLS.get(req.provider, "")
@@ -1279,12 +1387,12 @@ class DeltaRAGService:
                 model=req.model.strip(),
                 base_url=base_url or "local://mock",
                 api_key=effective_key or None,
-                api_key_env=self.cfg.models.embedding.api_key_env,
+                api_key_env="DASHSCOPE_API_KEY" if req.provider == "jina" else "",
                 dimensions=req.dimensions,
                 supports_vision=req.supports_vision,
                 timeout_seconds=req.timeout_seconds,
             )
-            embedder = create_embedder(tmp_cfg, None if req.api_key else self.provider_keys)
+            embedder = create_embedder(tmp_cfg, None if req.api_key else self.provider_keys, allow_local=allow_local)
             try:
                 probe = ModalInput(text="DeltaRAG connection verification")
                 with model_usage_scope(self.usage, usage_tenant_id):
@@ -1336,11 +1444,11 @@ class DeltaRAGService:
                 model=req.model.strip(),
                 base_url=base_url or "local://mock",
                 api_key=effective_key or None,
-                api_key_env=self.cfg.models.reranker.api_key_env,
+                api_key_env="DASHSCOPE_API_KEY" if req.provider == "jina" else "",
                 supports_vision=req.supports_vision,
                 timeout_seconds=req.timeout_seconds,
             )
-            reranker = create_reranker(tmp_cfg, None if req.api_key else self.provider_keys)
+            reranker = create_reranker(tmp_cfg, None if req.api_key else self.provider_keys, allow_local=allow_local)
             try:
                 probe = ModalInput(text="DeltaRAG incremental RAG")
                 documents = [
@@ -1467,7 +1575,7 @@ class DeltaRAGService:
                 else f"{base_url}/v1/chat/completions"
             )
         )
-        async with httpx.AsyncClient(timeout=req.timeout_seconds) as client:
+        async with runtime_model_client(base_url, timeout=req.timeout_seconds, allow_local=allow_local) as client:
             try:
                 payload = {
                     "model": req.model.strip(),
@@ -1575,6 +1683,16 @@ class DeltaRAGService:
             raise ValueError(f"Unsupported Ollama role: {req.role}")
 
         raw_base = req.base_url.strip()
+        if provider == "jina" and req.role != "llm" and raw_base.rstrip("/") in {"", JINA_BASE_URL, "https://api.jina.ai"}:
+            entries, _ = catalog_service().cached_entries()
+            return FetchModelsResponse(
+                ok=True, source="curated",
+                models=[
+                    {"id": entry.model_id, "owned_by": "jina"}
+                    for entry in entries
+                    if entry.provider == "jina" and entry.role_hint == req.role and entry.source == "builtin"
+                ],
+            )
         if not raw_base:
             return FetchModelsResponse(ok=False, source="fallback", models=[], detail="Base URL is empty")
 
@@ -1619,7 +1737,7 @@ class DeltaRAGService:
             headers["Authorization"] = f"Bearer {effective_key}"
 
         try:
-            async with httpx.AsyncClient(timeout=req.timeout_seconds) as client:
+            async with runtime_model_client(base_url, timeout=req.timeout_seconds, allow_local=allow_local) as client:
                 resp = await client.get(models_url, headers=headers)
                 resp.raise_for_status()
                 payload = resp.json()
@@ -1913,10 +2031,11 @@ class DeltaRAGService:
         return await self.storage.revoke_api_key(key_id, tenant_id or "default")
 
     async def authenticate_api_key(self, token: str) -> dict[str, Any] | None:
-        key = await self.storage.get_api_key_by_hash(hash_key(token))
+        with system_rls_bypass("Authenticate a workspace API key by its digest"):
+            key = await self.storage.get_api_key_by_hash(hash_key(token))
         if not key or key.get("revoked_at") or not await self.rbac.workspace_exists(key["tenant_id"]):
             return None
-        with contextlib.suppress(Exception):
+        with tenant_scope(key["tenant_id"]), contextlib.suppress(Exception):
             await self.storage.touch_api_key(key["key_id"])
         return key
 
@@ -2104,7 +2223,7 @@ class DeltaRAGService:
         zero_blobs = await self.storage.delete_collection(name)
         purged = 0
         for uri in zero_blobs:
-            if self.cas.delete_blob(uri):
+            if await purge_unreferenced_blob(self.storage, self.cas, uri):
                 purged += 1
         return purged
 
@@ -2130,11 +2249,54 @@ class DeltaRAGService:
         )
         purged = 0
         for uri in unreferenced_blobs:
-            if not await self.storage.list_blob_acls(uri) and self.cas.delete_blob(uri):
+            if await purge_unreferenced_blob(self.storage, self.cas, uri):
                 purged += 1
         return purged
 
     # --- Ingestion, Bi-Temporal Staging & Deletion ---
+
+    async def enqueue_file_ingest(
+        self, *, collection_name: str, external_id: str,
+        file_path: str | Path | None = None, upload: BinaryIO | None = None,
+        source_filename: str | None = None, title: str | None = None,
+        valid_from: datetime | None = None, valid_to: datetime | None = None,
+        async_embed: bool = True, initiator_user_id: str = "",
+    ) -> IngestJobRecord:
+        if self.cfg.demo.enabled:
+            raise PermissionError("Asynchronous file ingestion is disabled in online demo mode.")
+        collection = await self.storage.get_collection(collection_name)
+        if collection is None:
+            raise KeyError("Knowledge base not found.")
+        self._assert_vision_capable(collection)
+        source = Path(file_path) if file_path is not None else upload
+        if source is None or (file_path is not None and upload is not None):
+            raise ValueError("Provide one file path or upload stream.")
+        return await self._ingest_worker.enqueue(
+            collection, external_id, source,
+            source_filename or (source.name if isinstance(source, Path) else "upload.txt"),
+            title, valid_from, valid_to, async_embed, initiator_user_id,
+        )
+
+    async def get_ingest_job(self, collection_name: str, job_id: str) -> IngestJobRecord:
+        collection = await self.storage.get_collection(collection_name)
+        record = await self.storage.get_ingest_job(collection.collection_id, job_id) if collection else None
+        if record is None:
+            raise KeyError("Ingest job not found.")
+        return record
+
+    async def list_ingest_jobs(self, collection_name: str, limit: int = 50) -> list[IngestJobRecord]:
+        collection = await self.storage.get_collection(collection_name)
+        if collection is None:
+            raise KeyError("Knowledge base not found.")
+        if not 1 <= limit <= 200:
+            raise ValueError("limit must be between 1 and 200.")
+        return await self.storage.list_ingest_jobs(collection.collection_id, limit)
+
+    async def ingest_job_metrics(self, collection_name: str) -> IngestJobMetrics:
+        collection = await self.storage.get_collection(collection_name)
+        if collection is None:
+            raise KeyError("Knowledge base not found.")
+        return summarize_ingest_metrics(await self.storage.ingest_jobs.ingest_metric_rows(collection.collection_id))
 
     async def upsert_file(
         self,
@@ -2147,7 +2309,9 @@ class DeltaRAGService:
         valid_to: datetime | None = None,
         async_embed: bool = False,
     ) -> DiffReceipt:
-        col = await self.ensure_collection(collection_name)
+        col = await self.ensure_collection(
+            collection_name, tenant_id=current_tenant_context().tenant_id or "default"
+        )
         self._assert_vision_capable(col)
         path = Path(file_path)
         if not path.exists():
@@ -2176,7 +2340,9 @@ class DeltaRAGService:
         async_embed: bool = False,
         editor_actor: str = "",
     ) -> DiffReceipt:
-        col = await self.ensure_collection(collection_name)
+        col = await self.ensure_collection(
+            collection_name, tenant_id=current_tenant_context().tenant_id or "default"
+        )
         self._assert_vision_capable(col)
         parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
@@ -2203,7 +2369,9 @@ class DeltaRAGService:
         valid_to: datetime | None = None,
         async_embed: bool = False,
     ) -> DiffReceipt:
-        col = await self.ensure_collection(collection_name)
+        col = await self.ensure_collection(
+            collection_name, tenant_id=current_tenant_context().tenant_id or "default"
+        )
         self._assert_vision_capable(col)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
@@ -2373,6 +2541,10 @@ class DeltaRAGService:
             version_a=va,
             version_b=vb,
             toc_diff=toc_diff,
+            section_changes=section_changes(
+                lineage.lineage_id, lineage.external_id, va, vb,
+                doc_va.toc_tree, doc_vb.toc_tree, diff=toc_diff,
+            ) if self.cfg.lab.tree_diff_change_routing else None,
             anchor_changes=anchor_changes,
             lineage_edges=edges_b,
             summary=counts,
@@ -2453,6 +2625,21 @@ class DeltaRAGService:
 
     # --- Retrieval ---
 
+    async def routed_search(
+        self, *, collection_name: str, request: RoutedSearchRequest,
+    ) -> RoutedSearchResponse:
+        col = await self.storage.get_collection(collection_name)
+        if col is None:
+            raise KeyError(f"Collection '{collection_name}' not found.")
+        if "historical_tree_boost" not in request.model_fields_set:
+            request = request.model_copy(update={"historical_tree_boost": self.cfg.lab.historical_tree_boost_default})
+        with model_usage_scope(self.usage, col.tenant_id, col.name):
+            return await routed_search(
+                self.storage, self.retrieval_for_collection(col), col,
+                request, self.cfg.engine.default_fusion_mode,
+                change_routing=self.cfg.lab.tree_diff_change_routing,
+            )
+
     async def search(
         self,
         *,
@@ -2463,7 +2650,7 @@ class DeltaRAGService:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
-        historical_tree_boost: bool = False,
+        historical_tree_boost: bool | None = None,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -2472,9 +2659,25 @@ class DeltaRAGService:
         structural_hop: bool = False,
         max_hop2_chunks: int = 4,
     ) -> SearchResponse:
+        if historical_tree_boost is None:
+            historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
+        if (
+            (self.cfg.lab.routed_retrieval_default or (
+                self.cfg.lab.tree_diff_change_routing and temporal_mode == "timeline_diff" and lineage_ids
+            ))
+            and not image_bytes and frozen_now is None and not structural_hop and top_k <= 30
+        ):
+            routed = await self._search_via_route(
+                col, query=query, temporal_mode=temporal_mode, latency_mode=latency_mode,
+                fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost, at_time=at_time, at_tx_time=at_tx_time,
+                top_k=top_k, lineage_ids=lineage_ids,
+            )
+            if routed is not None:
+                return routed
         engine = self.retrieval_for_collection(col)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             return await engine.search(
@@ -2494,6 +2697,28 @@ class DeltaRAGService:
                 structural_hop=structural_hop,
                 max_hop2_chunks=max_hop2_chunks,
             )
+
+    async def _search_via_route(
+        self, collection: CollectionInfo, *, lineage_ids: list[str] | None = None, **options: Any,
+    ) -> SearchResponse | None:
+        ids = None
+        if lineage_ids:
+            selectors = set(lineage_ids)
+            documents = await self.list_documents(collection.name, include_deleted=True)
+            ids = [d.lineage_id for d in documents if d.lineage_id in selectors or d.external_id in selectors]
+            if not ids or len(ids) > 100:
+                return None
+        route = await self.routed_search(
+            collection_name=collection.name,
+            request=RoutedSearchRequest(route_mode="blended", lineage_ids=ids, **options),
+        )
+        if route.search is not None:
+            return route.search.model_copy(update={"hits": blended_hits(route, options["top_k"])})
+        return SearchResponse(
+            collection=collection.name, query=options["query"], temporal_mode=options["temporal_mode"],
+            latency_mode=options["latency_mode"], fusion_mode=options["fusion_mode"],
+            section_changes=route.section_changes,
+        )
 
     async def search_two_hop(
         self,
@@ -2540,7 +2765,7 @@ class DeltaRAGService:
         latency_mode: SearchLatencyMode = "accurate",
         fusion_mode: FusionMode = "rrf",
         tree_boost_enabled: bool = True,
-        historical_tree_boost: bool = False,
+        historical_tree_boost: bool | None = None,
         at_time: datetime | None = None,
         at_tx_time: datetime | None = None,
         top_k: int = 5,
@@ -2552,6 +2777,8 @@ class DeltaRAGService:
         Pass ``health`` to receive the aggregated readiness report (status, channels,
         degradations) for the searched knowledge bases.
         """
+        if historical_tree_boost is None:
+            historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         all_cols = await self.list_collections()
         existing_map = {c.name: c for c in all_cols}
         if not collection_names or "*" in collection_names:
@@ -2651,6 +2878,27 @@ class DeltaRAGService:
     async def _search_group(
         self, engine: TemporalRetrievalEngine, collections: list[CollectionInfo], **options: Any
     ) -> tuple[list[tuple[str, Any]], float]:
+        if self.cfg.lab.routed_retrieval_default and not options.get("image_bytes") and options["top_k"] <= 30:
+            started = time.perf_counter()
+            route_options = {key: value for key, value in options.items() if key not in {"image_bytes", "health"}}
+            results = await asyncio.gather(*(
+                self._search_via_route(col, **route_options) for col in collections
+            ))
+            if all(result is not None for result in results):
+                hits = [
+                    (result.collection, result.hits[rank])
+                    for rank in range(options["top_k"])
+                    for result in results if result is not None and rank < len(result.hits)
+                ][:options["top_k"]]
+                if (health := options.get("health")) is not None:
+                    self._merge_group_health(health, [
+                        SearchHealth(
+                            channels=result.channels, counts=result.chunk_counts,
+                            vector_readiness=result.vector_readiness, degradations=result.degradations,
+                        )
+                        for result in results if result is not None
+                    ], len(hits))
+                return hits, round((time.perf_counter() - started) * 1000, 2)
         first = collections[0]
         with model_usage_scope(self.usage, first.tenant_id, first.name if len(collections) == 1 else ""):
             return await engine.search_multi(collections=collections, **options)
@@ -2725,8 +2973,14 @@ class DeltaRAGService:
                     p.status = "ready" if ok else "error"
                     p.detail = detail
         blob_count, blob_bytes = await asyncio.to_thread(self.cas.stats)
+        rls_warning = getattr(self.storage, "rls_warning", "")
+        rls_status = (
+            {"rls_enforced": getattr(self.storage, "rls_enforced", False), "rls_warning": rls_warning}
+            if self.cfg.storage.postgres_rls_enabled and self.storage.backend_name == "postgres"
+            else {}
+        )
         return SystemHealth(
-            status="ok",
+            status="degraded" if rls_warning else "ok",
             version=__version__,
             storage_backend=self.storage.backend_name,
             parser_backend=self.parser.name,
@@ -2740,5 +2994,6 @@ class DeltaRAGService:
                 "object_store_backend": self.cas.backend_name,
                 "vector_backend": self.cfg.storage.vector_backend,
                 "cache_backend": self.event_bus.backend_name,
+                **rls_status,
             },
         )

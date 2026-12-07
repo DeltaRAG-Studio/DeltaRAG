@@ -14,6 +14,7 @@ from deltarag.models import (
     DiffSummary,
     DocLineage,
     DocVersion,
+    IngestJobRecord,
     LineageEdge,
     Modality,
     TocNode,
@@ -65,11 +66,14 @@ def compute_collection_reuse_stats(
         return 0.0, 0, total_commits, "none"
     return None, 0, 0, "none"
 
+from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore, IngestLease
+
 
 class StorageBackend(ABC):
     """Unified v0.2 Three-Partition Bi-Temporal Storage Contract (PostgreSQL + SQLite)."""
 
     backend_name: str
+    ingest_jobs: IngestJobStore
 
     @abstractmethod
     async def init(self) -> None:
@@ -78,6 +82,27 @@ class StorageBackend(ABC):
     @abstractmethod
     async def close(self) -> None:
         ...
+
+    async def create_ingest_job(self, job: IngestJobRecord) -> IngestJobRecord:
+        return await self.ingest_jobs.create_ingest_job(job)
+
+    async def claim_next_ingest_job(self, lease_seconds: float = 60) -> IngestLease | None:
+        return await self.ingest_jobs.claim_next_ingest_job(lease_seconds)
+
+    async def update_ingest_job(self, lease: IngestLease, **changes: Any) -> bool:
+        return await self.ingest_jobs.update_ingest_job(lease, **changes)
+
+    async def get_ingest_job(self, collection_id: str, job_id: str) -> IngestJobRecord | None:
+        return await self.ingest_jobs.get_ingest_job(collection_id, job_id)
+
+    async def list_ingest_jobs(self, collection_id: str, limit: int = 50) -> list[IngestJobRecord]:
+        return await self.ingest_jobs.list_ingest_jobs(collection_id, limit)
+
+    async def mark_ingest_jobs_vector_ready(self, lineage_id: str, version: int) -> int:
+        return await self.ingest_jobs.mark_ingest_jobs_vector_ready(lineage_id, version)
+
+    async def requeue_stale_ingest_jobs(self) -> int:
+        return await self.ingest_jobs.requeue_stale_ingest_jobs()
 
     # --- Collections ---
 
@@ -115,8 +140,16 @@ class StorageBackend(ABC):
         """Rename a collection and/or replace its description. Conversations follow a rename."""
         ...
 
+    async def find_collection_owner(self, name: str) -> str | None:
+        collection = await self.get_collection(name)
+        return collection.tenant_id if collection else None
+
     @abstractmethod
     async def get_collection(self, name: str) -> CollectionInfo | None:
+        ...
+
+    @abstractmethod
+    async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
         ...
 
     @abstractmethod
@@ -223,6 +256,10 @@ class StorageBackend(ABC):
         owner_user_id: str = "",
     ) -> None:
         ...
+
+    async def find_conversation_owner(self, conversation_id: str) -> str | None:
+        conversation = await self.get_conversation(conversation_id)
+        return conversation.get("tenant_id", "default") if conversation else None
 
     @abstractmethod
     async def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
@@ -375,6 +412,13 @@ class StorageBackend(ABC):
         """Return the visible chunk facts for one lineage at a bitemporal snapshot."""
 
     @abstractmethod
+    async def list_visible_outlines(
+        self, collection_id: str, valid: datetime, tx: datetime
+    ) -> list[tuple[str, int, str, list[TocNode]]]:
+        """Return only versioned outline metadata, without loading chunk payloads."""
+        ...
+
+    @abstractmethod
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
         ...
 
@@ -447,6 +491,7 @@ class StorageBackend(ABC):
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
+        ingest_commit: IngestCommit | None = None,
     ) -> tuple[DocLineage, int]:
         ...
 
@@ -495,7 +540,7 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
-    async def complete_embedding_job(self, job_id: str, lease_token: str) -> bool:
+    async def complete_embedding_job(self, job_id: str, lease_token: str, *, embedded_items: int = 0) -> bool:
         ...
 
     @abstractmethod

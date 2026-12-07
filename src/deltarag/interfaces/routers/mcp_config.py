@@ -176,6 +176,17 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     ],
                 },
                 {
+                    "name": "routed_search",
+                    "scopes": list(MCP_TOOL_SCOPES["routed_search"]),
+                    "description": "Route between hybrid retrieval, section drilldown, and blended evidence.",
+                    "params": [
+                        "collection", "query", "top_k?", "route_mode?", "lineage_id?",
+                        "external_id?", "lineage_ids?", "section_path?", "at_time?", "at_tx_time?",
+                        "temporal_mode?", "latency_mode?", "fusion_mode?", "tree_boost_enabled?",
+                        "historical_tree_boost?", "version_a?", "version_b?", "max_drilldown_sections?", "max_section_chunks?",
+                    ],
+                },
+                {
                     "name": "web_fetch",
                     "scopes": list(MCP_TOOL_SCOPES["web_fetch"]),
                     "description": "Read the text of a public HTTP(S) URL using the configured fetch provider.",

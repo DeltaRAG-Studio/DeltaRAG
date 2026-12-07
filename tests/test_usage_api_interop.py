@@ -79,7 +79,7 @@ async def test_scoped_api_keys_gate_tool_endpoints(tmp_path) -> None:
             assert body["retrieval_health"]["result_status"] == "ok"
             catalog = await admin.get("/api/v1/tools", headers=headers)
             assert catalog.status_code == 200
-            assert {entry["name"] for entry in catalog.json()["tools"] if entry["allowed"]} == {"search"}
+            assert {entry["name"] for entry in catalog.json()["tools"] if entry["allowed"]} == {"search", "routed_search"}
             wildcard = await admin.post(
                 "/api/v1/tools/search", headers=headers,
                 json={"collections": ["*"], "query": "cutover"},

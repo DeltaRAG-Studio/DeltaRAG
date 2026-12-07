@@ -57,8 +57,8 @@ English interface in light mode, using public sample documents.
 
 ```mermaid
 flowchart LR
-  Input["PDF / DOCX / Markdown / Images"] --> Skip["Stage-0 Page Skip\n& Docling / MinerU Parser"]
-  Skip --> Diff["Exact Delta Diff Engine\nBLAKE3 + Perceptual Hash + Anchor Align"]
+  Input["PDF / DOCX / Markdown / Images"] --> Skip["Stage-0 Page Skip\n& Docling / PyMuPDF Parser"]
+  Skip --> Diff["Exact Delta Diff Engine\nBLAKE3 + FastCDC + CSR Align"]
   Diff --> Hot["chunks_active\n(CURRENT · Hot HNSW + BM25)"]
   Diff --> Staged["chunks_staged\n(Future valid_from)"]
   Diff --> Cold["chunks_history\n(Superseded · Bi-Temporal Audit)"]
@@ -67,9 +67,9 @@ flowchart LR
   Query["Query (Text + Image + Temporal Mode)"] --> Recall["Multi-Channel Recall\nDense Text · Visual Multimodal · BM25"]
   Hot --> Recall
   Cold --> Recall
-  Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
+  Recall --> Fuse["PoTAS / RRF Fusion\n+ Merkle TOC & Routed Search + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (6 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -97,6 +97,18 @@ DeltaRAG runs on public test sets. Only the final column of scores enables reran
 
 In a controlled Markdown revision of a compendium of 40 SciFact abstracts, 56 of 60 chunks skipped re-embedding (93.33%, including 3 moved chunks). The revision took 695.2 ms versus 5,234.1 ms for initial ingestion (7.53×). Generative models were unused during indexing. Hosted embeddings may incur charges.
 
+### Dynamic, multimodal, and scaling evaluations (LivingDocBench & Exp 3 / 5 / 6)
+
+Static corpora do not measure revision write amplification, stale-clause leakage, or long-term index churn. Recent reproducible studies with full per-query logs and explicit negative results:
+
+| Experiment | Scope & Protocol | Verified Positive Results | Honest Boundaries / Negative Results |
+| :--- | :--- | :--- | :--- |
+| **Exp 3 · Real-PDF E2E Multimodal** ([report](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)) | 9 public PDFs, 216 blind-reviewed queries × 18 arms (`qwen3-vl-*`, 0 ingest LLM tokens) | **Docling 2.156.0** region crops + rerank (`n=8`) passed the primary gate: region Hit@4 **69.44%** vs whole-page 3.70% (`+65.74pp`), page Recall@4 **85.11%** vs 78.55%, page nDCG@4 `+5.90pp`, the tested quality/cost trade-off at `n=8` (**¥2.53/1k**, P95 `1,855 ms`) | **MinerU 2.7.6** missed the strict `−3pp` page-recall CI guard (`−7.18pp`) with `135` total visual regions vs Docling’s `172` and weaker financial-table coverage; UI screenshot region IoU ≥ 0.5 was `~42%` due to multi-control crop granularity |
+| **Exp 5 · Merkle TOC vs. a PageIndex-style baseline** ([report](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)) | 5 multi-version PDF pairs (441 pages, 72 verified queries, plus a 10-query scaling subset) | `deltarag_toc_hybrid` improved MRR@5 over flat hybrid by **`+3.67pp [+0.26, +7.54]`** (historical PIT Section Hit@1 `33.3% → 58.3%`); **0 LLM tokens**, **0.0%** ghost recall (unversioned mixed PageIndex: **20.0%** ghost / **8.3%** wrong revision); PageIndex-style estimated cost was **26.1×** higher in the main run (`¥17.15` vs `¥0.66/1k`) and **93.9×** higher against DeltaRAG `auto` on the 50-item subset (`¥52.34` vs `¥0.56/1k`) | In the main five-document run, the version-aware PageIndex-style adapter achieved higher structural accuracy (`93.85%` Section Hit@5 / `78.46%` Page Recall@5 vs DeltaRAG blended `58.46%` / `61.54%`); `auto` trailed `blended`; the 50-item corpus used overlapping extracts from five source PDFs |
+| **Exp 6 · Ablations, 25K Dilution & 100-Round Churn** ([report](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)) | FastCDC/CSR ablations, 25K BEIR text dilution (`151.4:1`), 100-round Docker PG/Qdrant churn + PG `0→10K` scale | FastCDC head-edit reuse **99.48%** (English FIPS 203) & **97.06%** (CJK after mask tuning), SciFact Recall@10 `76.05%` with nDCG@10 differences spanning zero; CSR **11×–118.4×** faster (`474.2 s → 5.5 s` at `N=4,000`, `−63.8%` peak RAM, `92.97%` FIPS 203 four-state agreement in the ablation); PoTAS resisted `151.4:1` dilution (`+13.89pp ~ +20.37pp` vs RRF); PG HNSW three-partition held **97.1%–99.1%** R@10 / `0%` starvation / `1.13–1.60×` size vs single-table post-filter dropping to **78.1%** / `58%` starvation / `6.33×` bloat; PG `0→10K` fixed revision P50 stayed `243.8–257.7 ms` | Qdrant lazy deletion retained `31.2%` tombstones (`91.3%` R@10) before compaction (mitigated via configurable `qdrant_deleted_threshold=0.1`); visual slot reservation significantly improved RRF in this evaluation (`+5.09pp ~ +8.80pp`), whereas PoTAS already prevented suppression |
+
+See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCBENCH_SPEC.md) and evidence-backed vertical fit analysis in [Real-World Scenarios](docs/REAL_WORLD_SCENARIOS_2026-12-07.md).
+
 ---
 
 ## Key Features
@@ -106,21 +118,21 @@ In a controlled Markdown revision of a compendium of 40 SciFact abstracts, 56 of
 - **Knowledge-base interoperability**: export a knowledge base as an OKF v0.3 bundle (Markdown + YAML frontmatter, Git-native) and import one back, plus NLWeb `/ask` and OpenAI vector-store search shapes for compatible clients.
 - **Usage and benchmarks**: `/usage` attributes token spend to source, model and member (exact when the provider reports it, otherwise explicitly estimated); `/benchmark` runs BEIR-protocol evaluation on built-in and public datasets, replays each query, and compares full runs with LlamaIndex, Haystack or published BEIR baselines.
 - **HTTP tool API**: `/settings/api` issues scoped workspace keys for retrieval, outlines, time travel, ingestion and benchmarks — with authentication and collection-level authorization.
-- **Model pool and per-KB bindings**: configure several embedding, rerank, and chat models from different vendors, then bind each knowledge base to its own models and vector width. Bases that already hold vectors lock their embedding model, and multimodal bases require vision-capable models.
+- **Model pool and per-KB bindings**: configure several embedding, rerank, and chat models from different vendors, then bind each knowledge base to its own models and vector width (PostgreSQL `pgvector` schema currently caps stored vector width at `1024` dimensions). Bases that already hold vectors lock their embedding model, and multimodal bases require vision-capable models.
 - **Model catalogue**: a curated baseline with embedding widths and vision support, enriched live from models.dev and OpenRouter (context, modalities, reasoning), importable into the pool in one click.
-- **Native Multimodal & Multi-Provider**: First-class support for **Alibaba Cloud Bailian (DashScope)**, **Local vLLM**, and **OpenAI-compatible APIs** (with multi-chat-model selection and encrypted API key storage).
+- **Native Multimodal & Multi-Provider**: First-class support for **Alibaba Cloud Bailian (DashScope)**, **Jina AI** (`jina-embeddings-v4`, `jina-embeddings-v3`, `jina-reranker-m0`, `jina-reranker-v3.5/v3`), **Local vLLM**, **Ollama**, and **OpenAI-compatible APIs** (with multi-chat-model selection and encrypted API key storage).
 - **DeltaRAG Studio Workbench**:
   - **AI Chat**: Agentic streaming chat with tool-calling traces, collapsible reasoning blocks, multi-model switcher, inline Markdown media rendering, and clickable side-panel document citations.
   - **Interactive Structure Explorer (`/tree`)**: Nested proportional **Treemap** and concentric **Sunburst** views for collection composition, visual-region density, and 4-state version diffs.
   - **Diff Workbench (`/diff/:lineageId`)**: Interactive version chunk timeline with animated delta flows, scrubber, and visual region side-by-side comparison.
   - **Retrieval Playground (`/playground`)**: Live multi-channel recall & stacked score-attribution breakdown across Text Vector, Visual Multimodal, and BM25 channels.
-- **Multi-Tenant RBAC & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
+- **Multi-Tenant RBAC, Optional PostgreSQL RLS & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), optional 19-table PostgreSQL Row-Level Security (`DELTARAG_POSTGRES_RLS_ENABLED=true`, [RLS design](docs/POSTGRES_RLS_DESIGN.md)), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
 - **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
-- **MCP Ecosystem**: Built-in 6-tool MCP server (`search_latest`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `list_documents`, `upsert_text`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
+- **MCP Ecosystem**: Built-in 8-tool MCP server (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
 
 ---
 
-In v0.2.4, About shows release notes before upgrading and credits open-source projects. Knowledge-base settings bring editing and access control into one dialog. Studio also supports shared conversations and browser-based Markdown editing.
+Recent releases (`v0.2.5–v0.2.7`) added three-tier scoped settings, encrypted provider key pools, Online Demo Mode (`DELTARAG_DEMO_MODE=true`), multi-currency `/usage` cost estimation, live SSE `/benchmark` pipeline visualization, unified `routed_search`, durable async `ingest_jobs`, optional PostgreSQL RLS, Jina AI support, and opt-in experimental engine toggles under **Settings → Lab** (all off by default).
 
 ## Quick Start
 
@@ -148,7 +160,7 @@ sh scripts/deploy.sh
 .\scripts\deploy.ps1
 ```
 
-Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Open `http://127.0.0.1:8080` and use the data directory’s `.bootstrap-token` to register the first platform administrator. Add `--full` (`-Full` on PowerShell) for the enterprise stack. [Deployment and API details](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### Upgrade, auto-update, or extend a deployment
 
@@ -194,7 +206,7 @@ Capture a golden snapshot and schedule periodic resets with `./scripts/demo_rese
 
 ### 1. Local Development (Zero-Docker)
 
-Defaults to embedded SQLite + FTS5 + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / vLLM / OpenAI-compatible providers directly in **Settings → Models**.
+Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. Note: the default Docker image installs PyMuPDF (not `--extra docling`); install `--extra docling` locally for native Docling layout parsing. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
 
 ```bash
 # 1. Install backend dependencies (Python 3.12 via uv)
@@ -211,7 +223,7 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-Open `http://localhost:5173`, create the initial workspace admin account, and click **Sample Datasets** on the Overview page to import the six public samples: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA, and NIST FIPS 203.
+Open `http://localhost:5173`, create the initial platform admin account, and click **Sample Datasets** on the Overview page to import the six public samples: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA, and NIST FIPS 203.
 
 Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_samples.py`. [Sample protocol](docs/STUDIO_SAMPLE_DATASETS.md)
 
@@ -230,7 +242,7 @@ docker compose up -d --build --wait
 ```
 
 Open `http://127.0.0.1:8080` for Studio or `/api/v1/system/health` for the API health check.
-Enter the bootstrap token when creating the first administrator. Keep one API instance per
+Enter the bootstrap token when creating the first platform administrator. Keep one API instance per
 database. When moving from a host API process, stop it before using the Docker API for writes.
 The stack keeps PostgreSQL data in its named volume and reuses the host `./data` directory for
 blobs and encrypted settings' master key. A different directory can be selected with
@@ -265,7 +277,7 @@ uv run deltarag-setup --yes --profile enterprise --start
 uv run deltarag-setup --yes --profile vllm --probe-vllm
 ```
 
-`vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:8001` (`vllm serve --runner pooling`), rerank on `:8002`, and chat on `:8003`. DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
+`vllm` starts three OpenAI-compatible servers when an NVIDIA GPU is present: embeddings on `:8001` (`vllm serve --runner pooling`), rerank on `:8002`, and chat on `:8003`. When DeltaRAG runs inside Docker and connects to a host-local vLLM or Ollama process, Compose maps `host.docker.internal:host-gateway` and local loopback URLs automatically fall back to `host.docker.internal` (ensure host vLLM listens on `--host 0.0.0.0`, not `127.0.0.1` only). DeltaRAG calls embeddings with vLLM's chat-embeddings body (`messages` + `continue_final_message`), and falls back to a plain `input` body for text-only pooling servers. On Apple Silicon the CUDA image cannot run. `uv run deltarag-setup --yes --profile vllm --probe-vllm` reports that, and `--allow-download --start-vllm` installs PyPI `vllm-metal` and serves a small chat model on `:8003`. That package does not implement `/v1/embeddings` or `/v1/rerank`, and it answers `stream: true` with one JSON body. DeltaRAG accepts that body as a single chat delta. Pass `--allow-download` only after checking disk space.
 
 ### Ollama compatibility
 
@@ -299,8 +311,10 @@ DeltaRAG loads `deltarag.yaml` (if present) and supports UI-managed encrypted ov
 | Variable | Description |
 | :--- | :--- |
 | `DASHSCOPE_API_KEY` | Alibaba Cloud Bailian (DashScope) API key for `qwen3-vl-*` and chat models |
+| `JINA_API_KEY` | Jina AI API key for `jina-embeddings-v4/v3` and `jina-reranker-m0/v3.5/v3` |
 | `DELTARAG_ADMIN_TOKEN` | Optional static admin bearer token for headless settings API access |
 | `DELTARAG_MASTER_KEY` | Optional Fernet master key for encrypting stored provider secrets |
+| `DELTARAG_POSTGRES_RLS_ENABLED` | Optional PostgreSQL Row-Level Security enforcement (`true` with non-superuser `DELTARAG_POSTGRES_RLS_ROLE`) |
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Optional live web search keys for AI Chat, including DeepSeek Search |
 
 See [deltarag.example.yaml](deltarag.example.yaml) for the complete schema.
@@ -317,8 +331,8 @@ DeltaRAG/
 │   ├── models.py             # API & domain schemas
 │   ├── engine/               # Delta diff, retrieval, TOC semantics, chat engine, demo seeding
 │   ├── interfaces/           # FastAPI REST/SSE API & FastMCP server
-│   ├── parsers/              # Stage-0 page skip, Docling & MinerU layout parsers
-│   ├── providers/            # DashScope, vLLM, OpenAI-compatible & mock providers
+│   ├── parsers/              # Stage-0 page skip, Docling & PyMuPDF parsers (MinerU adapter planned)
+│   ├── providers/            # DashScope, Jina AI, vLLM, Ollama, OpenAI-compatible & mock providers
 │   └── storage/              # SQLite, PostgreSQL/pgvector, CAS, Qdrant/Redis/S3 adapters
 ├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS v4 Studio UI
 ├── benchmarks/               # Official BEIR, ViDoRe & Stage-0 evaluation harnesses

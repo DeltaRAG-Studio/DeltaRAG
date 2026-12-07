@@ -21,6 +21,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def upload_editor_image(
         collection: str, request: Request, file: UploadFile = File(...),
     ) -> dict[str, Any]:
+        reject_in_demo_mode(svc, "Document editing")
         await access.assert_collection_access(request, collection, required_permission="docs:write")
         _, _, _, user = await access.resolve_tenant_context(request)
         col = await svc.get_collection(collection)

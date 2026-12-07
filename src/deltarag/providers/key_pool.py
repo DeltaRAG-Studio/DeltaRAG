@@ -90,7 +90,7 @@ class ProviderKeyPool:
 
     def _matching(self, cfg: Any, model: str) -> list[dict[str, Any]]:
         if getattr(cfg, "public_endpoint_only", False) or cfg.provider not in {
-            "dashscope", "deepseek", "openai_compat", "vllm",
+            "dashscope", "deepseek", "jina", "openai_compat", "vllm",
         }:
             return []
         return [

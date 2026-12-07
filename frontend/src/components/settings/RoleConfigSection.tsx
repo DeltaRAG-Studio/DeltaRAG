@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 import { OptionSelect } from "@/components/ui/OptionSelect";
 import { DEFAULT_RERANK_CANDIDATES, FALLBACK_MODELS, type RoleDraft, type RoleKey } from "./types";
+import { JINA_BASE_URL, jinaModels, jinaSupportsVision } from "./jina";
 
 interface RoleConfigSectionProps {
   role: RoleKey;
@@ -139,6 +140,13 @@ export function RoleConfigSection({
                 patch.base_url = "https://dashscope.aliyuncs.com/api/v1";
                 patch.model = role === "embedding" ? "qwen3-vl-embedding" : "qwen3-vl-rerank";
                 patch.supports_vision = true;
+              } else if (p === "jina") {
+                patch.base_url = JINA_BASE_URL;
+                patch.model = jinaModels(role)[0];
+                patch.supports_vision = true;
+                if (role === "embedding") {
+                  patch.dimensions = 1024;
+                }
               } else if (p === "vllm") {
                 patch.base_url =
                   role === "embedding"
@@ -165,6 +173,7 @@ export function RoleConfigSection({
               } else if (p === "openai_compat") {
                 patch.supports_vision = false;
               }
+              if (draft.provider === "jina" || p === "jina") patch.api_key = "";
               onChange(patch);
             }}
             options={providers.map((p) => ({
@@ -187,8 +196,8 @@ export function RoleConfigSection({
             adminToken={adminToken}
             value={draft.model}
             disabled={isDisabled}
-            fallbackModels={draft.provider === "ollama" ? [] : FALLBACK_MODELS[role]}
-            onChange={(model) => onChange({ model })}
+            fallbackModels={draft.provider === "jina" ? jinaModels(role) : draft.provider === "ollama" ? [] : FALLBACK_MODELS[role]}
+            onChange={(model) => onChange(draft.provider === "jina" ? { model, supports_vision: jinaSupportsVision(role, model) } : { model })}
           />
         </div>
 
@@ -330,7 +339,7 @@ export function RoleConfigSection({
           <label className="flex items-center gap-2 text-fg-secondary cursor-pointer select-none">
             <Switch
               checked={draft.supports_vision}
-              disabled={["openai_compat", "ollama"].includes(draft.provider)}
+              disabled={["openai_compat", "ollama", "jina"].includes(draft.provider)}
               onChange={(e) => onChange({ supports_vision: e.target.checked })}
             />
             {t("settings.enableVision")}

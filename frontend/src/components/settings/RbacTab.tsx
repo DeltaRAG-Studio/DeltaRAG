@@ -331,7 +331,7 @@ export function RbacTab() {
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { role: "Admin", desc: t("rbac.roleAdminDesc"), cls: "text-delta-reused" },
+            { role: t("rbac.rolePlatformAdmin"), desc: t("rbac.roleAdminDesc"), cls: "text-delta-reused" },
             { role: "Member", desc: t("rbac.roleMemberDesc"), cls: "text-delta-shifted" },
             { role: "Viewer", desc: t("rbac.roleViewerDesc"), cls: "text-fg-secondary" },
             { role: "Pending", desc: t("rbac.rolePendingDesc"), cls: "text-delta-inserted" },
@@ -672,7 +672,7 @@ export function RbacTab() {
                     )}
 
                     <OptionSelect
-                      className="w-28"
+                      className="w-40"
                       size="sm"
                       value={u.role}
                       disabled={!isAdmin}
@@ -681,7 +681,7 @@ export function RbacTab() {
                         if (nextRole !== u.role) setPendingUserChange({ user: u, role: nextRole });
                       }}
                       options={[
-                        { value: "admin", label: "admin" },
+                        { value: "admin", label: t("rbac.rolePlatformAdmin") },
                         { value: "member", label: "member" },
                         { value: "viewer", label: "viewer" },
                         { value: "pending", label: "pending" },
@@ -987,7 +987,7 @@ export function RbacTab() {
                       },
                       { value: "member", label: "member" },
                       { value: "viewer", label: "viewer" },
-                      { value: "admin", label: "admin" },
+                      { value: "admin", label: t("rbac.roleWorkspaceAdmin") },
                     ]}
                   />
                 </div>

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from deltarag.engine.service import DeltaRAGService
 
 ResourceKind = Literal["models", "mcp", "skills"]
-MODEL_HOSTS = frozenset({"api.openai.com", "api.deepseek.com", "dashscope.aliyuncs.com", "openrouter.ai"})
+MODEL_HOSTS = frozenset({"api.openai.com", "api.deepseek.com", "api.jina.ai", "dashscope.aliyuncs.com", "openrouter.ai"})
 
 
 class ScopePolicy(BaseModel):

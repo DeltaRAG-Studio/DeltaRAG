@@ -137,6 +137,10 @@ async def test_fastapi_rest_endpoints(tmp_path: Path):
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        _, token = await svc.rbac.register(
+            email="platform@example.com", username="platform", password="test-password",
+        )
+        client.headers["Authorization"] = f"Bearer {token}"
         r = await client.get("/api/v1/system/health?probe=true")
         assert r.status_code == 200
         health = r.json()
@@ -175,6 +179,8 @@ async def test_fastapi_rest_endpoints(tmp_path: Path):
             "delete_document",
             "search_latest",
             "time_travel_search",
+            "routed_search",
+
             "compare_versions",
             "browse_doc_tree",
             "web_fetch",

@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
@@ -104,22 +105,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, _, user = await access.resolve_tenant_context(
             request, required_permission="collections:write"
         )
-        existing_col = await svc.get_collection(req.name)
-        if existing_col and rbac_active and existing_col.tenant_id != active_tid:
+        owner = await access.lookup_collection_owner(req.name)
+        if owner is not None and owner != active_tid:
             raise HTTPException(
                 status_code=409,
                 detail=f"Collection name '{req.name}' is already in use by another workspace.",
             )
-        col = await svc.ensure_collection(
-            req.name,
-            description=req.description,
-            tenant_id=active_tid,
-            created_by=(user or {}).get("user_id", ""),
-            embedding_profile_id=(req.embedding_profile_id or "").strip(),
-            rerank_profile_id=(req.rerank_profile_id or "").strip(),
-            embedding_dim=req.embedding_dim,
-            requires_vision=req.requires_vision,
-        )
+        try:
+            col = await svc.ensure_collection(
+                req.name,
+                description=req.description,
+                tenant_id=active_tid,
+                created_by=(user or {}).get("user_id", ""),
+                embedding_profile_id=(req.embedding_profile_id or "").strip(),
+                rerank_profile_id=(req.rerank_profile_id or "").strip(),
+                embedding_dim=req.embedding_dim,
+                requires_vision=req.requires_vision,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         if rbac_active and col.tenant_id != active_tid:
             raise HTTPException(
                 status_code=409,
@@ -147,7 +151,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if name == "default" and req.name is not None and req.name != name:
             raise HTTPException(status_code=400, detail="Cannot rename the default collection.")
         if req.name is not None and req.name != name:
-            clash = await svc.get_collection(req.name)
+            clash = await access.lookup_collection_owner(req.name)
             if clash is not None:
                 raise HTTPException(
                     status_code=409,
@@ -184,10 +188,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 status_code=400,
                 detail="Cannot delete the last remaining knowledge base in this workspace.",
             )
-        target_col = next((c for c in tenant_cols if c.name == name), None)
         purged = await svc.delete_collection(name)
-        if target_col is not None:
-            await svc.storage.delete_blob_acls_for_resource("doc_chunk", target_col.collection_id)
         await svc.rbac.unassign_collection(name)
         return {"deleted": name, "blobs_purged": purged}
 
@@ -209,6 +210,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         request: Request,
         dataset: str = Query(default="saas_sla"),
     ) -> list[DiffReceipt]:
+        reject_in_demo_mode(svc, "Demo dataset ingestion")
         await access.assert_collection_access(request, name, required_permission="docs:write")
         try:
             return await svc.seed_demo(name, dataset=dataset)

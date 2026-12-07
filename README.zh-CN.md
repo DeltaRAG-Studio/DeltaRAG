@@ -59,8 +59,8 @@
 
 ```mermaid
 flowchart LR
-  Input["PDF / DOCX / Markdown / 图片"] --> Skip["Stage-0 页级跳过\n& Docling / MinerU 解析"]
-  Skip --> Diff["精确增量差分引擎\nBLAKE3 + 感知哈希 + 锚点对齐"]
+  Input["PDF / DOCX / Markdown / 图片"] --> Skip["Stage-0 页级跳过\n& Docling / PyMuPDF 解析"]
+  Skip --> Diff["精确增量差分引擎\nBLAKE3 + FastCDC + CSR 对齐"]
   Diff --> Hot["chunks_active\n(现行热表 · HNSW + BM25)"]
   Diff --> Staged["chunks_staged\n(预约未来生效 valid_from)"]
   Diff --> Cold["chunks_history\n(历史冷表 · 双时态审计)"]
@@ -69,9 +69,9 @@ flowchart LR
   Query["查询 (文本 + 图片 + 时态模式)"] --> Recall["多路并行召回\n语义向量 · 视觉多模态 · BM25"]
   Hot --> Recall
   Cold --> Recall
-  Recall --> Fuse["PoTAS / RRF 融合\n+ 目录树加权 + 精排"]
+  Recall --> Fuse["PoTAS / RRF 融合\n+ Merkle 目录与路由检索 + 精排"]
   Fuse --> Studio["DeltaRAG Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
-  Fuse --> MCP["MCP Server (6 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (8 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -99,6 +99,18 @@ flowchart LR
 
 在一份由 40 篇 SciFact 论文摘要组成的 Markdown 文档上，人工构造修订后有 56/60 个片段跳过重新嵌入（93.33%，含 3 个移位片段）。单次修订耗时 695.2 ms，首次入库耗时 5,234.1 ms（比值 7.53×）。索引未调用生成式模型，托管嵌入服务仍可能计费。
 
+### 动态演进、多模态与规模扩展评测（LivingDocBench & Exp 3 / 5 / 6）
+
+静态语料集无法衡量修订写放大、过期条款泄漏与长期索引退化。以下为保留完整逐题日志并明确披露负结果与适用边界的实测汇总：
+
+| 实验 | 评测范围与口径 | 已验证正向结果 | 诚实边界与负结果 |
+| :--- | :--- | :--- | :--- |
+| **Exp 3 · 真实 PDF 端到端多模态**（[报告](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)） | 9 份公开 PDF、216 道盲审题 × 18 臂（`qwen3-vl-*`，入库 0 LLM Token） | **Docling 2.156.0** 区域裁剪 + 精排（`n=8`）通过主门禁：区域引文 Hit@4 **69.44%** vs 整页 3.70%（`+65.74pp`），页级 Recall@4 **85.11%** vs 78.55%，页级 nDCG@4 `+5.90pp`，本轮在 `n=8` 取得较好的质量与成本平衡（**¥2.53/千题**，P95 `1,855 ms`） | **MinerU 2.7.6** 全库视觉区域检出较少（`135` vs `172`），财务表格覆盖较弱，未过严格 `−3pp` 页级下界守卫（`−7.18pp`）；多控件 UI 截图区域 IoU ≥ 0.5 仅约 `42%` |
+| **Exp 5 · Merkle 目录树与 PageIndex 风格基线**（[报告](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)） | 5 对真实多版本长 PDF（441 页，72 题，另取 10 题做规模扩展） | `deltarag_toc_hybrid` 较无树基线显著提升 MRR@5 **`+3.67pp [+0.26, +7.54]`**（历史 PIT 首位章节 `33.3% → 58.3%`）；全程 **0 LLM Token**、**0.0%** 幽灵召回（混版 PageIndex 幽灵 **20.0%** / 错版 **8.3%**）；PageIndex 风格基线的估算费用在主实验中为 DeltaRAG 的 **26.1×**（¥17.15 对 ¥0.66/千题），在 50 项扩展子集为 DeltaRAG `auto` 的 **93.9×**（¥52.34 对 ¥0.56/千题） | 主实验的五份文档中，版本隔离的 PageIndex 风格适配器定位精度更高（Section Hit@5 `93.85%` / Page Recall@5 `78.46%` vs DeltaRAG blended `58.46%` / `61.54%`）；`auto` 弱于 `blended`，50 项扩展子集含五份源 PDF 的重叠摘录 |
+| **Exp 6 · 引擎消融、25K 稀释与 100 轮高 Churn**（[报告](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)） | FastCDC/CSR 消融、25K BEIR 文本稀释（`151.4:1`）、100 轮 Docker PG/Qdrant 压测 + PG `0→10K` | FastCDC 头部编辑复用 **99.48%**（英文 FIPS 203）与 **97.06%**（中文掩码调优后），SciFact Recall@10 为 `76.05%`，nDCG@10 差值的区间跨零；CSR 提速 **11×–118.4×**（`N=4,000` `474.2 s → 5.5 s`，峰值内存 `−63.8%`，消融中 FIPS 203 四态一致率 `92.97%`）；PoTAS 独立抗 `151.4:1` 稀释（领先 RRF `+13.89pp ~ +20.37pp`）；PG HNSW 三分区维持 **97.1%–99.1%** R@10 / `0%` 枯竭 / `1.13–1.60×` 体积 vs 单表跌至 **78.1%** / `58%` 枯竭 / `6.33×` 膨胀；PG `0→10K` 固定修订 P50 稳定 `243.8–257.7 ms` | Qdrant 懒删除在未触发压缩前滞留 `31.2%` 墓碑（R@10 降至 `91.3%`，已接入可配 `qdrant_deleted_threshold=0.1` 缓解）；视觉名额保底仅在 RRF 下显著有效（`+5.09pp ~ +8.80pp`），此实验的 PoTAS 对照未见显著保底收益 |
+
+动态文档评测规范见 [LivingDocBench 规范](docs/LIVINGDOCBENCH_SPEC.md)，基于行业公开数据的真实落地场景评估见 [产业落地场景调研](docs/REAL_WORLD_SCENARIOS_2026-12-07.md)。
+
 ---
 
 ## 核心特性
@@ -108,27 +120,27 @@ flowchart LR
 - **知识库互操作**：可导出为 OKF v0.3 bundle（Markdown + YAML frontmatter，可直接进 Git），导入同样格式；提供 NLWeb `/ask` 形状与 OpenAI vector store 检索形状，外部平台可按支持范围配置接入。
 - **用量与基准**：`/usage` 按来源、模型与成员统计 token 消耗（真实值或带标记的估算值）；`/benchmark` 用 BEIR 协议跑内置与公开数据集，逐题还原检索过程，内置样例可对比 LlamaIndex 与 Haystack，全量 BEIR 可对比论文基线。
 - **HTTP 工具 API**：`/settings/api` 管理工作区 API Key，按作用域调用检索、目录、时间旅行、入库与基准测试，服务端逐项校验作用域与知识库归属。
-- **模型池与按库绑定**：模型服务支持来自不同供应商的多个嵌入、重排与对话模型，可按知识库绑定独立模型与向量维度；已有向量的知识库会锁定嵌入模型，多模态知识库强制使用多模态模型。
+- **模型池与按库绑定**：模型服务支持来自不同供应商的多个嵌入、重排与对话模型，可按知识库绑定独立模型与向量维度（PostgreSQL `pgvector` 当前上限为 `1024` 维）；已有向量的知识库会锁定嵌入模型，多模态知识库强制使用多模态模型。
 - **模型大全**：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文长度、模态与思考能力，一键加入模型池。
-- **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**本地 vLLM** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
+- **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**Jina AI**（`jina-embeddings-v4` / `v3`、`jina-reranker-m0` / `v3.5` / `v3`）、**本地 vLLM**、**Ollama** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
 - **DeltaRAG Studio 工作台**：
   - **AI 对话**：支持 MCP 工具调用轨迹、可折叠深度思考、多对话模型切换、回答内联渲染知识库图表与侧栏点击预览引用文档。
   - **交互式目录结构视图（`/tree`）**：支持嵌套比例**面积图（Treemap）**与双层**环形图（Sunburst）**，一眼看清文档体量、视觉块密度与四色版本变更面。
   - **版本变更工作台（`/diff/:lineageId`）**：跨版本分块演化轨迹、版本时间轴滑块与视觉图表双栏对比。
   - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
-- **多租户 RBAC 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
+- **多租户 RBAC、可选 PostgreSQL RLS 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、可选 19 张表 PostgreSQL 行级安全隔离（`DELTARAG_POSTGRES_RLS_ENABLED=true`，见[RLS 设计](docs/POSTGRES_RLS_DESIGN.md)）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
 - **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) 检查新版本。
-- **MCP 生态集成**：内置 6 个标准 MCP 工具（`search_latest`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`list_documents`、`upsert_text`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
+- **MCP 生态集成**：内置 8 个标准 MCP 工具（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
 
 ---
 
-v0.2.4 的关于页会直接展示可用更新的说明，并提供开源致谢。知识库的基本设置和访问权限共用一个弹窗。Studio 还支持对话分享和浏览器内的 Markdown 编辑。
+近期版本（`v0.2.5–v0.2.7`）新增三级作用域设置、加密凭据池轮询、零费用在线演示模式（`DELTARAG_DEMO_MODE=true`）、多币种 `/usage` 费用估算、`/benchmark` 实时 SSE 反黑盒流水线、统一路由检索 `routed_search`、持久化异步解析队列 `ingest_jobs`、可选 PostgreSQL RLS、Jina AI 适配以及 **设置 → 实验性功能**（默认全部关闭）。
 
 ## 快速开始
 
 ### 1. 本地零 Docker 启动
 
-默认内置 SQLite + FTS5 + 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / vLLM / OpenAI 兼容模型。
+默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。注：默认 Docker 镜像内置 PyMuPDF（不含 `--extra docling`），如需原生 Docling 版面解析请在本地安装 `--extra docling`；MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
 
 ```bash
 # 1. 安装后端依赖（Python 3.12 + uv）
@@ -145,7 +157,7 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-打开 `http://localhost:5173`，注册首个管理员账号后，可在概览页点击**示例数据集**导入 6 组公开样本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 与 NIST FIPS 203。
+打开 `http://localhost:5173`，注册首个平台管理员账号后，可在概览页点击**示例数据集**导入 6 组公开样本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 与 NIST FIPS 203。
 
 运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
@@ -244,7 +256,7 @@ uv run deltarag-setup --yes --profile enterprise --start
 uv run deltarag-setup --yes --profile vllm --probe-vllm
 ```
 
-`vllm` 在有 NVIDIA GPU 时启动嵌入 `:8001`、重排 `:8002` 和对话 `:8003`。Apple Silicon 不能运行该 CUDA 镜像；`--allow-download --start-vllm` 会安装 PyPI `vllm-metal`，只在 `:8003` 提供小型对话模型，不提供嵌入或重排。
+`vllm` 在有 NVIDIA GPU 时启动嵌入 `:8001`、重排 `:8002` 和对话 `:8003`。当 DeltaRAG 运行于 Docker 容器内并连接宿主机本地 vLLM / Ollama 时，Compose 已注入 `host.docker.internal:host-gateway` 且本地回环地址会自动回退至 `host.docker.internal`（请确保宿主机 vLLM 使用 `--host 0.0.0.0` 监听而非仅 `127.0.0.1`）。Apple Silicon 不能运行该 CUDA 镜像；`--allow-download --start-vllm` 会安装 PyPI `vllm-metal`，只在 `:8003` 提供小型对话模型，不提供嵌入或重排。
 
 ### Ollama 兼容选项
 
@@ -278,8 +290,10 @@ DeltaRAG 自动加载 `deltarag.yaml`（如存在）并叠加界面保存的加�
 | 环境变量 | 说明 |
 | :--- | :--- |
 | `DASHSCOPE_API_KEY` | 阿里百炼（DashScope）API 密钥，用于 `qwen3-vl-*` 与对话模型 |
+| `JINA_API_KEY` | Jina AI API 密钥，用于 `jina-embeddings-v4/v3` 与 `jina-reranker-m0/v3.5/v3` |
 | `DELTARAG_ADMIN_TOKEN` | 可选静态管理员 Token，用于无界面脚本访问系统设置 API |
 | `DELTARAG_MASTER_KEY` | 可选 Fernet 主密钥，用于加密持久化保存的提供商密钥 |
+| `DELTARAG_POSTGRES_RLS_ENABLED` | 可选 PostgreSQL 行级安全隔离开关（设为 `true` 并配合非超管 `DELTARAG_POSTGRES_RLS_ROLE`） |
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | 可选联网搜索密钥，供 AI 对话使用，包含 DeepSeek Search |
 
 完整配置示例见 [deltarag.example.yaml](deltarag.example.yaml)。
@@ -296,8 +310,8 @@ DeltaRAG/
 │   ├── models.py             # API 与领域数据模型
 │   ├── engine/               # 增量差分、多路检索、目录语义、对话引擎与示例导入
 │   ├── interfaces/           # FastAPI REST/SSE 接口与 FastMCP Server
-│   ├── parsers/              # Stage-0 页跳过、Docling 与 MinerU 解析器
-│   ├── providers/            # DashScope、vLLM、OpenAI 兼容与 Mock 适配器
+│   ├── parsers/              # Stage-0 页跳过、Docling 与 PyMuPDF 解析器（MinerU 生产适配规划中）
+│   ├── providers/            # DashScope、Jina AI、vLLM、Ollama、OpenAI 兼容与 Mock 适配器
 │   └── storage/              # SQLite、PostgreSQL/pgvector、CAS、Qdrant/Redis/S3 适配层
 ├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS v4 工作台
 ├── benchmarks/               # 官方 BEIR、ViDoRe 与 Stage-0 回归评测脚本

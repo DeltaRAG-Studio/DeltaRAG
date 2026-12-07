@@ -16,7 +16,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import type { DiffReceipt } from "@/api/types";
+import type { DiffReceipt, IngestJobStatusView } from "@/api/types";
+import { waitForIngestCommit } from "./ingestJob";
 import {
   Button,
   Dialog,
@@ -38,7 +39,7 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 const SUPPORTED_EXT_RE = /\.(pdf|md|markdown|txt|docx|pptx|png|jpe?g|webp)$/i;
 const ACCEPT_ATTR = ".pdf,.md,.markdown,.txt,.docx,.pptx,.png,.jpg,.jpeg,.webp";
 
-type QueueStatus = "pending" | "uploading" | "done" | "error";
+type QueueStatus = "pending" | "uploading" | "queued" | "done" | "error";
 
 interface UploadQueueItem {
   id: string;
@@ -103,7 +104,7 @@ export function UploadDocumentModal() {
     }
   }, [uploadOpen, uploadPresetExternalId, uploadPresetTitle]);
 
-  const invalidateAfterUpload = (receipts: DiffReceipt[]) => {
+  const invalidateAfterUpload = (receipts: { lineage_id: string }[]) => {
     qc.invalidateQueries({ queryKey: ["collections"] });
     qc.invalidateQueries({ queryKey: ["documents", activeCollection] });
     qc.invalidateQueries({ queryKey: ["commits", activeCollection] });
@@ -111,6 +112,20 @@ export function UploadDocumentModal() {
       qc.invalidateQueries({ queryKey: ["versions", activeCollection, r.lineage_id] });
     }
     qc.invalidateQueries({ queryKey: ["system-health"] });
+  };
+
+  const monitorIngest = async (job: IngestJobStatusView, filename: string) => {
+    try {
+      const result = await waitForIngestCommit(job, () => api.getIngestJob(activeCollection, job.job_id));
+      if (result.status === "FAILED") {
+        toast.error(t("upload.ingestFailed", { file: filename, error: result.error_message }));
+      } else if (result.lineage_id) {
+        invalidateAfterUpload([{ lineage_id: result.lineage_id }]);
+        toast.success(t("upload.ingestCommitted", { file: filename, version: result.version ?? "" }));
+      }
+    } catch {
+      toast.warning(t("upload.ingestStatusUnavailable", { file: filename, id: job.job_id }));
+    }
   };
 
   const addFilesToQueue = (incoming: File[]) => {
@@ -195,6 +210,7 @@ export function UploadDocumentModal() {
 
     const succeededReceipts: DiffReceipt[] = [];
     let failedCount = 0;
+    let queuedCount = 0;
 
     for (let i = 0; i < targets.length; i += 1) {
       const current = targets[i];
@@ -220,6 +236,14 @@ export function UploadDocumentModal() {
           validFrom.trim() || null,
           asyncEmbed,
         );
+        if ("job_id" in receipt) {
+          queuedCount += 1;
+          setQueue((prev) => prev.map((item) =>
+            item.id === current.id ? { ...item, status: "queued" } : item,
+          ));
+          void monitorIngest(receipt, current.file.name);
+          continue;
+        }
         succeededReceipts.push(receipt);
         setQueue((prev) =>
           prev.map((it) => (it.id === current.id ? { ...it, status: "done", receipt } : it)),
@@ -240,6 +264,15 @@ export function UploadDocumentModal() {
 
     if (succeededReceipts.length > 0) {
       invalidateAfterUpload(succeededReceipts);
+    }
+
+    if (queuedCount > 0) {
+      toast.info(t("upload.ingestQueued", { count: queuedCount }));
+      if (failedCount === 0) {
+        closeUploadModal();
+        navigate("/documents");
+        return;
+      }
     }
 
     if (failedCount === 0 && succeededReceipts.length > 0) {
@@ -561,6 +594,7 @@ export function UploadDocumentModal() {
                             {item.status === "uploading" && (
                               <span className="text-delta-shifted">{t("upload.statusUploading")}</span>
                             )}
+                            {item.status === "queued" && <span>{t("upload.ingestAwaiting")}</span>}
                             {item.status === "done" && item.receipt && (
                               <span className="font-mono text-delta-reused tabular-nums">
                                 v{item.receipt.version} ·{" "}

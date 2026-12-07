@@ -177,9 +177,10 @@ def test_multitenant_rbac_openwebui_weknora_flow(
             headers={"Authorization": f"Bearer {admin_token}"},
         )
         assert bad_demote.status_code == 400
+        assert "platform administrator" in bad_demote.json()["detail"]
 
         # 7. Infrastructure status endpoint works
-        infra = client.get("/api/v1/system/infrastructure").json()
+        infra = client.get("/api/v1/system/infrastructure", headers={"Authorization": f"Bearer {admin_token}"}).json()
         assert len(infra) == 4
 
         # 8. Admin updates login/registration security policy

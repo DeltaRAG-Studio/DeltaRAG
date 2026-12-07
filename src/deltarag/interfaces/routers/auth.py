@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import secrets
 from typing import Any
 
@@ -22,6 +23,7 @@ from deltarag.interfaces.requests import (
     SwitchTenantRequest,
     UpdateProfileRequest,
 )
+from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -308,16 +310,18 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 detail="Only valid PNG, JPEG, WebP, or GIF image files are supported.",
             )
 
-        blob_uri, _, _ = svc.cas.put_bytes(raw, ext=ext)
+        blob_uri, _, _ = await asyncio.to_thread(svc.cas.put_bytes, raw, ext=ext)
         public_url = f"/{blob_uri.lstrip('/')}"
-        await svc.storage.delete_blob_acls_for_resource("avatar", current_user["user_id"])
-        await svc.storage.add_blob_acl(
-            blob_uri=blob_uri,
-            resource_kind="avatar",
-            resource_id=current_user["user_id"],
-            tenant_id=current_user["tenant_id"],
-            owner_user_id=current_user["user_id"],
-        )
+        with system_rls_bypass("Replace an authenticated user's previous avatar ACL"):
+            await svc.storage.delete_blob_acls_for_resource("avatar", current_user["user_id"])
+        with tenant_scope(current_user["tenant_id"]):
+            await svc.storage.add_blob_acl(
+                blob_uri=blob_uri,
+                resource_kind="avatar",
+                resource_id=current_user["user_id"],
+                tenant_id=current_user["tenant_id"],
+                owner_user_id=current_user["user_id"],
+            )
         try:
             user = await svc.rbac.update_profile(
                 token, avatar_url=public_url, trusted_avatar_upload=True

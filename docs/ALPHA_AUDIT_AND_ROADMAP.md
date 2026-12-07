@@ -1,6 +1,6 @@
 # DeltaRAG 愿景、引擎审计与路线图
 
-评审基线已更新至 `v0.2.5`（`2e7abd1`）及 2026-12-06 工作区 LivingDocBench 试验（原首轮审计基线 `bc5539c`）。
+评审基线为 `v0.2.6`（`06ad4c2`），并纳入 2026-12-07 工作区的统一路由检索与异步入库验收。
 
 ## 终局目标（North Star）
 
@@ -31,10 +31,10 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 
 | 目标 | 已有实现及证据 | 当前缺口 |
 | --- | --- | --- |
-| 增删改无需重构整个知识库 | 按文档谱系计算增量，模型感知的嵌入缓存、页级预过滤（含预约版本）、片段移动复用、归档与清除路径齐备；跨版本演化对齐采用分块 `int32` SciPy CSR + 批量余弦 + 连通分量匈牙利匹配（Exp 6A 完整消融：5 对真实 PDF 提速 **`11.0×–118.4×`**，受控规模 $N=4,000$ 实跑 `474.2 s → 5.5 s` / **`86.0×`** 且连通分量降峰值内存 **`63.8%`**；FastCDC 消除英文头部编辑边界级联，复用率 **`99.48%`** vs 滑动窗口 `4.38%` 且 SciFact 300 题检索无损）。SQLite 与真实 Docker PostgreSQL 均完成 `0 / 100 / 1,000 / 10,000` 份背景文档固定修订扩展性验证（PG 页级增量 P50 稳定 **`243.8–257.7 ms`**，10K 混合并发读写 **`4.86 ops/s`** 零错误零幽灵），并通过跨后端重复提交、并发改删顺序与进程强杀重启契约回归（PR #8）。已完成 **Docling 2.156.0** 与 **MinerU 2.7.6** 真实解析器对照，并在真实 Docker PG（`pgvector` HNSW）与 Qdrant 上闭环 100 轮高 Churn 三分区隔离压测（PG 单表 Post-Filter R100 Recall@10 跌至 `78.1%` / 枯竭 `58%` / 膨胀 `6.33×`，DeltaRAG 保持 `97.1%–99.1%` / `0%` 枯竭 / `0%` 幽灵与未来泄漏 / `1.13×` 索引体积）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 | 生产 MinerU 入口仍委托给 Docling；MinerU 2.7.6 在 ColPali 公开大改版上暴露出标题守卫未拦截的 `1` 处切片漂移，跨页逻辑表格与扫描件仍待验证；FastCDC 中文长句掩码偏稀与 CSR 未排序索引并列打平、以及 Qdrant 懒删除段压缩阈值待调优。 |
-| 快速响应并降低模型成本 | 同步写入跳过未变化片段嵌入；异步模式已落地事务性持久化队列 `embedding_jobs`（SQLite + PostgreSQL `FOR UPDATE SKIP LOCKED`）、指数退避重试、`PENDING/READY/FAILED` 状态跟踪、启动恢复 worker、世代 CAS 校验与串行化 TOC 向量回填。多库联邦检索 `search_multi` 支持异构模型按唯一嵌入模型去重（1 次查询嵌入/模型）+ 跨空间按 Rank 融合 + 单次全局预算精排。已补齐 `deltarag-setup`、单容器 Lite 启动器、NVIDIA vLLM / Apple `vllm-metal` 部署、上游加密 API Key 池故障转移与 `/usage` 精细用量计量。 | 异步模式仍在提交前执行同步文件解析，长 PDF 首次解析耗时仍计入提交延迟。固定查询集下不同候选预算对质量、P95 延迟与真实在线账单的取舍曲线待实测补齐。 |
+| 增删改无需重构整个知识库 | 按文档谱系计算增量，模型感知的嵌入缓存、页级预过滤（含预约版本）、片段移动复用、归档与清除路径齐备；跨版本演化对齐采用分块 `int32` SciPy CSR + 批量余弦 + 连通分量匈牙利匹配（Exp 6A 完整消融：5 对真实 PDF 提速 **`11.0×–118.4×`**，受控规模 $N=4,000$ 实跑 `474.2 s → 5.5 s` / **`86.0×`** 且连通分量降峰值内存 **`63.8%`**；FastCDC 消除英文头部编辑边界级联，复用率 **`99.48%`** vs 滑动窗口 `4.38%` 且 SciFact 300 题检索无损）。SQLite 与真实 Docker PostgreSQL 均完成 `0 / 100 / 1,000 / 10,000` 份背景文档固定修订扩展性验证（PG 页级增量 P50 稳定 **`243.8–257.7 ms`**，10K 混合并发读写 **`4.86 ops/s`** 零错误零幽灵），并通过跨后端重复提交、并发改删顺序与进程强杀重启契约回归（PR #8）。已完成 **Docling 2.156.0** 与 **MinerU 2.7.6** 真实解析器对照，并在真实 Docker PG（`pgvector` HNSW）与 Qdrant 上闭环 100 轮高 Churn 三分区隔离压测（PG 单表 Post-Filter R100 Recall@10 跌至 `78.1%` / 枯竭 `58%` / 膨胀 `6.33×`，DeltaRAG 保持 `97.1%–99.1%` / `0%` 枯竭 / `0%` 幽灵与未来泄漏 / `1.13×` 索引体积）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 | 生产 MinerU 入口仍委托给 Docling；MinerU 2.7.6 在 ColPali 公开大改版上暴露出标题守卫未拦截的 `1` 处切片漂移，跨页逻辑表格与扫描件仍待验证；FastCDC 中文长句掩码、CSR 并列结果与 Qdrant 懒删除阈值已在 `v0.2.6` 更新，现场阈值可按数据规模和更新频率配置。 |
+| 快速响应并降低模型成本 | 同步写入跳过未变化片段嵌入；异步模式已落地事务性持久化队列 `embedding_jobs`（SQLite + PostgreSQL `FOR UPDATE SKIP LOCKED`）、指数退避重试、`PENDING/READY/FAILED` 状态跟踪、启动恢复 worker、世代 CAS 校验与串行化 TOC 向量回填。多库联邦检索 `search_multi` 支持异构模型按唯一嵌入模型去重（1 次查询嵌入/模型）+ 跨空间按 Rank 融合 + 单次全局预算精排。已补齐 `deltarag-setup`、单容器 Lite 启动器、NVIDIA vLLM / Apple `vllm-metal` 部署、上游加密 API Key 池故障转移与 `/usage` 精细用量计量。 | 独立异步文件入口已把解析移到后台，作业记录解析、事务可见和向量就绪三个阶段。固定查询集下不同候选预算对质量、P95 延迟与真实在线账单的取舍曲线待实测补齐。 |
 | 原生多模态嵌入、召回与重排 | 核心链路支持文本／视觉候选、BM25、RRF/PoTAS 融合、跨模态重排与扫描页区域 OCR 兜底。全语料配对 Bootstrap 实测已完成（`qwen3-vl-embedding` + `qwen3-vl-rerank`）：**ViDoRe TAT-DQA 全量（277 页 / 1,663 题）**无精排 `55.51%` → 精排 **`72.55%`**（`+17.04%`）；**BEIR SciFact 全量** **`78.41%`**；**BEIR NFCorpus 全量** **`39.94%`**。**Exp 3 真实 PDF 端到端多模态正式评测**（9 份公开 PDF、216 题 × 18 臂，Docling 2.156.0 与 MinerU 2.7.6 原生解析）已闭环：Docling 区域视觉+精排（预算 8）通过全部主门禁（区域引用 Hit@4 **`69.44%`** vs 整页 `3.70%` / `+65.74pp`，页级 Recall@4 **`85.11%`** / `+6.56pp`，页级 nDCG@4 **`74.46%`** / `+5.90pp`，`¥2.53/1k` 查询，P95 `1,855 ms`）；MinerU 区域引用达 `66.20%`（`+62.04pp`），但财务表检出区域偏少致页级下限未过 `−3pp` 保护线。显式降级与就绪状态契约已落地并经 8/8 故障探针验证。 | 纯图片在向量 `PENDING/FAILED` 期仍缺乏可依赖的关键词兜底；本 9 文档规模下分模态保底槽位差值为 `0.00pp`，需在更大规模文本干扰库下再测；MinerU 财务表区域漏检与截图类细粒度 IoU（~42%）及跨页逻辑表仍待专项改进。 |
-| 目录树、向量检索与时序版本控制 | 现行与历史检索（`point_in_time`）及 REST/MCP 目录浏览已统一按 `(valid_time, tx_time)` 对齐，显式 `historical_tree_boost` 在 FIPS 203 两版上将章节 Hit@5 从 `26/40` 提至 `27/40`（错误修订命中为 `0`），五版受控长 PDF 三项指标均为 `10/10`。非图谱按需两跳在 523 万段 FullWiki 独立 360 题上以 `654` 次调用追平固定两跳（`720` 次）的 `149` 条完整链；混排弱结构检索已按门槛收口冻结当前稳定基线。前端已上线 `/tree` 视觉图谱、`/diff` 文档切换、`/benchmark` 评测页与 Tiptap 在线编辑器。 | 统一单篇长文档深钻（按目录树结构导航）与全库混合召回的后端路由接口（REST + MCP）尚待收口；弱结构混排 PDF（当前正文 Recall@5 `4/27`）与人物别名多跳保留为独立后续研究项（需新错误证据后重启）。 |
+| 目录树、向量检索与时序版本控制 | 现行与历史检索（`point_in_time`）及 REST/MCP 目录浏览已统一按 `(valid_time, tx_time)` 对齐，显式 `historical_tree_boost` 在 FIPS 203 两版上将章节 Hit@5 从 `26/40` 提至 `27/40`（错误修订命中为 `0`），五版受控长 PDF 三项指标均为 `10/10`。非图谱按需两跳在 523 万段 FullWiki 独立 360 题上以 `654` 次调用追平固定两跳（`720` 次）的 `149` 条完整链；混排弱结构检索已按门槛收口冻结当前稳定基线。前端已上线 `/tree` 视觉图谱、`/diff` 文档切换、`/benchmark` 评测页与 Tiptap 在线编辑器。 | REST、Scoped Tools 和 MCP 已统一支持单篇深钻与全库混合召回。弱结构混排 PDF（当前正文 Recall@5 `4/27`）与人物别名多跳保留为独立后续研究项（需新错误证据后重启）。 |
 
 代码入口见 [增量引擎](../src/deltarag/engine/diff_engine.py)、[PDF 解析](../src/deltarag/parsers/docling_parser.py)、[标题上下文守卫](../src/deltarag/parsers/pdf_heading_context.py)、[检索引擎](../src/deltarag/engine/retrieval.py)、[联邦检索](../src/deltarag/engine/service.py)、[跨后端存储契约](../tests/test_storage_contract.py)、[检索降级回归](../tests/test_retrieval_degradation.py)、[vLLM 适配](../src/deltarag/providers/vllm.py)、[安装工具](../src/deltarag/setup_cli.py)、[企业栈集成测试](../tests/test_docker_enterprise_stack.py) 与 [全量检索基准](../benchmarks/run_full_retrieval.py)。
 
@@ -61,8 +61,26 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 完成 **Docling 2.156.0** 与 **MinerU 2.7.6** 真实解析器在 ColPali 20 页修订及 50 页受控修订上的全量 vs 增量 vs 强制回退对照（50 页修订分别提速至 `1.95 s` 与 `4.69 s`）。见 [Docling 和 MinerU 真实解析对照](LIVINGDOCBENCH_REAL_PDF_PARSERS_2026-12-06.md)。
 - [x] 在 SQLite 与 PostgreSQL 上补全重复提交、并发改删顺序与进程强杀重启的语义回归。两后端通过同一套契约检查，企业栈 CI 已通过。见 [DR-RM-01](https://github.com/DeltaRAG-Studio/DeltaRAG/pull/8)。
 - [ ] 将原生 MinerU 2.7.6 接入生产解析入口，补齐复杂 PDF 跨页逻辑表格、扫描件与神经版面模型切片漂移校验（当前标题守卫未拦截 MinerU 在 ColPali 上的 1 处漂移）。
-- [ ] 解耦异步写入前的同步解析路径，单独统计事务可见与向量就绪的 P50 / P95、重解析页数、实际嵌入条目数与暂未就绪时长。
+- [x] 将异步文件解析移到持久化 `ingest_jobs` worker，单独统计事务可见与向量就绪的 P50 / P95、重解析页数、实际嵌入条目数与暂未就绪时长。SQLite 已验证关键词先可见、向量后就绪、进程强杀后恢复及 50 页 PDF 局部修订跳过 48 页。
 - [x] 用千／万级背景语料与并发负载，在真实 PostgreSQL 上测固定修订延迟与并发读写吞吐（`0 → 10,000` 背景文档页级增量 P50 稳定 `243.8–257.7 ms`，10K 并发读写 `4.86 ops/s`、`0` 错误/`0` 幽灵）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。
+
+异步上传使用 `POST /api/v1/collections/{name}/documents/upsert-file-async`，返回 202 和作业回执。`GET /api/v1/collections/{name}/ingest-jobs` 返回列表与集合级统计，`GET /api/v1/collections/{name}/ingest-jobs/{job_id}` 返回单条回执。原件存于 CAS 旁的私有暂存目录，成功提交或处理失败后清理，异常退出遗留的文件达到 24 小时且作业已离开队列后由 worker 回收。多个 PostgreSQL worker 共享暂存卷，正常运行时通过数据库租约续期，超期作业由启动和周期巡检恢复。
+
+`committed_at` 与文档修订同一事务落库，`vector_ready_at` 记录切片和 TOC 回填全部完成的时点。新修订无待嵌入项目且全部向量就绪时，这两个时点相同。`embedded_items` 计入成功回填的实际模型输入，包括 TOC 锚点。两套后端契约回归已接入企业栈 CI。
+
+本机使用 SQLite、PyMuPDF 与 384 维 mock 嵌入，经 ASGI 调用实际 REST 上传接口。五轮各自使用独立存储，每轮提交同一份 50 页文档的 v1 和 v2。v1 每轮重解析 50 页、跳过 0 页，v2 每轮重解析 2 页、跳过 48 页。`enqueued_return_ms` 从发送 multipart 请求计到收到 202，其余延迟取持久化回执。复跑见 [异步入库基准脚本](../benchmarks/run_async_ingest.py)。
+
+| 延迟指标（ms） | v1 P50 | v1 P95 | v2 P50 | v2 P95 |
+| --- | ---: | ---: | ---: | ---: |
+| `enqueued_return_ms` | 48.51 | 73.65 | 2.45 | 2.54 |
+| `parse_ms` | 112.20 | 126.42 | 52.95 | 53.26 |
+| `commit_visible_ms` | 126.45 | 140.77 | 62.40 | 62.70 |
+| `vector_ready_ms` | 214.02 | 227.51 | 85.32 | 85.63 |
+| `not_ready_duration_ms` | 86.83 | 88.38 | 22.95 | 23.00 |
+
+```bash
+uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs/async-ingest-2026-12-07.json
+```
 
 通过条件为正确性用例在双后端全部通过，复杂 PDF + 大规模背景语料下的增量收益相对全量基线可稳定复现。
 
@@ -95,7 +113,8 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 在 FIPS 203 草案与终稿上完成历史目录加权开关对照。40 个问题与快照组合的章节 Hit@5 从 26/40 提升到 27/40（MRR `0.480 → 0.514`），错误修订版文本命中均为 0。历史目录加权保留为显式选项。见[历史目录加权对照](HISTORICAL_TOC_EVALUATION.md)。
 - [x] 建立带章节、页码和证据片段标注的五版长 PDF 基准，覆盖章节重命名、搬迁、预约生效与历史修订，三项 Hit@5 均为 `10/10`。见[增量与历史导航复测](ROADMAP_REVISION_VALIDATION.md)。
 - [ ] **已按收口决策冻结基线（后续研究项）**：扩大弱结构混排解析基准，覆盖双栏跨页、窄侧栏、混排和无显式标题文档，并待新错误证据后重启专项优化。见[收口验收](WEAK_RETRIEVAL_CLOSEOUT_2026-12-06.md)。
-- [ ] 统一单篇长文档深钻（按目录树结构导航）与全库混合召回的后端路由接口（REST + MCP）。
+- [x] 统一单篇目录深钻与全库混合召回。REST `POST /api/v1/collections/{name}/retrieve`、Scoped Tools `POST /api/v1/tools/routed-search` 和 MCP `routed_search` 支持四种模式、同一双时态快照、跨库 ID 校验与独立检索健康信息。
+- [x] 完成 **Exp 5 真实长文档修订集上与 PageIndex（无向量 LLM 树推理）及 Flat Hybrid RAG 正面同跑**（5 对公开 PDF / 441 页 / 72 题 × 6 路臂 + `N = 1 → 50` 多文档规模扩展，10,000 次配对 Bootstrap）：DeltaRAG `deltarag_toc_hybrid` 较无树基线显著提升 MRR@5 **`+3.67pp [+0.26, +7.54]`**（历史 PIT 首位章节命中 `33.3% → 58.3%`），全程 **0 LLM Token**、`0.0%` 幽灵召回（混版 PageIndex 幽灵 `20.0%` / 串版 `8.3%`），查询费用在 5 篇库便宜 **26.1×**、在 50 篇库便宜 **93.9×**（`¥0.56` vs `¥52.34 / 1k` 题）；同时诚实记录 PageIndex 在小规模纯目录推理上的精度优势（`93.85%` Section Hit@5）及 DeltaRAG `blended` 优于纯 `auto` 深钻回退、结构化 `tree_diff` 查询路由待接入的改进方向。见 [Exp 5 评测报告](EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)。
 
 通过条件为现行和历史模式的目录、片段、引用版本严格一致，并能量化目录树相对无树基线的独立收益。
 
@@ -108,12 +127,13 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 支持知识库互操作：OKF v0.3 bundle 导入/导出、NLWeb `/ask` 形状、OpenAI vector store 检索形状，并用能力清单暴露给外部平台。见[知识库互操作协议调研与适配](KNOWLEDGE_BASE_INTEROP_2026-12-06.md)。
 - [x] 上线 CI/CD（`ci.yml` 含实时 Docker PostgreSQL/Redis/Qdrant/RustFS 集成测试 + `release.yml`）、GitHub Releases 自动检查与首次注册交互导览。
 - [x] **在线演示模式（Lite + Mock 公网体验站）**：基于现有 `mock` 模型与单容器 Lite 模式扩展 `DELTARAG_DEMO_MODE=true` 沙箱开关——启动自动预置多版本示例库（50 页 PDF 五版演进、SLA/隐私条款、财报图表、预约生效指引与内置评测报告），登录页提供「一键进入在线体验」直入只读 `Viewer` 并附带限流与大小上限，锁定全局模型配置/外部 `stdio` MCP/`web_fetch`/自由注册并保持零上游 API 费用，配套 `docker-compose.demo.yml`、Caddy/Nginx 限流反代与 `scripts/demo_reset.sh` 定时快照重置脚本。见[线上演示模式说明](ONLINE_DEMO_MODE.md)。
-- [ ] 推进 PostgreSQL **Row-Level Security (RLS)** 物理行级租户隔离与连接池租户上下文绑定（生产多租户深化项）。
+- [x] 实现 PostgreSQL **Row-Level Security (RLS)** 物理行级租户隔离与连接池租户上下文绑定。19 张表已接入可选策略，真实引擎验收用例已加入企业栈 CI。见 [PostgreSQL RLS 设计与验证](POSTGRES_RLS_DESIGN.md)。
 - [x] 完成真实 PostgreSQL（`pgvector` HNSW）与 Qdrant（HNSW）100 轮高 Churn 三分区压测（验证 PG 物理隔离 + Churn-Aware `REINDEX` 消除 `58%` 候选枯竭与 `6.33×` 索引膨胀，同时暴露 Qdrant 懒删除墓碑需显式压缩阈值）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。
-- [ ] 补齐外部数据源增量连接器（Webhook / S3 / Confluence / Notion / Git 同步）及 Qdrant 投影的 Churn-Aware 段压缩自动触发。
+- [x] 在 `v0.2.6` 接入 Qdrant Churn-Aware 懒删除段压缩阈值。集合创建和配置校准应用 `qdrant_deleted_threshold`（默认 0.1）及 `qdrant_vacuum_min_vector_number`（默认 256），由 Qdrant optimizer 按阈值压缩。见 [v0.2.6 更新记录](../CHANGELOG.md)。
+- [ ] 补齐外部数据源增量连接器（Webhook / S3 / Confluence / Notion / Git 同步）。
 
 ## 发布边界与当前验证
 
-- **自动化测试**：离线后端测试 **212 项通过、13 项跳过**（覆盖 37 个测试文件，跳过项为需实时外部服务的用例），另有 **4 项实时 Docker 企业栈集成测试**（PostgreSQL/ParadeDB、Redis、Qdrant、RustFS）在 GitHub Actions CI 自动执行；Stage-0 含三组 NIST 公开修订共 **914 项断言通过**，arXiv 跨页精确复用 **56 项通过**。
-- **多租户安全状态**：服务端物理租户列、`blob_acl`、三级作用域设置、Bootstrap Token 与工作区级作用域密钥均已闭环并通过安全回归，已具备团队与内测试点条件；面向严格多租户 SaaS 生产部署仍建议完成 PostgreSQL RLS 物理行级隔离。
-- **尚未覆盖的实测边界**：生产级原生 MinerU 接入与跨页逻辑表格/扫描件漂移校验、本地 vLLM 视觉端到端复现、Qdrant 高 Churn 自动段压缩触发，以及 PostgreSQL RLS 物理行级租户隔离。
+- **自动化测试**：`uv run ruff check src tests benchmarks` 通过，`uv run pytest -q --ignore=tests/test_docker_enterprise_stack.py` 为 **251 项通过、18 项跳过、0 项失败**，`git diff --check` 通过。本轮新增 5 项 RLS 离线用例，既有 SQLite 双时态路由、REST / Scoped Tools / MCP、异步解析、租约恢复及实际 PDF 测试全部通过。当前环境拒绝访问 Docker 套接字和 PostgreSQL 端口，真实 RLS 与其余在线契约由企业栈 CI 执行。Stage-0 历史验证包括三组 NIST 公开修订的 **914 项断言**和 arXiv 跨页精确复用的 **56 项检查**。
+- **多租户安全状态**：服务端物理租户列、`blob_acl`、三级作用域设置、Bootstrap Token 与工作区级作用域密钥均已闭环并通过安全回归，PostgreSQL 另提供可选的数据库行级隔离，生产启用时通过 `rls_enforced` 自检有效角色并运行真实引擎验收。
+- **尚未覆盖的实测边界**：生产级原生 MinerU 接入与跨页逻辑表格/扫描件漂移校验、本地 vLLM 视觉端到端复现。本机的 PostgreSQL RLS 验证止于连接阶段，真实引擎验收待企业栈 CI。

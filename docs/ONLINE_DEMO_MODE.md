@@ -104,6 +104,7 @@ chmod +x scripts/demo_reset.sh
 | `DELTARAG_DEMO_WORKSPACE_NAME` | `DeltaRAG Live Demo` | 演示工作区名称 |
 | `DELTARAG_DEMO_RESET_INTERVAL_HOURS` | `6` | 前端提示条显示的定时重置周期（小时） |
 | `DELTARAG_DEMO_RATE_LIMIT_RPM` | `60` | 单 IP 每分钟请求限额（后端兜底限流） |
+| `DELTARAG_TRUSTED_PROXY_IPS` | 空 | 逗号分隔的可信反向代理 IP。部署 Caddy 或 Nginx 时填写直接连接应用的代理 IP，并由代理设置客户端转发头。留空时同一个代理的请求共用后端限额。 |
 | `DELTARAG_DEMO_SEED_50PAGE_PDF` | `true` | 是否预置 50 页五版运维手册 PDF |
 | `DELTARAG_DEMO_SEED_PUBLIC_SAMPLES` | `true` | 本地存在 `benchmarks/datasets/studio/` 时是否导入官方评测样例 |
 | `DELTARAG_DEMO_SEED_BENCHMARK` | `true` | 启动时是否预跑内置 `deltarag_core` 评测报告 |

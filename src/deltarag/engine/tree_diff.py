@@ -30,7 +30,7 @@ def diff_toc_trees(toc_a: list[TocNode], toc_b: list[TocNode]) -> list[TocDiffNo
     # Detect renamed sections strictly 1-to-1: path missing in B, new path in B, identical Merkle hash
     unmatched_a_by_hash: dict[str, list[TocNode]] = {}
     for sp, na in map_a.items():
-        if sp not in map_b:
+        if sp not in map_b and na.node_hash:
             unmatched_a_by_hash.setdefault(na.node_hash, []).append(na)
 
     renamed_sources: set[str] = set()

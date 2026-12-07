@@ -149,7 +149,7 @@ def validate_provider_base_url(url: str, *, allow_local: bool = True) -> str:
     if not parsed.hostname:
         raise ValueError(f"Invalid provider base_url (missing host): {cleaned}")
 
-    host = parsed.hostname.lower().strip("[]")
+    host = parsed.hostname.lower().rstrip(".")
     if host in _BLOCKED_METADATA_HOSTS:
         raise ValueError(f"Blocked cloud metadata host in base_url: {host}")
 
@@ -168,7 +168,7 @@ def validate_provider_base_url(url: str, *, allow_local: bool = True) -> str:
             raise ValueError(
                 f"Local/private IP '{ip}' is disabled when allow_local_provider_urls=false."
             )
-    elif not allow_local and host in {"localhost", "localhost.localdomain"}:
-        raise ValueError("Localhost base_url is disabled when allow_local_provider_urls=false.")
+    elif not allow_local and host in {"localhost", "localhost.localdomain", "host.docker.internal"}:
+        raise ValueError(f"Local host '{host}' is disabled when allow_local_provider_urls=false.")
 
     return cleaned.rstrip("/")

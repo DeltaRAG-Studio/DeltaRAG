@@ -1,0 +1,1193 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "doc_id": "fips203",
+      "title": "NIST FIPS 203 — ML-KEM",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips203-draft.pdf",
+          "pages": 50,
+          "sha256": "e42caa15e0ce8194f6499608a9b49fa30ce4238fc4cd88852f4b36630df1864e",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z"
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips203-final.pdf",
+          "pages": 56,
+          "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "doc_id": "fips204",
+      "title": "NIST FIPS 204 — ML-DSA",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips204-draft.pdf",
+          "pages": 56,
+          "sha256": "68d89b94bd248461ce6610b6241c05f1f34ecb462bacf7880a921d3cae41a27a",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z"
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips204-final.pdf",
+          "pages": 65,
+          "sha256": "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "doc_id": "fips205",
+      "title": "NIST FIPS 205 — SLH-DSA",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips205-draft.pdf",
+          "pages": 59,
+          "sha256": "97b3d9bd8d6c1bf82eacd6ba1060957418879b600a0f6511f0ad9f18d2809998",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z"
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips205-final.pdf",
+          "pages": 61,
+          "sha256": "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "doc_id": "rag-survey",
+      "title": "Retrieval-Augmented Generation for Large Language Models — A Survey",
+      "versions": [
+        {
+          "version": 1,
+          "path": "livingdocbench/2312.10997v1.pdf",
+          "pages": 26,
+          "sha256": "c3a866efb9711bb2b25585fed1ac81fb26554528e4d2ab4afb50988947393090",
+          "valid_from": "2023-12-18T00:00:00Z",
+          "known_from": "2023-12-18T00:00:00Z"
+        },
+        {
+          "version": 2,
+          "path": "livingdocbench/2312.10997v2.pdf",
+          "pages": 28,
+          "sha256": "e4a2e6886ffae9ca87b774498291336f8379bfbed00b5dfdb858a2f3b02d8f1c",
+          "valid_from": "2023-12-29T00:00:00Z",
+          "known_from": "2023-12-29T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "doc_id": "colpali",
+      "title": "ColPali — Efficient Document Retrieval with Vision Language Models",
+      "versions": [
+        {
+          "version": 1,
+          "path": "livingdocbench/2407.01449v1.pdf",
+          "pages": 20,
+          "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa",
+          "valid_from": "2024-06-27T00:00:00Z",
+          "known_from": "2024-06-27T00:00:00Z"
+        },
+        {
+          "version": 2,
+          "path": "livingdocbench/2407.01449v2.pdf",
+          "pages": 20,
+          "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+          "valid_from": "2024-07-02T00:00:00Z",
+          "known_from": "2024-07-02T00:00:00Z"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "single_doc_tree-01",
+      "category": "single_doc_tree",
+      "query": "Where should I look up the conventions for declaring individual octets and fixed-length arrays in pseudocode?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "2.4.1",
+      "gold_pages": [
+        16
+      ],
+      "gold_anchor_text": "In addition to standard atomic data types",
+      "target_doc_id": "fips203"
+    },
+    {
+      "id": "single_doc_tree-02",
+      "category": "single_doc_tree",
+      "query": "Where does the standard tell an implementer what to do with sensitive temporary state after an operation?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "3.3",
+      "gold_pages": [
+        25
+      ],
+      "gold_anchor_text": "Destruction of intermediate values",
+      "target_doc_id": "fips203"
+    },
+    {
+      "id": "single_doc_tree-03",
+      "category": "single_doc_tree",
+      "query": "Where is the routine that draws small polynomial coefficients from draws with a centered binomial law?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "4.2.2",
+      "gold_pages": [
+        32
+      ],
+      "gold_anchor_text": "each of its coefficients is independently sampled",
+      "target_doc_id": "fips203"
+    },
+    {
+      "id": "single_doc_tree-04",
+      "category": "single_doc_tree",
+      "query": "Which subsection gives the operation that multiplies two polynomials without converting them back from transform form?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "4.3.1",
+      "gold_pages": [
+        36
+      ],
+      "gold_anchor_text": "quadratic modulus of that coordinate",
+      "target_doc_id": "fips203"
+    },
+    {
+      "id": "single_doc_tree-05",
+      "category": "single_doc_tree",
+      "query": "Where is the exceptional-case guidance for an unusually long run of rejection sampling in the matrix generator?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix B",
+      "gold_pages": [
+        55
+      ],
+      "gold_anchor_text": "resolve within a reasonable number of iterations",
+      "target_doc_id": "fips203"
+    },
+    {
+      "id": "single_doc_tree-06",
+      "category": "single_doc_tree",
+      "query": "Where are the conventions that distinguish vectors from matrices and explain how they are written?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "2.4.2",
+      "gold_pages": [
+        17
+      ],
+      "gold_anchor_text": "are denoted by bold lowercase letters",
+      "target_doc_id": "fips204"
+    },
+    {
+      "id": "single_doc_tree-07",
+      "category": "single_doc_tree",
+      "query": "Which implementation rule tells the verifier how to handle inputs whose byte counts are wrong?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "3.6.2",
+      "gold_pages": [
+        22
+      ],
+      "gold_anchor_text": "lengths of either of these inputs differ",
+      "target_doc_id": "fips204"
+    },
+    {
+      "id": "single_doc_tree-08",
+      "category": "single_doc_tree",
+      "query": "Where is the deterministic procedure that expands one seed into the signing and verification credentials?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "6.1",
+      "gold_pages": [
+        33
+      ],
+      "gold_anchor_text": "Generates a public-private key pair from a seed",
+      "target_doc_id": "fips204"
+    },
+    {
+      "id": "single_doc_tree-09",
+      "category": "single_doc_tree",
+      "query": "Which section discusses the implications of unpacking untrusted verification-key bytes?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "7.2",
+      "gold_pages": [
+        43
+      ],
+      "gold_anchor_text": "SimpleBitUnpack always returns values",
+      "target_doc_id": "fips204"
+    },
+    {
+      "id": "single_doc_tree-10",
+      "category": "single_doc_tree",
+      "query": "Where is the lookup table an implementer can use to avoid computing every transform twiddle factor?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix B",
+      "gold_pages": [
+        61
+      ],
+      "gold_anchor_text": "stored in an array zetas[1..255]",
+      "target_doc_id": "fips204"
+    },
+    {
+      "id": "single_doc_tree-11",
+      "category": "single_doc_tree",
+      "query": "Where is the helper that resets the trailing fields when switching the role encoded into an address?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "4.2",
+      "gold_pages": [
+        24
+      ],
+      "gold_anchor_text": "The member function ADRS.setTypeAndClear",
+      "target_doc_id": "fips205"
+    },
+    {
+      "id": "single_doc_tree-12",
+      "category": "single_doc_tree",
+      "query": "Which algorithm prepares verification material by advancing each one-time chain all the way to its endpoint?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "5.1",
+      "gold_pages": [
+        28
+      ],
+      "gold_anchor_text": "the end value of the chain",
+      "target_doc_id": "fips205"
+    },
+    {
+      "id": "single_doc_tree-13",
+      "category": "single_doc_tree",
+      "query": "Where is the procedure for reconstructing a subtree root from a one-time signature plus its proof path?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "6.3",
+      "gold_pages": [
+        35
+      ],
+      "gold_anchor_text": "previous iteration with the corresponding authentication path node",
+      "target_doc_id": "fips205"
+    },
+    {
+      "id": "single_doc_tree-14",
+      "category": "single_doc_tree",
+      "query": "Where does the few-time signer decode a digest into one leaf choice for each branch?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "8.3",
+      "gold_pages": [
+        41
+      ],
+      "gold_anchor_text": "For each secret value selected",
+      "target_doc_id": "fips205"
+    },
+    {
+      "id": "single_doc_tree-15",
+      "category": "single_doc_tree",
+      "query": "Which parameter-specific subsection gives the short address layout used when targeting the lowest strength tier with the SHA-2 family?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "11.2.1",
+      "gold_pages": [
+        55
+      ],
+      "gold_anchor_text": "a 22-byte string that is the same",
+      "target_doc_id": "fips205"
+    },
+    {
+      "id": "single_doc_tree-16",
+      "category": "single_doc_tree",
+      "query": "Where does the survey discuss choosing passage size so the retriever keeps context while avoiding excessive granularity?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Chunk optimization",
+      "gold_pages": [
+        9
+      ],
+      "gold_anchor_text": "embedding overly large",
+      "target_doc_id": "rag-survey"
+    },
+    {
+      "id": "single_doc_tree-17",
+      "category": "single_doc_tree",
+      "query": "Which subsection explains how to rephrase a user's original request before matching it against stored material?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Query Rewrite",
+      "gold_pages": [
+        10
+      ],
+      "gold_anchor_text": "small language model as a training rewriter",
+      "target_doc_id": "rag-survey"
+    },
+    {
+      "id": "single_doc_tree-18",
+      "category": "single_doc_tree",
+      "query": "Which subsection inserts a trainable intermediate component when the retriever is available only through a remote interface?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Plug in an adapter",
+      "gold_pages": [
+        11
+      ],
+      "gold_anchor_text": "context extraction phase and a reward-driven",
+      "target_doc_id": "rag-survey"
+    },
+    {
+      "id": "single_doc_tree-19",
+      "category": "single_doc_tree",
+      "query": "Where does the review explain repeated fetches as a way to gather information missed by a single retrieval pass?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Iterative Retrieval",
+      "gold_pages": [
+        16
+      ],
+      "gold_anchor_text": "regularly collecting documents",
+      "target_doc_id": "rag-survey"
+    },
+    {
+      "id": "single_doc_tree-20",
+      "category": "single_doc_tree",
+      "query": "Where does the review define how to score whether the supporting passages are focused enough?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Quality Scores",
+      "gold_pages": [
+        18
+      ],
+      "gold_anchor_text": "retrieved context information must",
+      "target_doc_id": "rag-survey"
+    },
+    {
+      "id": "single_doc_tree-21",
+      "category": "single_doc_tree",
+      "query": "Where is the mathematical description of matching each query token against a grid of image-derived vectors?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Architecture",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "common embedding space",
+      "target_doc_id": "colpali"
+    },
+    {
+      "id": "single_doc_tree-22",
+      "category": "single_doc_tree",
+      "query": "Where do the authors describe the extra dummy tokens appended to the input during training?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Model training",
+      "gold_pages": [
+        6
+      ],
+      "gold_anchor_text": "soft, differentiable",
+      "target_doc_id": "colpali"
+    },
+    {
+      "id": "single_doc_tree-23",
+      "category": "single_doc_tree",
+      "query": "Where do the authors inspect which region of a document drove the match for an individual word?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Interpretability",
+      "gold_pages": [
+        7
+      ],
+      "gold_anchor_text": "salient image patches with respect to each term",
+      "target_doc_id": "colpali"
+    },
+    {
+      "id": "single_doc_tree-24",
+      "category": "single_doc_tree",
+      "query": "Which experiment swaps in a backbone that compresses visual features before the text model sees them?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Ablation study",
+      "gold_pages": [
+        8
+      ],
+      "gold_anchor_text": "vision encoder paired with a perceiver resampler",
+      "target_doc_id": "colpali"
+    },
+    {
+      "id": "single_doc_tree-25",
+      "category": "single_doc_tree",
+      "query": "Where do the authors compare the memory needed to store the different retrieval representations?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Embedding size",
+      "gold_pages": [
+        14
+      ],
+      "gold_anchor_text": "vector embeddings by up to an order",
+      "target_doc_id": "colpali"
+    },
+    {
+      "id": "multi_doc_corpus-01",
+      "category": "multi_doc_corpus",
+      "query": "Which source sets out both the serialization of modular coefficients and the lossy narrowing of their bit widths?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "4.2.1",
+      "gold_pages": [
+        29
+      ],
+      "gold_anchor_text": "a certain operation for compressing integers modulo"
+    },
+    {
+      "id": "multi_doc_corpus-02",
+      "category": "multi_doc_corpus",
+      "query": "Which standard groups the deterministic inner versions of a three-operation shared-secret protocol?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "6 Main Internal Algorithms",
+      "gold_pages": [
+        41
+      ],
+      "gold_anchor_text": "No randomness is sampled inside of these"
+    },
+    {
+      "id": "multi_doc_corpus-03",
+      "category": "multi_doc_corpus",
+      "query": "Which source explains how to reject a malformed public input before creating an encapsulated shared secret?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "7.2",
+      "gold_pages": [
+        45
+      ],
+      "gold_anchor_text": "(Modulus check) Perform the computation"
+    },
+    {
+      "id": "multi_doc_corpus-04",
+      "category": "multi_doc_corpus",
+      "query": "Which document supplies the pretabulated constants for the transform using modulus 3329?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix A",
+      "gold_pages": [
+        53
+      ],
+      "gold_anchor_text": "following 128 numbers are the values"
+    },
+    {
+      "id": "multi_doc_corpus-05",
+      "category": "multi_doc_corpus",
+      "query": "Which publication distinguishes fresh entropy mixed into signing from the reproducible alternative?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "3.4",
+      "gold_pages": [
+        21
+      ],
+      "gold_anchor_text": "without the deterministic variant"
+    },
+    {
+      "id": "multi_doc_corpus-06",
+      "category": "multi_doc_corpus",
+      "query": "Which specification forbids using noninteger arithmetic when carrying out the lattice signature algorithms?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "3.6.4",
+      "gold_pages": [
+        23
+      ],
+      "gold_anchor_text": "shall not use floating-point arithmetic"
+    },
+    {
+      "id": "multi_doc_corpus-07",
+      "category": "multi_doc_corpus",
+      "query": "Which document describes supplying an optional application context to the signature scheme when signing a digest rather than raw content?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "5.4.1",
+      "gold_pages": [
+        29
+      ],
+      "gold_anchor_text": "the context string has a maximum"
+    },
+    {
+      "id": "multi_doc_corpus-08",
+      "category": "multi_doc_corpus",
+      "query": "Which standard sets lower limits for artificial caps on rejection loops used in a lattice signature implementation?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix C",
+      "gold_pages": [
+        62
+      ],
+      "gold_anchor_text": "iterate an indeterminate number of times"
+    },
+    {
+      "id": "multi_doc_corpus-09",
+      "category": "multi_doc_corpus",
+      "query": "Which standard discourages exposing the one-time, few-time and layered signature primitives directly to callers?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "3.2",
+      "gold_pages": [
+        20
+      ],
+      "gold_anchor_text": "interfaces to these components available"
+    },
+    {
+      "id": "multi_doc_corpus-10",
+      "category": "multi_doc_corpus",
+      "query": "Which source explains construction of a subtree that authenticates a bundle of one-time public keys with a common root?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "6.1",
+      "gold_pages": [
+        32
+      ],
+      "gold_anchor_text": "allow 2ℎ′ WOTS+ public keys"
+    },
+    {
+      "id": "multi_doc_corpus-11",
+      "category": "multi_doc_corpus",
+      "query": "Which standard explains why the key of the few-use signing layer becomes less safe across repeated signatures?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "8 Forest",
+      "gold_pages": [
+        39
+      ],
+      "gold_anchor_text": "security of a FORS key degrades gradually"
+    },
+    {
+      "id": "multi_doc_corpus-12",
+      "category": "multi_doc_corpus",
+      "query": "Which publication gives the SHA-2 instantiations for stateless signatures in the two stronger security tiers?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "11.2.2",
+      "gold_pages": [
+        56
+      ],
+      "gold_anchor_text": "SLH-DSA-SHA2-192s, SLH-DSA-SHA2-192f"
+    },
+    {
+      "id": "multi_doc_corpus-13",
+      "category": "multi_doc_corpus",
+      "query": "Which source describes using a generated stand-in passage as a bridge from the question to real database passages?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "New Modules",
+      "gold_pages": [
+        7
+      ],
+      "gold_anchor_text": "creates a hypothetical document"
+    },
+    {
+      "id": "multi_doc_corpus-14",
+      "category": "multi_doc_corpus",
+      "query": "Which source surveys cutting down retrieved context before passing it to a generator whose weights remain fixed?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Information Compression",
+      "gold_pages": [
+        11
+      ],
+      "gold_anchor_text": "introduces both extractive"
+    },
+    {
+      "id": "multi_doc_corpus-15",
+      "category": "multi_doc_corpus",
+      "query": "Which survey collects open problems for the next generation of systems that combine a retrieval stage with a language model?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Future Challenges of RAG",
+      "gold_pages": [
+        19
+      ],
+      "gold_anchor_text": "Future Challenges of RAG"
+    },
+    {
+      "id": "multi_doc_corpus-16",
+      "category": "multi_doc_corpus",
+      "query": "Which work converts visual question-answering datasets into page search tasks by treating the original associated image as relevance evidence?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Benchmark Design",
+      "gold_pages": [
+        4
+      ],
+      "gold_anchor_text": "for each page-question-answer triplet"
+    },
+    {
+      "id": "multi_doc_corpus-17",
+      "category": "multi_doc_corpus",
+      "query": "Which paper reports the index-space overhead incurred by keeping an embedding for each patch of a document image?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Latencies & Memory Footprint",
+      "gold_pages": [
+        7
+      ],
+      "gold_anchor_text": "requires stor-"
+    },
+    {
+      "id": "multi_doc_corpus-18",
+      "category": "multi_doc_corpus",
+      "query": "Which paper gives an appendix table of first-result recall on visually rich page search tasks?",
+      "gold_doc_id": "colpali",
+      "gold_version": 2,
+      "gold_section_prefix": "Other Metrics",
+      "gold_pages": [
+        17
+      ],
+      "gold_anchor_text": "presented using Recall@1 metrics"
+    },
+    {
+      "id": "anti_ghost_trap-01",
+      "category": "anti_ghost_trap",
+      "query": "A colleague pulled the publication marked superseded. Where does the operative issue describe when an implementation of the shared-secret mechanism can deviate from the printed steps?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "mathematically equivalent set of steps. In other words, different procedures",
+      "target_doc_id": "fips203",
+      "forbidden_v1_anchor": "provided solely for historical purposes",
+      "forbidden_v1_pages": [
+        1
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-02",
+      "category": "anti_ghost_trap",
+      "query": "An archived signature PDF carries a withdrawal sheet. Where should a compliance reviewer go in the operative issue for the rule on equivalent procedures?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "equivalent set of steps",
+      "target_doc_id": "fips204",
+      "forbidden_v1_anchor": "provided solely for historical purposes",
+      "forbidden_v1_pages": [
+        1
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-03",
+      "category": "anti_ghost_trap",
+      "query": "The copy on my desk predates the operative hash-based signature specification. Where does the operative issue explain which equivalent implementations are acceptable?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "For every computational",
+      "target_doc_id": "fips205",
+      "forbidden_v1_anchor": "provided solely for historical purposes",
+      "forbidden_v1_pages": [
+        1
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-04",
+      "category": "anti_ghost_trap",
+      "query": "Instead of relying on the draft’s generic discussion of strength categories, where should I look in the current KEM publication to map the approved configurations to their algorithm knobs?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "8",
+      "gold_pages": [
+        48
+      ],
+      "gold_anchor_text": "dimensions of the matrix",
+      "target_doc_id": "fips203",
+      "forbidden_v1_anchor": "signifcant uncertainties in estimating",
+      "forbidden_v1_pages": [
+        48
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-05",
+      "category": "anti_ghost_trap",
+      "query": "The old lattice-signature draft included a standalone primer on security categories. Which current section tabulates the actual configurations associated with those levels?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "4",
+      "gold_pages": [
+        25
+      ],
+      "gold_anchor_text": "the parameter set ML-DSA-44 is claimed",
+      "target_doc_id": "fips204",
+      "forbidden_v1_anchor": "Appendix A — Security Strength Categories",
+      "forbidden_v1_pages": [
+        10,
+        53
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-06",
+      "category": "anti_ghost_trap",
+      "query": "Where does the operative hash-signature standard actually enumerate the approved configurations, in place of relying on the withdrawn general strength primer?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "11",
+      "gold_pages": [
+        53
+      ],
+      "gold_anchor_text": "This standard approves 12 parameter sets",
+      "target_doc_id": "fips205",
+      "forbidden_v1_anchor": "signifcant uncertainties in estimating",
+      "forbidden_v1_pages": [
+        56
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-07",
+      "category": "anti_ghost_trap",
+      "query": "The early explanation only compared the scheme to its competition submission. Where does the final KEM text account specifically for what was changed after public review?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "C.2",
+      "gold_pages": [
+        56
+      ],
+      "gold_anchor_text": "domain separation was added to K-PKE.KeyGen",
+      "target_doc_id": "fips203",
+      "forbidden_v1_anchor": "Below is a list of all scheme differences",
+      "forbidden_v1_pages": [
+        13
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-08",
+      "category": "anti_ghost_trap",
+      "query": "An old implementation note refers to the ninth step of both one-time signing and public-key recovery. Where should a reviewer verify the revised step references in the operative text?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix A",
+      "gold_pages": [
+        61
+      ],
+      "gold_anchor_text": "line 6 in both wots_sign and wots_pkFromSig were changed",
+      "target_doc_id": "fips205",
+      "forbidden_v1_anchor": "Also, step 9 in both wots_sign and wots_PKFromSig",
+      "forbidden_v1_pages": [
+        14
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-09",
+      "category": "anti_ghost_trap",
+      "query": "Where does the revised survey compare updating model weights with supplying external evidence, after the opening background treatment was reworked?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "RAG vs Fine-Tuning",
+      "gold_pages": [
+        19
+      ],
+      "gold_anchor_text": "replicate specific structures",
+      "target_doc_id": "rag-survey",
+      "forbidden_v1_anchor": "In this chapter, we will introduce the definition of RAG",
+      "forbidden_v1_pages": [
+        3
+      ]
+    },
+    {
+      "id": "anti_ghost_trap-10",
+      "category": "anti_ghost_trap",
+      "query": "The first survey grouped assessment under standalone and end-to-end procedures. Where does the revised survey separate the objects of assessment into the two major subsystem outcomes?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Evaluation Targets",
+      "gold_pages": [
+        17
+      ],
+      "gold_anchor_text": "assessment of retrieval quality and generation",
+      "target_doc_id": "rag-survey",
+      "forbidden_v1_anchor": "Independent Evaluation",
+      "forbidden_v1_pages": [
+        18
+      ]
+    },
+    {
+      "id": "bitemporal_pit-01",
+      "category": "bitemporal_pit",
+      "query": "In the copy known before the final text was adopted, where was the plan for conformance testing of the shared-secret algorithms?",
+      "gold_doc_id": "fips203",
+      "gold_version": 1,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        6
+      ],
+      "gold_anchor_text": "NIST will develop a validation program",
+      "target_doc_id": "fips203",
+      "at_valid_time": "2024-08-13T00:00:00Z",
+      "as_known_at": "2023-08-24T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-02",
+      "category": "bitemporal_pit",
+      "query": "Under the pre-final knowledge snapshot, where did the lattice-signature draft tell implementers how conformance would be tested?",
+      "gold_doc_id": "fips204",
+      "gold_version": 1,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        6
+      ],
+      "gold_anchor_text": "NIST will develop a validation program",
+      "target_doc_id": "fips204",
+      "at_valid_time": "2024-08-13T00:00:00Z",
+      "as_known_at": "2023-08-24T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-03",
+      "category": "bitemporal_pit",
+      "query": "Under the pre-final knowledge snapshot, where did the hash-based signature draft describe intended certification testing?",
+      "gold_doc_id": "fips205",
+      "gold_version": 1,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        6
+      ],
+      "gold_anchor_text": "NIST will develop a validation program",
+      "target_doc_id": "fips205",
+      "at_valid_time": "2024-08-13T00:00:00Z",
+      "as_known_at": "2023-08-24T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-04",
+      "category": "bitemporal_pit",
+      "query": "In the August 2023 version, where was the special deserialization rule for full-width coefficients of the KEM?",
+      "gold_doc_id": "fips203",
+      "gold_version": 1,
+      "gold_section_prefix": "4.2.1",
+      "gold_pages": [
+        30
+      ],
+      "gold_anchor_text": "Bit arrays are divided into",
+      "target_doc_id": "fips203",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-05",
+      "category": "bitemporal_pit",
+      "query": "At the draft date, where were the roles of the tuning parameters of the encapsulation mechanism collected?",
+      "gold_doc_id": "fips203",
+      "gold_version": 1,
+      "gold_section_prefix": "7",
+      "gold_pages": [
+        44
+      ],
+      "gold_anchor_text": "dimensions of the vectors s and e",
+      "target_doc_id": "fips203",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-06",
+      "category": "bitemporal_pit",
+      "query": "In the initial public review text, which subsection combined assurances about the public key with validation of signature size?",
+      "gold_doc_id": "fips204",
+      "gold_version": 1,
+      "gold_section_prefix": "3.5.2",
+      "gold_pages": [
+        23
+      ],
+      "gold_anchor_text": "serves as a partial public-key validity check",
+      "target_doc_id": "fips204",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-07",
+      "category": "bitemporal_pit",
+      "query": "At the draft snapshot, where was verification of a digest-based lattice signature attached to the outline?",
+      "gold_doc_id": "fips204",
+      "gold_version": 1,
+      "gold_section_prefix": "7.1",
+      "gold_pages": [
+        31
+      ],
+      "gold_anchor_text": "lack hardware support for SHAKE256 specifcally",
+      "target_doc_id": "fips204",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-08",
+      "category": "bitemporal_pit",
+      "query": "In the initial review copy, where were assurances about ownership of a hash-signature key discussed?",
+      "gold_doc_id": "fips205",
+      "gold_version": 1,
+      "gold_section_prefix": "3.1",
+      "gold_pages": [
+        22
+      ],
+      "gold_anchor_text": "owner of the private key shall check",
+      "target_doc_id": "fips205",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-09",
+      "category": "bitemporal_pit",
+      "query": "In the original hash-signature draft, where did the authors explain the reference primitives used to calibrate the strength tiers?",
+      "gold_doc_id": "fips205",
+      "gold_version": 1,
+      "gold_section_prefix": "Appendix A",
+      "gold_pages": [
+        56
+      ],
+      "gold_anchor_text": "comparatively easy-to-analyze reference primitive",
+      "target_doc_id": "fips205",
+      "at_valid_time": "2023-08-24T00:00:00Z",
+      "as_known_at": "2024-08-13T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-10",
+      "category": "bitemporal_pit",
+      "query": "In the first survey version, where was the approach using lightweight automatic graders and confidence intervals discussed?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 1,
+      "gold_section_prefix": "ARES",
+      "gold_pages": [
+        20
+      ],
+      "gold_anchor_text": "manually annotated data and synthetic data",
+      "target_doc_id": "rag-survey",
+      "at_valid_time": "2023-12-18T00:00:00Z",
+      "as_known_at": "2023-12-29T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-11",
+      "category": "bitemporal_pit",
+      "query": "Where in the first survey did the authors outline the pairing of smaller filtering models with a larger ordering model?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 1,
+      "gold_section_prefix": "Rerank",
+      "gold_pages": [
+        13
+      ],
+      "gold_anchor_text": "serve as filters",
+      "target_doc_id": "rag-survey",
+      "at_valid_time": "2023-12-18T00:00:00Z",
+      "as_known_at": "2023-12-29T00:00:00Z"
+    },
+    {
+      "id": "bitemporal_pit-12",
+      "category": "bitemporal_pit",
+      "query": "In the June submission, where did the team compare the storage footprint of representations across model baselines?",
+      "gold_doc_id": "colpali",
+      "gold_version": 1,
+      "gold_section_prefix": "Embedding size",
+      "gold_pages": [
+        14
+      ],
+      "gold_anchor_text": "embedding sizes of the models",
+      "target_doc_id": "colpali",
+      "at_valid_time": "2024-06-27T00:00:00Z",
+      "as_known_at": "2024-07-02T00:00:00Z"
+    },
+    {
+      "id": "cross_version_diff-01",
+      "category": "cross_version_diff",
+      "query": "Where did the notice for testing implementations of the shared-secret standard move between draft and final?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "NIST will develop a validation program",
+      "target_doc_id": "fips203",
+      "gold_changes": [
+        {
+          "kind": "moved",
+          "before": {
+            "section": "Administrative information",
+            "page": 6,
+            "anchor": "NIST will develop a validation program"
+          },
+          "after": {
+            "section": "Administrative information",
+            "page": 5,
+            "anchor": "NIST will develop a validation program"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-02",
+      "category": "cross_version_diff",
+      "query": "Which appendix newly gives safeguards for the rejection-sampling loop in the KEM’s transform-domain matrix generator?",
+      "gold_doc_id": "fips203",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix B",
+      "gold_pages": [
+        55
+      ],
+      "gold_anchor_text": "resolve within a reasonable number of iterations",
+      "target_doc_id": "fips203",
+      "gold_changes": [
+        {
+          "kind": "added",
+          "before": null,
+          "after": {
+            "section": "Appendix B",
+            "page": 55,
+            "anchor": "resolve within a reasonable number of iterations"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-03",
+      "category": "cross_version_diff",
+      "query": "Compare the appendices describing scaled modular products in the lattice-signature publication. How was that heading relabelled and where is it in each revision?",
+      "gold_doc_id": "fips204",
+      "gold_version": 2,
+      "gold_section_prefix": "Appendix A",
+      "gold_pages": [
+        60
+      ],
+      "gold_anchor_text": "Extracting the four low- or high-order bytes",
+      "target_doc_id": "fips204",
+      "gold_changes": [
+        {
+          "kind": "renamed",
+          "before": {
+            "section": "Appendix B",
+            "page": 56,
+            "anchor": "The Montgomery_Reduce function takes as input an integer"
+          },
+          "after": {
+            "section": "Appendix A",
+            "page": 60,
+            "anchor": "Extracting the four low- or high-order bytes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-04",
+      "category": "cross_version_diff",
+      "query": "Which standalone SLH-DSA draft appendix about the classification of security levels disappeared from the final outline?",
+      "gold_doc_id": "fips205",
+      "gold_version": 1,
+      "gold_section_prefix": "Appendix A",
+      "gold_pages": [
+        56
+      ],
+      "gold_anchor_text": "comparatively easy-to-analyze reference primitive",
+      "target_doc_id": "fips205",
+      "gold_changes": [
+        {
+          "kind": "removed",
+          "before": {
+            "section": "Appendix A",
+            "page": 56,
+            "anchor": "comparatively easy-to-analyze reference primitive"
+          },
+          "after": null
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-05",
+      "category": "cross_version_diff",
+      "query": "At what location in each revision is the announced conformance-testing program for the hash-based signature specification?",
+      "gold_doc_id": "fips205",
+      "gold_version": 2,
+      "gold_section_prefix": "Administrative information",
+      "gold_pages": [
+        5
+      ],
+      "gold_anchor_text": "NIST will develop a validation program",
+      "target_doc_id": "fips205",
+      "gold_changes": [
+        {
+          "kind": "moved",
+          "before": {
+            "section": "Administrative information",
+            "page": 6,
+            "anchor": "NIST will develop a validation program"
+          },
+          "after": {
+            "section": "Administrative information",
+            "page": 5,
+            "anchor": "NIST will develop a validation program"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-06",
+      "category": "cross_version_diff",
+      "query": "How did the heading about reconciling the request and the indexed passages change between the two survey releases?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Align Query and Documents",
+      "gold_pages": [
+        10
+      ],
+      "gold_anchor_text": "Align Query and Documents",
+      "target_doc_id": "rag-survey",
+      "gold_changes": [
+        {
+          "kind": "renamed",
+          "before": {
+            "section": "How to Match the Semantic Space of Queries and Documents",
+            "page": 11,
+            "anchor": "How to Match the Semantic Space of Queries and Documents"
+          },
+          "after": {
+            "section": "Align Query and Documents",
+            "page": 10,
+            "anchor": "Align Query and Documents"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_version_diff-07",
+      "category": "cross_version_diff",
+      "query": "What new subsection under the revised survey’s outlook covers retrieval outside plain text?",
+      "gold_doc_id": "rag-survey",
+      "gold_version": 2,
+      "gold_section_prefix": "Modality Extension of RAG",
+      "gold_pages": [
+        21
+      ],
+      "gold_anchor_text": "Modality Extension of RAG",
+      "target_doc_id": "rag-survey",
+      "gold_changes": [
+        {
+          "kind": "added",
+          "before": null,
+          "after": {
+            "section": "Modality Extension of RAG",
+            "page": 21,
+            "anchor": "Modality Extension of RAG"
+          }
+        }
+      ]
+    }
+  ]
+}

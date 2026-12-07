@@ -6,6 +6,7 @@ import math
 import re
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,8 @@ from deltarag.models import (
 )
 from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.ingest_schema import ingest_jobs_ddl
 
 _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 _INF_ISO = "9999-12-31T23:59:59+00:00"
@@ -171,12 +174,27 @@ class SqliteStorage(StorageBackend):
         self.default_dim = default_dim
         self._conn: aiosqlite.Connection | None = None
         self._write_lock = asyncio.Lock()
+        self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=False)
 
     @property
     def conn(self) -> aiosqlite.Connection:
         if self._conn is None:
             raise RuntimeError("SqliteStorage not initialized; call await init() first.")
         return self._conn
+
+    @asynccontextmanager
+    async def _ingest_connection(self, write: bool):
+        async with self._write_lock:
+            if write:
+                await self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield self.conn
+                if write:
+                    await self.conn.commit()
+            except BaseException:
+                if write:
+                    await asyncio.shield(self.conn.rollback())
+                raise
 
     async def init(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -604,6 +622,7 @@ class SqliteStorage(StorageBackend):
             "CREATE INDEX IF NOT EXISTS idx_conv_tenant_updated ON chat_conversations(tenant_id, updated_at DESC)"
         )
         await self._conn.commit()
+        await self.conn.executescript(ingest_jobs_ddl(postgres=False))
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -847,6 +866,11 @@ class SqliteStorage(StorageBackend):
         row = await cur.fetchone()
         return await self._enrich_collection(row) if row else None
 
+    async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
+        cur = await self.conn.execute("SELECT * FROM collections WHERE collection_id = ?", (collection_id,))
+        row = await cur.fetchone()
+        return await self._enrich_collection(row) if row else None
+
     async def list_collections(self) -> list[CollectionInfo]:
         cur = await self.conn.execute("SELECT * FROM collections ORDER BY created_at DESC")
         return [await self._enrich_collection(r) for r in await cur.fetchall()]
@@ -867,6 +891,11 @@ class SqliteStorage(StorageBackend):
                 (col.collection_id, col.collection_id, col.collection_id),
             )
             blobs = [r["blob_uri"] for r in await cur.fetchall()]
+            await self.conn.execute(
+                "DELETE FROM blob_acl WHERE (resource_kind = 'doc_chunk' AND resource_id = ?) "
+                "OR (resource_kind = 'editor_image' AND resource_id LIKE ?)",
+                (str(col.collection_id), f"{col.collection_id}:%"),
+            )
             await self.conn.execute("DELETE FROM collections WHERE collection_id = ?", (col.collection_id,))
             purged = await self._decrement_blobs(blobs)
             await self.conn.commit()
@@ -902,6 +931,7 @@ class SqliteStorage(StorageBackend):
                 await self.conn.execute(
                     "DELETE FROM doc_lineages WHERE collection_id = ?", (collection_id,)
                 )
+                await self.conn.execute("DELETE FROM ingest_jobs WHERE collection_id = ?", (collection_id,))
                 await self.conn.execute(
                     "UPDATE collections SET churn_deletes = 0, embed_provider = ?, "
                     "embed_model = ?, embedding_dim = ?, embedding_profile_id = ?, "
@@ -1498,6 +1528,7 @@ class SqliteStorage(StorageBackend):
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
+        ingest_commit: IngestCommit | None = None,
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1505,6 +1536,8 @@ class SqliteStorage(StorageBackend):
 
         async with self._write_lock:
             try:
+                if ingest_commit is not None:
+                    await self.conn.execute("BEGIN IMMEDIATE")
                 cur = await self.conn.execute(
                     "SELECT * FROM doc_lineages WHERE collection_id = ? AND external_id = ?",
                     (collection_id, external_id),
@@ -1867,6 +1900,9 @@ class SqliteStorage(StorageBackend):
                             str(toc_backfill_spec.get("usage_user_id", "")),
                         ),
                     )
+
+                if ingest_commit is not None:
+                    await self.ingest_jobs.record_ingest_commit(self.conn, ingest_commit, lineage_id, new_ver)
 
                 await self.conn.commit()
             except BaseException:
@@ -2235,7 +2271,11 @@ class SqliteStorage(StorageBackend):
         ts_now = _to_iso(as_of_valid or datetime.now(UTC))
         cur = await self.conn.execute(
             """
-            SELECT c.*, l.title AS doc_title, l.external_id AS external_id
+            SELECT c.chunk_id, c.collection_id, c.lineage_id, c.anchor_id, c.version,
+                   c.generation, c.modality, c.exact_hash, c.perceptual_hash, c.section_path,
+                   c.text_content, c.blob_uri, c.hi_res_blob_uri, c.page_num, c.bbox,
+                   c.valid_from, c.valid_to, c.tx_from, c.tx_to, c.embed_status,
+                   c.ocr_model, c.ocr_confidence, c.needs_visual_verification, l.title AS doc_title, l.external_id AS external_id
             FROM chunks_active c
             JOIN doc_lineages l ON c.lineage_id = l.lineage_id
             WHERE c.collection_id = ?
@@ -2522,6 +2562,30 @@ class SqliteStorage(StorageBackend):
         ]
         cursor = await self.conn.execute(" UNION ALL ".join(queries), args * len(queries))
         return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
+
+    async def list_visible_outlines(
+        self, collection_id: str, valid: datetime, tx: datetime
+    ) -> list[tuple[str, int, str, list[TocNode]]]:
+        facts = " UNION ALL ".join(
+            f"""SELECT lineage_id, version FROM {table}
+                WHERE collection_id = ? AND valid_from <= ? AND valid_to > ? AND tx_from <= ? AND tx_to > ?"""
+            for table in ("chunks_active", "chunks_staged", "chunks_history")
+        )
+        query = f"""
+            WITH visible AS (
+                SELECT lineage_id, MAX(version) AS version FROM ({facts}) facts GROUP BY lineage_id
+            )
+            SELECT v.lineage_id, v.version, l.external_id, d.toc_tree
+            FROM visible v JOIN doc_versions d USING (lineage_id, version)
+            JOIN doc_lineages l ON l.lineage_id = v.lineage_id
+        """
+        args = [collection_id, _to_iso(valid), _to_iso(valid), _to_iso(tx), _to_iso(tx)]
+        rows = await (await self.conn.execute(query, args * 3)).fetchall()
+        return [
+            (str(row["lineage_id"]), row["version"], row["external_id"],
+             [TocNode.model_validate(node) for node in json.loads(row["toc_tree"])])
+            for row in rows
+        ]
 
     async def get_section_chunks(
         self, lineage_id: str, version: int, section_path_prefix: str = ""
@@ -3180,7 +3244,7 @@ class SqliteStorage(StorageBackend):
     async def list_blob_acls(self, blob_uri: str) -> list[dict[str, Any]]:
         norm_uri = blob_uri.lstrip("/")
         cur = await self.conn.execute(
-            "SELECT * FROM blob_acl WHERE blob_uri = ?",
+            "SELECT * FROM blob_acl WHERE blob_uri = ? AND resource_kind <> 'doc_chunk'",
             (norm_uri,),
         )
         out = [
@@ -3193,7 +3257,7 @@ class SqliteStorage(StorageBackend):
             }
             for r in await cur.fetchall()
         ]
-        # Also infer live doc_chunk ownership from collections.tenant_id for pre-existing chunks
+        # Derive document access from surviving chunks so deleted documents cannot leave grants.
         doc_cur = await self.conn.execute(
             """
             SELECT DISTINCT col.collection_id, col.tenant_id
@@ -3379,7 +3443,7 @@ class SqliteStorage(StorageBackend):
                 for r in rows
             ]
 
-    async def complete_embedding_job(self, job_id: str, lease_token: str) -> bool:
+    async def complete_embedding_job(self, job_id: str, lease_token: str, *, embedded_items: int = 0) -> bool:
         now_iso = _to_iso(datetime.now(UTC))
         async with self._write_lock:
             cur = await self.conn.execute(
@@ -3391,6 +3455,8 @@ class SqliteStorage(StorageBackend):
                 """,
                 (now_iso, job_id, lease_token),
             )
+            if cur.rowcount:
+                await self.ingest_jobs.count_embedded_items(self.conn, job_id, embedded_items)
             await self.conn.commit()
             return cur.rowcount > 0
 

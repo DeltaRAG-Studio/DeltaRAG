@@ -14,18 +14,23 @@ def _section_paths(nodes: list[TocNode]) -> list[str]:
 
 
 async def historical_cross_refs(
-    storage: StorageBackend, chunks: list[ChunkRecord]
+    storage: StorageBackend, chunks: list[ChunkRecord], *, outline: list[TocNode] | None = None,
 ) -> dict[str, list[CrossRefEdge]]:
+    snapshot_paths = _section_paths(outline) if outline is not None else None
     paths_by_version: dict[tuple[str, int], list[str]] = {}
     refs: dict[str, list[CrossRefEdge]] = {}
     for chunk in chunks:
         key = (chunk.lineage_id, chunk.version)
-        if key not in paths_by_version:
+        if snapshot_paths is None and key not in paths_by_version:
             version = await storage.get_version(*key)
             paths_by_version[key] = _section_paths(version.toc_tree) if version else []
         edges = extract_zero_llm_cross_refs(
-            chunk.chunk_id, chunk.text_content, paths_by_version[key]
+            chunk.chunk_id, chunk.text_content, snapshot_paths if snapshot_paths is not None else paths_by_version[key]
         )
         if edges:
             refs[chunk.chunk_id] = edges
     return refs
+
+
+def snapshot_title(nodes: list[TocNode], external_id: str) -> str:
+    return nodes[0].title if nodes else external_id

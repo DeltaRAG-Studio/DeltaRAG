@@ -1,10 +1,11 @@
-"""Direct HTTPS transport pinned to a verified public address."""
+"""Direct HTTP transport pinned to a verified public address."""
 
 import httpx
 
 
 class PublicHttpsTransport(httpx.AsyncBaseTransport):
-    def __init__(self) -> None:
+    def __init__(self, *, provider_endpoint: bool = False) -> None:
+        self.provider_endpoint = provider_endpoint
         self.transport = httpx.AsyncHTTPTransport(
             retries=0, limits=httpx.Limits(max_keepalive_connections=0),
         )
@@ -12,8 +13,8 @@ class PublicHttpsTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         from deltarag.engine.web_fetch import public_addresses, public_url
 
-        target = public_url(str(request.url))
-        if target.scheme != "https":
+        target = public_url(str(request.url), standard_ports_only=not self.provider_endpoint)
+        if target.scheme != "https" and not self.provider_endpoint:
             raise ValueError("An approved scoped resource must use HTTPS.")
         addresses = await public_addresses(target)
         headers = request.headers.copy()

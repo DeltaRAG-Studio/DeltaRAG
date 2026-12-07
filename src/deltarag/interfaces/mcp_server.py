@@ -17,6 +17,7 @@ except ImportError:
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
 
 from deltarag.config import load_config
+from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.search_evidence import (
     SearchEvidence,
     retrieval_health_payload,
@@ -25,7 +26,16 @@ from deltarag.engine.search_evidence import (
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES, authorize_mcp_tool
-from deltarag.models import SearchHealth
+from deltarag.interfaces.mcp_routed_output import routed_tool_payload
+from deltarag.interfaces.request_tenant import scoped_mcp_call
+from deltarag.models import (
+    FusionMode,
+    RetrievalRouteMode,
+    RoutedSearchRequest,
+    SearchHealth,
+    SearchLatencyMode,
+    SearchTemporalMode,
+)
 
 mcp = _MCPServer(
     "DeltaRAG",
@@ -55,6 +65,7 @@ async def _get_service() -> DeltaRAGService:
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def web_fetch(url: str, ctx: Context | None = None) -> str:
     """Fetch the readable text of a public HTTP(S) page with the configured provider."""
     svc = await _get_service()
@@ -72,6 +83,7 @@ async def web_fetch(url: str, ctx: Context | None = None) -> str:
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def upsert_document(
     collection: str = "default",
     external_id: str = "",
@@ -89,6 +101,7 @@ async def upsert_document(
     to stage future-effective policies cleanly into `chunks_staged` without polluting current search.
     """
     svc = await _get_service()
+    reject_in_demo_mode(svc, "Document ingestion")
     await authorize_mcp_tool(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["upsert_document"][0], [collection], host_file=bool(file_path),
@@ -125,6 +138,7 @@ async def upsert_document(
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def delete_document(
     collection: str = "default",
     external_id: str = "",
@@ -137,6 +151,7 @@ async def delete_document(
     Set `hard_delete=True` for permanent compliance purge (including unreferenced CAS images).
     """
     svc = await _get_service()
+    reject_in_demo_mode(svc, "Document deletion")
     await authorize_mcp_tool(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["delete_document"][int(hard_delete)], [collection],
@@ -150,6 +165,7 @@ async def delete_document(
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def search_latest(
     query: str,
     collection: str = "default",
@@ -285,6 +301,55 @@ async def search_latest(
 
 
 @mcp.tool()
+@scoped_mcp_call
+async def routed_search(
+    query: str = "",
+    collection: str = "default",
+    route_mode: RetrievalRouteMode = "auto",
+    lineage_id: str | None = None,
+    external_id: str | None = None,
+    lineage_ids: list[str] | None = None,
+    section_path: str = "",
+    temporal_mode: SearchTemporalMode = "latest",
+    latency_mode: SearchLatencyMode = "accurate",
+    fusion_mode: FusionMode | None = None,
+    tree_boost_enabled: bool = True,
+    historical_tree_boost: bool | None = None,
+    version_a: int | None = None,
+    version_b: int | None = None,
+    at_time: datetime | None = None,
+    at_tx_time: datetime | None = None,
+    top_k: int = 5,
+    max_drilldown_sections: int = 2,
+    max_section_chunks: int = 12,
+    ctx: Context | None = None,
+) -> str:
+    """Retrieve evidence via hybrid search, versioned outline drilldown, or both.
+
+    Auto blends long single-document queries and drills down only with a section selector.
+    Specify an exact section_path with a document selector to drill into that branch.
+    at_time and at_tx_time select business time and recorded-as-of time respectively.
+    """
+    svc = await _get_service()
+    request = ctx.request_context.request if ctx is not None else None
+    await authorize_mcp_tool(svc, request, MCP_TOOL_SCOPES["routed_search"][0], [collection])
+    if request is not None:
+        enforce_demo_rate_limit(svc, request, bucket="search")
+    result = await svc.routed_search(collection_name=collection, request=RoutedSearchRequest(
+        query=query, route_mode=route_mode, lineage_id=lineage_id, external_id=external_id,
+        lineage_ids=lineage_ids, section_path=section_path, temporal_mode=temporal_mode,
+        latency_mode=latency_mode, fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
+        historical_tree_boost=(
+            svc.cfg.lab.historical_tree_boost_default if historical_tree_boost is None else historical_tree_boost
+        ),
+        version_a=version_a, version_b=version_b, at_time=at_time, at_tx_time=at_tx_time,
+        top_k=top_k, max_drilldown_sections=max_drilldown_sections, max_section_chunks=max_section_chunks,
+    ))
+    return json.dumps(routed_tool_payload(collection, result), ensure_ascii=False)
+
+
+@mcp.tool()
+@scoped_mcp_call
 async def time_travel_search(
     query: str,
     at_time: str,
@@ -293,7 +358,7 @@ async def time_travel_search(
     lineage_ids: list[str] | None = None,
     as_known_at: str | None = None,
     top_k: int = 5,
-    historical_tree_boost: bool = False,
+    historical_tree_boost: bool | None = None,
     ctx: Context | None = None,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
@@ -390,6 +455,7 @@ async def time_travel_search(
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def compare_versions(
     external_id: str,
     collection: str = "default",
@@ -413,6 +479,7 @@ async def compare_versions(
 
 
 @mcp.tool()
+@scoped_mcp_call
 async def browse_doc_tree(
     external_id: str,
     collection: str = "default",

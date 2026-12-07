@@ -1,13 +1,92 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { api } from "@/api/client";
+import type { LabSettingsView } from "@/api/types";
 import { Badge } from "@/components/ui/primitives";
 import { Switch } from "@/components/ui/Switch";
-import { useI18n } from "@/i18n";
+import { useI18n, type MessageKey } from "@/i18n";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-export function LabTab() {
+const DEFAULT_LAB: LabSettingsView = {
+  routed_retrieval_default: false,
+  historical_tree_boost_default: false,
+  async_ingest_pipeline: false,
+  tree_diff_change_routing: false,
+  rrf_visual_slot_reservation_no_rerank: false,
+};
+
+const PLATFORM_EXPERIMENTS: Array<{
+  key: keyof LabSettingsView;
+  titleKey: MessageKey;
+  descKey: MessageKey;
+  hintKey: MessageKey;
+}> = [
+  {
+    key: "routed_retrieval_default",
+    titleKey: "lab.routedRetrievalTitle",
+    descKey: "lab.routedRetrievalDesc",
+    hintKey: "lab.routedRetrievalHint",
+  },
+  {
+    key: "historical_tree_boost_default",
+    titleKey: "lab.historicalTreeBoostTitle",
+    descKey: "lab.historicalTreeBoostDesc",
+    hintKey: "lab.historicalTreeBoostHint",
+  },
+  {
+    key: "async_ingest_pipeline",
+    titleKey: "lab.asyncIngestTitle",
+    descKey: "lab.asyncIngestDesc",
+    hintKey: "lab.asyncIngestHint",
+  },
+  {
+    key: "tree_diff_change_routing",
+    titleKey: "lab.treeDiffRoutingTitle",
+    descKey: "lab.treeDiffRoutingDesc",
+    hintKey: "lab.treeDiffRoutingHint",
+  },
+  {
+    key: "rrf_visual_slot_reservation_no_rerank",
+    titleKey: "lab.rrfVisualReserveTitle",
+    descKey: "lab.rrfVisualReserveDesc",
+    hintKey: "lab.rrfVisualReserveHint",
+  },
+];
+
+export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; settingsQueryKey: readonly unknown[] }) {
   const { t } = useI18n();
+  const qc = useQueryClient();
+  const { currentUser, initialized, demoMode } = useAuthStore();
   const experimentalLoginPrism = useWorkspaceStore((s) => s.experimentalLoginPrism);
   const setExperimentalLoginPrism = useWorkspaceStore((s) => s.setExperimentalLoginPrism);
+
+  const isPlatformAdmin = currentUser?.role === "admin" || (!initialized && Boolean(adminToken));
+  const canEditPlatformLab = isPlatformAdmin && !demoMode;
+
+  const settingsQuery = useQuery({
+    queryKey: settingsQueryKey,
+    queryFn: () => api.getSettings(adminToken),
+    enabled: isPlatformAdmin,
+    retry: false,
+  });
+
+  const labState: LabSettingsView = {
+    ...DEFAULT_LAB,
+    ...(settingsQuery.data?.lab ?? {}),
+  };
+
+  const updateLabMutation = useMutation({
+    mutationFn: (patch: Partial<LabSettingsView>) => api.updateSettings({ lab: patch }, adminToken),
+    onSuccess: (updated, patch) => {
+      qc.setQueryData(settingsQueryKey, updated);
+      const enabled = Object.values(patch)[0];
+      toast.success(enabled ? t("lab.enabledToast") : t("lab.disabledToast"));
+    },
+    onError: (err: Error) => {
+      toast.error(err.message);
+    },
+  });
 
   const handleToggleLoginPrism = (checked: boolean) => {
     setExperimentalLoginPrism(checked);
@@ -23,6 +102,53 @@ export function LabTab() {
         </div>
         <p className="max-w-2xl text-xs leading-relaxed text-fg-muted">{t("lab.subtitle")}</p>
         <p className="max-w-2xl text-[11px] leading-relaxed text-fg-muted/85">{t("lab.notice")}</p>
+      </section>
+
+      <section className="space-y-4 pt-6">
+        <div>
+          <h3 className="text-sm font-semibold text-fg">{t("lab.engineSectionTitle")}</h3>
+          <p className="mt-0.5 text-xs text-fg-muted">{t("lab.engineSectionSub")}</p>
+          {settingsQuery.isError && <p role="alert" className="text-xs text-delta-danger">{settingsQuery.error.message}</p>}
+          {!canEditPlatformLab && (
+            <p className="mt-1 text-[11px] text-fg-muted/80">{t("lab.adminOnlyHint")}</p>
+          )}
+        </div>
+
+        <div className="divide-y divide-hairline rounded-xl border border-hairline">
+          {PLATFORM_EXPERIMENTS.map((item) => {
+            const enabled = Boolean(labState[item.key]);
+            return (
+              <div
+                key={item.key}
+                className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-fg">{t(item.titleKey)}</span>
+                    <Badge className="font-mono text-[10px] text-fg-muted">
+                      {t("lab.scopePlatform")}
+                    </Badge>
+                    <Badge className="font-mono text-[10px]">
+                      {enabled ? t("lab.badgeEnabled") : t("lab.badgeDefaultOff")}
+                    </Badge>
+                  </div>
+                  <p className="text-xs leading-relaxed text-fg-muted">{t(item.descKey)}</p>
+                  <p className="font-mono text-[11px] text-fg-muted/80">{t(item.hintKey)}</p>
+                </div>
+                <div className="flex shrink-0 items-center self-start sm:self-center">
+                  <Switch
+                    checked={enabled}
+                    disabled={!canEditPlatformLab || !settingsQuery.isSuccess || updateLabMutation.isPending}
+                    onChange={(event) =>
+                      updateLabMutation.mutate({ [item.key]: event.target.checked })
+                    }
+                    aria-label={t(item.titleKey)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="space-y-4 pt-6">

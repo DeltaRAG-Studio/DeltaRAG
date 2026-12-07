@@ -1,20 +1,31 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+JINA_BASE_URL = "https://api.jina.ai/v1"
 DEFAULT_RERANK_CANDIDATES = 8
 DEFAULT_QDRANT_DELETED_THRESHOLD = 0.1
 DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER = 256
 
 
+def validate_postgres_rls_role(role: str) -> str:
+    if role and not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,62}", role):
+        raise ValueError("PostgreSQL RLS role must be a SQL identifier of at most 63 bytes.")
+    return role
+
+
 class StorageConfig(BaseModel):
     backend: Literal["postgres", "sqlite"] = "sqlite"
     postgres_dsn: str = "postgresql://deltarag:deltarag@localhost:5432/deltarag"
+    postgres_rls_enabled: bool = False
+    postgres_rls_role: str = ""
     sqlite_path: str = "./data/deltarag.db"
     cas_dir: str = "./data/blobs"
     default_embedding_dim: int = 1024
@@ -43,6 +54,11 @@ class StorageConfig(BaseModel):
     cache_backend: Literal["memory", "redis"] = "memory"
     redis_url: str = "redis://127.0.0.1:6379/0"
     redis_prefix: str = "deltarag:"
+
+    @field_validator("postgres_rls_role")
+    @classmethod
+    def _validate_rls_role(cls, value: str) -> str:
+        return validate_postgres_rls_role(value)
 
     def resolved_s3_access_key(self) -> str:
         return self.s3_access_key or os.getenv(self.s3_access_key_env, "")
@@ -79,8 +95,35 @@ class ParserConfig(BaseModel):
     ocr_cache_dir: str = ""
 
 
+def jina_vision_capable(role: str, model: str) -> bool:
+    return model.rsplit("/", 1)[-1].lower() == {"embedding": "jina-embeddings-v4", "reranker": "jina-reranker-m0"}.get(role)
+
+
+def model_key_env(provider: str, base_url: str, configured: str) -> str:
+    if provider != "jina":
+        return "" if configured == "JINA_API_KEY" else configured
+    if configured not in {"DASHSCOPE_API_KEY", "JINA_API_KEY"}:
+        return configured
+    endpoint = urlsplit(base_url or JINA_BASE_URL)
+    if endpoint.scheme == "https" and endpoint.netloc == "api.jina.ai":
+        return "JINA_API_KEY"
+    return ""
+
+
+def _jina_defaults(data: Any, role: str) -> Any:
+    if not isinstance(data, dict) or data.get("provider") != "jina":
+        return data
+    model = data.get("model") or {
+        "embedding": "jina-embeddings-v4", "reranker": "jina-reranker-m0",
+    }.get(role, "")
+    return {
+        **data, "model": model, "base_url": data.get("base_url") or JINA_BASE_URL,
+        "supports_vision": jina_vision_capable(role, model),
+    }
+
+
 class EmbeddingModelConfig(BaseModel):
-    provider: Literal["dashscope", "vllm", "ollama", "openai_compat", "mock"] = "mock"
+    provider: Literal["dashscope", "vllm", "ollama", "openai_compat", "jina", "mock"] = "mock"
     model: str = "qwen3-vl-embedding"
     base_url: str = "https://dashscope.aliyuncs.com/api/v1"
     api_key: str | None = None
@@ -90,14 +133,20 @@ class EmbeddingModelConfig(BaseModel):
     batch_size: int = 8
     timeout_seconds: float = 60.0
 
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_jina_defaults(cls, data: Any) -> Any:
+        return _jina_defaults(data, "embedding")
+
+    def key_env_name(self) -> str:
+        return model_key_env(self.provider, self.base_url, self.api_key_env)
+
     def resolved_api_key(self) -> str:
-        if self.api_key:
-            return self.api_key
-        return os.getenv(self.api_key_env, "")
+        return self.api_key or os.getenv(self.key_env_name(), "")
 
 
 class RerankerModelConfig(BaseModel):
-    provider: Literal["dashscope", "vllm", "openai_compat", "none", "mock"] = "mock"
+    provider: Literal["dashscope", "vllm", "openai_compat", "jina", "none", "mock"] = "mock"
     model: str = "qwen3-vl-rerank"
     base_url: str = "https://dashscope.aliyuncs.com/api/v1"
     api_key: str | None = None
@@ -106,10 +155,16 @@ class RerankerModelConfig(BaseModel):
     top_n_candidates: int = DEFAULT_RERANK_CANDIDATES
     timeout_seconds: float = 60.0
 
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_jina_defaults(cls, data: Any) -> Any:
+        return _jina_defaults(data, "reranker")
+
+    def key_env_name(self) -> str:
+        return model_key_env(self.provider, self.base_url, self.api_key_env)
+
     def resolved_api_key(self) -> str:
-        if self.api_key:
-            return self.api_key
-        return os.getenv(self.api_key_env, "")
+        return self.api_key or os.getenv(self.key_env_name(), "")
 
 
 ModelPurpose = Literal["title", "follow_ups", "writing"]
@@ -171,10 +226,16 @@ class ModelProfileConfig(BaseModel):
     timeout_seconds: float = 60.0
     source: str = "manual"
 
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_jina_defaults(cls, data: Any) -> Any:
+        return _jina_defaults(data, data.get("role", "llm") if isinstance(data, dict) else "llm")
+
+    def key_env_name(self) -> str:
+        return model_key_env(self.provider, self.base_url, self.api_key_env)
+
     def resolved_api_key(self) -> str:
-        if self.api_key:
-            return self.api_key
-        return os.getenv(self.api_key_env, "") if self.api_key_env else ""
+        return self.api_key or os.getenv(self.key_env_name(), "")
 
     def display_label(self) -> str:
         return self.label.strip() or f"{self.model} · {self.provider}"
@@ -346,6 +407,14 @@ class DemoConfig(BaseModel):
     seed_benchmark: bool = True
 
 
+class LabConfig(BaseModel):
+    routed_retrieval_default: bool = Field(default=False, strict=True)
+    historical_tree_boost_default: bool = Field(default=False, strict=True)
+    async_ingest_pipeline: bool = Field(default=False, strict=True)
+    tree_diff_change_routing: bool = Field(default=False, strict=True)
+    rrf_visual_slot_reservation_no_rerank: bool = Field(default=False, strict=True)
+
+
 class DeltaRAGConfig(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     parser: ParserConfig = Field(default_factory=ParserConfig)
@@ -354,6 +423,7 @@ class DeltaRAGConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     demo: DemoConfig = Field(default_factory=DemoConfig)
+    lab: LabConfig = Field(default_factory=LabConfig)
 
 
 def _env_truthy(value: str | None) -> bool:
@@ -369,6 +439,7 @@ def enforce_demo_config(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
     if not cfg.demo.enabled:
         return cfg
 
+    cfg.lab = LabConfig()
     cfg.models.embedding = EmbeddingModelConfig(
         provider="mock",
         model="mock-vl-1024",
@@ -446,13 +517,16 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.storage.vector_backend = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_QDRANT_URL"):
         cfg.storage.qdrant_url = v
-    qdrant_overrides = {
+    storage_overrides = {
         key: value
-        for key in ("qdrant_deleted_threshold", "qdrant_vacuum_min_vector_number")
-        if (value := os.getenv(f"DELTARAG_{key.upper()}"))
+        for key in (
+            "qdrant_deleted_threshold", "qdrant_vacuum_min_vector_number",
+            "postgres_rls_enabled", "postgres_rls_role",
+        )
+        if (value := os.getenv(f"DELTARAG_{key.upper()}")) or (key == "postgres_rls_role" and value == "")
     }
-    if qdrant_overrides:
-        cfg.storage = StorageConfig.model_validate(cfg.storage.model_dump() | qdrant_overrides)
+    if storage_overrides:
+        cfg.storage = StorageConfig.model_validate(cfg.storage.model_dump() | storage_overrides)
     if v := os.getenv("DELTARAG_CACHE_BACKEND"):
         cfg.storage.cache_backend = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_REDIS_URL"):
@@ -463,18 +537,28 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         cfg.models.embedding.dimensions = dim
 
     if v := os.getenv("DELTARAG_EMBED_PROVIDER"):
-        cfg.models.embedding.provider = v  # type: ignore[assignment]
+        if v == "jina" and cfg.models.embedding.provider != "jina":
+            cfg.models.embedding = EmbeddingModelConfig(provider="jina", dimensions=cfg.models.embedding.dimensions)
+        else:
+            cfg.models.embedding.provider = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_EMBED_MODEL"):
         cfg.models.embedding.model = v
     if v := os.getenv("DELTARAG_EMBED_BASE_URL"):
         cfg.models.embedding.base_url = v
+    if cfg.models.embedding.provider == "jina":
+        cfg.models.embedding.supports_vision = jina_vision_capable("embedding", cfg.models.embedding.model)
 
     if v := os.getenv("DELTARAG_RERANK_PROVIDER"):
-        cfg.models.reranker.provider = v  # type: ignore[assignment]
+        if v == "jina" and cfg.models.reranker.provider != "jina":
+            cfg.models.reranker = RerankerModelConfig(provider="jina")
+        else:
+            cfg.models.reranker.provider = v  # type: ignore[assignment]
     if v := os.getenv("DELTARAG_RERANK_MODEL"):
         cfg.models.reranker.model = v
     if v := os.getenv("DELTARAG_RERANK_BASE_URL"):
         cfg.models.reranker.base_url = v
+    if cfg.models.reranker.provider == "jina":
+        cfg.models.reranker.supports_vision = jina_vision_capable("reranker", cfg.models.reranker.model)
 
     if v := os.getenv("DELTARAG_PARSER_BACKEND"):
         cfg.parser.backend = v  # type: ignore[assignment]

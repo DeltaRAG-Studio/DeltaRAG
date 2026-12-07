@@ -81,11 +81,12 @@ class QdrantProjection:
         await self.adapter.ensure_collection(name, dimension)
         cursor = await conn.execute(
             """
-            SELECT chunk_id::text AS point_id, xmin::text AS row_version
-            FROM chunks_active
-            WHERE collection_id = %s::uuid AND embed_status = 'READY'
-              AND embedding IS NOT NULL AND vector_dims(embedding) = %s
-              AND vector_norm(embedding) > 0
+            SELECT a.chunk_id::text AS point_id, a.xmin::text AS row_version
+            FROM chunks_active a
+            JOIN collections c ON c.collection_id = a.collection_id
+            WHERE a.collection_id = %s::uuid AND a.embed_status = 'READY'
+              AND a.embedding IS NOT NULL AND c.embedding_dim = %s
+              AND vector_norm(a.embedding) > 0
             """,
             (collection_id, dimension),
         )
@@ -148,8 +149,14 @@ class QdrantProjection:
         name = self.name(collection_id, len(vector))
         async with self.lock:
             try:
-                async with storage.pool.connection() as conn, conn.transaction():
+                async with storage.acquire_connection() as conn, conn.transaction():
                     await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                    if storage.rls_enabled:
+                        cursor = await conn.execute(
+                            "SELECT 1 FROM collections WHERE collection_id = %s::uuid", (collection_id,)
+                        )
+                        if await cursor.fetchone() is None:
+                            return []
                     generation = await self.sync(conn, collection_id, len(vector))
                 now = as_of.timestamp()
                 matches = await self.adapter.search_points(
@@ -162,7 +169,7 @@ class QdrantProjection:
                         "valid_to": {"gt": now},
                     },
                 )
-                async with storage.pool.connection() as conn, conn.transaction():
+                async with storage.acquire_connection() as conn, conn.transaction():
                     await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
                     if generation != await self.generation(conn):
                         return None

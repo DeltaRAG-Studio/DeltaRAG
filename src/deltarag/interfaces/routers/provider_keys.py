@@ -13,7 +13,7 @@ from deltarag.security import validate_provider_base_url
 
 
 class ProviderKeyInput(BaseModel):
-    provider: Literal["openai_compat", "dashscope", "deepseek", "vllm"]
+    provider: Literal["openai_compat", "dashscope", "deepseek", "jina", "vllm"]
     base_url: str = Field(min_length=1, max_length=300)
     label: str = Field(min_length=1, max_length=120)
     models: list[str] = Field(default_factory=list, max_length=100)

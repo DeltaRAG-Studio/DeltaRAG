@@ -59,7 +59,7 @@
 
 ```mermaid
 flowchart LR
-  Input["PDF / DOCX / Markdown / 圖片"] --> Skip["Stage-0 頁級略過\n& Docling / MinerU 解析"]
+  Input["PDF / DOCX / Markdown / 圖片"] --> Skip["Stage-0 頁級略過\n& Docling / PyMuPDF 解析"]
   Skip --> Diff["精確增量差分引擎\nBLAKE3 + 感知雜湊 + 錨點對齊"]
   Diff --> Hot["chunks_active\n(現行熱表 · HNSW + BM25)"]
   Diff --> Staged["chunks_staged\n(預約未來生效 valid_from)"]
@@ -71,7 +71,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ 目錄樹加權 + 精排"]
   Fuse --> Studio["DeltaRAG Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
-  Fuse --> MCP["MCP Server (6 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (8 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -108,7 +108,7 @@ flowchart LR
 - **原生多模態與多供應商**：支援**阿里百煉（DashScope）**、**本機 vLLM** 與 **OpenAI 相容介面**，可設定多組對話模型並加密儲存 API 金鑰。
 - **DeltaRAG Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
 - **多租戶 RBAC 與個人資料**：工作區級資料隔離、分區角色覆寫（`admin` / `member` / `viewer` / `pending`）、依角色控管設定頁子路由以及 `/settings/profile` 頭像/簡介/密碼管理。
-- **MCP 生態整合**：內建 6 項 MCP 工具，一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
+- **MCP 生態整合**：內建 8 項 MCP 工具（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
 
 ---
 
@@ -138,7 +138,7 @@ sh scripts/deploy.sh
 .\scripts\deploy.ps1
 ```
 
-開啟 `http://127.0.0.1:8080`，用資料目錄中的 `.bootstrap-token` 建立首位管理員。完整部署使用 `--full` 或 `-Full`。
+開啟 `http://127.0.0.1:8080`，用資料目錄中的 `.bootstrap-token` 建立首位平台管理員。完整部署使用 `--full` 或 `-Full`。
 
 ### 快速升級、自動更新與 Lite 轉 Full
 
@@ -169,7 +169,7 @@ sh scripts/deploy.sh --auto-update-disable
 搭配 `./scripts/demo_reset.sh --snapshot` / `--reset` 可定期重置快照。[線上演示模式說明](docs/ONLINE_DEMO_MODE.md)
 
 
-v0.2.4 新增個人與工作區用量、可逐題檢視的檢索評測、具作用域的 API 金鑰、知識庫互通、Markdown 編輯與對話分享。「關於」可查看待更新版本的說明，知識庫的基本設定與權限共用一個視窗。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+近期版本（v0.2.5–v0.2.7）提供三級作用域設定、線上演示模式、多幣別 `/usage` 費用估算、`/benchmark` 即時 SSE 管線視覺化、統一路由檢索 `routed_search`、持久化非同步解析 `ingest_jobs`、可選 19 表 PostgreSQL RLS、Jina AI 支援與預設關閉的「設定 → 實驗性功能」。完整動態評測（Exp 3 / Exp 5 / Exp 6 與 LivingDocBench）見 [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)、[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md) 與 [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. 本機零 Docker 啟動
 
@@ -187,7 +187,7 @@ pnpm --dir frontend install
 pnpm --dir frontend dev
 ```
 
-開啟 `http://localhost:5173`，註冊首位管理員帳號後，可在概覽頁點擊**範例資料集**匯入 6 組公開樣本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 與 NIST FIPS 203。先執行 `uv run python benchmarks/prepare_studio_samples.py` 準備樣本。
+開啟 `http://localhost:5173`，註冊首位平台管理員帳號後，可在概覽頁點擊**範例資料集**匯入 6 組公開樣本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 與 NIST FIPS 203。先執行 `uv run python benchmarks/prepare_studio_samples.py` 準備樣本。
 
 ### 2. 生產環境部署（Docker Compose）
 
@@ -198,7 +198,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-瀏覽器開啟 `http://127.0.0.1:8080`。建立第一位管理員時填入該一次性權杖。
+瀏覽器開啟 `http://127.0.0.1:8080`。建立第一位平台管理員時填入該一次性權杖。
 
 已發布版本可下載 `deltarag-compose-vX.Y.Z.tar.gz` 後啟動：
 

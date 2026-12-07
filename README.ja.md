@@ -59,7 +59,7 @@
 
 ```mermaid
 flowchart LR
-  Input["PDF / DOCX / Markdown / 画像"] --> Skip["Stage-0 ページスキップ\n& Docling / MinerU 解析"]
+  Input["PDF / DOCX / Markdown / 画像"] --> Skip["Stage-0 ページスキップ\n& Docling / PyMuPDF 解析"]
   Skip --> Diff["厳密差分エンジン\nBLAKE3 + 知覚ハッシュ + アンカー整合"]
   Diff --> Hot["chunks_active\n(現行ホット表 · HNSW + BM25)"]
   Diff --> Staged["chunks_staged\n(予約発効 valid_from)"]
@@ -71,7 +71,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 統合\n+ 目次ツリー加点 + リランク"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
-  Fuse --> MCP["MCP Server (6 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (8 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -108,7 +108,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 - **マルチモーダル＆マルチプロバイダー**：Alibaba Bailian (DashScope)、ローカル vLLM、OpenAI 互換 API に対応。複数チャットモデルの登録・切替と暗号化キー保存をサポート。
 - **DeltaRAG Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
 - **マルチテナント RBAC とプロフィール管理**：ワークスペース別データ隔離、ワークスペース単位のロール上書き、ロール別設定画面制御、および `/settings/profile`（アバター・自己紹介・パスワード変更）。
-- **MCP 連携**：6 種の標準 MCP ツールを **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
+- **MCP 連携**：8 種の標準 MCP ツール（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`）を **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
 
 ---
 
@@ -138,7 +138,7 @@ sh scripts/deploy.sh
 .\scripts\deploy.ps1
 ```
 
-`http://127.0.0.1:8080` を開き、データディレクトリの `.bootstrap-token` を使って最初の管理者を登録します。完全な構成で起動するには `--full` または `-Full` を指定します。
+`http://127.0.0.1:8080` を開き、データディレクトリの `.bootstrap-token` を使って最初のプラットフォーム管理者を登録します。完全な構成で起動するには `--full` または `-Full` を指定します。
 
 ### 更新・自動更新と Lite から Full への移行
 
@@ -169,7 +169,7 @@ Lite + Mock マルチモーダルモデルによる公開向け読み取り専�
 定期リセットには `./scripts/demo_reset.sh --snapshot` / `--reset` を使用できます。[オンラインデモモード詳細](docs/ONLINE_DEMO_MODE.md)
 
 
-v0.2.4 では、個人とワークスペースの使用量、クエリごとの検索ベンチマーク、権限を指定できる API キー、知識データの交換、Markdown 編集、会話の共有が利用できます。「概要」には利用可能な更新のリリースノートが表示され、ナレッジベースの基本設定とアクセス権限は同じダイアログで管理できます。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+最近のリリース（v0.2.5–v0.2.7）では、3階層スコープ設定、オンラインデモモード、多通貨 `/usage` コスト見積り、`/benchmark` ライブ SSE パイプライン可視化、統合ルーティング検索 `routed_search`、永続非同期解析 `ingest_jobs`、オプションの PostgreSQL RLS（19 テーブル）、Jina AI 対応、デフォルト無効の「設定 → Lab」実験フラグを追加しました。動的ドキュメント評価は [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)・[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)・[Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md) を参照してください。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ```bash
 # 1. バックエンド依存関係をインストール (Python 3.12 + uv)
@@ -192,7 +192,7 @@ export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait
 ```
 
-ブラウザで `http://127.0.0.1:8080` を開きます。最初の管理者作成時にこのワンタイムトークンを入力します。
+ブラウザで `http://127.0.0.1:8080` を開きます。最初のプラットフォーム管理者作成時にこのワンタイムトークンを入力します。
 
 公開済みリリースは `deltarag-compose-vX.Y.Z.tar.gz` を展開して起動します。
 

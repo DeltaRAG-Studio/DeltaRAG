@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 from pathlib import Path
@@ -79,14 +80,17 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             await access.resolve_tenant_context(request, required_permission="docs:write")
 
         conv = await svc.storage.get_conversation(conversation_id)
-        if conv and rbac_active:
-            owner = conv.get("tenant_id", "default")
-            if owner != active_tid:
+        if rbac_active:
+            owner = (
+                conv.get("tenant_id", "default") if conv
+                else await access.lookup_conversation_owner(conversation_id)
+            )
+            if owner is not None and owner != active_tid:
                 raise HTTPException(
                     status_code=403,
                     detail="Conversation does not belong to the active workspace.",
                 )
-            if user and (user.get("effective_role") or user["role"]) != "admin":
+            if conv and user and (user.get("effective_role") or user["role"]) != "admin":
                 creator_uid = conv.get("owner_user_id") or ""
                 if creator_uid and creator_uid != user["user_id"]:
                     raise HTTPException(
@@ -151,7 +155,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 ".gif",
             }
             if is_img:
-                blob_uri, _, _ = svc.cas.put_bytes(raw_bytes, ext=Path(fname).suffix or ".png")
+                blob_uri, _, _ = await asyncio.to_thread(
+                    svc.cas.put_bytes, raw_bytes, ext=Path(fname).suffix or ".png"
+                )
                 await svc.storage.add_blob_acl(
                     blob_uri=blob_uri,
                     resource_kind="chat_attachment",

@@ -12,6 +12,9 @@ from deltarag.models import (
     SearchLatencyMode,
     SearchTemporalMode,
 )
+from deltarag.models import (
+    RoutedSearchRequest as RoutedSearchFields,
+)
 
 
 class ToggleEnabledRequest(BaseModel):
@@ -231,10 +234,14 @@ class SearchRequest(BaseModel):
     latency_mode: SearchLatencyMode = "accurate"
     fusion_mode: FusionMode = "rrf"
     tree_boost_enabled: bool = True
-    historical_tree_boost: bool = False
+    historical_tree_boost: bool | None = None
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     top_k: int = Field(default=5, ge=1, le=30)
+
+
+class RoutedSearchRequest(RoutedSearchFields):
+    """Request body for the unified retrieval endpoint."""
 
 
 class CreateConversationRequest(BaseModel):

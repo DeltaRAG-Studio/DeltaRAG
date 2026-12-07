@@ -22,6 +22,7 @@ from typing import Any
 
 import httpx
 
+from deltarag.config import JINA_BASE_URL
 from deltarag.models import ModelCatalogEntry, ModelCatalogResponse
 
 logger = logging.getLogger(__name__)
@@ -138,6 +139,22 @@ _EMBEDDING_SPECS: list[dict[str, Any]] = [
         "context": 512,
     },
     {
+        "model": "jina-embeddings-v4",
+        "provider": "jina",
+        "label": "Jina Embeddings v4",
+        "dims": 1024,
+        "vision": True,
+        "context": 32768,
+    },
+    {
+        "model": "jina-embeddings-v3",
+        "provider": "jina",
+        "label": "Jina Embeddings v3",
+        "dims": 1024,
+        "vision": False,
+        "context": 8192,
+    },
+    {
         "model": "jinaai/jina-embeddings-v3",
         "provider": "openai_compat",
         "label": "Jina Embeddings v3",
@@ -220,6 +237,34 @@ _EMBEDDING_SPECS: list[dict[str, Any]] = [
 ]
 
 _RERANK_SPECS: list[dict[str, Any]] = [
+    {
+        "model": "jina-reranker-m0",
+        "provider": "jina",
+        "label": "Jina Reranker m0",
+        "vision": True,
+        "context": 10000,
+    },
+    {
+        "model": "jina-reranker-v3.5",
+        "provider": "jina",
+        "label": "Jina Reranker v3.5",
+        "vision": False,
+        "context": 131072,
+    },
+    {
+        "model": "jina-reranker-v3",
+        "provider": "jina",
+        "label": "Jina Reranker v3",
+        "vision": False,
+        "context": 131072,
+    },
+    {
+        "model": "jina-reranker-v2-base-multilingual",
+        "provider": "jina",
+        "label": "Jina Reranker v2 Base Multilingual",
+        "vision": False,
+        "context": 1024,
+    },
     {
         "model": "qwen3-vl-rerank",
         "provider": "dashscope",
@@ -393,6 +438,7 @@ _LLM_SPECS: list[dict[str, Any]] = [
 PROVIDER_BASE_URLS: dict[str, str] = {
     "dashscope": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "deepseek": "https://api.deepseek.com",
+    "jina": JINA_BASE_URL,
     "vllm": "http://127.0.0.1:8003/v1",
     "ollama": "http://127.0.0.1:11434/v1",
     "openai_compat": "",
@@ -440,6 +486,9 @@ _LOCAL_ZERO_COST_PROVIDERS = frozenset({"vllm", "ollama", "mock", "local", "lmst
 def _builtin_price(provider: str, model: str) -> tuple[float | None, float | None]:
     if provider.lower() in _LOCAL_ZERO_COST_PROVIDERS:
         return (0.0, 0.0)
+    if provider == "jina":
+        # Reference price for the standard USD prepaid package, before tax and volume discounts.
+        return (0.05, 0.0)
     hit = _BUILTIN_MODEL_PRICES.get(model)
     if hit is not None:
         return hit
@@ -530,6 +579,7 @@ def _provider_label(provider: str) -> str:
         "dashscope": "Alibaba Bailian (DashScope)",
         "openai_compat": "OpenAI-compatible",
         "deepseek": "DeepSeek",
+        "jina": "Jina AI",
         "vllm": "Local vLLM",
         "ollama": "Ollama",
         "mock": "Local demo",

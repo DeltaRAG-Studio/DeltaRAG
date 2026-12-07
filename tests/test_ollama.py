@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from deltarag.config import DeltaRAGConfig
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.api import create_app
+from deltarag.providers import local_net
 
 
 def test_ollama_settings_catalog_and_chat(tmp_path: Path, monkeypatch) -> None:
@@ -16,6 +17,7 @@ def test_ollama_settings_catalog_and_chat(tmp_path: Path, monkeypatch) -> None:
     cfg.storage.sqlite_path = str(tmp_path / "ollama.db")
     cfg.storage.cas_dir = str(tmp_path / "blobs")
     monkeypatch.setenv("DASHSCOPE_API_KEY", "unrelated-secret")
+    monkeypatch.setattr(local_net, "is_running_in_docker", lambda: False)
     original_client = httpx.AsyncClient
 
     def provider_response(request: httpx.Request) -> httpx.Response:

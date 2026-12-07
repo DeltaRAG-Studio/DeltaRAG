@@ -11,13 +11,17 @@ from deltarag.providers.base import (
     mrl_truncate_and_normalize,
 )
 from deltarag.providers.key_pool import ProviderKeyPool
+from deltarag.providers.local_net import runtime_model_client
 from deltarag.token_counts import capture_provider_usage
 
 
 class OpenAICompatEmbedder(BaseEmbedder):
     """Standard OpenAI-compatible /v1/embeddings adapter (SiliconFlow, OpenAI, OneAPI, etc.)."""
 
-    def __init__(self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
+    def __init__(
+        self, cfg: EmbeddingModelConfig, key_pool: ProviderKeyPool | None = None,
+        *, allow_local: bool = True,
+    ) -> None:
         self.cfg = cfg
         self._key_pool = key_pool
         self.provider_name = "openai_compat"
@@ -25,7 +29,9 @@ class OpenAICompatEmbedder(BaseEmbedder):
         self.dimensions = cfg.dimensions
         self.supports_vision = False
         self._base_url = cfg.base_url.rstrip("/")
-        self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+        self._client = runtime_model_client(
+            self._base_url, timeout=cfg.timeout_seconds, allow_local=allow_local,
+        )
 
     async def _post(self, url: str, **kwargs) -> httpx.Response:
         if self._key_pool:
@@ -79,14 +85,19 @@ class OpenAICompatEmbedder(BaseEmbedder):
 class OpenAICompatReranker(BaseReranker):
     """Standard Cohere / Jina / SiliconFlow /v1/rerank adapter."""
 
-    def __init__(self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None) -> None:
+    def __init__(
+        self, cfg: RerankerModelConfig, key_pool: ProviderKeyPool | None = None,
+        *, allow_local: bool = True,
+    ) -> None:
         self.cfg = cfg
         self._key_pool = key_pool
         self.provider_name = "openai_compat"
         self.model_name = cfg.model
         self.supports_vision = False
         self._base_url = cfg.base_url.rstrip("/")
-        self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+        self._client = runtime_model_client(
+            self._base_url, timeout=cfg.timeout_seconds, allow_local=allow_local,
+        )
 
     async def _post(self, url: str, **kwargs) -> httpx.Response:
         if self._key_pool:

@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import math
 
-import httpx
-
 from deltarag.config import EmbeddingModelConfig
 from deltarag.providers.base import BaseEmbedder, ModalInput
+from deltarag.providers.local_net import runtime_model_client
 from deltarag.token_counts import capture_provider_usage
 
 
@@ -22,12 +21,14 @@ class OllamaEmbedder(BaseEmbedder):
     provider_name = "ollama"
     supports_vision = False
 
-    def __init__(self, cfg: EmbeddingModelConfig) -> None:
+    def __init__(self, cfg: EmbeddingModelConfig, *, allow_local: bool = True) -> None:
         self.model_name = cfg.model
         self.dimensions = cfg.dimensions
         self._batch_size = max(1, cfg.batch_size)
         self._endpoint = f"{ollama_base_url(cfg.base_url)}/api/embed"
-        self._client = httpx.AsyncClient(timeout=cfg.timeout_seconds)
+        self._client = runtime_model_client(
+            self._endpoint, timeout=cfg.timeout_seconds, allow_local=allow_local,
+        )
 
     def supports_input(self, item: ModalInput) -> bool:
         return bool(item.text.strip())

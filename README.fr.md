@@ -57,7 +57,7 @@ Interface en anglais avec thème clair et documents d’exemple publics.
 
 ```mermaid
 flowchart LR
-  Input["PDF / DOCX / Markdown / Images"] --> Skip["Stage-0 Page Skip\n& Docling / MinerU Parser"]
+  Input["PDF / DOCX / Markdown / Images"] --> Skip["Stage-0 Page Skip\n& Docling / PyMuPDF Parser"]
   Skip --> Diff["Exact Delta Diff Engine\nBLAKE3 + Perceptual Hash + Anchor Align"]
   Diff --> Hot["chunks_active\n(CURRENT · Hot HNSW + BM25)"]
   Diff --> Staged["chunks_staged\n(Future valid_from)"]
@@ -69,7 +69,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (6 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -110,7 +110,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
   - **Atelier Diff (`/diff/:lineageId`)** : chronologie interactive des fragments avec flux delta animés, curseur temporel et comparaison côte à côte des régions visuelles.
   - **Playground de recherche (`/playground`)** : rappel multi-canal en direct et décomposition empilée des scores entre Vecteur Texte, Multimodal Visuel et BM25.
 - **RBAC multi-tenant & gestion de profil** : isolation logique des collections et conversations par espace de travail, rôles spécifiques par espace (`admin` / `member` / `viewer` / `pending`), routes de paramètres protégées par rôle, gestion directe des membres et profil personnel (`/settings/profile`).
-- **Écosystème MCP** : serveur MCP intégré à 6 outils (`search_latest`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `list_documents`, `upsert_text`) avec configuration en un clic pour **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** et **Codex CLI**, plus agrégation de serveurs MCP externes et Skills personnalisés.
+- **Écosystème MCP** : serveur MCP intégré à 8 outils (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) avec configuration en un clic pour **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** et **Codex CLI**, plus agrégation de serveurs MCP externes et Skills personnalisés.
 
 ---
 
@@ -171,11 +171,11 @@ Démarre un bac à sable public en lecture seule basé sur Lite + modèles multi
 Capturez un instantané de référence et planifiez les réinitialisations avec `./scripts/demo_reset.sh --snapshot` et `--reset`. [Guide du mode démo](docs/ONLINE_DEMO_MODE.md)
 
 
-La version v0.2.4 ajoute le suivi d’usage individuel et par espace de travail, les tests de recherche par requête, les clés API à permissions limitées, les échanges de connaissances, l’édition Markdown et le partage de conversations. La page À propos affiche les notes de la version disponible. Les paramètres et les droits d’accès d’une base de connaissances sont réunis dans une boîte de dialogue. [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Les versions récentes (v0.2.5–v0.2.7) ajoutent les paramètres à trois portées, le mode démo en ligne, l’estimation multi-devises `/usage`, la visualisation SSE `/benchmark`, la recherche routée `routed_search`, la file asynchrone `ingest_jobs`, PostgreSQL RLS optionnel (19 tables), Jina AI et les options expérimentales dans **Paramètres → Lab** (désactivées par défaut). Rapports d’évaluation dynamique : [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Développement local (sans Docker)
 
-Utilise par défaut SQLite + FTS5 + CAS local + embedder mock afin d'explorer immédiatement sans service externe, puis basculez vers Bailian / vLLM / OpenAI directement dans **Paramètres → Modèles**.
+Utilise par défaut SQLite (BM25 + scan vectoriel en mémoire) + CAS local + embedder mock afin d'explorer immédiatement sans service externe, puis basculez vers Bailian / vLLM / OpenAI directement dans **Paramètres → Modèles**.
 
 ```bash
 # 1. Installer les dépendances backend (Python 3.12 via uv)
@@ -255,7 +255,7 @@ DeltaRAG/
 │   ├── models.py             # Schémas API & domaine
 │   ├── engine/               # Delta diff, recherche, sémantique TOC, moteur de chat, données d'exemple
 │   ├── interfaces/           # API REST/SSE FastAPI & serveur FastMCP
-│   ├── parsers/              # Stage-0 page skip, parseurs de mise en page Docling & MinerU
+│   ├── parsers/              # Stage-0 page skip, parseurs Docling & PyMuPDF (adaptateur MinerU planifié)
 │   ├── providers/            # Fournisseurs DashScope, vLLM, compatibles OpenAI & mock
 │   └── storage/              # Adaptateurs SQLite, PostgreSQL/pgvector, CAS, Qdrant/Redis/S3
 ├── frontend/                 # Interface Studio React 19 + Vite + TypeScript + Tailwind CSS v4

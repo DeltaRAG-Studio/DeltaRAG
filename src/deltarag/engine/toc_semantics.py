@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -108,6 +109,7 @@ async def build_toc_node_vectors(
     medoids_per_modality: int = 2,
     storage: StorageBackend | None = None,
     model_fingerprint: str = "",
+    count_embedded_items: Callable[[int], None] | None = None,
 ) -> list[TocNodeVector]:
     """Build Anti-Black-Hole Zero-LLM Multi-Prototype representations for every TocNode.
 
@@ -191,6 +193,8 @@ async def build_toc_node_vectors(
         new_vecs = await measure_model_call(
             embedder.embed_items(miss_inputs), embedder, "ingest.outline", miss_inputs,
         )
+        if count_embedded_items:
+            count_embedded_items(len(miss_inputs))
         to_store: list[tuple[str, str, int, list[float]]] = []
         for k, vec in zip(miss_keys, new_vecs, strict=False):
             cached_map[k] = vec

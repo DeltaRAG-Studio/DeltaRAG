@@ -179,8 +179,8 @@ export const PRESETS: PresetDef[] = [
     },
     llm: {
       provider: "vllm",
-      model: "Qwen/Qwen3.8-27B",
-      default_model: "Qwen/Qwen3.8-27B",
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      default_model: "Qwen/Qwen2.5-7B-Instruct",
       base_url: "http://127.0.0.1:8003/v1",
     },
   },

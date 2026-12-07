@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from deltarag.config import (
     DEFAULT_RERANK_CANDIDATES,
+    LabConfig,
     ModelPurpose,
     PurposeModelConfig,
     WebFetchProvider,
@@ -24,6 +25,7 @@ CrossRefType = Literal["internal_section", "table_fig", "amendment"]
 SearchTemporalMode = Literal["latest", "point_in_time", "timeline_diff"]
 SearchLatencyMode = Literal["fast", "accurate"]
 FusionMode = Literal["rrf", "potas"]
+RetrievalRouteMode = Literal["auto", "corpus_hybrid", "tree_drilldown", "blended"]
 
 
 class ConcurrencyConflictError(RuntimeError):
@@ -311,6 +313,64 @@ class DiffReceipt(BaseModel):
     toc_tree: list[TocNode] = Field(default_factory=list)
 
 
+IngestJobStatus = Literal["QUEUED", "PARSING", "COMMITTED", "READY", "FAILED"]
+
+
+class IngestJobRecord(BaseModel):
+    job_id: str
+    collection_id: str
+    external_id: str
+    title: str
+    source_filename: str
+    payload_uri: str
+    valid_from: datetime | None = None
+    valid_to: datetime | None = None
+    async_embed: bool = True
+    initiator_user_id: str = ""
+    status: IngestJobStatus = "QUEUED"
+    lineage_id: str | None = None
+    version: int | None = None
+    attempts: int = 0
+    max_attempts: int = 3
+    error_message: str = ""
+    enqueued_at: datetime
+    parse_started_at: datetime | None = None
+    parse_finished_at: datetime | None = None
+    committed_at: datetime | None = None
+    vector_ready_at: datetime | None = None
+    parse_ms: float | None = None
+    commit_visible_ms: float | None = None
+    vector_ready_ms: float | None = None
+    not_ready_duration_ms: float | None = None
+    reparsed_pages: int = 0
+    skipped_pages: int = 0
+    embedded_items: int = 0
+    reused_chunks: int = 0
+    pending_embed_chunks: int = 0
+    updated_at: datetime
+
+
+class IngestLatencyPercentiles(BaseModel):
+    p50: float | None
+    p95: float | None
+
+
+class IngestJobMetrics(BaseModel):
+    total: int
+    counts: dict[IngestJobStatus, int]
+    parse_ms: IngestLatencyPercentiles
+    commit_visible_ms: IngestLatencyPercentiles
+    vector_ready_ms: IngestLatencyPercentiles
+    not_ready_duration_ms: IngestLatencyPercentiles
+    avg_reparsed_pages: float | None
+    avg_embedded_items: float | None
+
+
+class IngestJobList(BaseModel):
+    jobs: list[IngestJobRecord]
+    metrics: IngestJobMetrics
+
+
 class DeleteReceipt(BaseModel):
     collection: str
     lineage_id: str
@@ -368,6 +428,7 @@ SearchDegradationCode = Literal[
     "text_vectors_failed",
     "tree_boost_unavailable",
     "rerank_failed",
+    "lexical_search_failed",
     "rerank_image_unsupported",
     "visual_candidates_unranked",
     "index_empty",
@@ -410,6 +471,25 @@ class SearchHealth(BaseModel):
         return {item.code for item in self.degradations if item.severity == "warning"}
 
 
+class SectionChange(BaseModel):
+    change_type: Literal["added", "removed", "moved", "renamed", "modified"]
+    title: str
+    section_path: str
+    previous_section_path: str | None = None
+    page_a: int | None = None
+    page_b: int | None = None
+    content_changed: bool = False
+
+
+class DocumentSectionChanges(BaseModel):
+    lineage_id: str
+    external_id: str
+    version_a: int
+    version_b: int
+    total_changes: int = 0
+    changes: list[SectionChange] = Field(default_factory=list)
+
+
 class SearchResponse(BaseModel):
     collection: str
     query: str
@@ -430,6 +510,58 @@ class SearchResponse(BaseModel):
     snapshot_tx_time: datetime | None = None
     hits: list[SearchHit] = Field(default_factory=list)
     timings: SearchTimings = Field(default_factory=SearchTimings)
+    section_changes: DocumentSectionChanges | None = None
+
+
+class RoutedSearchRequest(BaseModel):
+    query: str = ""
+    route_mode: RetrievalRouteMode = "auto"
+    version_a: int | None = Field(default=None, ge=1)
+    version_b: int | None = Field(default=None, ge=1)
+    lineage_id: str | None = Field(default=None, min_length=1)
+    external_id: str | None = Field(default=None, min_length=1)
+    lineage_ids: list[str] | None = Field(default=None, min_length=1, max_length=100)
+    section_path: str = ""
+    temporal_mode: SearchTemporalMode = "latest"
+    latency_mode: SearchLatencyMode = "accurate"
+    fusion_mode: FusionMode | None = None
+    tree_boost_enabled: bool = True
+    historical_tree_boost: bool = False
+    at_time: datetime | None = None
+    at_tx_time: datetime | None = None
+    top_k: int = Field(default=5, ge=1, le=30)
+    max_drilldown_sections: int = Field(default=2, ge=1, le=10)
+    max_section_chunks: int = Field(default=12, ge=1, le=50)
+
+
+class TreeDrilldownSection(BaseModel):
+    lineage_id: str
+    external_id: str
+    title: str
+    version: int
+    section_path: str
+    score: float
+    matched_by: list[str]
+    toc_nodes: list[TocNode]
+    chunks: list[ChunkRecord]
+    cross_refs: dict[str, list[CrossRefEdge]]
+    at_time: datetime
+    at_tx_time: datetime
+
+
+class RoutedSearchResponse(BaseModel):
+    requested_mode: RetrievalRouteMode
+    selected_mode: Literal["corpus_hybrid", "tree_drilldown", "blended", "tree_diff"]
+    routing_reason: str
+    routing_signals: dict[str, Any]
+    search: SearchResponse | None = None
+    drilldown: list[TreeDrilldownSection] = Field(default_factory=list)
+    drilldown_status: Literal["not_requested", "ok", "no_visible_content"] = "not_requested"
+    route_ms: float
+    search_ms: float = 0.0
+    drilldown_ms: float = 0.0
+    latency_ms: float
+    section_changes: DocumentSectionChanges | None = None
 
 
 TocDiffStatus = Literal["unchanged", "added", "removed", "modified", "shifted"]
@@ -468,6 +600,7 @@ class VersionCompareResult(BaseModel):
     anchor_changes: list[AnchorEvolutionPair] = Field(default_factory=list)
     lineage_edges: list[LineageEdge] = Field(default_factory=list)
     summary: dict[str, int] = Field(default_factory=dict)
+    section_changes: DocumentSectionChanges | None = None
 
 
 class ProviderHealth(BaseModel):
@@ -655,6 +788,7 @@ class ModelCatalogResponse(BaseModel):
 
 
 class SystemSettingsResponse(BaseModel):
+    lab: LabConfig = Field(default_factory=LabConfig)
     embedding: ProviderRoleSettingsView
     reranker: ProviderRoleSettingsView
     llm: ProviderRoleSettingsView
@@ -685,6 +819,7 @@ class ProviderRoleUpdate(BaseModel):
 
 
 class SystemSettingsUpdateRequest(BaseModel):
+    lab: LabConfig | None = None
     embedding: ProviderRoleUpdate | None = None
     reranker: ProviderRoleUpdate | None = None
     llm: ProviderRoleUpdate | None = None

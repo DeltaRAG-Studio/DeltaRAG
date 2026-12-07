@@ -1,9 +1,11 @@
 services:
   app:
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       DELTARAG_STORAGE_BACKEND: ${DELTARAG_TRANSITION_STORAGE:-sqlite}
       DELTARAG_SQLITE_PATH: /app/data/deltarag.db
       DELTARAG_CAS_DIR: /app/data/blobs
+      JINA_API_KEY: ${JINA_API_KEY:-}
     command:
       - /bin/sh
       - -ec

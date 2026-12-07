@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "benchmark": "LivingDocBench v1",
+  "documents": [
+    {
+      "doc_id": "fips203",
+      "title": "NIST FIPS 203 — ML-KEM",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips203-draft.pdf",
+          "pages": 50,
+          "sha256": "e42caa15e0ce8194f6499608a9b49fa30ce4238fc4cd88852f4b36630df1864e",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.ipd.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips203-final.pdf",
+          "pages": 56,
+          "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        }
+      ],
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "verified_local"
+    },
+    {
+      "doc_id": "fips204",
+      "title": "NIST FIPS 204 — ML-DSA",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips204-draft.pdf",
+          "pages": 56,
+          "sha256": "68d89b94bd248461ce6610b6241c05f1f34ecb462bacf7880a921d3cae41a27a",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.ipd.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips204-final.pdf",
+          "pages": 65,
+          "sha256": "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        }
+      ],
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "verified_local"
+    },
+    {
+      "doc_id": "fips205",
+      "title": "NIST FIPS 205 — SLH-DSA",
+      "versions": [
+        {
+          "version": 1,
+          "path": "stage0/fips205-draft.pdf",
+          "pages": 59,
+          "sha256": "97b3d9bd8d6c1bf82eacd6ba1060957418879b600a0f6511f0ad9f18d2809998",
+          "valid_from": "2023-08-24T00:00:00Z",
+          "known_from": "2023-08-24T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.ipd.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        },
+        {
+          "version": 2,
+          "path": "stage0/fips205-final.pdf",
+          "pages": 61,
+          "sha256": "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+          "valid_from": "2024-08-13T00:00:00Z",
+          "known_from": "2024-08-13T00:00:00Z",
+          "source_url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "time_basis": "Exp 5 day-level replay; draft bytes include a later withdrawal notice."
+        }
+      ],
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "verified_local"
+    },
+    {
+      "doc_id": "rag-survey",
+      "title": "Retrieval-Augmented Generation for Large Language Models — A Survey",
+      "versions": [
+        {
+          "version": 1,
+          "path": "livingdocbench/2312.10997v1.pdf",
+          "pages": 26,
+          "sha256": "c3a866efb9711bb2b25585fed1ac81fb26554528e4d2ab4afb50988947393090",
+          "valid_from": "2023-12-18T00:00:00Z",
+          "known_from": "2023-12-18T00:00:00Z",
+          "source_url": "https://arxiv.org/pdf/2312.10997v1",
+          "license": {
+            "identifier": "arXiv-nonexclusive-distribution-1.0",
+            "evidence_url": "https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html",
+            "redistribution": "source_link_only",
+            "review": "Per-version rights notice: https://arxiv.org/abs/2312.10997v1"
+          },
+          "time_basis": "Exp 5 day-level replay based on the arXiv revision date."
+        },
+        {
+          "version": 2,
+          "path": "livingdocbench/2312.10997v2.pdf",
+          "pages": 28,
+          "sha256": "e4a2e6886ffae9ca87b774498291336f8379bfbed00b5dfdb858a2f3b02d8f1c",
+          "valid_from": "2023-12-29T00:00:00Z",
+          "known_from": "2023-12-29T00:00:00Z",
+          "source_url": "https://arxiv.org/pdf/2312.10997v2",
+          "license": {
+            "identifier": "arXiv-nonexclusive-distribution-1.0",
+            "evidence_url": "https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html",
+            "redistribution": "source_link_only",
+            "review": "Per-version rights notice: https://arxiv.org/abs/2312.10997v2"
+          },
+          "time_basis": "Exp 5 day-level replay based on the arXiv revision date."
+        }
+      ],
+      "domain": "research_revisions",
+      "tier": 2,
+      "status": "verified_local"
+    },
+    {
+      "doc_id": "colpali",
+      "title": "ColPali — Efficient Document Retrieval with Vision Language Models",
+      "versions": [
+        {
+          "version": 1,
+          "path": "livingdocbench/2407.01449v1.pdf",
+          "pages": 20,
+          "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa",
+          "valid_from": "2024-06-27T00:00:00Z",
+          "known_from": "2024-06-27T00:00:00Z",
+          "source_url": "https://arxiv.org/pdf/2407.01449v1",
+          "license": {
+            "identifier": "CC0-1.0",
+            "evidence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "redistribution": "attributed_source_material",
+            "review": "Per-version rights notice: https://arxiv.org/abs/2407.01449v1"
+          },
+          "time_basis": "Exp 5 day-level replay based on the arXiv revision date."
+        },
+        {
+          "version": 2,
+          "path": "livingdocbench/2407.01449v2.pdf",
+          "pages": 20,
+          "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+          "valid_from": "2024-07-02T00:00:00Z",
+          "known_from": "2024-07-02T00:00:00Z",
+          "source_url": "https://arxiv.org/pdf/2407.01449v2",
+          "license": {
+            "identifier": "CC0-1.0",
+            "evidence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "redistribution": "attributed_source_material",
+            "review": "Per-version rights notice: https://arxiv.org/abs/2407.01449v2"
+          },
+          "time_basis": "Exp 5 day-level replay based on the arXiv revision date."
+        }
+      ],
+      "domain": "research_revisions",
+      "tier": 2,
+      "status": "verified_local"
+    },
+    {
+      "doc_id": "nist-sp800-53",
+      "title": "NIST SP 800-53 Security and Privacy Controls",
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "catalog_candidate",
+      "versions": [
+        {
+          "version": 1,
+          "revision": "Rev. 5 updated",
+          "source_url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "metadata": {
+            "publication_date": "2020-12-10"
+          }
+        },
+        {
+          "version": 2,
+          "revision": "Release 5.2.0",
+          "source_url": "https://csrc.nist.gov/News/2025/nist-releases-revision-to-sp-800-53-controls",
+          "license": {
+            "identifier": "US-federal-government-work",
+            "evidence_url": "https://www.nist.gov/open/license",
+            "redistribution": "attributed_source_material",
+            "review": "Verify third-party components, marks and territorial scope separately."
+          },
+          "metadata": {
+            "publication_date": "2025-08-27"
+          }
+        }
+      ]
+    },
+    {
+      "doc_id": "ietf-http-semantics",
+      "title": "HTTP Semantics succession",
+      "domain": "engineering_standards",
+      "tier": 1,
+      "status": "catalog_candidate",
+      "versions": [
+        {
+          "version": 1,
+          "revision": "RFC 7231",
+          "source_url": "https://www.rfc-editor.org/info/rfc7231",
+          "license": {
+            "identifier": "IETF-Trust-Legal-Provisions",
+            "evidence_url": "https://www.ietf.org/process/ipr/",
+            "redistribution": "attributed_source_material",
+            "review": "Retain notices and use unchanged originals. RFC 9110 supersedes multiple RFCs; match only shared scope."
+          },
+          "metadata": {
+            "publication_month": "2014-06"
+          }
+        },
+        {
+          "version": 2,
+          "revision": "RFC 9110",
+          "source_url": "https://www.rfc-editor.org/info/rfc9110",
+          "license": {
+            "identifier": "IETF-Trust-Legal-Provisions",
+            "evidence_url": "https://www.ietf.org/process/ipr/",
+            "redistribution": "attributed_source_material",
+            "review": "Retain notices and use unchanged originals. RFC 9110 supersedes multiple RFCs; match only shared scope."
+          },
+          "metadata": {
+            "publication_month": "2022-06"
+          }
+        }
+      ]
+    },
+    {
+      "doc_id": "edgar-nuburu-fy2023",
+      "title": "Nuburu 2023 Form 10-K and 10-K/A restatement",
+      "domain": "financial_restatements",
+      "tier": 1,
+      "status": "catalog_candidate",
+      "versions": [
+        {
+          "version": 1,
+          "revision": "10-K",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1814215/0000950170-24-044503-index.htm",
+          "license": {
+            "identifier": "SEC-EDGAR-public-filing-reuse",
+            "evidence_url": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
+            "redistribution": "review_required",
+            "review": "Check individual exhibits and rights; observe EDGAR fair-access policy."
+          },
+          "metadata": {
+            "cik": "0001814215",
+            "fiscal_period_end": "2023-12-31",
+            "filing_date": "2024-04-15",
+            "accession": "0000950170-24-044503",
+            "accepted_local": "2024-04-15T17:19:27",
+            "acceptance_timezone": "America/New_York"
+          }
+        },
+        {
+          "version": 2,
+          "revision": "10-K/A amendment 4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1814215/000095017024124234/0000950170-24-124234-index.htm",
+          "license": {
+            "identifier": "SEC-EDGAR-public-filing-reuse",
+            "evidence_url": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
+            "redistribution": "review_required",
+            "review": "Check individual exhibits and rights; observe EDGAR fair-access policy."
+          },
+          "metadata": {
+            "cik": "0001814215",
+            "accession": "0000950170-24-124234",
+            "fiscal_period_end": "2023-12-31",
+            "filing_date": "2024-11-08",
+            "accepted_local": "2024-11-08T17:10:28",
+            "acceptance_timezone": "America/New_York"
+          }
+        }
+      ]
+    },
+    {
+      "doc_id": "fda-q9",
+      "title": "FDA / ICH Quality Risk Management Q9",
+      "domain": "regulation_and_sop",
+      "tier": 2,
+      "status": "catalog_candidate",
+      "versions": [
+        {
+          "version": 1,
+          "revision": "Q9",
+          "source_url": "https://www.govinfo.gov/content/pkg/FR-2023-05-04/pdf/2023-09517.pdf",
+          "license": {
+            "identifier": "FDA-ICH-rights-review",
+            "evidence_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+            "redistribution": "review_required",
+            "review": "FDA publication includes ICH-origin text. Confirm rights at the source document and confirm which artifacts may be redistributed."
+          },
+          "metadata": {
+            "fda_guidance_year": 2006,
+            "source_kind": "FDA Federal Register lineage notice"
+          }
+        },
+        {
+          "version": 2,
+          "revision": "Q9(R1)",
+          "source_url": "https://www.fda.gov/media/167721/download",
+          "license": {
+            "identifier": "FDA-ICH-rights-review",
+            "evidence_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+            "redistribution": "review_required",
+            "review": "FDA publication includes ICH-origin text. Confirm rights at the source document and confirm which artifacts may be redistributed."
+          },
+          "metadata": {
+            "publication_month": "2023-05"
+          }
+        }
+      ]
+    }
+  ]
+}

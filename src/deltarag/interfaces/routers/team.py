@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.request_tenant import bind_request_tenant
 from deltarag.interfaces.requests import (
     AdminCreateUserRequest,
     AdminPolicyUpdateRequest,
@@ -62,6 +63,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def delete_tenant(tenant_id: str, request: Request) -> dict[str, Any]:
         await access.require_admin_user(request)
         log = logging.getLogger(__name__)
+        bind_request_tenant(tenant_id)
         all_cols = await svc.list_collections()
         tenant_cols = [c for c in all_cols if c.tenant_id == tenant_id and c.name != "default"]
         tenant_convs = await svc.storage.list_conversations(limit=1000, tenant_id=tenant_id)
@@ -75,12 +77,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         for col_name in col_names:
             if col_name != "default":
                 try:
-                    target_c = next((c for c in tenant_cols if c.name == col_name), None)
                     await svc.delete_collection(col_name)
-                    if target_c is not None:
-                        await svc.storage.delete_blob_acls_for_resource(
-                            "doc_chunk", target_c.collection_id
-                        )
                 except Exception as exc:
                     log.warning(
                         "Failed deleting collection %s for tenant %s: %s", col_name, tenant_id, exc

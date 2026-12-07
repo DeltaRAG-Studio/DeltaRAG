@@ -19,8 +19,8 @@ const CONTENT: Record<Locale, Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "2. 账号与工作区",
         body: [
-          "首次注册的账号会成为该实例的管理员，并可创建或管理工作区。你应提供真实、可用的联系方式，妥善保管密码、通行密钥与第三方登录凭据。",
-          "工作区管理员可以邀请成员、调整角色、限制注册域名或关闭开放注册；成员应只访问自己被授权的工作区与知识库。",
+          "首次注册的账号会成为该实例的平台管理员，并可创建或管理全部工作区与平台级策略。你应提供真实、可用的联系方式，妥善保管密码、通行密钥与第三方登录凭据。",
+          "平台管理员可以管理用户角色、限制注册域名或关闭开放注册，工作区管理员可在所属工作区内邀请与管理成员；成员应只访问自己被授权的工作区与知识库。",
         ],
       },
       {
@@ -121,8 +121,8 @@ const CONTENT: Record<Locale, Record<"terms" | "privacy", Section[]>> = {
       {
         heading: "2. Accounts and workspaces",
         body: [
-          "The first registered account becomes the instance administrator and may create or manage workspaces. Provide a reachable contact address and keep your password, passkeys, and linked identity credentials safe.",
-          "Workspace administrators can invite members, change roles, restrict email domains, or disable open signup. Members should only access workspaces and knowledge bases they are authorised for.",
+          "The first registered account becomes the platform administrator for this instance and may create or manage all workspaces and platform policies. Provide a reachable contact address and keep your password, passkeys, and linked identity credentials safe.",
+          "Platform administrators can manage user roles, restrict email domains, or disable open signup, while workspace administrators manage invitations within their assigned workspaces. Members should only access workspaces and knowledge bases they are authorised for.",
         ],
       },
       {

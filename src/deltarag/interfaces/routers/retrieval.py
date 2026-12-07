@@ -8,10 +8,12 @@ from deltarag.engine.demo_mode import enforce_demo_rate_limit
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
+    RoutedSearchRequest,
     SearchRequest,
 )
 from deltarag.models import (
     FusionMode,
+    RoutedSearchResponse,
     SearchLatencyMode,
     SearchResponse,
     SearchTemporalMode,
@@ -20,6 +22,19 @@ from deltarag.models import (
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+
+    @router.post("/api/v1/collections/{name}/retrieve", response_model=RoutedSearchResponse)
+    async def retrieve(
+        name: str, body: RoutedSearchRequest, request: Request,
+    ) -> RoutedSearchResponse:
+        enforce_demo_rate_limit(svc, request, bucket="search")
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        try:
+            return await svc.routed_search(collection_name=name, request=body)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.post("/api/v1/collections/{name}/search", response_model=SearchResponse)
     async def search_json(name: str, req: SearchRequest, request: Request) -> SearchResponse:
@@ -33,7 +48,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 latency_mode=req.latency_mode,
                 fusion_mode=req.fusion_mode,
                 tree_boost_enabled=req.tree_boost_enabled,
-                historical_tree_boost=req.historical_tree_boost,
+                historical_tree_boost=(
+                    req.historical_tree_boost if "historical_tree_boost" in req.model_fields_set else None
+                ),
                 at_time=req.at_time,
                 at_tx_time=req.at_tx_time,
                 top_k=req.top_k,
@@ -48,9 +65,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         query: str = Form(default=""),
         temporal_mode: SearchTemporalMode = Form(default="latest"),
         latency_mode: SearchLatencyMode = Form(default="accurate"),
-        fusion_mode: FusionMode = Form(default="rrf"),
+        fusion_mode: FusionMode | None = Form(default=None),
         tree_boost_enabled: bool = Form(default=True),
-        historical_tree_boost: bool = Form(default=False),
+        historical_tree_boost: bool | None = Form(default=None),
         at_time: str | None = Form(default=None),
         at_tx_time: str | None = Form(default=None),
         top_k: int = Form(default=5),
@@ -80,7 +97,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 image_bytes=img_bytes,
                 temporal_mode=temporal_mode,
                 latency_mode=latency_mode,
-                fusion_mode=fusion_mode,
+                fusion_mode=fusion_mode or svc.cfg.engine.default_fusion_mode,
                 tree_boost_enabled=tree_boost_enabled,
                 historical_tree_boost=historical_tree_boost,
                 at_time=parsed_time,

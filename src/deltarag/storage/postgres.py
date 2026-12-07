@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from psycopg import AsyncConnection
+from psycopg import AsyncConnection, sql
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from deltarag.config import StorageConfig
+from deltarag.config import StorageConfig, validate_postgres_rls_role
 from deltarag.models import (
     BBox,
     ChunkRecord,
@@ -29,9 +31,18 @@ from deltarag.models import (
 )
 from deltarag.storage.base import StorageBackend, compute_collection_reuse_stats
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.ingest_schema import ingest_jobs_ddl
+from deltarag.storage.postgres_rls import (
+    check_postgres_rls_role,
+    install_postgres_rls,
+    postgres_connection,
+    setting_rls_scope,
+)
 from deltarag.storage.postgres_vectors import parse_vector, vector_literal
 from deltarag.storage.qdrant_projection import QdrantProjection
 from deltarag.storage.sqlite import _bm25_score_rows
+from deltarag.storage.tenant_context import system_rls_bypass
 
 logger = logging.getLogger(__name__)
 
@@ -65,17 +76,36 @@ class PostgresStorage(StorageBackend):
 
     backend_name = "postgres"
 
-    def __init__(self, dsn: str, default_dim: int = 1024, *, qdrant_cfg: StorageConfig | None = None) -> None:
+    def __init__(
+        self, dsn: str, default_dim: int = 1024, *, qdrant_cfg: StorageConfig | None = None,
+        rls_enabled: bool = False, rls_role: str = "",
+    ) -> None:
         self.dsn = dsn
+        self.rls_enabled = rls_enabled
+        self.rls_role = validate_postgres_rls_role(rls_role)
+        self.rls_enforced = False
+        self.rls_warning = ""
         self.default_dim = default_dim
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
+        self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
 
     @property
     def pool(self) -> AsyncConnectionPool:
         if self._pool is None:
             raise RuntimeError("PostgresStorage not initialized; call await init() first.")
         return self._pool
+
+    def acquire_connection(self, *, migration: bool = False, autocommit: bool = False):
+        return postgres_connection(
+            self.pool, enabled=self.rls_enabled, role="" if migration else self.rls_role,
+            autocommit=autocommit,
+        )
+
+    @asynccontextmanager
+    async def _ingest_connection(self, write: bool):
+        async with self.acquire_connection() as conn, conn.transaction():
+            yield conn
 
     async def init(self) -> None:
         self._pool = AsyncConnectionPool(
@@ -86,8 +116,32 @@ class PostgresStorage(StorageBackend):
             open=False,
         )
         await self._pool.open()
-        async with self.pool.connection() as conn:
+        try:
+            with system_rls_bypass("PostgreSQL startup schema migrations"):
+                await self._initialize_schema()
+        except BaseException:
+            await self.close()
+            raise
+
+    async def _initialize_schema(self) -> None:
+        async with self.acquire_connection(migration=True) as conn:
             await conn.execute("SELECT 1")
+            if self.rls_enabled:
+                if self.rls_role:
+                    await conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(self.rls_role)))
+                self.rls_warning = await check_postgres_rls_role(conn, configured_role=self.rls_role)
+                if self.rls_role:
+                    await conn.execute("RESET ROLE")
+            else:
+                cursor = await conn.execute(
+                    "SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('collections')"
+                )
+                row = await cursor.fetchone()
+                if row and row["relrowsecurity"]:
+                    raise RuntimeError(
+                        "PostgreSQL RLS policies are active; set DELTARAG_POSTGRES_RLS_ENABLED=true."
+                    )
+            await conn.execute(ingest_jobs_ddl(postgres=True))
             if self.qdrant is not None:
                 await self.qdrant.install(conn)
             await conn.execute(
@@ -392,7 +446,9 @@ class PostgresStorage(StorageBackend):
                     WHERE NOT upper_inf(tx_period) AND upper(tx_period) = 'infinity'::timestamptz
                     """
                 )
-            await conn.commit()
+            if self.rls_enabled:
+                await install_postgres_rls(conn)
+        self.rls_enforced = self.rls_enabled and not self.rls_warning
 
     async def close(self) -> None:
         if self._pool is not None:
@@ -520,7 +576,7 @@ class PostgresStorage(StorageBackend):
         rerank_profile_id: str = "",
         requires_vision: bool = False,
     ) -> CollectionInfo:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 INSERT INTO collections (
@@ -529,7 +585,7 @@ class PostgresStorage(StorageBackend):
                     rerank_profile_id, requires_vision
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+                ON CONFLICT (name) DO NOTHING
                 RETURNING *
                 """,
                 (
@@ -548,12 +604,16 @@ class PostgresStorage(StorageBackend):
                 ),
             )
             row = await cur.fetchone()
+            if row is None:
+                cursor = await conn.execute("SELECT * FROM collections WHERE name = %s", (name,))
+                row = await cursor.fetchone()
+                if row is None:
+                    raise ValueError(f"Collection name '{name}' is already in use.")
             await conn.commit()
-            assert row is not None
             return await self._enrich_collection(conn, row)
 
     async def update_collection_tenant(self, name: str, tenant_id: str) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "UPDATE collections SET tenant_id = %s WHERE name = %s",
                 (tenant_id, name),
@@ -567,7 +627,7 @@ class PostgresStorage(StorageBackend):
         new_name: str | None = None,
         description: str | None = None,
     ) -> CollectionInfo | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             current = await (
                 await conn.execute("SELECT description FROM collections WHERE name = %s", (name,))
             ).fetchone()
@@ -592,18 +652,31 @@ class PostgresStorage(StorageBackend):
             await conn.commit()
         return await self.get_collection(target)
 
+    async def find_collection_owner(self, name: str) -> str | None:
+        async with self.acquire_connection() as conn:
+            cursor = await conn.execute("SELECT tenant_id FROM collections WHERE name = %s", (name,))
+            row = await cursor.fetchone()
+            return row["tenant_id"] if row else None
+
     async def get_collection(self, name: str) -> CollectionInfo | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (await conn.execute("SELECT * FROM collections WHERE name = %s", (name,))).fetchone()
             return await self._enrich_collection(conn, row) if row else None
 
+    async def get_collection_by_id(self, collection_id: str) -> CollectionInfo | None:
+        async with self.acquire_connection() as conn:
+            row = await (await conn.execute(
+                "SELECT * FROM collections WHERE collection_id = %s::uuid", (collection_id,)
+            )).fetchone()
+            return await self._enrich_collection(conn, row) if row else None
+
     async def list_collections(self) -> list[CollectionInfo]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (await conn.execute("SELECT * FROM collections ORDER BY created_at DESC")).fetchall()
             return [await self._enrich_collection(conn, r) for r in rows]
 
     async def delete_collection(self, name: str) -> list[str]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (await conn.execute("SELECT collection_id FROM collections WHERE name = %s", (name,))).fetchone()
             if not row:
                 return []
@@ -619,6 +692,11 @@ class PostgresStorage(StorageBackend):
                 (cid, cid, cid),
             )
             blobs = [r["blob_uri"] for r in await bcur.fetchall()]
+            await conn.execute(
+                "DELETE FROM blob_acl WHERE (resource_kind = 'doc_chunk' AND resource_id = %s) "
+                "OR (resource_kind = 'editor_image' AND resource_id LIKE %s)",
+                (str(cid), f"{cid}:%"),
+            )
             await conn.execute("DELETE FROM collections WHERE collection_id = %s", (cid,))
             purged = await self._decrement_blobs(conn, blobs)
             await conn.commit()
@@ -637,7 +715,7 @@ class PostgresStorage(StorageBackend):
         rerank_profile_id: str = "",
         requires_vision: bool | None = None,
     ) -> list[str]:
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             await conn.execute(
                 "SELECT collection_id FROM collections WHERE collection_id = %s::uuid FOR UPDATE",
                 (collection_id,),
@@ -656,6 +734,7 @@ class PostgresStorage(StorageBackend):
             await conn.execute(
                 "DELETE FROM doc_lineages WHERE collection_id = %s::uuid", (collection_id,)
             )
+            await conn.execute("DELETE FROM ingest_jobs WHERE collection_id = %s::uuid", (collection_id,))
             await conn.execute(
                 "UPDATE collections SET churn_deletes = 0, embed_provider = %s, "
                 "embed_model = %s, embedding_dim = %s, embedding_profile_id = %s, "
@@ -727,7 +806,7 @@ class PostgresStorage(StorageBackend):
         )
 
     async def get_lineage_by_external_id(self, collection_id: str, external_id: str) -> DocLineage | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute(
                     "SELECT * FROM doc_lineages WHERE collection_id = %s AND external_id = %s",
@@ -737,7 +816,7 @@ class PostgresStorage(StorageBackend):
             return await self._row_to_lineage(conn, row) if row else None
 
     async def get_lineage(self, lineage_id: str) -> DocLineage | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute("SELECT * FROM doc_lineages WHERE lineage_id = %s", (lineage_id,))
             ).fetchone()
@@ -748,12 +827,12 @@ class PostgresStorage(StorageBackend):
         if not include_deleted:
             sql += " AND is_deleted = FALSE"
         sql += " ORDER BY updated_at DESC"
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (await conn.execute(sql, (collection_id,))).fetchall()
             return [await self._row_to_lineage(conn, r) for r in rows]
 
     async def get_active_chunks_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 SELECT c.*, c.embedding::text AS embedding, l.title AS doc_title,
@@ -773,7 +852,7 @@ class PostgresStorage(StorageBackend):
 
     async def get_live_facts_for_lineage(self, lineage_id: str) -> list[ChunkRecord]:
         out: list[ChunkRecord] = []
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             for table, status in [
                 ("chunks_active", "CURRENT"),
                 ("chunks_staged", "STAGED"),
@@ -806,7 +885,7 @@ class PostgresStorage(StorageBackend):
         external_id = lin.external_id if lin else ""
         collection_id = lin.collection_id if lin else ""
 
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 SELECT * FROM doc_version_chunks
@@ -887,7 +966,7 @@ class PostgresStorage(StorageBackend):
         )
 
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute(
                     "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
@@ -898,7 +977,7 @@ class PostgresStorage(StorageBackend):
             return await self._row_to_version(row) if row else None
 
     async def get_version_markdown(self, lineage_id: str, version: int) -> str | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cursor = await conn.execute(
                 "SELECT source_markdown FROM doc_versions WHERE lineage_id = %s::uuid AND version = %s",
                 (lineage_id, version),
@@ -907,7 +986,7 @@ class PostgresStorage(StorageBackend):
             return row["source_markdown"] if row else None
 
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "
@@ -925,7 +1004,7 @@ class PostgresStorage(StorageBackend):
         from_version_exclusive: int | None = None,
         to_version_inclusive: int | None = None,
     ) -> list[LineageEdge]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             if from_version_exclusive is not None and to_version_inclusive is not None:
                 rows = await (
                     await conn.execute(
@@ -971,7 +1050,7 @@ class PostgresStorage(StorageBackend):
         if not cache_keys:
             return {}
         unique_keys = list(dict.fromkeys(cache_keys))
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -994,7 +1073,7 @@ class PostgresStorage(StorageBackend):
     ) -> None:
         if not entries:
             return
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             for key, model_fp, dim, vec in entries:
                 await conn.execute(
                     """
@@ -1008,7 +1087,7 @@ class PostgresStorage(StorageBackend):
     async def get_cross_refs_for_chunks(self, chunk_ids: list[str]) -> dict[str, list[CrossRefEdge]]:
         if not chunk_ids:
             return {}
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     "SELECT * FROM cross_ref_edges WHERE source_chunk_id = ANY(%s::uuid[])",
@@ -1027,7 +1106,7 @@ class PostgresStorage(StorageBackend):
             return out
 
     async def get_recent_commits(self, collection_id: str, limit: int = 20) -> list[dict[str, Any]]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -1287,12 +1366,13 @@ class PostgresStorage(StorageBackend):
         embedding_jobs: list[dict[str, Any]] | None = None,
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
+        ingest_commit: IngestCommit | None = None,
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
         fps_json = json.dumps(page_fingerprints, ensure_ascii=False)
 
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             async with conn.transaction():
                 existing = await (
                     await conn.execute(
@@ -1673,6 +1753,9 @@ class PostgresStorage(StorageBackend):
                         ),
                     )
 
+                if ingest_commit is not None:
+                    await self.ingest_jobs.record_ingest_commit(conn, ingest_commit, lineage_id, new_ver)
+
             lineage = await self._row_to_lineage(conn, lrow)
             return lineage, new_ver
 
@@ -1689,7 +1772,7 @@ class PostgresStorage(StorageBackend):
         _ = is_staged
         vlit = vector_literal(embedding)
         updated = 0
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             for table in ("chunks_active", "chunks_staged", "chunks_history"):
                 if anchor_id:
                     cur = await conn.execute(
@@ -1729,7 +1812,7 @@ class PostgresStorage(StorageBackend):
             return set()
         ts_now = ensure_utc(as_of_valid or datetime.now(UTC))
         unique_ids = list(dict.fromkeys(chunk_ids))
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -1751,7 +1834,7 @@ class PostgresStorage(StorageBackend):
         self, lineage_id: str, as_of: datetime | None = None
     ) -> int | None:
         ts_now = ensure_utc(as_of or datetime.now(UTC))
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute(
                     """
@@ -1780,7 +1863,7 @@ class PostgresStorage(StorageBackend):
         affected_lineages: set[str] = set()
         promoted = 0
 
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             # Fast-path read check to avoid write transaction when nothing is due
             due_s = await (
                 await conn.execute(
@@ -1937,7 +2020,7 @@ class PostgresStorage(StorageBackend):
         return promoted
 
     async def soft_delete_lineage(self, lineage_id: str, deleted_at: datetime) -> int:
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             lrow = await (
                 await conn.execute(
                     "SELECT collection_id, updated_at FROM doc_lineages WHERE lineage_id = %s::uuid FOR UPDATE",
@@ -1985,7 +2068,7 @@ class PostgresStorage(StorageBackend):
             return moved
 
     async def hard_delete_lineage(self, lineage_id: str) -> tuple[int, list[str]]:
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             bcur = await conn.execute(
                 """
                 SELECT blob_uri FROM chunks_active WHERE lineage_id = %s::uuid AND blob_uri IS NOT NULL
@@ -2028,7 +2111,7 @@ class PostgresStorage(StorageBackend):
             except Exception as exc:
                 logger.warning("Qdrant recall unavailable; falling back to PostgreSQL: %s", exc)
         vlit = vector_literal(query_vec)
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             await conn.execute("SET LOCAL hnsw.iterative_scan = 'relaxed_order'")
             mod_clause = "AND c.modality = %s" if modality else ""
             params: list[Any] = [vlit, collection_id, ts_now]
@@ -2063,10 +2146,13 @@ class PostgresStorage(StorageBackend):
         *,
         as_of_valid: datetime | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
-        if not query_text.strip():
+        # Search words as literals so field syntax, wildcards, and Boolean operators
+        # from user input cannot change the Tantivy query grammar.
+        lexical_query = " OR ".join(f'"{token}"' for token in re.findall(r"[^\W_]+", query_text))
+        if not lexical_query:
             return []
         ts_now = _utc(as_of_valid or datetime.now(UTC))
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 SELECT c.*, l.title AS doc_title, l.external_id AS external_id,
@@ -2079,7 +2165,7 @@ class PostgresStorage(StorageBackend):
                 ORDER BY score DESC
                 LIMIT %s
                 """,
-                (collection_id, ts_now, query_text, query_text, top_k),
+                (collection_id, ts_now, lexical_query, lexical_query, top_k),
             )
             return [
                 (self._row_to_chunk(r, status="CURRENT"), round(float(r["score"]), 6))
@@ -2124,7 +2210,7 @@ class PostgresStorage(StorageBackend):
             )
         """
 
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             text_hits: list[tuple[ChunkRecord, float]] = []
             vis_hits: list[tuple[ChunkRecord, float]] = []
             if query_vec:
@@ -2172,7 +2258,12 @@ class PostgresStorage(StorageBackend):
                 l_cur = await conn.execute(
                     f"""
                     {pit_cte}
-                    SELECT p.*, l.title AS doc_title, l.external_id AS external_id
+                    SELECT p.chunk_id, p.collection_id, p.lineage_id, p.anchor_id, p.version,
+                           p.generation, p.modality, p.exact_hash, p.perceptual_hash,
+                           p.section_path, p.text_content, p.blob_uri, p.hi_res_blob_uri,
+                           p.page_num, p.bbox, p.valid_period, p.tx_period, p.embed_status,
+                           p.ocr_model, p.ocr_confidence, p.needs_visual_verification, p.status,
+                           l.title AS doc_title, l.external_id AS external_id
                     FROM pit p
                     JOIN doc_lineages l ON p.lineage_id = l.lineage_id
                     """,
@@ -2187,7 +2278,7 @@ class PostgresStorage(StorageBackend):
             return text_hits, vis_hits, lex_hits
 
     async def get_active_toc_vectors(self, collection_id: str) -> list[TocNodeVector]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -2214,7 +2305,7 @@ class PostgresStorage(StorageBackend):
         if not versions:
             return []
         lineages, revisions = zip(*sorted(versions), strict=True)
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 SELECT tv.*, tv.anchor_embedding::text AS anchor_embedding, k.embedding_dim
@@ -2261,7 +2352,7 @@ class PostgresStorage(StorageBackend):
         ts_now = ensure_utc(as_of_valid or datetime.now(UTC))
         out: list[ChunkRecord] = []
         seen: set[str] = set()
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             for lid, sec_path in section_keys:
                 rows = await (
                     await conn.execute(
@@ -2296,7 +2387,7 @@ class PostgresStorage(StorageBackend):
     ) -> None:
         if not toc_vectors:
             return
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             for tv in toc_vectors:
                 await conn.execute(
                     """
@@ -2327,7 +2418,7 @@ class PostgresStorage(StorageBackend):
                 )
 
     async def has_pending_embeddings(self, collection_id: str) -> bool:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute(
                     "SELECT 1 FROM chunks_active WHERE collection_id = %s::uuid AND embed_status = 'PENDING' LIMIT 1",
@@ -2337,7 +2428,7 @@ class PostgresStorage(StorageBackend):
             return row is not None
 
     async def embedding_readiness(self, collection_id: str) -> dict[str, int]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -2357,7 +2448,7 @@ class PostgresStorage(StorageBackend):
         return counts
 
     async def get_anchor_chain(self, collection_id: str, anchor_id: str) -> list[ChunkRecord]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -2399,9 +2490,34 @@ class PostgresStorage(StorageBackend):
                 ("chunks_history", "SUPERSEDED"),
             )
         ]
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cursor = await conn.execute(" UNION ALL ".join(queries), args * len(queries))
             return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
+
+    async def list_visible_outlines(
+        self, collection_id: str, valid: datetime, tx: datetime
+    ) -> list[tuple[str, int, str, list[TocNode]]]:
+        facts = " UNION ALL ".join(
+            f"""SELECT lineage_id, version FROM {table}
+                WHERE collection_id = %s::uuid AND valid_period @> %s::timestamptz AND tx_period @> %s::timestamptz"""
+            for table in ("chunks_active", "chunks_staged", "chunks_history")
+        )
+        query = f"""
+            WITH visible AS (
+                SELECT lineage_id, MAX(version) AS version FROM ({facts}) facts GROUP BY lineage_id
+            )
+            SELECT v.lineage_id, v.version, l.external_id, d.toc_tree
+            FROM visible v JOIN doc_versions d USING (lineage_id, version)
+            JOIN doc_lineages l ON l.lineage_id = v.lineage_id
+        """
+        args = [collection_id, valid, tx]
+        async with self.acquire_connection() as conn:
+            rows = await (await conn.execute(query, args * 3)).fetchall()
+        return [
+            (str(row["lineage_id"]), row["version"], row["external_id"],
+             [TocNode.model_validate(node) for node in row["toc_tree"]])
+            for row in rows
+        ]
 
     async def get_section_chunks(
         self, lineage_id: str, version: int, section_path_prefix: str = ""
@@ -2414,10 +2530,11 @@ class PostgresStorage(StorageBackend):
 
     async def compact_index(self, collection_id: str) -> dict[str, Any]:
         t0 = time.perf_counter()
-        async with self.pool.connection() as conn:
-            await conn.set_autocommit(True)
-            await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_text")
-            await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_visual")
+        with system_rls_bypass("Reindex fixed PostgreSQL HNSW indexes as schema owner"):
+            async with self.acquire_connection(migration=True, autocommit=True) as conn:
+                await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_text")
+                await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_visual")
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "UPDATE collections SET churn_deletes = 0 WHERE collection_id = %s::uuid",
                 (collection_id,),
@@ -2442,7 +2559,7 @@ class PostgresStorage(StorageBackend):
         rerank_profile_id: str = "",
         requires_vision: bool | None = None,
     ) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             assignments = [
                 "embed_provider = %s",
                 "embed_model = %s",
@@ -2479,7 +2596,7 @@ class PostgresStorage(StorageBackend):
         embed_model: str,
         embedding_dim: int,
     ) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 UPDATE collections
@@ -2490,33 +2607,35 @@ class PostgresStorage(StorageBackend):
             )
 
     async def get_setting(self, key: str) -> tuple[dict[str, Any], datetime] | None:
-        async with self.pool.connection() as conn:
-            row = await (
-                await conn.execute(
-                    "SELECT value_json, updated_at FROM system_settings WHERE key = %s",
-                    (key,),
-                )
-            ).fetchone()
-            if row is None:
-                return None
-            val = row["value_json"]
-            if isinstance(val, str):
-                val = json.loads(val)
-            return dict(val or {}), _utc(row["updated_at"])
+        with setting_rls_scope(key):
+            async with self.acquire_connection() as conn:
+                row = await (
+                    await conn.execute(
+                        "SELECT value_json, updated_at FROM system_settings WHERE key = %s",
+                        (key,),
+                    )
+                ).fetchone()
+                if row is None:
+                    return None
+                val = row["value_json"]
+                if isinstance(val, str):
+                    val = json.loads(val)
+                return dict(val or {}), _utc(row["updated_at"])
 
     async def put_setting(self, key: str, value: dict[str, Any]) -> datetime:
         now = datetime.now(UTC)
-        async with self.pool.connection() as conn:
-            await conn.execute(
-                """
-                INSERT INTO system_settings (key, value_json, updated_at)
-                VALUES (%s, %s::jsonb, %s)
-                ON CONFLICT (key) DO UPDATE SET
-                    value_json = EXCLUDED.value_json,
-                    updated_at = EXCLUDED.updated_at
-                """,
-                (key, json.dumps(value, ensure_ascii=False), now),
-            )
+        with setting_rls_scope(key):
+            async with self.acquire_connection() as conn:
+                await conn.execute(
+                    """
+                    INSERT INTO system_settings (key, value_json, updated_at)
+                    VALUES (%s, %s::jsonb, %s)
+                    ON CONFLICT (key) DO UPDATE SET
+                        value_json = EXCLUDED.value_json,
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    (key, json.dumps(value, ensure_ascii=False), now),
+                )
         return now
 
     async def compare_and_put_setting(
@@ -2524,20 +2643,21 @@ class PostgresStorage(StorageBackend):
     ) -> bool:
         payload = json.dumps(value, ensure_ascii=False)
         now = datetime.now(UTC)
-        async with self.pool.connection() as conn:
-            if expected is None:
-                cursor = await conn.execute(
-                    "INSERT INTO system_settings (key, value_json, updated_at) "
-                    "VALUES (%s, %s::jsonb, %s) ON CONFLICT(key) DO NOTHING",
-                    (key, payload, now),
-                )
-            else:
-                cursor = await conn.execute(
-                    "UPDATE system_settings SET value_json = %s::jsonb, updated_at = %s "
-                    "WHERE key = %s AND updated_at = %s",
-                    (payload, now, key, expected),
-                )
-            return cursor.rowcount == 1
+        with setting_rls_scope(key):
+            async with self.acquire_connection() as conn:
+                if expected is None:
+                    cursor = await conn.execute(
+                        "INSERT INTO system_settings (key, value_json, updated_at) "
+                        "VALUES (%s, %s::jsonb, %s) ON CONFLICT(key) DO NOTHING",
+                        (key, payload, now),
+                    )
+                else:
+                    cursor = await conn.execute(
+                        "UPDATE system_settings SET value_json = %s::jsonb, updated_at = %s "
+                        "WHERE key = %s AND updated_at = %s",
+                        (payload, now, key, expected),
+                    )
+                return cursor.rowcount == 1
 
     async def create_conversation(
         self,
@@ -2550,7 +2670,7 @@ class PostgresStorage(StorageBackend):
         owner_user_id: str = "",
     ) -> dict[str, Any]:
         now = datetime.now(UTC)
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 INSERT INTO chat_conversations (
@@ -2589,7 +2709,7 @@ class PostgresStorage(StorageBackend):
             params.append(owner_user_id)
         where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
         params.append(limit)
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     f"""
@@ -2626,7 +2746,7 @@ class PostgresStorage(StorageBackend):
         tenant_id: str,
         owner_user_id: str = "",
     ) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 UPDATE chat_conversations
@@ -2638,8 +2758,16 @@ class PostgresStorage(StorageBackend):
             )
             await conn.commit()
 
+    async def find_conversation_owner(self, conversation_id: str) -> str | None:
+        async with self.acquire_connection() as conn:
+            cursor = await conn.execute(
+                "SELECT tenant_id FROM chat_conversations WHERE conversation_id = %s", (conversation_id,)
+            )
+            row = await cursor.fetchone()
+            return row["tenant_id"] if row else None
+
     async def get_conversation(self, conversation_id: str) -> dict[str, Any] | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             r = await (
                 await conn.execute(
                     "SELECT * FROM chat_conversations WHERE conversation_id = %s",
@@ -2674,7 +2802,7 @@ class PostgresStorage(StorageBackend):
         new_model = model if model is not None else existing["model"]
         new_col = collection_name if collection_name is not None else existing["collection_name"]
         now = datetime.now(UTC)
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 UPDATE chat_conversations
@@ -2721,7 +2849,7 @@ class PostgresStorage(StorageBackend):
     ) -> dict[str, Any]:
         token = uuid.uuid4().hex
         clean_tids = sorted({tid for tid in tenant_ids if tid})
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "DELETE FROM conversation_shares WHERE conversation_id = %s",
                 (conversation_id,),
@@ -2750,7 +2878,7 @@ class PostgresStorage(StorageBackend):
             return self._row_to_share(row)
 
     async def get_conversation_share(self, conversation_id: str) -> dict[str, Any] | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 "SELECT * FROM conversation_shares WHERE conversation_id = %s",
                 (conversation_id,),
@@ -2759,7 +2887,7 @@ class PostgresStorage(StorageBackend):
         return self._row_to_share(row) if row else None
 
     async def get_share_by_token(self, token: str) -> dict[str, Any] | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 "SELECT * FROM conversation_shares WHERE token = %s",
                 (token,),
@@ -2768,7 +2896,7 @@ class PostgresStorage(StorageBackend):
         return self._row_to_share(row) if row else None
 
     async def delete_conversation_share(self, conversation_id: str) -> bool:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 "DELETE FROM conversation_shares WHERE conversation_id = %s",
                 (conversation_id,),
@@ -2787,7 +2915,7 @@ class PostgresStorage(StorageBackend):
         created_by: str,
         scopes: list[str],
     ) -> dict[str, Any]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 INSERT INTO api_keys (
@@ -2835,7 +2963,7 @@ class PostgresStorage(StorageBackend):
         }
 
     async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     "SELECT * FROM api_keys WHERE tenant_id = %s ORDER BY created_at DESC",
@@ -2845,7 +2973,7 @@ class PostgresStorage(StorageBackend):
         return [self._row_to_api_key(row) for row in rows]
 
     async def get_api_key_by_hash(self, key_hash: str) -> dict[str, Any] | None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             row = await (
                 await conn.execute(
                     "SELECT * FROM api_keys WHERE key_hash = %s",
@@ -2855,7 +2983,7 @@ class PostgresStorage(StorageBackend):
         return self._row_to_api_key(row) if row else None
 
     async def touch_api_key(self, key_id: str) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "UPDATE api_keys SET last_used_at = now() WHERE key_id = %s",
                 (key_id,),
@@ -2863,7 +2991,7 @@ class PostgresStorage(StorageBackend):
             await conn.commit()
 
     async def revoke_api_key(self, key_id: str, tenant_id: str) -> bool:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 "UPDATE api_keys SET revoked_at = now() WHERE key_id = %s AND tenant_id = %s "
                 "AND revoked_at IS NULL",
@@ -2875,7 +3003,7 @@ class PostgresStorage(StorageBackend):
     async def record_usage(self, events: list[dict[str, Any]]) -> None:
         if not events:
             return
-        async with self.pool.connection() as conn, conn.cursor() as cursor:
+        async with self.acquire_connection() as conn, conn.cursor() as cursor:
             await cursor.executemany(
                 """
                 INSERT INTO usage_events (
@@ -2925,12 +3053,12 @@ class PostgresStorage(StorageBackend):
             sql += " AND user_id = %s"
             params.append(user_id)
         sql += " GROUP BY day, source, provider, model, user_id ORDER BY day DESC"
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (await conn.execute(sql, tuple(params))).fetchall()
         return [dict(row) for row in rows]
 
     async def delete_conversation(self, conversation_id: str) -> bool:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "DELETE FROM conversation_shares WHERE conversation_id = %s",
                 (conversation_id,),
@@ -2942,7 +3070,7 @@ class PostgresStorage(StorageBackend):
             return cur.rowcount > 0
 
     async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 "DELETE FROM chat_messages WHERE conversation_id = %s AND message_id = %s",
                 (conversation_id, message_id),
@@ -2950,14 +3078,14 @@ class PostgresStorage(StorageBackend):
             return cur.rowcount > 0
 
     async def save_chat_follow_ups(self, conversation_id: str, message_id: str, questions: list[str]) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "UPDATE chat_messages SET follow_ups_json = %s::jsonb WHERE conversation_id = %s AND message_id = %s",
                 (json.dumps(questions, ensure_ascii=False), conversation_id, message_id),
             )
 
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
                 await conn.execute(
                     """
@@ -3001,7 +3129,7 @@ class PostgresStorage(StorageBackend):
         now = datetime.now(UTC)
         tc = tool_calls or []
         att = attachments or []
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 INSERT INTO chat_messages (
@@ -3051,7 +3179,7 @@ class PostgresStorage(StorageBackend):
         owner_user_id: str = "",
     ) -> None:
         norm_uri = blob_uri.lstrip("/")
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 """
                 INSERT INTO blob_acl (
@@ -3067,9 +3195,9 @@ class PostgresStorage(StorageBackend):
 
     async def list_blob_acls(self, blob_uri: str) -> list[dict[str, Any]]:
         norm_uri = blob_uri.lstrip("/")
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             rows = await (
-                await conn.execute("SELECT * FROM blob_acl WHERE blob_uri = %s", (norm_uri,))
+                await conn.execute("SELECT * FROM blob_acl WHERE blob_uri = %s AND resource_kind <> 'doc_chunk'", (norm_uri,))
             ).fetchall()
             out = [
                 {
@@ -3081,6 +3209,7 @@ class PostgresStorage(StorageBackend):
                 }
                 for r in rows
             ]
+            # Derive document access from surviving chunks, including historical versions.
             doc_rows = await (
                 await conn.execute(
                     """
@@ -3115,7 +3244,7 @@ class PostgresStorage(StorageBackend):
     async def delete_blob_acls_for_resource(
         self, resource_kind: str, resource_id: str
     ) -> None:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             await conn.execute(
                 "DELETE FROM blob_acl WHERE resource_kind = %s AND resource_id = %s",
                 (resource_kind, resource_id),
@@ -3127,7 +3256,7 @@ class PostgresStorage(StorageBackend):
 
         inserted = 0
         now = datetime.now(UTC)
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             for tbl, is_staged in (
                 ("chunks_active", False),
                 ("chunks_staged", True),
@@ -3206,7 +3335,7 @@ class PostgresStorage(StorageBackend):
         now = datetime.now(UTC)
         lease_until = now + timedelta(seconds=lease_seconds)
         lease_token = str(uuid.uuid4())
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             params: list[Any] = [embedding_spec, job_kind, now, now]
             extra_sql = ""
             if chunk_ids:
@@ -3272,8 +3401,8 @@ class PostgresStorage(StorageBackend):
                 for r in rows
             ]
 
-    async def complete_embedding_job(self, job_id: str, lease_token: str) -> bool:
-        async with self.pool.connection() as conn:
+    async def complete_embedding_job(self, job_id: str, lease_token: str, *, embedded_items: int = 0) -> bool:
+        async with self.acquire_connection() as conn:
             cur = await conn.execute(
                 """
                 UPDATE embedding_jobs
@@ -3283,6 +3412,8 @@ class PostgresStorage(StorageBackend):
                 """,
                 (job_id, lease_token),
             )
+            if cur.rowcount:
+                await self.ingest_jobs.count_embedded_items(conn, job_id, embedded_items)
             await conn.commit()
             return cur.rowcount > 0
 
@@ -3297,7 +3428,7 @@ class PostgresStorage(StorageBackend):
     ) -> bool:
         now = datetime.now(UTC)
         safe_err = (error or "")[:500]
-        async with self.pool.connection() as conn, conn.transaction():
+        async with self.acquire_connection() as conn, conn.transaction():
             row = await (
                 await conn.execute(
                     "SELECT * FROM embedding_jobs WHERE job_id = %s AND lease_token = %s FOR UPDATE",
@@ -3343,7 +3474,7 @@ class PostgresStorage(StorageBackend):
     async def count_open_chunk_jobs(
         self, lineage_id: str, version: int | None = None
     ) -> int:
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             if version is not None:
                 row = await (
                     await conn.execute(
@@ -3376,7 +3507,7 @@ class PostgresStorage(StorageBackend):
             return []
         chunk_ids = [c.chunk_id for c in base_chunks]
         vec_by_id: dict[str, tuple[list[float] | None, str]] = {}
-        async with self.pool.connection() as conn:
+        async with self.acquire_connection() as conn:
             for tbl in ("chunks_active", "chunks_staged", "chunks_history"):
                 rows = await (
                     await conn.execute(

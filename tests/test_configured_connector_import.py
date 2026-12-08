@@ -7,6 +7,7 @@ import time
 from datetime import UTC, datetime
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 from test_connector_api import _config, _github, _register
 
@@ -99,3 +100,58 @@ def _wait_for(client: TestClient, url: str, headers: dict) -> dict:
         assert job["status"] in {"queued", "running"}, job
         time.sleep(0.05)
     raise AssertionError("Connector import did not finish")
+
+
+@pytest.mark.parametrize(
+    ("selection", "deny_at_download", "poll_requests"),
+    [("folder", False, 1), ("file", False, 1), ("file", True, 5)],
+)
+def test_revoked_upstream_access_stops_watcher(tmp_path, monkeypatch, selection, deny_at_download, poll_requests):
+    remote = "docs/runbooks/policy.md"
+    response = {"type": "file", "name": "policy.md", "path": remote, "sha": "b" * 40,
+                "content": "IyBQb2xpY3kK", "encoding": "base64"}
+    revoked = False
+    calls = 0
+
+    def upstream(request):
+        nonlocal calls
+        calls += 1
+        is_file = request.url.path.endswith("/" + remote)
+        if revoked and (not deny_at_download or is_file):
+            return httpx.Response(401, json={"message": "Bad credentials"})
+        if request.url.path.endswith("/contents/docs"):
+            payload = [{"type": "dir", "name": "runbooks", "path": "docs/runbooks"}]
+        else:
+            found = {**response, "sha": "c" * 40} if revoked else response
+            payload = found if is_file else [found]
+        return httpx.Response(200, json=payload)
+
+    monkeypatch.setattr(open_client, "transport", httpx.MockTransport(upstream), raising=False)
+    service = DeltaRAGService(_config(tmp_path))
+    endpoint = "/api/v1/collections/default/connector-imports"
+    with TestClient(create_app(service)) as client:
+        admin = _register(client, "owner")
+        saved = client.post("/api/v1/workspaces/default/connectors", headers=admin, json=_github(None))
+        assert saved.is_success, saved.text
+        created = client.post(endpoint, headers=admin, json={
+            "resource_id": saved.json()["id"], "scope_type": "workspace",
+            "acknowledge_reader_access": True, "watch": True,
+            "selections": [{"remote_id": "docs/runbooks" if selection == "folder" else remote, "kind": selection}],
+        })
+        assert created.status_code == 202, created.text
+        initial = created.json()
+        _wait_for(client, f"{endpoint}/{initial['job_id']}", admin)
+        revoked = True
+        before = calls
+        watch_url = f"{endpoint}/watchers/{initial['watch_id']}"
+        assert client.post(watch_url, headers=admin, json={"action": "resume"}).is_success
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            watcher = client.get(f"{endpoint}/watchers", headers=admin).json()["watchers"][0]
+            if watcher["status"] == "stopped":
+                break
+            time.sleep(0.05)
+        assert watcher["status"] == "stopped"
+        assert calls == before + poll_requests
+        docs = client.get("/api/v1/collections/default/documents", headers=admin).json()
+        assert len(docs) == 1 and docs[0]["current_version"] == 1

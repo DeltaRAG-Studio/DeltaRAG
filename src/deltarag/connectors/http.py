@@ -37,6 +37,11 @@ def guard_request(url: str, hosts: set[str]) -> None:
 
 
 def _raise_status(response: httpx.Response) -> None:
+    if response.status_code == 403 and (
+        response.headers.get("Retry-After")
+        or response.headers.get("X-RateLimit-Remaining") == "0"
+    ):
+        raise ProviderFailure("provider")
     if response.status_code in {401, 403}:
         raise ProviderFailure("auth")
     if response.status_code == 404:

@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from deltarag.connectors.importing.authz import background_gate, resolve_job_connector
-from deltarag.connectors.importing.catalog import ConnectorReadError
+from deltarag.connectors.importing.catalog import ConnectorDenied, ConnectorReadError
 from deltarag.connectors.importing.ids import public_error, record_failure
 from deltarag.connectors.importing.staging import resume_inflight, settle_ingest, stage_file
 from deltarag.connectors.importing.store import (
@@ -72,11 +72,13 @@ async def _note_watch(svc: Any, job: dict[str, Any]) -> None:
     def mutate(current: dict[str, Any]) -> dict[str, Any]:
         current["revisions"] = {**dict(current.get("revisions") or {}), **revisions}
         current["poll_job_id"] = ""
-        if current.get("status") == "paused" or job["trigger"] != "watch":
+        if current.get("status") == "paused":
             return current
         if job["status"] == "stopped":
             current["status"] = "stopped"
             current["last_error"] = str(job.get("error") or "stopped")
+            return current
+        if job["trigger"] != "watch":
             return current
         retrying = job["status"] == "failed" and int(job["attempts"]) >= MAX_ATTEMPTS
         current["retry"] = int(current.get("retry") or 0) + 1 if retrying else 0
@@ -118,6 +120,9 @@ async def _advance(svc: Any, job: dict[str, Any], connector: Any) -> None:
     await resume_inflight(svc, job)
     try:
         files = await take_slice(connector.reader, job)
+    except ConnectorDenied:
+        job["status"], job["error"] = "stopped", "connector_denied"
+        return
     except ConnectorReadError:
         job["attempts"] += 1
         if int(job["attempts"]) == 1:

@@ -12,6 +12,7 @@ from typing import Any
 
 from deltarag.connectors.importing.authz import background_gate
 from deltarag.connectors.importing.catalog import (
+    ConnectorDenied,
     ConnectorItemMissing,
     ConnectorReadError,
     ConnectorTooLarge,
@@ -151,6 +152,9 @@ async def stage_file(svc: Any, job: dict[str, Any], item: dict[str, Any], *, con
                 return ""
             revision = node.revision or revision
             item = {**item, "name": node.name or item.get("name") or ""}
+    except ConnectorDenied:
+        job["status"], job["error"] = "stopped", "connector_denied"
+        return "connector_denied"
     except ConnectorReadError as exc:
         if exc.code == "unavailable":
             job["attempts"] += 1
@@ -172,6 +176,10 @@ async def stage_file(svc: Any, job: dict[str, Any], item: dict[str, Any], *, con
     await put_job(svc.storage, job)
     try:
         payload = await connector.reader.read_file(remote_id, max_bytes=MAX_FILE_BYTES)
+    except ConnectorDenied:
+        job["status"], job["error"] = "stopped", "connector_denied"
+        job["inflight"].pop(external_id, None)
+        return "connector_denied"
     except ConnectorReadError as exc:
         job["inflight"].pop(external_id, None)
         if not isinstance(exc, (ConnectorItemMissing, ConnectorTooLarge)):

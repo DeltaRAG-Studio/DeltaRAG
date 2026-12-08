@@ -138,7 +138,8 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 完成真实 PostgreSQL（`pgvector` HNSW）与 Qdrant（HNSW）100 轮高 Churn 三分区压测（验证 PG 物理隔离 + Churn-Aware `REINDEX` 消除 `58%` 候选枯竭与 `6.33×` 索引膨胀，同时暴露 Qdrant 懒删除墓碑需显式压缩阈值）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。
 - [x] 在 `v0.2.6` 接入 Qdrant Churn-Aware 懒删除段压缩阈值。集合创建和配置校准应用 `qdrant_deleted_threshold`（默认 0.1）及 `qdrant_vacuum_min_vector_number`（默认 256），由 Qdrant optimizer 按阈值压缩。见 [v0.2.6 更新记录](../CHANGELOG.md)。
 - [x] 接入 GitHub 文档、Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 和 Confluence Cloud 的只读导入与定期同步，按平台、工作区和个人授权。见 [v0.3.0 RC 更新记录](../CHANGELOG.md)。
-- [ ] RC 生产验收覆盖真实来源的首次导入、轮询修订、版本可见性，以及授权撤销后同步停用。S3 和外部资源 Webhook 另行评估。
+- [x] RC 用 GitHub 实际来源验收首次导入、轮询修订和拒绝访问后停用同步。核验 Full 的 PostgreSQL、官方 Docling Serve、双时态页码、进程强杀恢复。见 [RC 验收记录](RC_PRODUCTION_ACCEPTANCE_2026-12-08.md)。
+- [ ] 其他连接器的实际账户联调，以及 S3 和外部资源 Webhook，保留为后续项。
 
 ## 发布边界与当前验证
 

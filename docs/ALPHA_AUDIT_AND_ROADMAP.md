@@ -118,6 +118,7 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 在 12 篇公开 QASPER PDF、36 道既有冻结题上对照 PyMuPDF 与 Docling 2.156.0 的解析和检索阶段。两组入索引均保留 36/36 锚点，差距主要见于排序前候选池。在同一 mock 嵌入配置下，Docling 前五短锚点命中由 3/36 增至 9/36，首位由 1/36 降至 0/36。下一步用原 MiniLM 配置和新增公开留出文档复核。见[配对诊断与逐题结果](QASPER_HOLDOUT_PARSER_STAGES_2026-12-08.md)。
 - [x] 固定已知文档范围、PyMuPDF 和 Mock 嵌入，对照候选窗口 8 与 20。短锚点进入窗口由 6/36 增至 20/36，无重排时实际前五均为 3/36。真实 MiniLM 补测中，重排前五由 12/36 增至 18/36，本地 P50 从 370.4 ms 增至 578.3 ms，默认仍为 8。见[候选预算对照及逐题证据](QASPER_HOLDOUT_CANDIDATE_BUDGET_2026-12-08.md)。
 - [x] 采集四组官方多版本 PDF，验证原始字节和物理页数，单独记录 NIST 数字身份指南的撤回、通知和发布精度。见[LivingDocBench 采集与评测流程](LIVINGDOCBENCH_INTAKE_2026-12-08.md)。
+- [x] 在 ICH Q9(R1) 勘误版本对验证增量更新、全量解析加缓存和全量重建。三种策略的双时态索引一致，正文页码移动与新增勘误通过回归。该候选用于覆盖同文分页漂移，保持正式评分集独立。见 [ICH 勘误结果](LIVINGDOCBENCH_INTAKE_2026-12-08.md#ich-勘误的增量入库与双时态检索)。
 - [x] 统一单篇目录深钻与全库混合召回。REST `POST /api/v1/collections/{name}/retrieve`、Scoped Tools `POST /api/v1/tools/routed-search` 和 MCP `routed_search` 支持四种模式、同一双时态快照、跨库 ID 校验与独立检索健康信息。
 - [x] 完成 **Exp 5 真实长文档修订集上与 PageIndex（无向量 LLM 树推理）及 Flat Hybrid RAG 正面同跑**（5 对公开 PDF / 441 页 / 72 题 × 6 路臂 + `N = 1 → 50` 多文档规模扩展，10,000 次配对 Bootstrap）：DeltaRAG `deltarag_toc_hybrid` 较无树基线显著提升 MRR@5 **`+3.67pp [+0.26, +7.54]`**（历史 PIT 首位章节命中 `33.3% → 58.3%`），全程 **0 LLM Token**、`0.0%` 幽灵召回（混版 PageIndex 幽灵 `20.0%` / 串版 `8.3%`），查询费用在 5 篇库便宜 **26.1×**、在 50 篇库便宜 **93.9×**（`¥0.56` vs `¥52.34 / 1k` 题）；同时诚实记录 PageIndex 在小规模纯目录推理上的精度优势（`93.85%` Section Hit@5）及 DeltaRAG `blended` 优于纯 `auto` 深钻回退、结构化 `tree_diff` 查询路由待接入的改进方向。见 [Exp 5 评测报告](EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)。
 
@@ -136,7 +137,8 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 实现 PostgreSQL **Row-Level Security (RLS)** 物理行级租户隔离与连接池租户上下文绑定。19 张表已接入可选策略，真实引擎验收用例已加入企业栈 CI。见 [PostgreSQL RLS 设计与验证](POSTGRES_RLS_DESIGN.md)。
 - [x] 完成真实 PostgreSQL（`pgvector` HNSW）与 Qdrant（HNSW）100 轮高 Churn 三分区压测（验证 PG 物理隔离 + Churn-Aware `REINDEX` 消除 `58%` 候选枯竭与 `6.33×` 索引膨胀，同时暴露 Qdrant 懒删除墓碑需显式压缩阈值）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。
 - [x] 在 `v0.2.6` 接入 Qdrant Churn-Aware 懒删除段压缩阈值。集合创建和配置校准应用 `qdrant_deleted_threshold`（默认 0.1）及 `qdrant_vacuum_min_vector_number`（默认 256），由 Qdrant optimizer 按阈值压缩。见 [v0.2.6 更新记录](../CHANGELOG.md)。
-- [ ] 补齐外部数据源增量连接器（Webhook / S3 / Confluence / Notion / Git 同步）。
+- [x] 接入 GitHub 文档、Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 和 Confluence Cloud 的只读导入与定期同步，按平台、工作区和个人授权。见 [v0.3.0 RC 更新记录](../CHANGELOG.md)。
+- [ ] RC 生产验收覆盖真实来源的首次导入、轮询修订、版本可见性，以及授权撤销后同步停用。S3 和外部资源 Webhook 另行评估。
 
 ## 发布边界与当前验证
 

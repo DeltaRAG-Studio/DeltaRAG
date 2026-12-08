@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Read-only connectors for GitHub documentation, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Configure them at platform, workspace, or personal scope. Import selected files and folders, display their source in Documents, and optionally poll for new and updated files.
 - Streamable HTTP MCP search accepts bounded image and document attachments. Studio chat uses the same query preparation and visual search for its current turn's uploads.
 - WeChat iLink self-binding with a QR code, in-app verification code entry, and background direct-message replies scoped to the linked account and selected knowledge base.
+- A reproducible LivingDocBench candidate check for ICH Q9(R1), comparing full rebuild, full parsing with an embedding cache, and incremental indexing across two real PDF revisions.
 
 ### Changed
 

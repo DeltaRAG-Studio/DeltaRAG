@@ -164,6 +164,39 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
     assert (data / ".deployment-version").read_text().strip() == "v0.2.6"
 
 
+@pytest.mark.parametrize(("current", "latest", "decision"), [
+    ("v0.3.0-rc.1", "v0.2.9", "hold"),
+    ("v0.3.0", "v0.3.0-rc.1", "hold"),
+    ("v0.3.0-rc.1", "v0.3.0-rc.2", "hold"),
+    ("v0.2.9", "v0.2.9", "current"),
+    ("v0.3.0-rc.1", "v0.3.0", "upgrade"),
+    ("v0.2.9", "v0.2.10", "upgrade"),
+    ("v0.9.9", "v0.10.0", "upgrade"),
+    ("v0.2.9", "v0.3.0-rc.1", "upgrade"),
+])
+def test_auto_update_holds_when_latest_release_is_not_newer(tmp_path, docker_stub, current, latest, decision):
+    env, log = docker_stub
+    data = tmp_path / "deploy"
+    data.mkdir()
+    (data / ".deployment-version").write_text(f"{current}\n", encoding="utf-8")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": latest}), encoding="utf-8")
+    env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
+    result = _run("--data-dir", data, "--auto-update-once", env=env)
+    assert (data / ".deployment-version").read_text(encoding="utf-8").strip() == (
+        latest if decision == "upgrade" else current
+    )
+    if decision == "upgrade":
+        assert f"New release detected: {current} -> {latest}" in result.stdout
+        assert f"pull ghcr.io/deltarag-studio/deltarag:{latest}" in log.read_text(encoding="utf-8")
+        return
+    assert not log.exists()
+    if decision == "current":
+        assert f"Up to date ({latest})" in result.stdout
+        return
+    assert f"Holding at {current}; latest release {latest} is not newer." in result.stdout
+
+
 def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     env, log = docker_stub
     data = tmp_path / "full"

@@ -169,6 +169,36 @@ function Get-LatestReleaseTag {
   return $null
 }
 
+# Return true when $Left is strictly newer than $Right.
+# Numeric components decide first. A stable release outranks prereleases of the
+# same base. Two prereleases of the same base are not newer, so a pinned
+# prerelease is left in place instead of being moved sideways or backwards.
+function Test-ReleaseTagIsNewer([string]$Left, [string]$Right) {
+  $leftBase = $Left -replace '^v', ''
+  $rightBase = $Right -replace '^v', ''
+  $leftPre = ""
+  $rightPre = ""
+  if ($leftBase -match '^(?<base>[^-]+)-(?<pre>.+)$') {
+    $leftPre = $Matches['pre']
+    $leftBase = $Matches['base']
+  }
+  if ($rightBase -match '^(?<base>[^-]+)-(?<pre>.+)$') {
+    $rightPre = $Matches['pre']
+    $rightBase = $Matches['base']
+  }
+  $leftParts = $leftBase.Split('.')
+  $rightParts = $rightBase.Split('.')
+  for ($i = 0; $i -lt 3; $i++) {
+    $leftPart = if ($i -lt $leftParts.Length) { $leftParts[$i] } else { "0" }
+    $rightPart = if ($i -lt $rightParts.Length) { $rightParts[$i] } else { "0" }
+    if ($leftPart -notmatch '^\d+$' -or $rightPart -notmatch '^\d+$') { continue }
+    if ([int]$leftPart -gt [int]$rightPart) { return $true }
+    if ([int]$leftPart -lt [int]$rightPart) { return $false }
+  }
+  if (-not $leftPre -and $rightPre) { return $true }
+  return $false
+}
+
 function Get-CurrentDeployedVersion {
   if (Test-Path $versionState) {
     $v = (Get-Content $versionState -Raw).Trim()
@@ -290,6 +320,10 @@ if ($AutoUpdateOnce) {
   $cur = Get-CurrentDeployedVersion
   if ($cur -eq $latest) {
     Write-AutoLog "Up to date ($latest)."
+    exit 0
+  }
+  if ($cur -and -not (Test-ReleaseTagIsNewer -Left $latest -Right $cur)) {
+    Write-AutoLog "Holding at $cur; latest release $latest is not newer."
     exit 0
   }
   if (Test-Path $failedTags) {

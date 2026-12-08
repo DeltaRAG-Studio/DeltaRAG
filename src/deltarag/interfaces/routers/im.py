@@ -1,40 +1,56 @@
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from secrets import compare_digest
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from deltarag.auth import has_permission
+from deltarag import wechat_ilink
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import load_identity
 from deltarag.im_channels import (
-    answer_with_collection,
     decrypt_feishu,
     default_mode,
     feishu_reply,
     feishu_token,
     load_channels,
+    mutate_channels,
     parse_feishu_event,
     parse_telegram_update,
     public_channel,
     qq_access_token,
-    save_channels,
     telegram_get_me,
     telegram_send,
     upsert_channel,
 )
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.im_access import scoped_answer
 from deltarag.interfaces.requests import ImChannelUpsert
+from deltarag.interfaces.routers import wechat
 from deltarag.interfaces.routers.identity import _origin
+from deltarag.interfaces.wechat_worker import WechatWorker
 from deltarag.storage.tenant_context import tenant_scope
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
-    router = APIRouter()
+    @asynccontextmanager
+    async def lifespan(_app):
+        task = None if svc.cfg.demo.enabled else asyncio.create_task(WechatWorker(svc).run())
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    router = APIRouter(lifespan=lifespan)
+    router.include_router(wechat.create_router(svc, access))
 
     async def _user(request: Request) -> dict[str, Any]:
         token = access.extract_session_token(request)
@@ -64,75 +80,54 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if row.get("owner_user_id") == user["user_id"]
         ]
 
-    @router.post("/api/v1/im/channels")
-    async def create_im_channel(req: ImChannelUpsert, request: Request) -> dict[str, Any]:
+    async def _save(request: Request, req: ImChannelUpsert, channel_id: str | None) -> dict[str, Any]:
         reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
         tenant_id = await _binding(request, req.collection_name.strip())
-        channels = await load_channels(svc.storage)
-        try:
-            record = upsert_channel(
-                channels,
-                owner_user_id=user["user_id"],
-                channel_id=None,
-                platform=req.platform,
-                name=req.name,
-                mode=req.mode or default_mode(req.platform),
-                enabled=req.enabled,
-                collection_name=req.collection_name,
-                locale=req.locale,
-                credentials=req.credentials,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        record["tenant_id"] = tenant_id
-        await save_channels(svc.storage, channels)
-        config = await load_identity(svc.storage)
-        return public_channel(record, base_url=_origin(svc, request, config))
+        if req.platform == "wechat" and (not channel_id or req.credentials):
+            raise HTTPException(status_code=400, detail="Use the QR code to link a WeChat channel.")
 
-    @router.put("/api/v1/im/channels/{channel_id}")
-    async def update_im_channel(
-        channel_id: str, req: ImChannelUpsert, request: Request
-    ) -> dict[str, Any]:
-        reject_in_demo_mode(svc, "IM channel integrations")
-        user = await _user(request)
-        tenant_id = await _binding(request, req.collection_name.strip())
-        channels = await load_channels(svc.storage)
-        try:
+        def update(rows: list[dict[str, Any]]) -> dict[str, Any]:
+            existing = next((row for row in rows if row["channel_id"] == channel_id), None)
+            if existing and existing.get("tenant_id", tenant_id) != tenant_id:
+                raise KeyError("IM channel not found in this workspace.")
             record = upsert_channel(
-                channels,
-                owner_user_id=user["user_id"],
-                channel_id=channel_id,
-                platform=req.platform,
-                name=req.name,
-                mode=req.mode or default_mode(req.platform),
-                enabled=req.enabled,
-                collection_name=req.collection_name,
-                locale=req.locale,
-                credentials=req.credentials,
+                rows, owner_user_id=user["user_id"], channel_id=channel_id, platform=req.platform,
+                name=req.name, mode=req.mode or default_mode(req.platform), enabled=req.enabled,
+                collection_name=req.collection_name, locale=req.locale, credentials=req.credentials,
             )
+            record["tenant_id"] = tenant_id
+            return record
+
+        try:
+            record = await mutate_channels(svc.storage, update)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        record["tenant_id"] = tenant_id
-        await save_channels(svc.storage, channels)
         config = await load_identity(svc.storage)
         return public_channel(record, base_url=_origin(svc, request, config))
+
+    @router.post("/api/v1/im/channels")
+    async def create_im_channel(req: ImChannelUpsert, request: Request) -> dict[str, Any]:
+        return await _save(request, req, None)
+
+    @router.put("/api/v1/im/channels/{channel_id}")
+    async def update_im_channel(channel_id: str, req: ImChannelUpsert, request: Request) -> dict[str, Any]:
+        return await _save(request, req, channel_id)
 
     @router.delete("/api/v1/im/channels/{channel_id}")
     async def delete_im_channel(channel_id: str, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
-        channels = await load_channels(svc.storage)
-        kept = [
-            row
-            for row in channels
-            if not (row.get("channel_id") == channel_id and row.get("owner_user_id") == user["user_id"])
-        ]
-        if len(kept) == len(channels):
+        def delete(rows: list[dict[str, Any]]) -> None:
+            for idx, row in enumerate(rows):
+                if row["channel_id"] == channel_id and row["owner_user_id"] == user["user_id"]:
+                    rows.pop(idx)
+                    return
             raise HTTPException(status_code=404, detail="IM channel not found.")
-        await save_channels(svc.storage, kept)
+
+        await mutate_channels(svc.storage, delete)
         return {"deleted": channel_id}
 
     @router.post("/api/v1/im/channels/{channel_id}/test")
@@ -152,20 +147,35 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=404, detail="IM channel not found.")
         creds = channel.get("credentials") if isinstance(channel.get("credentials"), dict) else {}
         try:
-            detail = await _test_platform(channel["platform"], creds)
+            if channel["platform"] == "wechat":
+                if not creds.get("ilink_user_id") or not creds.get("bot_token"):
+                    raise HTTPException(status_code=400, detail="Scan the WeChat QR code to link the channel.")
+                token = svc.secret_box.decrypt(creds["bot_token"])
+                if not token:
+                    raise ValueError("Missing token.")
+                async with httpx.AsyncClient() as client:
+                    response = await wechat_ilink.bot_post(
+                        client, {**creds, "bot_token": token}, "getconfig", {"ilink_user_id": creds["ilink_user_id"]},
+                    )
+                if response.get("ret") != 0:
+                    raise ValueError("WeChat rejected the token.")
+                detail = "WeChat iLink credentials were accepted."
+            else:
+                detail = await _test_platform(channel["platform"], creds)
+        except HTTPException:
+            raise
         except Exception as exc:
-            channel["last_error"] = "The provider did not accept the connection."
-            await save_channels(svc.storage, channels)
-            raise HTTPException(status_code=400, detail=channel["last_error"]) from exc
-        channel["last_error"] = ""
-        await save_channels(svc.storage, channels)
+            message = "The provider did not accept the connection."
+            await _channel_status(svc, channel, last_error=message)
+            raise HTTPException(status_code=400, detail=message) from exc
+        await _channel_status(svc, channel, last_error="")
         return {"ok": True, "detail": detail}
 
     @router.api_route("/api/v1/im/callback/{channel_id}", methods=["GET", "POST"])
     async def im_callback(channel_id: str, request: Request) -> Any:
         channels = await load_channels(svc.storage)
         channel = next((row for row in channels if row.get("channel_id") == channel_id), None)
-        if channel is None or not channel.get("enabled"):
+        if channel is None or not channel.get("enabled") or channel.get("platform") == "wechat":
             raise HTTPException(status_code=404, detail="IM channel not found.")
         body: dict[str, Any] = {}
         if request.method == "POST":
@@ -187,27 +197,20 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except HTTPException:
             raise
         except Exception:
-            channel["last_error"] = "The provider callback could not be processed."
-            await save_channels(svc.storage, channels)
+            await _channel_status(svc, channel, last_error="The provider callback could not be processed.")
             return JSONResponse({"ok": False}, status_code=200)
 
     return router
 
 
-async def _scoped_answer(svc: DeltaRAGService, channel: dict[str, Any], text: str) -> str:
-    tenant_id = str(channel.get("tenant_id") or "")
-    actor = await svc.rbac.workspace_actor(channel["owner_user_id"], tenant_id)
-    if actor is None or not has_permission(actor["effective_role"], "docs:read"):
-        raise HTTPException(status_code=403, detail="Channel owner cannot access this workspace.")
-    with tenant_scope(tenant_id):
-        name = channel.get("collection_name")
-        if name:
-            collection = await svc.storage.get_collection(name)
-            if collection is None or collection.tenant_id != tenant_id or not await svc.rbac.collection_access_level(
-                actor, name=collection.name, tenant_id=tenant_id, created_by=collection.created_by,
-            ):
-                raise HTTPException(status_code=403, detail="Channel knowledge base is unavailable.")
-        return await answer_with_collection(svc, channel, text)
+async def _channel_status(svc: DeltaRAGService, channel: dict[str, Any], **changes: Any) -> None:
+    def update(rows: list[dict[str, Any]]) -> None:
+        for row in rows:
+            if row["channel_id"] == channel["channel_id"] and row.get("credentials") == channel.get("credentials"):
+                row.update(changes)
+                return
+
+    await mutate_channels(svc.storage, update)
 
 
 def _verify_webhook(expected: Any, actual: Any) -> None:
@@ -225,10 +228,6 @@ async def _test_platform(platform: str, creds: dict[str, Any]) -> str:
     if platform == "qq":
         await qq_access_token(str(creds.get("app_id") or ""), str(creds.get("client_secret") or ""))
         return "QQ bot access token was issued."
-    if platform == "wechat":
-        if not creds.get("bot_token") or not creds.get("ilink_bot_id"):
-            raise ValueError("WeChat iLink requires both a bot token and an iLink bot id.")
-        return "WeChat iLink credentials are saved. Long-poll uses these values the same way WeKnora does."
     raise ValueError("Unsupported IM platform.")
 
 
@@ -247,17 +246,11 @@ async def _handle_telegram(
     if not text:
         reply = "DeltaRAG is connected. Send a question to search this knowledge base."
     else:
-        reply = await _scoped_answer(svc, channel, text)
+        reply = await scoped_answer(svc, channel, text)
     token = str(creds.get("bot_token") or "")
     if token and chat_id is not None:
         await telegram_send(token, chat_id, reply)
-    channel["last_message_at"] = datetime.now(UTC).isoformat()
-    channel["last_error"] = ""
-    channels = await load_channels(svc.storage)
-    for row in channels:
-        if row.get("channel_id") == channel["channel_id"]:
-            row.update({"last_message_at": channel["last_message_at"], "last_error": ""})
-    await save_channels(svc.storage, channels)
+    await _channel_status(svc, channel, last_message_at=datetime.now(UTC).isoformat(), last_error="")
     return JSONResponse({"ok": True})
 
 
@@ -279,7 +272,7 @@ async def _handle_feishu(
     if parsed is None:
         return JSONResponse({"ok": True})
     message_id, text = parsed
-    reply = await _scoped_answer(svc, channel, text)
+    reply = await scoped_answer(svc, channel, text)
     access_token = await feishu_token(str(creds.get("app_id") or ""), str(creds.get("app_secret") or ""))
     await feishu_reply(access_token, message_id, reply)
     return JSONResponse({"ok": True})

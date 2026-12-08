@@ -4,8 +4,7 @@ The shape follows WeKnora: a channel binds one bot identity to one knowledge
 base, stores credentials separately from the public summary, and receives
 platform events at `/api/v1/im/callback/{channel_id}`. Telegram and Feishu
 answer over webhook. QQ exposes an access-token check plus the same callback.
-WeChat iLink stores the long-poll credentials WeKnora uses (`bot_token`,
-`ilink_bot_id`); a persistent iLink socket is not opened here.
+WeChat iLink is bound by QR code and uses a background long poll.
 """
 
 from __future__ import annotations
@@ -14,8 +13,9 @@ import base64
 import hashlib
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -24,6 +24,7 @@ from deltarag.storage.base import StorageBackend
 
 IM_STATE_KEY = "im_channels_state"
 PLATFORMS = ("telegram", "feishu", "wechat", "qq")
+T = TypeVar("T")
 
 _SECRET_KEYS = {
     "telegram": ("bot_token", "secret_token"),
@@ -43,17 +44,24 @@ def empty_state() -> dict[str, Any]:
 
 async def load_channels(storage: StorageBackend) -> list[dict[str, Any]]:
     row = await storage.get_setting(IM_STATE_KEY)
-    if not row:
-        return []
-    data, _ = row
+    return _channels(row[0]) if row else []
+
+
+def _channels(data: Any) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         return []
     rows = data.get("channels")
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
-async def save_channels(storage: StorageBackend, channels: list[dict[str, Any]]) -> None:
-    await storage.put_setting(IM_STATE_KEY, {"channels": channels})
+async def mutate_channels(storage: StorageBackend, update: Callable[[list[dict[str, Any]]], T]) -> T:
+    for _ in range(12):
+        current = await storage.get_setting(IM_STATE_KEY)
+        rows = _channels(current[0]) if current else []
+        result = update(rows)
+        if await storage.compare_and_put_setting(IM_STATE_KEY, {"channels": rows}, current[1] if current else None):
+            return result
+    raise RuntimeError("IM channels changed concurrently. Try again.")
 
 
 def public_channel(channel: dict[str, Any], *, base_url: str) -> dict[str, Any]:
@@ -67,7 +75,10 @@ def public_channel(channel: dict[str, Any], *, base_url: str) -> dict[str, Any]:
         "collection_name": channel.get("collection_name") or "",
         "locale": channel.get("locale") or "en",
         "credentials_configured": _credentials_ready(channel["platform"], creds),
-        "callback_url": f"{base_url.rstrip('/')}/api/v1/im/callback/{channel['channel_id']}" if base_url else "",
+        "callback_url": (
+            f"{base_url.rstrip('/')}/api/v1/im/callback/{channel['channel_id']}"
+            if base_url and channel["platform"] != "wechat" else ""
+        ),
         "last_error": channel.get("last_error") or "",
         "last_message_at": channel.get("last_message_at") or "",
         "created_at": channel.get("created_at") or "",
@@ -88,7 +99,7 @@ def _credentials_ready(platform: str, creds: dict[str, Any]) -> bool:
     if platform == "feishu":
         return bool(creds.get("app_id") and creds.get("app_secret") and creds.get("verification_token"))
     if platform == "wechat":
-        return bool(creds.get("bot_token") and creds.get("ilink_bot_id"))
+        return bool(creds.get("bot_token") and creds.get("ilink_bot_id") and creds.get("ilink_user_id"))
     if platform == "qq":
         return bool(creds.get("app_id") and creds.get("client_secret"))
     return False
@@ -111,7 +122,7 @@ def merge_credentials(platform: str, current: dict[str, Any], incoming: dict[str
     allowed = {
         "telegram": {"bot_token", "secret_token"},
         "feishu": {"app_id", "app_secret", "verification_token", "encrypt_key"},
-        "wechat": {"bot_token", "ilink_bot_id"},
+        "wechat": {"bot_token", "ilink_bot_id", "ilink_user_id", "baseurl"},
         "qq": {"app_id", "client_secret", "api_base_url", "gateway_url"},
     }[platform]
     for key in allowed:
@@ -155,6 +166,8 @@ def upsert_channel(
     existing = next((row for row in channels if row.get("channel_id") == channel_id), None)
     if channel_id and (existing is None or existing.get("owner_user_id") != owner_user_id):
         raise KeyError("IM channel not found.")
+    if existing and existing.get("platform") != platform:
+        raise ValueError("The platform of an existing IM channel cannot be changed.")
     current_creds = existing.get("credentials") if existing else {}
     if not isinstance(current_creds, dict):
         current_creds = {}

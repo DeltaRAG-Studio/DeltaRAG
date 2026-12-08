@@ -130,6 +130,7 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 - **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
 - **MCP Ecosystem**: Built-in 8-tool MCP server (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
 - **Document connectors**: Bring documents into a knowledge base from GitHub, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Select files or folders and optionally follow source revisions. [Configure connectors](docs/CONNECTORS.md)
+- **Chat attachments and WeChat**: Use images and documents as query inputs in Studio chat and [Streamable HTTP MCP](docs/MCP_READONLY_QUERY.md). Link your own WeChat account with a QR code under **Settings → IM Channels**, then send a direct text message to search the selected knowledge base. Re-scan to migrate a channel that was previously configured with a token.
 
 ---
 

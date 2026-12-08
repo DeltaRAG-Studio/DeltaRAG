@@ -440,6 +440,22 @@ export const api = {
 
   listImChannels: () => request<ImChannel[]>("/api/v1/im/channels"),
 
+  startWeChatLink: (payload: Pick<ImChannelUpsert, "name" | "locale" | "collection_name" | "enabled"> & { channel_id?: string }) =>
+    request<{ link_id: string; qr_image: string }>("/api/v1/im/wechat/link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  pollWeChatLink: (linkId: string, code: string, signal: AbortSignal) =>
+    request<{ status: "waiting" | "scanned" | "verification_required" | "verifying" | "connected" | "expired" }>(
+      `/api/v1/im/wechat/link/${encodeURIComponent(linkId)}/status`, {
+        method: "POST", signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verify_code: code }),
+      },
+    ),
+
   createImChannel: (payload: ImChannelUpsert) =>
     request<ImChannel>("/api/v1/im/channels", {
       method: "POST",

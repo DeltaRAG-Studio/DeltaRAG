@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Loader2, Plus, Trash2, Zap } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import type { ImChannel, ImChannelUpsert } from "@/api/types";
+import type { ImChannelUpsert } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
-import { Switch } from "@/components/ui/Switch";
-import { OptionSelect } from "@/components/ui/OptionSelect";
-import { Button, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { ImChannelEditor } from "./ImChannelEditor";
+import { ChannelRow } from "./ImChannelFields";
+import { WechatLinkDialog } from "./WechatLinkDialog";
 
 const PLATFORMS = [
   { id: "wechat", mark: "wechat", label: "微信" },
@@ -36,6 +35,23 @@ export function ImTab() {
   const collections = useQuery({ queryKey: ["collections"], queryFn: api.listCollections });
   const [draft, setDraft] = useState<ImChannelUpsert | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [link, setLink] = useState<Awaited<ReturnType<typeof api.startWeChatLink>> | null>(null);
+  const onWechatConnected = useCallback(() => {
+    setLink(null);
+    setDraft(null);
+    setEditing(null);
+    void qc.invalidateQueries({ queryKey: ["im-channels"] });
+    toast.success(t("im.wechat.connected"));
+  }, [qc, t]);
+  const bindWechat = useMutation({
+    mutationFn: () => {
+      if (!draft) throw new Error("Nothing to link");
+      const { name, locale, collection_name, enabled } = draft;
+      return api.startWeChatLink({ name, locale, collection_name, enabled, channel_id: editing ?? undefined });
+    },
+    onSuccess: setLink,
+    onError: (err: Error) => toast.error(err.message),
+  });
 
   const save = useMutation({
     mutationFn: () => {
@@ -105,73 +121,12 @@ export function ImTab() {
       </div>
 
       {draft && (
-        <form
-          className="space-y-3 rounded-xl border border-hairline p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate();
-          }}
-        >
-          <div className="flex items-center gap-2 text-sm font-medium text-fg">
-            <Plus className="h-3.5 w-3.5" />
-            {editing ? t("im.edit") : t("im.add")}
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-medium text-fg-secondary">{t("im.name")}</span>
-              <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-medium text-fg-secondary">{t("im.collection")}</span>
-              <OptionSelect
-                value={draft.collection_name}
-                onValueChange={(next) => setDraft({ ...draft, collection_name: next })}
-                options={[
-                  { value: "", label: t("im.noCollection") },
-                  ...(collections.data ?? []).map((col) => ({ value: col.name, label: col.name })),
-                ]}
-              />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-medium text-fg-secondary">{t("im.mode")}</span>
-              <Input value={draft.mode} readOnly className="font-mono text-xs" />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-[11px] font-medium text-fg-secondary">{t("im.locale")}</span>
-              <OptionSelect
-                value={draft.locale}
-                onValueChange={(next) => setDraft({ ...draft, locale: next })}
-                options={[
-                  { value: "en", label: "English" },
-                  { value: "zh", label: "中文" },
-                ]}
-              />
-            </label>
-          </div>
-          <CredentialFields
-            platform={draft.platform}
-            values={draft.credentials}
-            onChange={(credentials) => setDraft({ ...draft, credentials })}
-          />
-          <p className="text-[11px] leading-relaxed text-fg-muted">{t(`im.hint.${draft.platform}`)}</p>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-fg-secondary">
-            <Switch
-              checked={draft.enabled}
-              onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-            />
-            {t("im.enabled")}
-          </label>
-          <div className="flex items-center gap-2 pt-1">
-            <Button type="submit" variant="primary" size="sm" disabled={save.isPending}>
-              {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {t("settings.save")}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={closeEditor}>
-              {t("shell.cancel")}
-            </Button>
-          </div>
-        </form>
+        <ImChannelEditor draft={draft} editing={Boolean(editing)} collections={collections.data ?? []}
+          busy={save.isPending || bindWechat.isPending} onChange={setDraft} onClose={closeEditor}
+          onSubmit={() => draft.platform === "wechat" && !editing ? bindWechat.mutate() : save.mutate()}
+          onLink={() => bindWechat.mutate()} />
       )}
+      {link && <WechatLinkDialog key={link.link_id} link={link} onConnected={onWechatConnected} onClose={() => setLink(null)} />}
 
       <ul className="space-y-2">
         {(channels.data ?? []).map((channel) => (
@@ -202,115 +157,5 @@ export function ImTab() {
         )}
       </ul>
     </div>
-  );
-}
-
-function CredentialFields({
-  platform,
-  values,
-  onChange,
-}: {
-  platform: PlatformId;
-  values: Record<string, string>;
-  onChange: (next: Record<string, string>) => void;
-}) {
-  const fields: Record<PlatformId, { key: string; label: string; secret?: boolean }[]> = {
-    wechat: [
-      { key: "bot_token", label: "Bot token", secret: true },
-      { key: "ilink_bot_id", label: "iLink bot id" },
-    ],
-    feishu: [
-      { key: "app_id", label: "App ID" },
-      { key: "app_secret", label: "App secret", secret: true },
-      { key: "verification_token", label: "Verification token", secret: true },
-      { key: "encrypt_key", label: "Encrypt key", secret: true },
-    ],
-    qq: [
-      { key: "app_id", label: "App ID" },
-      { key: "client_secret", label: "Client secret", secret: true },
-      { key: "gateway_url", label: "Gateway URL" },
-    ],
-    telegram: [
-      { key: "bot_token", label: "Bot token", secret: true },
-      { key: "secret_token", label: "Secret token", secret: true },
-    ],
-  };
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {fields[platform].map((field) => (
-        <label key={field.key} className="space-y-1.5">
-          <span className="text-[11px] font-medium text-fg-secondary">{field.label}</span>
-          <Input
-            type={field.secret ? "password" : "text"}
-            value={values[field.key] || ""}
-            placeholder={field.secret ? "••••••••" : ""}
-            className="font-mono text-xs"
-            onChange={(e) => onChange({ ...values, [field.key]: e.target.value })}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
-function ChannelRow({
-  channel,
-  onEdit,
-  onDelete,
-  onTest,
-  testing,
-}: {
-  channel: ImChannel;
-  onEdit: () => void;
-  onDelete: () => void;
-  onTest: () => void;
-  testing: boolean;
-}) {
-  const { t } = useI18n();
-  const mark = PLATFORMS.find((item) => item.id === channel.platform)?.mark || "telegram";
-  return (
-    <li className="rounded-xl border border-hairline bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2 text-sm font-medium text-fg">
-            <OfficialMark name={mark} className="h-5 w-5" />
-            <span className="truncate">{channel.name}</span>
-            <span className="font-mono text-[10px] uppercase text-fg-muted">{channel.mode}</span>
-          </div>
-          <p className="text-[11px] text-fg-muted">
-            {channel.collection_name || t("im.noCollection")}
-            {" · "}
-            {channel.credentials_configured ? t("im.configured") : t("im.missingCredentials")}
-            {channel.enabled ? "" : ` · ${t("im.disabled")}`}
-          </p>
-          {channel.callback_url && channel.mode === "webhook" && (
-            <button
-              type="button"
-              className="flex max-w-full items-center gap-1 font-mono text-[11px] text-fg-secondary"
-              onClick={() => {
-                void navigator.clipboard.writeText(channel.callback_url);
-                toast.success(t("im.copied"));
-              }}
-            >
-              <Copy className="h-3 w-3 shrink-0" />
-              <span className="truncate">{channel.callback_url}</span>
-            </button>
-          )}
-          {channel.last_error && <p className="text-[11px] text-delta-danger">{channel.last_error}</p>}
-        </div>
-        <div className="flex items-center gap-1">
-          <Button type="button" variant="secondary" size="sm" disabled={testing} onClick={onTest}>
-            <Zap className="h-3.5 w-3.5" />
-            {t("im.test")}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
-            {t("kb.rename")}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onDelete}>
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-    </li>
   );
 }

@@ -1,5 +1,7 @@
 # v0.3.0 RC 生产验收
 
+v0.3.0 正式验收见 [V030_GA_ACCEPTANCE_2026-12-09.md](V030_GA_ACCEPTANCE_2026-12-09.md)。下面保留 2026-12-08 RC 当时的结果。
+
 使用独立 Compose 项目和测试数据。Full 应用健康检查通过，配置实际使用 Qdrant、RustFS 和 Redis，Studio 设置页正常返回。ParadeDB 的 PostgreSQL 版本为 18.7，Docling 使用官方 Serve v1.41.0 镜像。
 
 ## PDF 入库、历史索引与恢复

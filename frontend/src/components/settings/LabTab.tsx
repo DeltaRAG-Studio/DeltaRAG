@@ -10,12 +10,18 @@ import { useAuthStore } from "@/stores/authStore";
 
 const DEFAULT_LAB: LabSettingsView = {
   routed_retrieval_default: false,
-  historical_tree_boost_default: false,
+  historical_tree_boost_default: true,
   async_ingest_pipeline: false,
-  tree_diff_change_routing: false,
-  rrf_visual_slot_reservation_no_rerank: false,
+  tree_diff_change_routing: true,
+  rrf_visual_slot_reservation_no_rerank: true,
   login_prism_stage: false,
 };
+
+const GRADUATED_ON = new Set<keyof LabSettingsView>([
+  "historical_tree_boost_default",
+  "tree_diff_change_routing",
+  "rrf_visual_slot_reservation_no_rerank",
+]);
 
 const PLATFORM_EXPERIMENTS: Array<{
   key: keyof LabSettingsView;
@@ -130,7 +136,9 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
                       {t("lab.scopePlatform")}
                     </Badge>
                     <Badge className="font-mono text-[10px]">
-                      {enabled ? t("lab.badgeEnabled") : t("lab.badgeDefaultOff")}
+                      {t(enabled
+                        ? (GRADUATED_ON.has(item.key) ? "lab.badgeDefaultOn" : "lab.badgeEnabled")
+                        : (GRADUATED_ON.has(item.key) ? "lab.badgeOff" : "lab.badgeDefaultOff"))}
                     </Badge>
                   </div>
                   <p className="text-xs leading-relaxed text-fg-muted">{t(item.descKey)}</p>

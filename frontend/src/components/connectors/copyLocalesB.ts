@@ -49,6 +49,9 @@ export const zhTW = {
   file: "檔案",
   folder: "資料夾",
   previousFolder: "上一層資料夾",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta：上游回應上限 8 MB，輪詢預設 5 分鐘，來源刪除後仍保留已匯入副本與歷史。尚未完成實號端到端驗收。",
 };
 
 export const ja = {
@@ -102,4 +105,7 @@ export const ja = {
   file: "ファイル",
   folder: "フォルダ",
   previousFolder: "親フォルダー",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta：応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。実アカウントでの通し確認は未了です。",
 };

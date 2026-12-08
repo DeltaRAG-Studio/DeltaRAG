@@ -69,7 +69,7 @@ export function EngineTab({ draft, health, onUpdateDraft, adminToken, canInspect
               }
               options={[
                 { value: "docling", label: "Docling" },
-                { value: "mineru", label: "MinerU" },
+                { value: "mineru", label: t("settings.mineruOption") },
               ]}
             />
           </div>

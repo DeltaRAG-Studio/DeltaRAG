@@ -593,6 +593,19 @@ export function SearchPlaygroundPage() {
             </div>
           </div>
 
+          {result.section_changes && result.section_changes.changes.length > 0 && (
+            <Card className="space-y-2 p-3">
+              <p className="text-xs font-medium text-fg">{t("search.sectionChanges")}</p>
+              <ul className="space-y-1">
+                {result.section_changes.changes.slice(0, 8).map((change) => (
+                  <li key={`${change.change_type}-${change.section_path}`} className="text-[11px] text-fg-secondary">
+                    <span className="font-mono uppercase">{change.change_type}</span> {change.section_path}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
           {result.hits.length === 0 ? (
             <Card className="py-10 text-center text-xs text-fg-muted">{t("search.empty")}</Card>
           ) : (

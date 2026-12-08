@@ -73,6 +73,9 @@ export function ChannelRow({
             <OfficialMark name={mark} className="h-5 w-5" />
             <span className="truncate">{channel.name}</span>
             <span className="font-mono text-[10px] uppercase text-fg-muted">{channel.mode}</span>
+            {channel.platform === "wechat" ? (
+              <span className="rounded-full border border-hairline px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary">{t("im.wechatPreview")}</span>
+            ) : null}
           </div>
           <p className="text-[11px] text-fg-muted">
             {channel.collection_name || t("im.noCollection")}
@@ -92,6 +95,9 @@ export function ChannelRow({
               <Copy className="h-3 w-3 shrink-0" />
               <span className="truncate">{channel.callback_url}</span>
             </button>
+          )}
+          {channel.workspace_bound === false && (
+            <p className="text-[11px] leading-relaxed text-fg-secondary">{t("im.unboundWorkspace")}</p>
           )}
           {channel.last_error && <p className="text-[11px] text-delta-danger">{channel.last_error}</p>}
         </div>

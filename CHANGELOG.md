@@ -5,6 +5,24 @@ All notable changes to **DeltaRAG** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- In-place upgrade coverage from a v0.2.9-shaped database. Existing documents, history, stored vectors, and conversations stay in place; each existing account receives a personal workspace without changing its other memberships.
+- An unbound IM channel saved before workspace binding returns HTTP 409 with an instruction to open the channel, choose a knowledge base, and save. Studio shows the same instruction.
+- Search responses can include `section_changes`. Studio lists those section changes above the hits. The `/diff` outline still uses the existing `toc_diff` statuses.
+
+### Changed
+
+- Large-document alignment no longer builds the Python CSR scan that stalled 500–700 page revisions. Heading alignment uses a vectorized matrix, a minimum parent-token ratio, and chunked BLAS cosine similarity. Directory diff can use chunk lineage when snapshots are available. Callers that only pass the two outlines keep the previous result shape.
+- Historical Merkle tree boost, RRF visual slot reservation without rerank, and tree-diff change routing are on by default. Async ingest stays off, so `upsert-file` still returns HTTP 200 and a `DiffReceipt`. The queue remains on `upsert-file-async`.
+- Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud are labeled Beta. WeChat iLink is labeled Preview. GitHub remains the generally available connector. Beta limits are an 8 MB response cap, a five-minute default poll, and retention of imported copies after a source deletion.
+- PostgreSQL deployments should run one API worker and one replica. The same-document write lock is process-local; a distributed lock is planned for v0.4.0.
+- The MinerU parser option is labeled as a benchmark fallback. Production parsing delegates to Docling or PyMuPDF.
+- Members can create a team workspace when the platform policy allows it. Pending, banned, and demo sessions cannot. Deleting a workspace and changing platform policy stay with platform administrators.
+- `scripts/deploy.sh` upgrades a v0.2.9 Full deployment that selected Docling onto the official Docling Serve image, takes a backup first, and restarts the previous image if the new deployment does not become ready.
+
 ## [0.3.0-rc.1] - 2026-12-08
 
 ### Added

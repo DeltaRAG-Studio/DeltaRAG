@@ -24,6 +24,9 @@ from deltarag.storage.base import StorageBackend
 
 IM_STATE_KEY = "im_channels_state"
 PLATFORMS = ("telegram", "feishu", "wechat", "qq")
+UNBOUND_WORKSPACE_DETAIL = (
+    "This channel is not bound to a workspace. Open it in Settings, choose a knowledge base, and save to bind it."
+)
 T = TypeVar("T")
 
 _SECRET_KEYS = {
@@ -64,8 +67,15 @@ async def mutate_channels(storage: StorageBackend, update: Callable[[list[dict[s
     raise RuntimeError("IM channels changed concurrently. Try again.")
 
 
+def workspace_binding_issue(channel: dict[str, Any]) -> str:
+    if str(channel.get("tenant_id") or "").strip():
+        return ""
+    return UNBOUND_WORKSPACE_DETAIL
+
+
 def public_channel(channel: dict[str, Any], *, base_url: str) -> dict[str, Any]:
     creds = channel.get("credentials") if isinstance(channel.get("credentials"), dict) else {}
+    issue = workspace_binding_issue(channel)
     return {
         "channel_id": channel["channel_id"],
         "platform": channel["platform"],
@@ -82,6 +92,8 @@ def public_channel(channel: dict[str, Any], *, base_url: str) -> dict[str, Any]:
         "last_error": channel.get("last_error") or "",
         "last_message_at": channel.get("last_message_at") or "",
         "created_at": channel.get("created_at") or "",
+        "workspace_bound": not issue,
+        "action_required": issue,
     }
 
 

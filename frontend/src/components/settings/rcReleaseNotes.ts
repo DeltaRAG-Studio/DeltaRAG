@@ -1,31 +1,28 @@
-const release = { version: "v0.3.0-rc.1", date: "2026-12-08", tag: "Current" };
+const release = { version: "v0.3.0", date: "2026-12-09", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {
     ...release,
     items: [
-      "新增平台、工作区和个人连接器，支持导入文档与目录、定期同步，并在上游拒绝访问时停止同步。",
-      "每个新账号拥有个人工作区，API 密钥权限受账号和工作区规则约束。OAuth 新账号进入工作台后确认协议。",
-      "HTTP MCP 和 Studio 对话支持通过图片与文档检索。微信支持扫码连接。",
-      "Full 可选官方 Docling Serve，完成 PostgreSQL 与双时态 PDF 检索验收。",
+      "长文档对齐不再为万级切片分配巨大的临时矩阵。历史目录加权、视觉名额保底和目录差分路由默认开启；同步上传仍返回 200。",
+      "从 v0.2.9 原地升级会保留文档、历史、向量和对话，并为既有账号补建个人工作区。未绑定工作区的旧 IM 渠道会提示重新保存。",
+      "GitHub 连接器为正式可用。其余连接器为 Beta，微信 iLink 为 Preview。PostgreSQL 部署请使用单个 API 副本。",
     ],
   },
   en: {
     ...release,
     items: [
-      "Import and sync external documents with platform, workspace, or personal connectors. Sync stops when upstream access is denied.",
-      "New accounts own a personal workspace. Account and workspace permissions bound API keys. First-time OAuth users accept the terms in Studio.",
-      "Search with images and documents over HTTP MCP and from Studio chat. Link WeChat by QR code.",
-      "Full deployments can run the official Docling Serve image. PostgreSQL and bitemporal PDF retrieval passed RC validation.",
+      "Large-document alignment no longer allocates a huge temporary matrix. Historical tree boost, visual reservation, and tree-diff routing are on by default. Synchronous upload still returns 200.",
+      "An in-place upgrade from v0.2.9 keeps documents, history, vectors, and chats, and gives existing accounts a personal workspace. An old IM channel without a workspace asks you to save it again.",
+      "GitHub import is generally available. The other connectors are Beta, and WeChat iLink is Preview. Run PostgreSQL with one API replica.",
     ],
   },
   ja: {
     ...release,
     items: [
-      "プラットフォーム、ワークスペース、個人用コネクターで外部文書を取り込み、同期できます。",
-      "新規アカウントに個人用ワークスペースを作成します。OAuth の初回ログイン後に Studio で利用規約を確認できます。",
-      "HTTP MCP と Studio チャットで画像や文書を使って検索できます。WeChat は QR コードで接続できます。",
-      "Full 構成では公式の Docling Serve イメージを利用できます。",
+      "長い文書の照合は、巨大な一時行列を作らなくなりました。履歴ツリー加重、視覚予約、tree-diff ルーティングは既定でオンです。同期アップロードは 200 のままです。",
+      "v0.2.9 からのその場アップグレードは文書、履歴、ベクトル、会話を残し、既存アカウントに個人ワークスペースを作ります。",
+      "GitHub 取り込みは一般提供です。他のコネクタは Beta、WeChat iLink は Preview です。PostgreSQL は API レプリカ 1 つで運用してください。",
     ],
   },
 };

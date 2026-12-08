@@ -12,6 +12,7 @@ export type ProviderField = {
 export type ConnectorProvider = {
   id: string;
   label: string;
+  maturity: "ga" | "beta";
   fields: ProviderField[];
 };
 

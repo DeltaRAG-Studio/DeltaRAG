@@ -202,6 +202,8 @@ pnpm --dir frontend dev
 
 `app` 服務會建置 Studio，並與 FastAPI 同源提供。預設棧是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 與 RustFS。Compose 已提供 API 時，不要再另外執行 `deltarag-api`。
 
+v0.3.0 的同文件寫入鎖在行程內。PostgreSQL 企業棧請以單一 API worker、單一複本執行；多複本分散式鎖排在 v0.4.0。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
+
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait

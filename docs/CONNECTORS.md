@@ -2,6 +2,20 @@
 
 DeltaRAG imports read-only copies of external files into a knowledge base. Documents show the source provider beside the title, and updates use the existing document's version history.
 
+## Maturity
+
+| Provider | Status | What has been verified |
+| --- | --- | --- |
+| GitHub | General availability | A real repository import and a manual commit switch were checked on 2026-12-08. Following a branch as it moves on its own has not been rechecked for this release. |
+| Google Drive | Beta | No real-account import, poll, and revoke pass yet. |
+| SharePoint / OneDrive | Beta | No real-account import, poll, and revoke pass yet. |
+| Notion | Beta | No real-account import, poll, and revoke pass yet. |
+| Feishu / Lark | Beta | No real-account import, poll, and revoke pass yet. |
+| Confluence Cloud | Beta | No real-account import, poll, and revoke pass yet. |
+| WeChat iLink | Preview | QR linking is implemented. A real-account direct-message round trip has not been recorded. |
+
+Beta and Preview providers share these limits: a provider response is capped at 8 MB, polling defaults to five minutes, and deleting a file at the source leaves the imported copy and its history in place. Disable the connector or channel to stop new imports and replies. Studio shows a Beta or Preview label on these options.
+
 ## Choose where to configure a connector
 
 | Settings | Who configures it | Who imports from it |

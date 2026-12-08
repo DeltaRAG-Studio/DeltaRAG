@@ -147,6 +147,7 @@ async def test_explicit_version_route_never_calls_embedder_and_respects_snapshot
         doc = await seed(svc)
         await seed(svc, marker="replacement", target="New Keys")
         req = RoutedSearchRequest(lineage_id=doc.lineage_id, version_a=1, version_b=2)
+        svc.cfg.lab.tree_diff_change_routing = False
         with pytest.raises(ValueError, match="lab setting"):
             await svc.routed_search(collection_name="default", request=req)
         svc.cfg.lab.tree_diff_change_routing = True

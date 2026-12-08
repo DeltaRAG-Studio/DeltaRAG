@@ -90,6 +90,9 @@ export function ConnectorSettings({ scope }: { scope: ConnectorScope }) {
               <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-fg">
                 <span className="truncate">{item.name}</span>
                 <span className="font-mono text-[10px] text-fg-muted">{item.provider}</span>
+                {item.provider !== "github" ? (
+                  <span className="rounded-full border border-hairline px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary">{text("beta")}</span>
+                ) : null}
                 {item.status ? <span className="text-[10px] text-fg-secondary">{item.status}</span> : null}
               </div>
               {item.last_error ? <p className="mt-1 text-[11px] text-delta-danger">{item.last_error}</p> : null}

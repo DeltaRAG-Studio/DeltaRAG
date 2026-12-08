@@ -599,6 +599,26 @@ export interface SearchResponse {
   snapshot_tx_time?: string | null;
   hits: SearchHit[];
   timings: SearchTimings;
+  section_changes?: DocumentSectionChanges | null;
+}
+
+export interface SectionChange {
+  change_type: "added" | "removed" | "moved" | "renamed" | "modified";
+  title: string;
+  section_path: string;
+  previous_section_path?: string | null;
+  page_a?: number | null;
+  page_b?: number | null;
+  content_changed: boolean;
+}
+
+export interface DocumentSectionChanges {
+  lineage_id: string;
+  external_id: string;
+  version_a: number;
+  version_b: number;
+  total_changes: number;
+  changes: SectionChange[];
 }
 
 export interface TocDiffNode {
@@ -1595,6 +1615,8 @@ export interface ImChannel {
   locale: string;
   credentials_configured: boolean;
   callback_url: string;
+  workspace_bound?: boolean;
+  action_required?: string;
   last_error: string;
   last_message_at: string;
   created_at: string;

@@ -256,7 +256,9 @@ Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_
 
 ### 2. Production Stack (Docker Compose)
 
-**Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`); Lite SQLite mode should still run a single API writer per database file, while Full PostgreSQL deployments track schema evolution via versioned `schema_migrations`.
+**Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`). Lite SQLite mode should run a single API writer per database file. In v0.3.0 the same-document write lock is process-local, so a Full PostgreSQL deployment should also run one API worker and one replica. Distributed locking is planned for v0.4.0. Schema evolution is tracked in `schema_migrations`.
+
+GitHub document import is generally available. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud are Beta: responses are capped at 8 MB, polling defaults to five minutes, and deleting a source file keeps the imported copy and its history. WeChat iLink is Preview until a real-account round trip is recorded. The MinerU option delegates production parsing to Docling or PyMuPDF; native MinerU is for standalone benchmarks. See [Document connectors](docs/CONNECTORS.md).
 
 The `app` service builds the React Studio and serves it alongside FastAPI on
 the same origin. ParadeDB is the default storage. The `enterprise` profile

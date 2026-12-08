@@ -415,10 +415,10 @@ class DemoConfig(BaseModel):
 
 class LabConfig(BaseModel):
     routed_retrieval_default: bool = Field(default=False, strict=True)
-    historical_tree_boost_default: bool = Field(default=False, strict=True)
+    historical_tree_boost_default: bool = Field(default=True, strict=True)
     async_ingest_pipeline: bool = Field(default=False, strict=True)
-    tree_diff_change_routing: bool = Field(default=False, strict=True)
-    rrf_visual_slot_reservation_no_rerank: bool = Field(default=False, strict=True)
+    tree_diff_change_routing: bool = Field(default=True, strict=True)
+    rrf_visual_slot_reservation_no_rerank: bool = Field(default=True, strict=True)
     login_prism_stage: bool = Field(default=False, strict=True)
 
 
@@ -446,6 +446,8 @@ def enforce_demo_config(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
     if not cfg.demo.enabled:
         return cfg
 
+    # Product defaults stay in force: the three graduated retrieval flags are on,
+    # and async ingest stays off so upsert-file still returns a synchronous receipt.
     cfg.lab = LabConfig()
     cfg.models.embedding = EmbeddingModelConfig(
         provider="mock",

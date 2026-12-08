@@ -67,6 +67,7 @@ export const jaExplore = {
   "search.preset3Label": "FIPS · 草案の比較",
   "search.preset3Query": "Module-Lattice-Based 鍵カプセル化メカニズムのパラメータセット",
   "search.resultsSummary": "{count} 件の結果",
+  "search.sectionChanges": "節の変更",
   "search.embed": "埋め込み",
   "search.recall": "リコール",
   "search.rerank": "再ランク",

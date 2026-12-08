@@ -196,6 +196,8 @@ pnpm --dir frontend dev
 
 本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
+v0.3.0 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
+
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait

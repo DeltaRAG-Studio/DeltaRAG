@@ -29,9 +29,10 @@ printf '%s|%s|%s|%s\n' "$*" "${DELTARAG_IMAGE:-}" "${DELTARAG_COOKIE_SECURE:-}" 
 case "$*" in
   *"ps -a -q app") if [ -n "${MOCK_EXISTING_APP:-}" ]; then printf 'app-container\n'; fi ;;
   "inspect "*) printf 'sha256:old-image\n' ;;
+  *"exec "*"paradedb"*) printf 'PGDMP\n' ;;
   *"up "*" app")
-    if [ "${MOCK_FAIL_UPGRADE:-}" = yes ] && [ "${DELTARAG_IMAGE:-}" = "ghcr.io/deltarag-studio/deltarag:v0.9.9" ]; then
-      test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.db || exit 9
+    if [ "${MOCK_FAIL_UPGRADE:-}" = yes ] && [ "${DELTARAG_IMAGE:-}" != "sha256:old-image" ]; then
+      test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.db || test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.dump || exit 9
       exit 1
     fi ;;
 esac
@@ -195,6 +196,31 @@ def test_auto_update_holds_when_latest_release_is_not_newer(tmp_path, docker_stu
         assert f"Up to date ({latest})" in result.stdout
         return
     assert f"Holding at {current}; latest release {latest} is not newer." in result.stdout
+
+
+def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "from-v029"
+    _make_database(data)
+    (data / ".deployment-components").write_text("postgres,docling\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.9-docling\n")
+    (data / ".deployment-version").write_text("v0.2.9\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.3.0"}))
+    env |= {
+        "DELTARAG_RELEASE_API_URL": release.as_uri(),
+        "MOCK_EXISTING_APP": "yes",
+        "MOCK_FAIL_UPGRADE": "yes",
+    }
+    result = _run("--full", "--data-dir", data, "--auto-update-once", env=env, check=False)
+    assert result.returncode == 1
+    assert "Restarting the previous image (sha256:old-image)" in result.stderr
+    text = log.read_text()
+    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0" in text
+    assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
+    assert "v0.3.0-docling" not in text
+    assert list((data / "backups").glob("*/deltarag.dump"))
+    assert (data / ".deployment-version").read_text().strip() == "v0.2.9"
 
 
 def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):

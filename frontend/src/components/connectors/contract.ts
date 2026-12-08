@@ -215,9 +215,14 @@ function normalizeRecord(raw: unknown): ConnectorRecord {
   };
 }
 
+function providerMaturity(id: string, raw: unknown): "ga" | "beta" {
+  if (raw === "ga" || raw === "beta") return raw;
+  return id === "github" ? "ga" : "beta";
+}
+
 function normalizeProvider(raw: unknown): ConnectorProvider {
   const clean = (raw && typeof raw === "object" ? stripStoredSecrets(raw) : {}) as {
-    id?: unknown; label?: unknown; config_fields?: unknown; secret_fields?: unknown;
+    id?: unknown; label?: unknown; maturity?: unknown; config_fields?: unknown; secret_fields?: unknown;
   };
   const configFields = Array.isArray(clean.config_fields) ? clean.config_fields : [];
   const secretFields = Array.isArray(clean.secret_fields) ? clean.secret_fields : [];
@@ -233,7 +238,13 @@ function normalizeProvider(raw: unknown): ConnectorProvider {
     }),
     ...secretFields.map((name) => ({ key: String(name), label: String(name), kind: "secret" as const })),
   ];
-  return { id: String(clean.id ?? ""), label: String(clean.label ?? clean.id ?? ""), fields: fields.filter((field) => field.key) };
+  const id = String(clean.id ?? "");
+  return {
+    id,
+    label: String(clean.label ?? clean.id ?? ""),
+    maturity: providerMaturity(id, clean.maturity),
+    fields: fields.filter((field) => field.key),
+  };
 }
 
 function normalizeItem(raw: Record<string, unknown>): BrowseItem {

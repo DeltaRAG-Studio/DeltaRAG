@@ -64,6 +64,16 @@ _LABELS = {
     "feishu": "Feishu / Lark",
     "confluence": "Confluence Cloud",
 }
+# GitHub has a recorded upstream check. The other providers are usable, but
+# they have not had a real-account import, poll, and revoke pass.
+_MATURITY = {
+    "github": "ga",
+    "google_drive": "beta",
+    "microsoft_graph": "beta",
+    "notion": "beta",
+    "feishu": "beta",
+    "confluence": "beta",
+}
 
 
 def provider_label(record: dict[str, Any]) -> str:
@@ -101,6 +111,7 @@ def provider_catalog() -> dict[str, Any]:
             {
                 "id": name,
                 "label": _LABELS[name],
+                "maturity": _MATURITY[name],
                 "read_only": True,
                 "capabilities": ["list", "download", "poll"],
                 "config_fields": _FIELDS[name],

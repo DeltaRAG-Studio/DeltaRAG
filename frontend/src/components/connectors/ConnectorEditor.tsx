@@ -64,10 +64,16 @@ export function ConnectorEditor({
               value={draft.provider}
               disabled={locked || Boolean(draft.id)}
               onValueChange={(value) => setDraft((prev) => withProvider(prev, value))}
-              options={providers.map((item) => ({ value: item.id, label: item.label }))}
+              options={providers.map((item) => ({
+                value: item.id,
+                label: item.maturity === "beta" ? `${item.label} (${text("beta")})` : item.label,
+              }))}
               placeholder={text("provider")}
             />
           </label>
+          {providers.find((item) => item.id === draft.provider)?.maturity === "beta" ? (
+            <p className="text-[11px] leading-relaxed text-fg-muted">{text("betaLimits")}</p>
+          ) : null}
           <ConnectorFields
             fields={fields}
             config={draft.config}

@@ -49,6 +49,9 @@ export const en = {
   file: "File",
   folder: "Folder",
   previousFolder: "Parent folder",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta: responses are capped at 8 MB, polling defaults to 5 minutes, and deleting the source keeps the imported copy and its history. A real-account end-to-end check is still open.",
 };
 
 export const zh = {
@@ -102,4 +105,7 @@ export const zh = {
   file: "文件",
   folder: "文件夹",
   previousFolder: "上一级文件夹",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta：上游响应上限 8 MB，轮询默认 5 分钟，源端删除后仍保留已导入副本和历史。尚未完成实号端到端验收。",
 };

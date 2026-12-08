@@ -60,6 +60,7 @@ async def test_historical_tree_matches_search_across_a_retroactive_revision(tmp_
                 query="policy",
                 temporal_mode="point_in_time",
                 latency_mode="fast",
+                historical_tree_boost=False,
                 top_k=20,
                 **kwargs,
             )

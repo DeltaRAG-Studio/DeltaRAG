@@ -28,6 +28,7 @@ from deltarag.im_channels import (
     telegram_get_me,
     telegram_send,
     upsert_channel,
+    workspace_binding_issue,
 )
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.im_access import scoped_answer
@@ -145,6 +146,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         if channel is None:
             raise HTTPException(status_code=404, detail="IM channel not found.")
+        issue = workspace_binding_issue(channel)
+        if issue:
+            raise HTTPException(status_code=409, detail=issue)
         creds = channel.get("credentials") if isinstance(channel.get("credentials"), dict) else {}
         try:
             if channel["platform"] == "wechat":
@@ -177,6 +181,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         channel = next((row for row in channels if row.get("channel_id") == channel_id), None)
         if channel is None or not channel.get("enabled") or channel.get("platform") == "wechat":
             raise HTTPException(status_code=404, detail="IM channel not found.")
+        issue = workspace_binding_issue(channel)
+        if issue:
+            raise HTTPException(status_code=409, detail=issue)
         body: dict[str, Any] = {}
         if request.method == "POST":
             try:

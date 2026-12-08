@@ -49,6 +49,9 @@ export const de = {
   file: "Datei",
   folder: "Ordner",
   previousFolder: "Übergeordneter Ordner",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta: Antworten sind auf 8 MB begrenzt, die Abfrage läuft standardmäßig alle 5 Minuten, und ein gelöschtes Original behält die importierte Kopie samt Verlauf. Ein Kontotest von Ende zu Ende steht noch aus.",
 };
 
 export const fr = {
@@ -102,6 +105,9 @@ export const fr = {
   file: "Fichier",
   folder: "Dossier",
   previousFolder: "Dossier parent",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta : les réponses sont limitées à 8 Mo, l’interrogation est de 5 minutes par défaut, et la suppression à la source conserve la copie importée et son historique. La vérification de bout en bout avec un vrai compte reste ouverte.",
 };
 
 export const es = {
@@ -155,4 +161,7 @@ export const es = {
   file: "Archivo",
   folder: "Carpeta",
   previousFolder: "Carpeta superior",
+  beta: "Beta",
+  preview: "Preview",
+  betaLimits: "Beta: las respuestas se limitan a 8 MB, el sondeo es de 5 minutos por defecto y borrar el origen conserva la copia importada y su historial. Aún falta la prueba de extremo a extremo con una cuenta real.",
 };

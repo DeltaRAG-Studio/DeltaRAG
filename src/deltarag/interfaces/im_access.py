@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from deltarag.auth import has_permission
 from deltarag.engine.service import DeltaRAGService
-from deltarag.im_channels import answer_with_collection
+from deltarag.im_channels import answer_with_collection, workspace_binding_issue
 from deltarag.storage.tenant_context import tenant_scope
 
 
@@ -18,6 +18,9 @@ async def scoped_answer(svc: DeltaRAGService, channel: dict[str, Any], text: str
 
 
 async def authorize_channel_read(svc: DeltaRAGService, channel: dict[str, Any]) -> None:
+    issue = workspace_binding_issue(channel)
+    if issue:
+        raise HTTPException(status_code=409, detail=issue)
     tenant_id = str(channel.get("tenant_id") or "")
     actor = await svc.rbac.workspace_actor(channel["owner_user_id"], tenant_id)
     if actor is None or not has_permission(actor["effective_role"], "docs:read"):

@@ -203,6 +203,8 @@ Abre `http://localhost:5173`, crea la cuenta inicial de administrador e importa 
 
 El servicio `app` construye Studio y lo sirve en el mismo origen que FastAPI. La pila predeterminada es ParadeDB. El perfil `enterprise` añade Qdrant, Redis y RustFS. No arranques otro `deltarag-api` mientras Compose ya sirve la API.
 
+En v0.3.0 el bloqueo de escritura del mismo documento es local al proceso. Un despliegue PostgreSQL debe usar un worker de API y una sola réplica; el bloqueo distribuido queda para v0.4.0. La importación de GitHub está disponible de forma general. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark y Confluence Cloud son Beta: respuestas de hasta 8 MB, sondeo cada 5 minutos y, si se borra el origen, se conserva la copia importada y su historial. WeChat iLink es Preview. La opción MinerU delega en Docling o PyMuPDF.
+
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
 docker compose up -d --build --wait

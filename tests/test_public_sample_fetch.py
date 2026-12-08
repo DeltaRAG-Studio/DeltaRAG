@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_release_allowlist_rejects_other_urls() -> None:
     url = sample_download.pack_url("beir_scifact")
     assert url == (
-        "https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/"
+        f"https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/{sample_download.RELEASE_TAG}/"
         "release/public-samples/beir_scifact.json"
     )
     assert sample_download.assert_allowed(url) == "beir_scifact"

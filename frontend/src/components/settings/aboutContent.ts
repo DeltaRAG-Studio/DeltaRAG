@@ -1,5 +1,6 @@
 import packageInfo from "../../../package.json";
 import type { Locale } from "@/i18n";
+import { rcReleaseNotes } from "./rcReleaseNotes";
 
 export const APP_VERSION = packageInfo.version;
 export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
@@ -9,10 +10,11 @@ export const RELEASE_NOTES: Record<
   Array<{ version: string; date: string; tag: string; items: string[] }>
 > = {
   zh: [
+    rcReleaseNotes.zh,
     {
       version: "v0.2.9",
       date: "2026-12-08",
-      tag: "Current",
+      tag: "",
       items: [
         "恢复版本更新弹窗的彩色纸屑动画，登录页加入与工作台一致的骨架加载状态。",
         "Studio 新增日语。Full 部署可按需启用原生 Docling 版面解析。",
@@ -140,10 +142,11 @@ export const RELEASE_NOTES: Record<
     },
   ],
   en: [
+    rcReleaseNotes.en,
     {
       version: "v0.2.9",
       date: "2026-12-08",
-      tag: "Current",
+      tag: "",
       items: [
         "Restored the release celebration and added a sign-in skeleton that matches the Studio.",
         "Added Japanese to the Studio and optional native Docling parsing for Full deployments.",
@@ -273,10 +276,11 @@ export const RELEASE_NOTES: Record<
 };
 
 const japaneseNotes: typeof RELEASE_NOTES.en = [
+  rcReleaseNotes.ja,
   {
     version: "v0.2.9",
     date: "2026-12-08",
-    tag: "Current",
+    tag: "",
     items: [
       "更新内容のダイアログに紙吹雪を復活させ、ログイン画面に読み込み中のスケルトンを追加しました。",
       "Studio が日本語に対応しました。Full 構成では必要に応じて Docling による PDF レイアウト解析を有効にできます。",
@@ -286,7 +290,7 @@ const japaneseNotes: typeof RELEASE_NOTES.en = [
       "LivingDocBench の文書収集と検証の手順を整備し、公開 PDF の解析と検索の比較結果を追加しました。",
     ],
   },
-  ...RELEASE_NOTES.en.filter((entry) => entry.version !== "v0.2.9"),
+  ...RELEASE_NOTES.en.filter((entry) => entry.tag !== "Current" && entry.version !== "v0.2.9"),
 ];
 
 export function releaseNotesFor(locale: Locale) {

@@ -5,6 +5,12 @@ import httpx
 from deltarag.interfaces import release_check
 
 
+def test_rc_can_upgrade_to_the_matching_stable_release(monkeypatch):
+    monkeypatch.setattr(release_check, "__version__", "0.3.0-rc.1")
+    assert release_check._result("ok", {"tag_name": "v0.3.0"})["has_update"]
+    assert not release_check._result("ok", {"tag_name": "v0.2.9"})["has_update"]
+
+
 async def test_rate_limit_uses_public_latest_link_and_shares_the_result(monkeypatch):
     calls = []
     original_client = httpx.AsyncClient

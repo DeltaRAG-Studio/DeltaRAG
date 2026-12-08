@@ -126,9 +126,9 @@ jobs:
       - name: Package tracked benchmark evidence and checksums
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-          VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
+          VERSION="$(uv version --short)"
           git archive --format=tar HEAD -- benchmarks/evidence |
             gzip -n > "dist/deltarag-benchmark-evidence-${RELEASE_TAG}.tar.gz"
           cd dist

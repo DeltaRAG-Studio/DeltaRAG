@@ -24,6 +24,8 @@ def _result(
     tag = str(info.get("tag_name", ""))
     latest = _VERSION.fullmatch(tag)
     current = _VERSION.match(__version__)
+    latest_core = tuple(map(int, latest.groups())) if latest else ()
+    current_core = tuple(map(int, current.groups())) if current else ()
     return {
         "status": status,
         "current_version": __version__,
@@ -31,7 +33,10 @@ def _result(
         "has_update": bool(
             latest
             and current
-            and tuple(map(int, latest.groups())) > tuple(map(int, current.groups()))
+            and (
+                latest_core > current_core
+                or (latest_core == current_core and current.end() < len(__version__))
+            )
         ),
         "repo_url": REPO_URL,
         "release_url": f"{RELEASES_URL}/tag/{tag}" if latest else RELEASES_URL,

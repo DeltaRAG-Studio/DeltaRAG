@@ -79,7 +79,7 @@ async def test_oauth_creates_workspace_once(tmp_path):
         args = {
             "provider": "github", "subject": "fixture-42", "email": "authed@example.test", "username": "Auth",
         }
-        first, _ = await service.rbac.complete_oauth(**args, terms_version="2026-12-06")
+        first, _ = await service.rbac.complete_oauth(**args)
         second, _ = await service.rbac.complete_oauth(**args)
         assert first["home_tenant_id"] == second["home_tenant_id"] != "default"
         assert first["effective_role"] == "admin"

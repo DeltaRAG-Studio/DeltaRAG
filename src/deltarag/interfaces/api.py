@@ -18,6 +18,7 @@ from deltarag.interfaces.container_startup import configure_container_startup
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.ingest_limit import IngestJsonLimit
 from deltarag.interfaces.mcp_http_transport import McpHttpEndpoint
+from deltarag.interfaces.oauth_terms import OAuthTermsMiddleware, create_terms_router
 from deltarag.interfaces.request_tenant import RequestTenantMiddleware
 from deltarag.interfaces.routers import (
     api_keys,
@@ -87,6 +88,8 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     app.router.routes.append(Route("/mcp/", mcp_http, include_in_schema=False))
     app.add_middleware(RequestTenantMiddleware)
     app.add_middleware(IngestJsonLimit)
+    access = RequestAccess(svc)
+    app.add_middleware(OAuthTermsMiddleware, access=access)
 
     app.add_middleware(
         CORSMiddleware,
@@ -96,7 +99,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    access = RequestAccess(svc)
+    app.include_router(create_terms_router(access))
     app.include_router(system.create_router(svc, access))
     app.include_router(auth.create_router(svc, access))
     app.include_router(identity.create_router(svc, access))

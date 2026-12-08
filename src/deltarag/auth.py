@@ -25,6 +25,7 @@ from deltarag.access_moderation import (
 )
 from deltarag.access_moderation import other_active_admins as _other_active_admins
 from deltarag.home_workspace import provision_home_workspace
+from deltarag.oauth_terms import required_terms
 from deltarag.storage.rbac_state import RbacStateStore
 
 if TYPE_CHECKING:
@@ -217,6 +218,7 @@ class RBACManager:
             "email_verified": bool(u.get("email_verified", True)),
             "terms_version": u.get("terms_version", ""),
             "terms_accepted_at": u.get("terms_accepted_at", ""),
+            "required_terms_version": required_terms(u),
             "oauth_accounts": [
                 {
                     "provider": link.get("provider"),
@@ -346,7 +348,7 @@ class RBACManager:
             return None
         status = await self.get_status(raw_token)
         user = status.get("current_user")
-        if not user or status.get("access_block"):
+        if not user or status.get("access_block") or user.get("required_terms_version"):
             return None
         return user
 
@@ -1462,7 +1464,6 @@ class RBACManager:
         bind_user_id: str | None = None,
         invite_token: str = "",
         join_token: str = "",
-        terms_version: str = "",
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         clean_subject = subject.strip()
@@ -1521,8 +1522,6 @@ class RBACManager:
                 if domain not in allowed_domains:
                     listed = ", ".join(allowed_domains)
                     raise PermissionError(f"Registration is restricted to allowed domains: {listed}")
-            if not terms_version.strip():
-                raise PermissionError("Accept the Terms and Privacy Policy before creating an account.")
             now = datetime.now(UTC)
             role: RoleType
             tenant_id: str
@@ -1569,8 +1568,7 @@ class RBACManager:
                 "oauth_links": [],
                 "passkeys": [],
                 "profile_visibility": "private",
-                "terms_version": terms_version.strip()[:40],
-                "terms_accepted_at": now.isoformat() if terms_version.strip() else "",
+                "oauth_terms_pending": True,
             }
             provision_home_workspace(state, user_rec, use_default=not state["users"])
             self._attach_oauth(user_rec, provider, clean_subject, clean_email)
@@ -1580,6 +1578,28 @@ class RBACManager:
             return self._public_user(user_rec), token
 
         return await self._mutate(update)
+
+    async def pending_oauth_terms(self, raw_token: str) -> str | None:
+        try:
+            user = self._session_user(await self._load(), raw_token)
+        except PermissionError:
+            return None
+        return required_terms(user)
+
+    async def accept_oauth_terms(self, raw_token: str, version: str) -> None:
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
+            user = self._session_user(state, raw_token)
+            pending = required_terms(user)
+            if pending is None:
+                return
+            if version != pending:
+                raise ValueError("The terms have changed. Review the current version.")
+            user.pop("oauth_terms_pending")
+            user["terms_version"] = version
+            user["terms_accepted_at"] = datetime.now(UTC).isoformat()
+            commit()
+
+        await self._mutate(update)
 
     async def unlink_oauth(self, raw_token: str, provider: str) -> dict[str, Any]:
 

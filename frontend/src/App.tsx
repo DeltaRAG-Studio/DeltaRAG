@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/primitives";
 import { RouteFallback } from "@/components/layout/RouteFallback";
 import { AuthBootSkeleton } from "@/components/ui/Skeleton";
+import { OAuthTermsGate } from "@/components/access/OAuthTermsGate";
 import { applyLocaleToDom, useI18n } from "@/i18n";
 import { PageTitleManager } from "@/components/layout/PageTitleManager";
 import { ErrorPage } from "@/pages/ErrorPage";
@@ -111,6 +112,10 @@ function RequireAuth({ children }: { children: ReactNode }) {
         <AccessAppeal block={accessBlock} />
       </div>
     );
+  }
+
+  if (currentUser.required_terms_version) {
+    return <OAuthTermsGate version={currentUser.required_terms_version} />;
   }
 
   if (currentUser.role === "pending") {

@@ -173,6 +173,13 @@ export const api = {
   // Multi-Tenant Auth & RBAC
   getAuthStatus: () => request<AuthStatusResponse>("/api/v1/auth/status"),
 
+  acceptOAuthTerms: (termsVersion: string) =>
+    request<{ ok: boolean }>("/api/v1/auth/terms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accept_terms: true, terms_version: termsVersion }),
+    }),
+
   demoLogin: () =>
     request<{ user: UserView; token: string; demo_mode: boolean }>("/api/v1/auth/demo-login", {
       method: "POST",

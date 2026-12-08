@@ -318,15 +318,7 @@ export function LandingPage() {
   ];
 
   const startOauth = (provider: string) => {
-    if (isRegister && !agree) {
-      toast.error(t("auth.oauthNeedsTerms"));
-      return;
-    }
     const params = new URLSearchParams({ mode: effectiveMode });
-    if (agree) {
-      params.set("terms", "1");
-      params.set("terms_version", TERMS_VERSION);
-    }
     if (inviteToken) params.set("invite", inviteToken);
     if (joinToken) params.set("join", joinToken);
     const target = `/api/v1/auth/oauth/${encodeURIComponent(provider)}/start?${params.toString()}`;

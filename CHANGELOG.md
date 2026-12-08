@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- First-time OAuth sign-in reaches Studio before asking the user to accept the Terms of Service and Privacy Policy. Existing accounts continue to sign in directly.
 - Generate Codex MCP configuration for the running Studio address and read its bearer key from the environment. Historical MCP search includes source page numbers for both single-base and multi-base queries.
 - Accept both `/mcp` and `/mcp/` without redirecting POST requests. Standalone Streamable HTTP uses the same bearer authentication and origin checks as Studio. Chat tools now check knowledge-base permissions within the active workspace.
 - Scope sign-in throttling to each account and source, so failed attempts from one source do not lock out other sources. Replace a deleted personal workspace while preserving its owner's isolation.

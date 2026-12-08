@@ -1259,6 +1259,7 @@ export interface UserView {
   permissions: string[];
   created_at: string;
   email_verified?: boolean;
+  required_terms_version?: string | null;
   oauth_accounts?: { provider: string; email: string; linked_at: string }[];
   passkeys?: { credential_id: string; name: string; created_at: string }[];
   profile_visibility?: "public" | "private";

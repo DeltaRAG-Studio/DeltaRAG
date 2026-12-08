@@ -228,8 +228,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         provider: str,
         request: Request,
         mode: str = "login",
-        terms: bool = False,
-        terms_version: str = "",
     ) -> RedirectResponse:
         reject_in_demo_mode(svc, "OAuth sign-in")
         if not svc.cfg.server.is_loopback_bound() and not (
@@ -266,7 +264,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             {
                 "provider": provider,
                 "mode": "bind" if mode == "bind" else "login",
-                "terms": terms_version if terms else "",
                 "uid": bind_user,
                 "nonce": secrets.token_hex(8),
                 "exp": (datetime.now(UTC) + timedelta(minutes=10)).timestamp(),
@@ -321,7 +318,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 bind_user_id=str(payload.get("uid") or "") or None,
                 invite_token=str(payload.get("invite") or ""),
                 join_token=str(payload.get("join") or ""),
-                terms_version=str(payload.get("terms") or ""),
             )
         except Exception as exc:
             return RedirectResponse(url=f"/login?oauth_error={quote(str(exc))}", status_code=302)

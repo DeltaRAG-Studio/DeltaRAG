@@ -488,7 +488,6 @@ def test_verification_cooldown_people_toggle_and_oauth_signup(tmp_path: Path) ->
                 subject="gh-new",
                 email="new@deltarag.dev",
                 username="New",
-                terms_version="2026-12-06",
             )
             assert created["email"] == "new@deltarag.dev"
             assert created["people_enabled"] is True

@@ -429,6 +429,10 @@ def suggested_models_for_config(service: DeltaRAGService) -> list[dict[str, Any]
     return models
 
 
+class ChatTurnInProgress(RuntimeError):
+    """The conversation is already generating a response."""
+
+
 class ChatStreamBroker:
     """Decoupled background LLM stream manager backed by EventCacheBus (In-Memory / Redis).
 
@@ -441,6 +445,10 @@ class ChatStreamBroker:
         self._tasks: dict[str, asyncio.Task[None]] = {}
         self._active_by_conv: dict[str, str] = {}
 
+    def require_idle(self, conversation_id: str) -> None:
+        if conversation_id in self._active_by_conv:
+            raise ChatTurnInProgress("This conversation is already generating a response.")
+
     def start_turn(
         self,
         service: DeltaRAGService,
@@ -448,6 +456,7 @@ class ChatStreamBroker:
         conversation_id: str,
         kwargs: dict[str, Any],
     ) -> str:
+        self.require_idle(conversation_id)
         stream_id = f"str_{uuid.uuid4().hex[:12]}"
         self.bus.begin_stream(stream_id)
         self._active_by_conv[conversation_id] = stream_id
@@ -467,10 +476,12 @@ class ChatStreamBroker:
                     stream_id, {"type": "error", "message": str(exc)}
                 )
             finally:
-                await self.bus.finish_stream(stream_id)
-                if self._active_by_conv.get(conversation_id) == stream_id:
-                    self._active_by_conv.pop(conversation_id, None)
-                self._tasks.pop(stream_id, None)
+                try:
+                    await self.bus.finish_stream(stream_id)
+                finally:
+                    if self._active_by_conv.get(conversation_id) == stream_id:
+                        self._active_by_conv.pop(conversation_id, None)
+                    self._tasks.pop(stream_id, None)
 
         self._tasks[stream_id] = asyncio.create_task(_runner())
         return stream_id

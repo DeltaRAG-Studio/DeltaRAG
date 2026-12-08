@@ -161,7 +161,7 @@ def test_im_channel_keeps_secrets_off_the_summary() -> None:
         enabled=True,
         collection_name="default",
         locale="en",
-        credentials={"bot_token": "123:secret"},
+        credentials={"bot_token": "123:secret", "secret_token": "verify-secret"},
     )
     view = public_channel(record, base_url="https://deltarag.example")
     assert view["credentials_configured"] is True

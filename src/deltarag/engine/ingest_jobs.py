@@ -78,11 +78,16 @@ def _persist_upload(
             out.flush()
             os.fsync(out.fileno())
         partial.replace(path)
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        if os.name == "posix":
+            try:
+                directory = os.open(path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
+            except OSError:
+                path.unlink(missing_ok=True)
+                raise
     finally:
         partial.unlink(missing_ok=True)
 
@@ -144,12 +149,21 @@ class IngestWorker:
     ) -> IngestJobRecord:
         await asyncio.to_thread(_persist_upload, path, source)
         now = datetime.now(UTC)
-        job = await self.storage.create_ingest_job(IngestJobRecord(
+        record = IngestJobRecord(
             job_id=job_id, collection_id=collection_id, external_id=external_id, title=title,
             source_filename=filename, payload_uri=uri, valid_from=valid_from, valid_to=valid_to,
             async_embed=async_embed, initiator_user_id=initiator_user_id,
             enqueued_at=now, updated_at=now,
-        ))
+        )
+        try:
+            job = await self.storage.create_ingest_job(record)
+        except Exception:
+            # Keep the payload when the transaction outcome cannot be established.
+            persisted = await self.storage.get_ingest_job(collection_id, job_id)
+            if persisted is None:
+                await asyncio.to_thread(path.unlink, missing_ok=True)
+                raise
+            job = persisted
         self._wake.set()
         return job
 

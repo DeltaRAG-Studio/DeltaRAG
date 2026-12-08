@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from sqlite3 import SQLITE_BUSY, SQLITE_LOCKED, OperationalError
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -17,6 +18,7 @@ from deltarag.models import (
     CollectionInfo,
     DiffReceipt,
 )
+from deltarag.storage.sqlite import SqliteStorage
 from deltarag.storage.visualization import CollectionVisualization
 
 
@@ -122,7 +124,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if owner is not None and owner != active_tid:
             raise HTTPException(
                 status_code=409,
-                detail=f"Collection name '{req.name}' is already in use by another workspace.",
+                detail="This knowledge base name is already in use.",
             )
         try:
             col = await svc.ensure_collection(
@@ -140,7 +142,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if rbac_active and col.tenant_id != active_tid:
             raise HTTPException(
                 status_code=409,
-                detail=f"Collection name '{req.name}' is already in use by another workspace.",
+                detail="This knowledge base name is already in use.",
             )
         await svc.rbac.assign_collection(col.name, active_tid)
         return (await _with_creators(svc, [col], user))[0]
@@ -231,14 +233,27 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @router.post("/api/v1/collections/{name}/compact")
-    async def compact_collection(name: str, request: Request) -> dict[str, Any]:
+    async def compact_collection(name: str, request: Request, reclaim_space: bool = False) -> dict[str, Any]:
         await access.assert_collection_access(
             request, name, required_permission="collections:write"
         )
+        if reclaim_space:
+            await access.require_platform_admin(request)
+            if not isinstance(svc.storage, SqliteStorage):
+                raise HTTPException(status_code=400, detail="This option applies to SQLite deployments.")
         try:
-            return await svc.compact_collection(name)
+            result = await svc.compact_collection(name)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if reclaim_space and isinstance(svc.storage, SqliteStorage):
+            try:
+                await svc.storage.reclaim_disk_space()
+            except OperationalError as exc:
+                if getattr(exc, "sqlite_errorcode", 0) & 255 not in {SQLITE_BUSY, SQLITE_LOCKED}:
+                    raise
+                raise HTTPException(status_code=409, detail="SQLite is busy. Retry compaction shortly.") from exc
+            result["action"] += " + database VACUUM"
+        return result
 
     @router.get("/api/v1/collections/{name}/access")
     async def get_collection_access(name: str, request: Request) -> dict[str, Any]:

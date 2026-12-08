@@ -12,9 +12,11 @@ from starlette.routing import Route
 
 from deltarag import __version__
 from deltarag.config import load_config
+from deltarag.engine.chat_engine import ChatTurnInProgress
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.container_startup import configure_container_startup
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.ingest_limit import IngestJsonLimit
 from deltarag.interfaces.mcp_http_transport import McpHttpEndpoint
 from deltarag.interfaces.request_tenant import RequestTenantMiddleware
 from deltarag.interfaces.routers import (
@@ -46,6 +48,7 @@ from deltarag.interfaces.routers import (
     usage,
     versions,
 )
+from deltarag.models import ConcurrencyConflictError
 
 
 def create_app(service: DeltaRAGService | None = None) -> FastAPI:
@@ -68,8 +71,21 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.service = svc
+
+    @app.exception_handler(ChatTurnInProgress)
+    async def chat_conflict(_request: Request, exc: ChatTurnInProgress):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(ConcurrencyConflictError)
+    async def ingest_conflict(_request: Request, _exc: ConcurrencyConflictError):
+        return JSONResponse(
+            {"detail": "The document changed during ingestion. Retry the request."},
+            status_code=409, headers={"Retry-After": "1"},
+        )
+
     app.router.routes.append(Route("/mcp", mcp_http))
     app.add_middleware(RequestTenantMiddleware)
+    app.add_middleware(IngestJsonLimit)
 
     app.add_middleware(
         CORSMiddleware,

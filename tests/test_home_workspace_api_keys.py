@@ -58,6 +58,19 @@ def test_signup_creates_private_workspace_and_bounds_api_keys_by_account_role(tm
         assert "docs:read" in reduced and "ingest:write" not in reduced
 
 
+def test_deleting_an_owned_workspace_does_not_add_the_owner_to_default(tmp_path):
+    with TestClient(create_app(_make_service(tmp_path))) as client:
+        _platform, admin = _register(client, "Platform")
+        owner, auth = _register(client, "Alice")
+        home = owner["home_tenant_id"]
+        assert client.delete(f"/api/v1/tenants/{home}", headers=admin).is_success
+        current = client.get("/api/v1/auth/status", headers=auth).json()["current_user"]
+        replacement = current["home_tenant_id"]
+        assert replacement not in {"default", home}
+        assert current["tenant_ids"] == [replacement]
+        assert current["effective_role"] == "admin"
+
+
 async def test_oauth_creates_workspace_once(tmp_path):
     service = _make_service(tmp_path)
     await service.start()

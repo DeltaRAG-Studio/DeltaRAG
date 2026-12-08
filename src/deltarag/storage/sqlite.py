@@ -2312,6 +2312,12 @@ class SqliteStorage(StorageBackend):
             "elapsed_ms": round(elapsed, 2),
         }
 
+    async def reclaim_disk_space(self) -> None:
+        async with self._write_lock, aiosqlite.connect(self.db_path) as maintenance:
+            await (await maintenance.execute("VACUUM;")).close()
+            async with maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE);") as checkpoint:
+                await checkpoint.fetchone()
+
     async def update_collection_bindings(
         self,
         collection_id: str,

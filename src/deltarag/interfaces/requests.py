@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from deltarag.auth import RoleType
+from deltarag.interfaces.ingest_limit import MAX_DOCUMENT_TEXT_CHARS
 from deltarag.models import (
     FusionMode,
     SearchLatencyMode,
@@ -234,7 +235,7 @@ class CreateCollectionRequest(BaseModel):
 class UpsertTextRequest(BaseModel):
     external_id: str = Field(min_length=1)
     title: str | None = None
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=MAX_DOCUMENT_TEXT_CHARS)
     source_format: str = "md"
     valid_from: datetime | None = None
     valid_to: datetime | None = None

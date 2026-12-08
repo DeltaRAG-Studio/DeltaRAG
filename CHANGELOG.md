@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Generate Codex MCP configuration for the running Studio address and read its bearer key from the environment. Historical MCP search includes source page numbers for both single-base and multi-base queries.
+- Scope sign-in throttling to each account and source, so failed attempts from one source do not lock out other sources. Replace a deleted personal workspace while preserving its owner's isolation.
+- Serialize same-document writes, return retryable conflicts, bound text-ingest requests, move parsing off the request event loop, and preserve queued uploads on Windows with cleanup for failed submissions.
+- Verify Telegram and Feishu webhooks, enforce workspace and knowledge-base permissions for channel replies, and generate callback links from the Studio address. Re-save existing channels to bind them to their workspace.
+- Verify public model probe destinations before connecting, hide upstream error bodies, and keep collection-conflict responses free of workspace information.
+- Reject overlapping requests for the same chat conversation and let platform administrators reclaim SQLite space with `POST /api/v1/collections/{name}/compact?reclaim_space=true`.
 
 ## [0.2.9] - 2026-12-08
 

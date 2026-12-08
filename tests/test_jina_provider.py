@@ -33,7 +33,7 @@ def mock_api(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable], None]:
     def mount(handler: Callable[[httpx.Request], httpx.Response]) -> None:
         transport = httpx.MockTransport(handler)
         monkeypatch.setattr(jina, "httpx", SimpleNamespace(
-            AsyncClient=lambda **kwargs: httpx.AsyncClient(transport=transport, **kwargs),
+            AsyncClient=lambda **kwargs: httpx.AsyncClient(**{**kwargs, "transport": transport}),
         ))
 
     return mount

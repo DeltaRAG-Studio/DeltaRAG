@@ -128,7 +128,7 @@ from deltarag.providers.factory import (
     ping_embedder,
 )
 from deltarag.providers.key_pool import ProviderKeyPool
-from deltarag.providers.local_net import runtime_model_client
+from deltarag.providers.local_net import is_local_or_private_url, runtime_model_client
 from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
 from deltarag.storage.adapters import (
@@ -1381,14 +1381,16 @@ class DeltaRAGService:
             if req.role == "web_search" and not base_url:
                 base_url = WEB_SEARCH_URLS.get(req.provider, "")
             base_url = validate_provider_base_url(base_url, allow_local=allow_local)
+            # Local model servers remain an explicit deployment choice. Hostnames
+            # intended for public providers must always use the DNS-pinned client.
+            allow_local = allow_local and is_local_or_private_url(base_url)
 
         t0 = time.perf_counter()
 
         def _format_exc(exc: Exception) -> str:
             if isinstance(exc, httpx.HTTPStatusError):
-                snippet = exc.response.text[:220].strip()
-                return f"HTTP {exc.response.status_code}: {snippet or exc.response.reason_phrase}"
-            return str(exc)
+                return f"Provider returned HTTP {exc.response.status_code}."
+            return "The provider connection could not be verified. Check the endpoint and credentials."
 
         def _resolve_test_key(saved_provider: str, saved_base_url: str, saved_key: str) -> str:
             if req.api_key and req.api_key.strip():
@@ -1569,7 +1571,7 @@ class DeltaRAGService:
                 provider=req.provider,
                 model=req.provider,
                 latency_ms=ms,
-                detail=str(res.get("summary") if res.get("ok") else res.get("error") or "Connection failed"),
+                detail=str(res.get("summary")) if res.get("ok") else "The search provider connection could not be verified.",
             )
 
         # role == "llm"

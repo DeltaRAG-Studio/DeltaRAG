@@ -84,9 +84,9 @@ def default_mode(platform: str) -> str:
 
 def _credentials_ready(platform: str, creds: dict[str, Any]) -> bool:
     if platform == "telegram":
-        return bool(creds.get("bot_token"))
+        return bool(creds.get("bot_token") and creds.get("secret_token"))
     if platform == "feishu":
-        return bool(creds.get("app_id") and creds.get("app_secret"))
+        return bool(creds.get("app_id") and creds.get("app_secret") and creds.get("verification_token"))
     if platform == "wechat":
         return bool(creds.get("bot_token") and creds.get("ilink_bot_id"))
     if platform == "qq":
@@ -207,8 +207,8 @@ async def answer_with_collection(service: Any, channel: dict[str, Any], text: st
             top_k=3,
             latency_mode="fast",
         )
-    except Exception as exc:
-        return f"I could not search the knowledge base: {exc}"
+    except Exception:
+        return "I could not search the knowledge base."
     if not result.hits:
         return "I could not find a matching passage in the connected knowledge base."
     lines = []

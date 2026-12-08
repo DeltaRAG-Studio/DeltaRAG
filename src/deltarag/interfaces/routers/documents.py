@@ -18,6 +18,7 @@ from deltarag.interfaces.requests import (
 )
 from deltarag.interfaces.routers import connector_imports
 from deltarag.models import (
+    ConcurrencyConflictError,
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
@@ -65,6 +66,8 @@ async def ingest_upload(
                 valid_to=valid_to,
                 async_embed=async_embed,
             )
+        except ConcurrencyConflictError:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

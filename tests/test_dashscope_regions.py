@@ -184,7 +184,7 @@ async def test_native_dashscope_connections_pass_dimensions_and_region_key(
 
     monkeypatch.setattr(
         "deltarag.providers.dashscope.httpx.AsyncClient",
-        lambda **kwargs: async_client(transport=httpx.MockTransport(respond), **kwargs),
+        lambda **kwargs: async_client(**{**kwargs, "transport": httpx.MockTransport(respond)}),
     )
     svc = DeltaRAGService(cfg)
     await svc.start()

@@ -11,6 +11,7 @@ from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from weakref import WeakValueDictionary
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
@@ -60,6 +61,7 @@ CONTAINMENT_THRESHOLD = 0.45
 SPLIT_MERGE_COVERAGE_THRESHOLD = 0.60
 SPLIT_MERGE_MAX_SIBLING_JACCARD = 0.35
 MAX_CONCURRENCY_RETRIES = 4
+_document_writes: WeakValueDictionary[tuple[int, str, str], asyncio.Lock] = WeakValueDictionary()
 
 _TOK_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 
@@ -874,28 +876,29 @@ class DeltaDiffEngine:
                 f"{collection.embedding_dim}d, but active embedder outputs {self.embedder.dimensions}d."
             )
 
-        last_err: ConcurrencyConflictError | None = None
-        for attempt in range(MAX_CONCURRENCY_RETRIES):
-            try:
-                return await self._upsert_once(
-                    collection=collection,
-                    external_id=external_id,
-                    title=title,
-                    file_path=file_path,
-                    text_content=text_content,
-                    source_format=source_format,
-                    parsed_override=parsed_override,
-                    valid_from=valid_from,
-                    valid_to=valid_to,
-                    async_embed=async_embed,
-                    ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
-                )
-            except ConcurrencyConflictError as exc:
-                last_err = exc
-                await asyncio.sleep(0.015 * (attempt + 1))
-
-        assert last_err is not None
-        raise last_err
+        key = (id(self.storage), collection.collection_id, external_id)
+        lock = _document_writes.setdefault(key, asyncio.Lock())
+        async with lock:
+            for attempt in range(MAX_CONCURRENCY_RETRIES):
+                try:
+                    return await self._upsert_once(
+                        collection=collection,
+                        external_id=external_id,
+                        title=title,
+                        file_path=file_path,
+                        text_content=text_content,
+                        source_format=source_format,
+                        parsed_override=parsed_override,
+                        valid_from=valid_from,
+                        valid_to=valid_to,
+                        async_embed=async_embed,
+                        ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
+                    )
+                except ConcurrencyConflictError:
+                    if attempt + 1 == MAX_CONCURRENCY_RETRIES:
+                        raise
+                    await asyncio.sleep(0.015 * (attempt + 1))
+        raise AssertionError("Ingest retry count must be positive.")
 
     async def _upsert_once(
         self,
@@ -970,13 +973,16 @@ class DeltaDiffEngine:
         elif parsed_override is not None:
             parsed = parsed_override
         elif file_path is not None:
-            parsed, text_content = self._parse_file(
+            parsed, text_content = await asyncio.to_thread(
+                self._parse_file,
                 file_path, title,
                 prev_lineage.page_fingerprints if can_skip_pages and prev_lineage else None,
                 prev_active_for_skip,
             )
         elif text_content is not None:
-            parsed = self.parser.parse_text(text_content, title=title, source_format=source_format)
+            parsed = await asyncio.to_thread(
+                self.parser.parse_text, text_content, title=title, source_format=source_format,
+            )
         else:
             raise ValueError("Either file_path, text_content, or parsed_override must be provided.")
 

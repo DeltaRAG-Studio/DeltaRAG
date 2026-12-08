@@ -167,8 +167,12 @@ class RBACManager:
 
     async def backfill_home_workspaces(self) -> None:
         def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
+            workspaces = {tenant["tenant_id"]: tenant for tenant in state["tenants"]}
             for user in state["users"]:
-                if user.get("home_tenant_id") or user["user_id"].startswith("usr_demo_"):
+                if user["user_id"].startswith("usr_demo_"):
+                    continue
+                home = workspaces.get(user.get("home_tenant_id"))
+                if home and home.get("owner_user_id") == user["user_id"]:
                     continue
                 provision_home_workspace(state, user)
                 commit()
@@ -799,10 +803,15 @@ class RBACManager:
         return api_key_hold(await self._load(), key)
 
     async def api_key_actor(self, key: dict[str, Any]) -> dict[str, Any] | None:
+        return await self.workspace_actor(key.get("created_by") or "", key["tenant_id"])
+
+    async def workspace_actor(self, user_id: str, tenant_id: str) -> dict[str, Any] | None:
         state = await self._load()
-        user = next((row for row in state["users"] if row["user_id"] == key.get("created_by")), None)
-        tenant_id = key["tenant_id"]
-        if not user or access_state(user) != "active" or not self._member_of(user, tenant_id):
+        user = next((row for row in state["users"] if row["user_id"] == user_id), None)
+        tenant = next((row for row in state["tenants"] if row["tenant_id"] == tenant_id), None)
+        if not user or not tenant or access_state(user) != "active" or workspace_state(tenant) != "active":
+            return None
+        if not self._member_of(user, tenant_id):
             return None
         return self._public_user(user, active_tenant_id=tenant_id)
 
@@ -828,13 +837,16 @@ class RBACManager:
             user_fallback_by_id: dict[str, str] = {}
             for u in state["users"]:
                 tids = [tid for tid in (u.get("tenant_ids") or []) if tid != tenant_id]
-                if not tids:
-                    tids = [fallback_id]
                 u["tenant_ids"] = tids
                 if u.get("tenant_id") == tenant_id:
-                    u["tenant_id"] = tids[0]
+                    u["tenant_id"] = tids[0] if tids else None
                 if isinstance(u.get("tenant_roles"), dict):
                     u["tenant_roles"].pop(tenant_id, None)
+                if u.get("home_tenant_id") == tenant_id:
+                    provision_home_workspace(state, u)
+                if not u["tenant_ids"]:
+                    u["tenant_ids"] = [fallback_id]
+                    u["tenant_id"] = fallback_id
                 user_fallback_by_id[u["user_id"]] = u["tenant_id"]
             for sess in (state.get("sessions") or {}).values():
                 if sess.get("tenant_id") == tenant_id:

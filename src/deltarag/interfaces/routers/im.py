@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from secrets import compare_digest
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from deltarag.auth import has_permission
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import load_identity
@@ -28,6 +30,7 @@ from deltarag.im_channels import (
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import ImChannelUpsert
 from deltarag.interfaces.routers.identity import _origin
+from deltarag.storage.tenant_context import tenant_scope
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -40,8 +43,15 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=401, detail="Authentication required.")
         return user
 
-    def _base(request: Request, config: dict[str, Any]) -> str:
-        return str(config.get("public_base_url") or _origin(request)).rstrip("/")
+    async def _binding(request: Request, name: str) -> str:
+        if name:
+            tenant_id = await access.assert_collection_access(request, name)
+            with tenant_scope(tenant_id):
+                if await svc.storage.get_collection(name) is None:
+                    raise HTTPException(status_code=404, detail="Knowledge base not found.")
+            return tenant_id
+        _, tenant_id, _, _ = await access.resolve_tenant_context(request, required_permission="docs:read")
+        return tenant_id
 
     @router.get("/api/v1/im/channels")
     async def list_im_channels(request: Request) -> list[dict[str, Any]]:
@@ -49,7 +59,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         config = await load_identity(svc.storage)
         channels = await load_channels(svc.storage)
         return [
-            public_channel(row, base_url=_base(request, config))
+            public_channel(row, base_url=_origin(svc, request, config))
             for row in channels
             if row.get("owner_user_id") == user["user_id"]
         ]
@@ -58,6 +68,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def create_im_channel(req: ImChannelUpsert, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
+        tenant_id = await _binding(request, req.collection_name.strip())
         channels = await load_channels(svc.storage)
         try:
             record = upsert_channel(
@@ -74,9 +85,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        record["tenant_id"] = tenant_id
         await save_channels(svc.storage, channels)
         config = await load_identity(svc.storage)
-        return public_channel(record, base_url=_base(request, config))
+        return public_channel(record, base_url=_origin(svc, request, config))
 
     @router.put("/api/v1/im/channels/{channel_id}")
     async def update_im_channel(
@@ -84,6 +96,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     ) -> dict[str, Any]:
         reject_in_demo_mode(svc, "IM channel integrations")
         user = await _user(request)
+        tenant_id = await _binding(request, req.collection_name.strip())
         channels = await load_channels(svc.storage)
         try:
             record = upsert_channel(
@@ -102,9 +115,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        record["tenant_id"] = tenant_id
         await save_channels(svc.storage, channels)
         config = await load_identity(svc.storage)
-        return public_channel(record, base_url=_base(request, config))
+        return public_channel(record, base_url=_origin(svc, request, config))
 
     @router.delete("/api/v1/im/channels/{channel_id}")
     async def delete_im_channel(channel_id: str, request: Request) -> dict[str, Any]:
@@ -140,9 +154,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         try:
             detail = await _test_platform(channel["platform"], creds)
         except Exception as exc:
-            channel["last_error"] = str(exc)[:300]
+            channel["last_error"] = "The provider did not accept the connection."
             await save_channels(svc.storage, channels)
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail=channel["last_error"]) from exc
         channel["last_error"] = ""
         await save_channels(svc.storage, channels)
         return {"ok": True, "detail": detail}
@@ -170,12 +184,35 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if platform == "qq":
                 return JSONResponse({"ok": True, "platform": "qq"})
             return JSONResponse({"ok": True, "platform": platform})
-        except Exception as exc:
-            channel["last_error"] = str(exc)[:300]
+        except HTTPException:
+            raise
+        except Exception:
+            channel["last_error"] = "The provider callback could not be processed."
             await save_channels(svc.storage, channels)
             return JSONResponse({"ok": False}, status_code=200)
 
     return router
+
+
+async def _scoped_answer(svc: DeltaRAGService, channel: dict[str, Any], text: str) -> str:
+    tenant_id = str(channel.get("tenant_id") or "")
+    actor = await svc.rbac.workspace_actor(channel["owner_user_id"], tenant_id)
+    if actor is None or not has_permission(actor["effective_role"], "docs:read"):
+        raise HTTPException(status_code=403, detail="Channel owner cannot access this workspace.")
+    with tenant_scope(tenant_id):
+        name = channel.get("collection_name")
+        if name:
+            collection = await svc.storage.get_collection(name)
+            if collection is None or collection.tenant_id != tenant_id or not await svc.rbac.collection_access_level(
+                actor, name=collection.name, tenant_id=tenant_id, created_by=collection.created_by,
+            ):
+                raise HTTPException(status_code=403, detail="Channel knowledge base is unavailable.")
+        return await answer_with_collection(svc, channel, text)
+
+
+def _verify_webhook(expected: Any, actual: Any) -> None:
+    if not expected or not isinstance(actual, str) or not compare_digest(str(expected).encode(), actual.encode()):
+        raise HTTPException(status_code=403, detail="Webhook verification failed.")
 
 
 async def _test_platform(platform: str, creds: dict[str, Any]) -> str:
@@ -202,9 +239,7 @@ async def _handle_telegram(
     body: dict[str, Any],
     creds: dict[str, Any],
 ) -> JSONResponse:
-    secret = str(creds.get("secret_token") or "")
-    if secret and request.headers.get("x-telegram-bot-api-secret-token") != secret:
-        raise HTTPException(status_code=403, detail="Telegram secret token did not match.")
+    _verify_webhook(creds.get("secret_token"), request.headers.get("x-telegram-bot-api-secret-token"))
     parsed = parse_telegram_update(body)
     if parsed is None:
         return JSONResponse({"ok": True})
@@ -212,7 +247,7 @@ async def _handle_telegram(
     if not text:
         reply = "DeltaRAG is connected. Send a question to search this knowledge base."
     else:
-        reply = await answer_with_collection(svc, channel, text)
+        reply = await _scoped_answer(svc, channel, text)
     token = str(creds.get("bot_token") or "")
     if token and chat_id is not None:
         await telegram_send(token, chat_id, reply)
@@ -234,9 +269,9 @@ async def _handle_feishu(
 ) -> JSONResponse:
     if body.get("encrypt") and creds.get("encrypt_key"):
         body = decrypt_feishu(str(creds["encrypt_key"]), str(body["encrypt"]))
-    token = str(creds.get("verification_token") or "")
-    if token and body.get("token") and body.get("token") != token:
-        raise HTTPException(status_code=403, detail="Feishu verification token did not match.")
+    header = body.get("header")
+    token = header.get("token") if isinstance(header, dict) else body.get("token")
+    _verify_webhook(creds.get("verification_token"), token)
     challenge = body.get("challenge")
     if body.get("type") == "url_verification" and challenge:
         return JSONResponse({"challenge": challenge})
@@ -244,7 +279,7 @@ async def _handle_feishu(
     if parsed is None:
         return JSONResponse({"ok": True})
     message_id, text = parsed
-    reply = await answer_with_collection(svc, channel, text)
+    reply = await _scoped_answer(svc, channel, text)
     access_token = await feishu_token(str(creds.get("app_id") or ""), str(creds.get("app_secret") or ""))
     await feishu_reply(access_token, message_id, reply)
     return JSONResponse({"ok": True})

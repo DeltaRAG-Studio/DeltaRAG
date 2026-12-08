@@ -17,6 +17,10 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 调用时附上 `Authorization: Bearer <WORKSPACE_API_KEY>`，并显式指定该工作区内的
 `collection`（或 `collections` 列表）。远程接入使用受信任的 HTTPS 地址。
 
+Codex CLI 可复制 Studio「设置 → MCP」里的安装命令。命令使用当前 Studio 地址及
+`--bearer-token-env-var DELTARAG_API_KEY`。在启动 Codex 的环境中设置该变量，
+配置后开启新会话以重新连接并发现工具。若从 Docker 部署接入，使用实际发布的 Studio 端口。
+
 ## 用官方 Python SDK 查询
 
 示例可用仓库锁定的 MCP SDK 2.3.0 运行。设置 `DELTARAG_MCP_URL`（包含 `/mcp`）、

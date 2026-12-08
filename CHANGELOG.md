@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full's optional `docling` component uses the pinned official Docling Serve image alongside the standard DeltaRAG image. DeltaRAG releases no longer build a separate Docling image.
 - Remote Docling parsing retains PDF page provenance and local region cropping. Partial or failed PDF conversions fall back to PyMuPDF with a separate page-cache identity.
 
+### Fixed
+
+- Generate Codex MCP configuration for the running Studio address and read its bearer key from the environment. Historical MCP search includes source page numbers for both single-base and multi-base queries.
+
 ## [0.2.9] - 2026-12-08
 
 ### Added

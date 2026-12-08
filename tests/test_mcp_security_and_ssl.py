@@ -72,7 +72,11 @@ def test_mcp_config_requires_auth_and_redacts_host_details(service, monkeypatch)
         assert body["shared_db_credentials"] is False
         assert all(not row["can_local_install"] for row in body["harnesses"])
         assert all(row["config_path"].startswith("~/") for row in body["harnesses"] if "config_path" in row)
-        assert body["streamable_http"]["mcpServers"]["deltarag"]["url"] == "http://127.0.0.1:8001/mcp"
+        assert body["streamable_http"]["mcpServers"]["deltarag"]["url"] == "http://localhost/mcp"
+        codex = next(row for row in body["harnesses"] if row["id"] == "codex")
+        assert codex["cli_command"] == (
+            "codex mcp add deltarag --url http://localhost/mcp --bearer-token-env-var DELTARAG_API_KEY"
+        )
 
         monkeypatch.setenv("DELTARAG_ADMIN_TOKEN", "local-fixture-admin-token")
         assert client.get(MCP_CONFIG, headers={"X-DeltaRAG-Admin-Token": "local-fixture-admin-token"}).is_success

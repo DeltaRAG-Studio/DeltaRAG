@@ -4,8 +4,9 @@ import base64
 import json
 import platform
 from pathlib import Path
+from shlex import quote as shell_quote
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -45,6 +46,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         status = await svc.rbac.get_status(access.extract_session_token(request))
         user = status.get("current_user")
         valid_admin = access.valid_admin_token(request)
+        if status.get("access_block") and not valid_admin:
+            raise HTTPException(status_code=403, detail=status["access_block"])
         if status["initialized"] and not (user or valid_admin):
             raise HTTPException(status_code=401, detail="Authentication required.")
         platform_admin = (
@@ -67,8 +70,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         ssl_detected = origin.startswith("https://")
         mcp_url = f"{origin}/mcp"
-        if not ssl_detected and urlsplit(origin).hostname in {"localhost", "127.0.0.1", "::1"}:
-            mcp_url = "http://127.0.0.1:8001/mcp"
         stdio_server: dict[str, Any] = {
             "command": "uv",
             "args": ["--directory", project_root, "run", "deltarag-mcp"],
@@ -92,7 +93,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         claude_code_cli = (
             f'claude mcp add deltarag -- uv --directory "{project_root}" run deltarag-mcp'
         )
-        codex_cli = f'codex mcp add deltarag -- uv --directory "{project_root}" run deltarag-mcp'
+        codex_cli = (
+            f"codex mcp add deltarag --url {shell_quote(mcp_url)} "
+            "--bearer-token-env-var DELTARAG_API_KEY"
+        )
 
         paths = (
             {

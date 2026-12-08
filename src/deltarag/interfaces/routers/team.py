@@ -32,11 +32,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.post("/api/v1/tenants")
     async def create_tenant(req: CreateTenantRequest, request: Request) -> dict[str, Any]:
-        user = await access.require_admin_user(request)
+        user, plan = await access.authorize_workspace_creation(request, req.plan)
         try:
             tenant = await svc.rbac.create_tenant(
                 name=req.name,
-                plan=req.plan,
+                plan=plan,
                 owner_user_id=user["user_id"] if user else None,
             )
             await access.ensure_tenant_starter_collection(tenant)

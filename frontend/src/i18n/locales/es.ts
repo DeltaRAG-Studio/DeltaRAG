@@ -728,7 +728,7 @@ export const es: Record<MessageKey, string> = {
   "rbac.rolePendingDesc": "En espera de aprobación de un Administrador de plataforma antes de acceder al espacio de trabajo.",
   "rbac.policyTitle": "Política de seguridad de inicio de sesión y registro",
   "rbac.allowOpenSignup": "Permitir autorregistro de usuarios",
-  "rbac.allowWorkspaceCreation": "Permitir crear nuevos espacios de trabajo al registrarse",
+  "rbac.allowWorkspaceCreation": "Permitir que los miembros creen espacios de trabajo",
   "rbac.defaultRole": "Rol predeterminado al registrarse:",
   "rbac.minPasswordLen": "Longitud mínima de contraseña:",
   "rbac.sessionTtl": "Duración de la sesión:",

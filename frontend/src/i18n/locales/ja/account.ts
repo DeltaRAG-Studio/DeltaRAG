@@ -90,7 +90,7 @@ export const jaAccount = {
   "rbac.rolePendingDesc": "ワークスペース機能を使う前に、プラットフォーム管理者の承認を待っています。",
   "rbac.policyTitle": "ログインと登録のセキュリティ方針",
   "rbac.allowOpenSignup": "ユーザーの自己登録を許可",
-  "rbac.allowWorkspaceCreation": "登録時に新しいワークスペースの作成を許可",
+  "rbac.allowWorkspaceCreation": "メンバーによるワークスペースの作成を許可",
   "rbac.defaultRole": "登録時の既定の役割:",
   "rbac.minPasswordLen": "パスワードの最小文字数:",
   "rbac.sessionTtl": "セッションの有効期間:",

@@ -728,7 +728,7 @@ export const de: Record<MessageKey, string> = {
   "rbac.rolePendingDesc": "Wartet auf Freigabe durch einen Plattform-Administrator vor dem Zugriff auf Arbeitsbereichsfunktionen.",
   "rbac.policyTitle": "Sicherheitsrichtlinie für Anmeldung & Registrierung",
   "rbac.allowOpenSignup": "Selbstregistrierung für Benutzer erlauben",
-  "rbac.allowWorkspaceCreation": "Erstellen neuer Arbeitsbereiche bei der Registrierung erlauben",
+  "rbac.allowWorkspaceCreation": "Mitgliedern das Erstellen von Arbeitsbereichen erlauben",
   "rbac.defaultRole": "Standardrolle bei Registrierung:",
   "rbac.minPasswordLen": "Minimale Passwortlänge:",
   "rbac.sessionTtl": "Sitzungsdauer:",

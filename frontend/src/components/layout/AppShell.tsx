@@ -117,6 +117,7 @@ export function AppShell() {
     refresh: refreshAuth,
     logout,
     switchTenant,
+    allowWorkspaceCreation,
   } = useAuthStore();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -232,8 +233,20 @@ export function AppShell() {
     }
   }, [collections, activeCollection, setActiveCollection]);
 
+  const canCreateWorkspace = Boolean(
+    currentUser
+    && currentUser.role !== "pending"
+    && currentUser.access_status !== "disabled"
+    && currentUser.access_status !== "banned"
+    && !demoMode
+    && (currentUser.role === "admin" || allowWorkspaceCreation),
+  );
+
   const createWsMutation = useMutation({
-    mutationFn: () => api.createTenant({ name: newWsName.trim(), plan: newWsPlan }),
+    mutationFn: () => api.createTenant({
+      name: newWsName.trim(),
+      plan: currentUser?.role === "admin" ? newWsPlan : "team",
+    }),
     onSuccess: async (tn) => {
       await refreshAuth();
       try {
@@ -419,7 +432,7 @@ export function AppShell() {
                       </div>
                     </DropdownMenu.Item>
                   ))}
-                  {currentUser?.role === "admin" && (
+                  {canCreateWorkspace && (
                     <>
                       <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
                       <DropdownMenu.Item
@@ -1176,20 +1189,22 @@ export function AppShell() {
                 required
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-fg-secondary">
-                {t("shell.workspacePlanLabel")}
-              </label>
-              <OptionSelect
-                value={newWsPlan}
-                onValueChange={(next) => setNewWsPlan(next as "personal" | "team" | "enterprise")}
-                options={[
-                  { value: "personal", label: "personal" },
-                  { value: "team", label: "team" },
-                  { value: "enterprise", label: "enterprise" },
-                ]}
-              />
-            </div>
+            {currentUser?.role === "admin" && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-fg-secondary">
+                  {t("shell.workspacePlanLabel")}
+                </label>
+                <OptionSelect
+                  value={newWsPlan}
+                  onValueChange={(next) => setNewWsPlan(next as "personal" | "team" | "enterprise")}
+                  options={[
+                    { value: "personal", label: "personal" },
+                    { value: "team", label: "team" },
+                    { value: "enterprise", label: "enterprise" },
+                  ]}
+                />
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" onClick={() => setNewWsOpen(false)}>
                 {t("shell.cancel")}

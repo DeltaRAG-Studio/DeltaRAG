@@ -141,6 +141,40 @@ class RequestAccess:
             raise HTTPException(status_code=403, detail="Platform admin role required.")
         return user
 
+    async def authorize_workspace_creation(self, request: Request, plan: str) -> tuple[dict[str, Any] | None, str]:
+        """Decide who may create a workspace and which plan is stored.
+
+        Platform administrators can always create one and choose its plan. Any other
+        active member can create a team workspace when the platform policy allows it.
+        Pending accounts, banned accounts, and demo sessions cannot.
+        """
+        status = await self.service.rbac.get_status(self.extract_session_token(request))
+        if not status["initialized"]:
+            if not self.service.cfg.server.is_loopback_bound():
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "Authentication required. Register the first platform administrator account "
+                        "before creating a workspace."
+                    ),
+                )
+            return None, plan if plan in {"personal", "team", "enterprise"} else "team"
+        user = status.get("current_user")
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        self._raise_user_block(status)
+        if status.get("session_is_demo") or user.get("role") == "pending":
+            raise HTTPException(status_code=403, detail="This account cannot create a workspace.")
+        chosen = plan if plan in {"personal", "team", "enterprise"} else "team"
+        if user.get("role") == "admin":
+            return user, chosen
+        if self.service.cfg.demo.enabled or not status.get("allow_workspace_creation", True):
+            raise HTTPException(
+                status_code=403,
+                detail="Workspace creation is disabled by the platform administrator.",
+            )
+        return user, "team"
+
     async def resolve_tenant_context(
         self, request: Request, *, required_permission: str | None = None
     ) -> tuple[bool, str, dict[str, Any] | None, dict[str, Any] | None]:

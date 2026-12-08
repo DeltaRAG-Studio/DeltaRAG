@@ -71,6 +71,88 @@ def test_deleting_an_owned_workspace_does_not_add_the_owner_to_default(tmp_path)
         assert current["effective_role"] == "admin"
 
 
+def test_member_creates_team_workspace_without_platform_admin(tmp_path):
+    with TestClient(create_app(_make_service(tmp_path))) as client:
+        _platform, admin = _register(client, "Platform")
+        alice, alice_auth = _register(client, "Alice")
+        created = client.post(
+            "/api/v1/tenants",
+            headers=alice_auth,
+            json={"name": "Field lab", "plan": "enterprise"},
+        )
+        assert created.status_code == 200, created.text
+        workspace = created.json()
+        assert workspace["plan"] == "team"
+        assert workspace["owner_user_id"] == alice["user_id"]
+        assert client.post(
+            f"/api/v1/tenants/{workspace['tenant_id']}/invitations",
+            headers=alice_auth,
+            json={"email": "guest@example.test", "role": "member"},
+        ).status_code == 200
+        assert client.delete(
+            f"/api/v1/tenants/{workspace['tenant_id']}", headers=alice_auth,
+        ).status_code == 403
+
+        switched = client.post(
+            "/api/v1/auth/switch-tenant",
+            headers=alice_auth,
+            json={"tenant_id": workspace["tenant_id"]},
+        )
+        assert switched.status_code == 200
+        account = client.get("/api/v1/auth/status", headers=alice_auth).json()["current_user"]
+        assert account["role"] == "member"
+        assert account["effective_role"] == "admin"
+        assert account["tenant_roles"][workspace["tenant_id"]] == "admin"
+        assert alice["home_tenant_id"] in account["tenant_ids"]
+
+        closed = client.patch(
+            "/api/v1/admin/policy",
+            headers=admin,
+            json={"allow_workspace_creation": False},
+        )
+        assert closed.status_code == 200
+        refused = client.post("/api/v1/tenants", headers=alice_auth, json={"name": "Second lab"})
+        assert refused.status_code == 403
+        official = client.post(
+            "/api/v1/tenants", headers=admin, json={"name": "Platform lab", "plan": "enterprise"},
+        )
+        assert official.status_code == 200
+        assert official.json()["plan"] == "enterprise"
+
+        client.patch(
+            "/api/v1/admin/policy", headers=admin, json={"allow_workspace_creation": True},
+        )
+        pending = client.post(
+            "/api/v1/admin/users",
+            headers=admin,
+            json={
+                "email": "pending@example.test",
+                "username": "Pending",
+                "password": "password123",
+                "role": "pending",
+            },
+        )
+        assert pending.status_code == 200, pending.text
+        pending_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "pending@example.test", "password": "password123"},
+        )
+        assert pending_login.status_code == 200, pending_login.text
+        pending_auth = {"Authorization": f"Bearer {pending_login.json()['token']}"}
+        assert client.post(
+            "/api/v1/tenants", headers=pending_auth, json={"name": "Pending lab"},
+        ).status_code == 403
+
+        client.post(
+            f"/api/v1/auth/moderation/users/{alice['user_id']}",
+            headers=admin,
+            json={"status": "banned", "reason": "fixture"},
+        )
+        assert client.post(
+            "/api/v1/tenants", headers=alice_auth, json={"name": "Banned lab"},
+        ).status_code == 403
+
+
 async def test_oauth_creates_workspace_once(tmp_path):
     service = _make_service(tmp_path)
     await service.start()

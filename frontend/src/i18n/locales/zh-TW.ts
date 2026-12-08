@@ -728,7 +728,7 @@ export const zhTW: Record<MessageKey, string> = {
   "rbac.rolePendingDesc": "待審核帳號：註冊後暫時擱置，需由平台管理員核准提升角色後方可使用。",
   "rbac.policyTitle": "登入與註冊安全策略",
   "rbac.allowOpenSignup": "允許新使用者自助註冊",
-  "rbac.allowWorkspaceCreation": "允許註冊時建立獨立工作區",
+  "rbac.allowWorkspaceCreation": "允許成員建立工作區",
   "rbac.defaultRole": "新使用者預設角色：",
   "rbac.minPasswordLen": "密碼最小長度：",
   "rbac.sessionTtl": "登入工作階段有效期限：",

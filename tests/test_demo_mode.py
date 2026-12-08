@@ -53,6 +53,22 @@ def test_demo_mode_forces_zero_cost_config_even_with_env_keys(monkeypatch: pytes
     assert cfg.auth.allow_open_signup is False
 
 
+def test_demo_visitor_cannot_create_a_workspace(tmp_path: Path) -> None:
+    cfg = _make_demo_config(tmp_path, seed_50p=False)
+    cfg.demo.seed_benchmark = False
+    cfg.demo.seed_public_samples = False
+    app = create_app(DeltaRAGService(cfg))
+    with TestClient(app) as client:
+        login = client.post("/api/v1/auth/demo-login")
+        assert login.status_code == 200, login.text
+        created = client.post(
+            "/api/v1/tenants",
+            headers={"Authorization": f"Bearer {login.json()['token']}"},
+            json={"name": "Visitor lab"},
+        )
+        assert created.status_code == 403
+
+
 def test_demo_login_disabled_when_demo_mode_off(tmp_path: Path) -> None:
     cfg = DeltaRAGConfig(
         storage=StorageConfig(

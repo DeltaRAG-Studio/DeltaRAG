@@ -53,7 +53,6 @@ export function LandingPage() {
     defaultSignupRole,
     minPasswordLength,
     allowedEmailDomains,
-    allowWorkspaceCreation,
     currentUser,
     accessBlock,
     platformContactEmail,
@@ -254,7 +253,7 @@ export function LandingPage() {
             email: email.trim(),
             username: username.trim(),
             password,
-            tenant_name: isBootstrap || allowWorkspaceCreation ? tenantName.trim() : "",
+            tenant_name: tenantName.trim(),
             invite_token: inviteToken || undefined,
             join_token: joinToken || undefined,
             accept_terms: true,
@@ -838,7 +837,7 @@ export function LandingPage() {
                         </div>
                       )}
 
-                      {isRegister && (isBootstrap || allowWorkspaceCreation) && (
+                      {isRegister && (
                         <div className="space-y-1.5">
                           <label className="text-xs font-medium text-fg-secondary">
                             {t("auth.workspaceName")}

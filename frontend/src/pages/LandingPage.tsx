@@ -31,6 +31,9 @@ import { useI18n } from "@/i18n";
 import { TERMS_VERSION } from "@/lib/legal";
 import { loginWithPasskey } from "@/lib/passkey";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/api/client";
+import { AccessAppeal, PublicPlatformContact } from "@/components/access/AccessAppeal";
+import { readAccessBlock } from "@/components/access/accessBlock";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore, type ThemePreference } from "@/stores/workspaceStore";
 
@@ -52,11 +55,14 @@ export function LandingPage() {
     allowedEmailDomains,
     allowWorkspaceCreation,
     currentUser,
+    accessBlock,
+    platformContactEmail,
     refresh,
     enterDemo,
   } = useAuthStore();
 
   const [demoEntering, setDemoEntering] = useState(false);
+  const [loginBlock, setLoginBlock] = useState<ReturnType<typeof readAccessBlock>>(null);
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -183,10 +189,14 @@ export function LandingPage() {
     setDemoEntering(true);
     try {
       await enterDemo();
+      const status = await refresh();
+      if (readAccessBlock(status?.access_block)) return;
       toast.success(t("demo.welcomeToast"));
       goNext();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const block = err instanceof ApiError ? readAccessBlock(err.detail) : null;
+      if (block) setLoginBlock(block);
+      else toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setDemoEntering(false);
     }
@@ -194,6 +204,15 @@ export function LandingPage() {
 
   if (!loaded) {
     return <LoginSkeleton />;
+  }
+
+  if ((currentUser && accessBlock) || loginBlock) {
+    const block = accessBlock || loginBlock;
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-12">
+        {block ? <AccessAppeal block={block} onDismiss={() => setLoginBlock(null)} /> : null}
+      </div>
+    );
   }
 
   if (currentUser) {
@@ -272,7 +291,8 @@ export function LandingPage() {
         password,
         remember_me: rememberMe,
       });
-      await refresh();
+      const status = await refresh();
+      if (readAccessBlock(status?.access_block)) return;
       toast.success(t("auth.loginSuccess", { name: res.user.username }));
       goNext();
     } catch (err) {
@@ -689,6 +709,7 @@ export function LandingPage() {
                             ? t("auth.registerDesc")
                             : t("auth.loginDesc")}
                       </p>
+                      {platformContactEmail ? <PublicPlatformContact email={platformContactEmail} /> : null}
                     </div>
 
                     {/* Separate Login / Register Segmented Switcher with smooth sliding indicator */}
@@ -941,8 +962,14 @@ export function LandingPage() {
                               onClick={() => {
                                 void loginWithPasskey()
                                   .then(() => refresh())
-                                  .then(() => goNext())
-                                  .catch((err: Error) => toast.error(err.message));
+                                  .then((status) => {
+                                    if (!readAccessBlock(status?.access_block)) goNext();
+                                  })
+                                  .catch((err: Error) => {
+                                    const block = err instanceof ApiError ? readAccessBlock(err.detail) : null;
+                                    if (block) setLoginBlock(block);
+                                    else toast.error(err.message);
+                                  });
                               }}
                             />
                           )}

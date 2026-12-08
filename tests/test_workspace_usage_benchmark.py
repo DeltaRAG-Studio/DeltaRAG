@@ -164,7 +164,8 @@ async def test_viewer_cannot_read_other_members_usage_or_start_benchmark(tmp_pat
             assert usage["scope"] == "me"
             assert usage["totals"]["total_tokens"] == 11
             assert (await client.post("/api/v1/benchmark/runs", json={})).status_code == 403
-            assert (await client.get("/api/v1/api-keys")).status_code == 403
+            keys = await client.get("/api/v1/api-keys")
+            assert keys.status_code == 200 and keys.json() == []
     finally:
         await svc.stop()
 

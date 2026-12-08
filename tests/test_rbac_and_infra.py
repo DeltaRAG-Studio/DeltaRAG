@@ -231,8 +231,10 @@ def test_multitenant_rbac_openwebui_weknora_flow(
             },
         )
         assert ok_reg.status_code == 200
-        # Because allow_workspace_creation=False, user joins default workspace instead of creating a new tenant
-        assert ok_reg.json()["user"]["tenant_id"] == admin_data["user"]["tenant_id"]
+        account = ok_reg.json()["user"]
+        assert account["tenant_ids"] == [account["home_tenant_id"]]
+        assert account["tenant_id"] != admin_data["user"]["tenant_id"]
+        assert account["effective_role"] == "admin"
 
         login_short = client.post(
             "/api/v1/auth/login",
@@ -330,7 +332,7 @@ def test_multitenant_rbac_openwebui_weknora_flow(
         )
         assert created_user.status_code == 200
         diana = created_user.json()
-        assert diana["tenant_roles"] == {ws2_id: "viewer"}
+        assert diana["tenant_roles"] == {ws2_id: "viewer", diana["home_tenant_id"]: "admin"}
 
         # Login as Diana
         diana_login = client.post(

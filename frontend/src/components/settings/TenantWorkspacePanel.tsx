@@ -8,6 +8,7 @@ import { SettingsQueryState } from "./SettingsQueryState";
 import { TenantWorkspaceDialogs } from "./TenantWorkspaceDialogs";
 import { canDeleteTenant, filterTenants, TENANT_PLANS, type TenantPlan } from "./tenantDirectory";
 import { useTenantDirectory } from "./useTenantDirectory";
+import { WorkspaceAccessControl } from "./WorkspaceAccessControl";
 
 const PLAN_OPTIONS = TENANT_PLANS.map((value) => ({ value, label: value }));
 
@@ -71,14 +72,13 @@ export function TenantWorkspacePanel({ className }: { className?: string }) {
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <span className="truncate font-mono text-[10.5px] text-fg-muted">{tn.slug}</span>
                       <Badge className="font-mono text-[9.5px] uppercase">{tn.plan}</Badge>
-                      {tn.member_count != null && (
-                        <span className="font-mono text-[10px] text-fg-muted">
-                          {t("rbac.workspaceStats", {
-                            members: tn.member_count,
-                            kbs: tn.collection_count ?? 0,
-                          })}
-                        </span>
-                      )}
+                      <span className="font-mono text-[10px] text-fg-muted">
+                        {t("rbac.workspaceStats", {
+                          members: tn.member_count ?? 0,
+                          kbs: tn.collection_count ?? 0,
+                        })}
+                      </span>
+                      <WorkspaceAccessControl tenant={tn} />
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">

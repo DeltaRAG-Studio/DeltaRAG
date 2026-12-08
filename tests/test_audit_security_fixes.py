@@ -27,7 +27,8 @@ async def _viewer(svc):
     user, token = await svc.rbac.register(
         email="viewer@example.com", username="viewer", password="testpassword",
     )
-    await svc.rbac.update_user(user["user_id"], role="viewer")
+    await svc.rbac.update_user(user["user_id"], role="viewer", tenant_ids=["default"])
+    await svc.rbac.switch_tenant(token, "default")
     return user, {"Authorization": f"Bearer {token}"}
 
 

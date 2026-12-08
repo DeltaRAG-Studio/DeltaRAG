@@ -11,6 +11,8 @@ import hashlib
 import secrets
 from typing import Any
 
+from deltarag.auth import has_permission
+
 KEY_PREFIX = "dr_"
 
 # scope -> human description. Keep this list small and stable: it is the public contract
@@ -26,6 +28,19 @@ API_SCOPES: dict[str, str] = {
     "web:fetch": "Fetch public URLs with the configured provider.",
     "benchmark:run": "Start retrieval benchmark runs and read their results.",
     "usage:read": "Read token usage aggregates for the workspace.",
+}
+
+SCOPE_PERMISSIONS = {
+    "search:read": "docs:read",
+    "docs:read": "docs:read",
+    "tree:read": "docs:read",
+    "time_travel:read": "docs:read",
+    "usage:read": "docs:read",
+    "benchmark:run": "docs:write",
+    "ingest:write": "docs:write",
+    "docs:delete": "docs:write",
+    "docs:purge": "settings:write",
+    "web:fetch": "chat:use",
 }
 
 ALL_SCOPES = frozenset(API_SCOPES)
@@ -70,6 +85,14 @@ def normalise_scopes(scopes: list[str]) -> list[str]:
 def key_can(key: dict[str, Any], scope: str) -> bool:
     scopes = set(key.get("scopes") or [])
     return scope in scopes or (WILDCARD_SCOPE in scopes and scope in LEGACY_WILDCARD_SCOPES)
+
+
+def account_allows_scope(user: dict[str, Any], scope: str) -> bool:
+    permission = SCOPE_PERMISSIONS.get(scope)
+    if permission is None:
+        return False
+    role = user["role"]
+    return has_permission(role, permission) and has_permission(user.get("effective_role") or role, permission)
 
 
 def public_key_view(key: dict[str, Any]) -> dict[str, Any]:

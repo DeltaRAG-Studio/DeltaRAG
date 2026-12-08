@@ -39,8 +39,13 @@ class McpHttpEndpoint:
                 scope, receive, send,
             )
             return
-        if await self.service.authenticate_api_key(api_key.strip()) is None:
+        key = await self.service.authenticate_api_key(api_key.strip())
+        if key is None:
             await JSONResponse({"detail": "Invalid or revoked API key."}, status_code=401)(scope, receive, send)
+            return
+        hold = await self.service.rbac.block_for_api_key(key)
+        if hold:
+            await JSONResponse({"detail": hold}, status_code=403)(scope, receive, send)
             return
         if origin := request.headers.get("origin"):
             identity = await load_identity(self.service.storage)

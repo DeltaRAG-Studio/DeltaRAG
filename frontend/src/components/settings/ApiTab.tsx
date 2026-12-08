@@ -25,6 +25,7 @@ export function ApiTab() {
 
 function WorkspaceApiTab({ tenantId, workspaceName, userId }: { tenantId: string; workspaceName: string; userId: string }) {
   const { t } = useI18n();
+  const demoMode = useAuthStore((state) => state.demoMode);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -88,7 +89,7 @@ function WorkspaceApiTab({ tenantId, workspaceName, userId }: { tenantId: string
           <p className="mt-1 text-xs font-medium text-fg-secondary">{t("api.workspace", { name: workspaceName })}</p>
           <p className="mt-1 max-w-2xl text-sm text-fg-muted">{t("api.subtitle")}</p>
         </div>
-        <Button disabled={!scopeCatalog.isSuccess} onClick={() => setOpen(true)}>
+        <Button disabled={demoMode || !scopeCatalog.data?.length} onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4" />
           {t("api.create")}
         </Button>
@@ -167,7 +168,7 @@ function WorkspaceApiTab({ tenantId, workspaceName, userId }: { tenantId: string
                     {key.revoked ? (
                       <Badge className="text-[10px] text-fg-muted">{t("api.revokedBadge")}</Badge>
                     ) : (
-                      <Button variant="ghost" size="sm" onClick={() => setRevokeTarget(key.key_id)}>
+                      <Button variant="ghost" size="sm" disabled={demoMode} onClick={() => setRevokeTarget(key.key_id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                         {t("api.revoke")}
                       </Button>

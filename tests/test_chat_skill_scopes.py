@@ -69,6 +69,9 @@ def skill_fixture(tmp_path: Path) -> Iterator[SkillFixture]:
         )
         assert response.is_success, response.text
 
+        response = client.post("/api/v1/auth/switch-tenant", headers=alice, json={"tenant_id": "default"})
+        assert response.is_success, response.text
+
         ids = {}
         for name, path, headers in (
             ("platform", PLATFORM, admin),

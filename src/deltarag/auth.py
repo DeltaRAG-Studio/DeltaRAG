@@ -10,6 +10,21 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
+from deltarag.access_moderation import (
+    AccessBlocked,
+    access_state,
+    api_key_hold,
+    apply_user_status,
+    apply_workspace_status,
+    describe_access,
+    is_active_platform_admin,
+    public_contact_email,
+    public_reason,
+    workspace_hold,
+    workspace_state,
+)
+from deltarag.access_moderation import other_active_admins as _other_active_admins
+from deltarag.home_workspace import provision_home_workspace
 from deltarag.storage.rbac_state import RbacStateStore
 
 if TYPE_CHECKING:
@@ -150,6 +165,16 @@ class RBACManager:
     async def _mutate(self, update: Callable[[dict[str, Any], Callable[[], None]], T]) -> T:
         return await self._state_store.mutate(update)
 
+    async def backfill_home_workspaces(self) -> None:
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
+            for user in state["users"]:
+                if user.get("home_tenant_id") or user["user_id"].startswith("usr_demo_"):
+                    continue
+                provision_home_workspace(state, user)
+                commit()
+
+        await self._mutate(update)
+
     @staticmethod
     def _effective_role(u: dict[str, Any], tenant_id: str | None = None) -> str:
         global_role = str(u.get("role", "member"))
@@ -173,13 +198,16 @@ class RBACManager:
             "role": u["role"],
             "effective_role": eff_role,
             "tenant_id": eff_tid,
+            "home_tenant_id": u.get("home_tenant_id"),
             "tenant_ids": list(u.get("tenant_ids") or [u["tenant_id"]]),
             "tenant_roles": dict(u.get("tenant_roles") or {}),
             "avatar_color": u.get("avatar_color", "#18181b"),
             "avatar_url": u.get("avatar_url") or "",
             "bio": u.get("bio") or "",
             "title": u.get("title") or "",
-            "is_active": bool(u.get("is_active", True)),
+            "is_active": access_state(u) == "active",
+            "access_status": access_state(u),
+            "access_reason": public_reason(u) if access_state(u) != "active" else "",
             "permissions": sorted(RBAC_PERMISSIONS.get(eff_role, set())),
             "created_at": u.get("created_at", ""),
             "email_verified": bool(u.get("email_verified", True)),
@@ -211,6 +239,8 @@ class RBACManager:
         state = await self._load()
         initialized = len(state["users"]) > 0
         user_view = None
+        access_block = None
+        session_is_demo = False
         active_tenant = state["tenants"][0] if (state["tenants"] and not initialized) else None
         tenants_by_id = {t["tenant_id"]: t for t in state["tenants"]}
 
@@ -218,7 +248,7 @@ class RBACManager:
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
             if sess and sess.get("expires_at", "") > datetime.now(UTC).isoformat():
                 u = next((x for x in state["users"] if x["user_id"] == sess["user_id"]), None)
-                if u and u.get("is_active", True):
+                if u:
                     allowed_tids = (
                         list(tenants_by_id.keys())
                         if u.get("role") == "admin"
@@ -233,6 +263,13 @@ class RBACManager:
                         eff_tid = sess_tid if sess_tid in allowed_tids else allowed_tids[0]
                         active_tenant = tenants_by_id[eff_tid]
                         user_view = self._public_user(u, active_tenant_id=eff_tid)
+                        session_is_demo = bool(sess.get("is_demo"))
+                        access_block = describe_access(
+                            state,
+                            u,
+                            active_tenant,
+                            implicit_appeal=not session_is_demo,
+                        )
 
         col_map = dict(state.get("collection_tenants") or {})
         col_map.setdefault("default", "default")
@@ -243,14 +280,16 @@ class RBACManager:
             member_count = sum(
                 1
                 for u in users_all
-                if u.get("role") == "admin"
-                or tid in (u.get("tenant_ids") or [u.get("tenant_id")])
+                if tid in (u.get("tenant_ids") or [u.get("tenant_id")])
             )
             collection_count = sum(1 for owner_tid in col_map.values() if owner_tid == tid)
+            state_name = workspace_state(t)
             return {
                 **t,
                 "member_count": member_count,
                 "collection_count": max(1 if tid == "default" else 0, collection_count),
+                "access_status": state_name,
+                "access_reason": public_reason(t) if state_name != "active" else "",
             }
 
         if initialized and user_view is None:
@@ -281,13 +320,31 @@ class RBACManager:
             "current_user": user_view,
             "active_tenant": enriched_active,
             "tenants": enriched_tenants,
+            "platform_contact_email": public_contact_email(state),
+            "access_block": access_block if user_view else None,
+            "session_is_demo": session_is_demo if user_view else False,
+            "appeal_contact_user_id": (
+                str(state.get("appeal_contact_user_id") or "")
+                if user_view and user_view.get("role") == "admin"
+                else ""
+            ),
         }
 
     async def resolve_session(self, raw_token: str | None) -> dict[str, Any] | None:
+        """Return an authorized principal.
+
+        ``get_status`` may still describe a held session so the appeal screen can
+        render. Identity, passkey, and IM callers must not treat that view as
+        authorization. Platform management reads ``get_status`` directly and
+        stays available to an active platform admin whose workspace is held.
+        """
         if not raw_token:
             return None
         status = await self.get_status(raw_token)
-        return status["current_user"]
+        user = status.get("current_user")
+        if not user or status.get("access_block"):
+            return None
+        return user
 
     async def register(
         self,
@@ -354,8 +411,6 @@ class RBACManager:
             if is_first_user:
                 role: RoleType = "admin"
                 tenant_id = "default"
-                if tenant_name.strip() and state["tenants"]:
-                    state["tenants"][0]["name"] = tenant_name.strip()[:60]
             elif invited is not None:
                 inv_role = invited.get("role") if invited.get("role") in RBAC_PERMISSIONS else "member"
                 role = "member" if inv_role == "admin" else inv_role
@@ -367,24 +422,16 @@ class RBACManager:
                 tenant_id = str(joined["tenant_id"])
                 tenant_roles = {tenant_id: str(inv_role)}
             else:
-                role = state.get("default_signup_role", "member")
-                if tenant_name.strip() and state.get("allow_workspace_creation", True):
-                    slug = (
-                        re.sub(r"[^a-z0-9-]+", "-", tenant_name.strip().lower()).strip("-")
-                        or f"ws-{uuid.uuid4().hex[:6]}"
-                    )
-                    tenant_id = f"tn_{uuid.uuid4().hex[:10]}"
-                    state["tenants"].append(
-                        {
-                            "tenant_id": tenant_id,
-                            "name": tenant_name.strip()[:60],
-                            "slug": slug[:40],
-                            "plan": "team",
-                            "created_at": now_iso,
-                        }
-                    )
-                else:
-                    tenant_id = "default"
+                signup_role = state.get("default_signup_role", "member")
+                role = signup_role if signup_role in {"member", "viewer", "pending"} else "member"
+                tenant_id = ""
+
+            if not is_first_user and tenant_id:
+                chosen_tenant = next(
+                    (item for item in state["tenants"] if item["tenant_id"] == tenant_id), None
+                )
+                if chosen_tenant is None or workspace_state(chosen_tenant) != "active":
+                    raise PermissionError("This workspace is not accepting new members.")
 
             user_id = f"usr_{uuid.uuid4().hex[:12]}"
             user_rec = {
@@ -408,6 +455,8 @@ class RBACManager:
                 "terms_version": terms_version.strip()[:40],
                 "terms_accepted_at": now_iso if terms_version.strip() else "",
             }
+            provision_home_workspace(state, user_rec, name=tenant_name, use_default=is_first_user)
+            tenant_id = user_rec["tenant_id"]
             state["users"].append(user_rec)
 
             raw_token = ""
@@ -434,9 +483,7 @@ class RBACManager:
             stored_hash = user_rec.get("password_hash", "") if user_rec else ""
             if not user_rec or not stored_hash or not verify_password(password, stored_hash):
                 raise ValueError("Invalid email or password.")
-            if not user_rec.get("is_active", True):
-                raise PermissionError("This account has been deactivated by an administrator.")
-            if not user_rec.get("email_verified", True):
+            if access_state(user_rec) == "active" and not user_rec.get("email_verified", True):
                 raise PermissionError("Verify your email before signing in.")
 
             now = datetime.now(UTC)
@@ -540,7 +587,9 @@ class RBACManager:
                 viewer["tenant_id"] = "default"
                 viewer["tenant_ids"] = ["default"]
                 viewer["tenant_roles"] = {"default": "viewer"}
-                viewer["is_active"] = True
+                if viewer.get("access_status") not in {"disabled", "banned"}:
+                    viewer["is_active"] = True
+                    viewer["access_status"] = "active"
                 viewer["email_verified"] = True
                 viewer["people_enabled"] = False
 
@@ -561,8 +610,15 @@ class RBACManager:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             viewer = next((u for u in state["users"] if u["email"] == clean_email), None)
-            if viewer is None or not viewer.get("is_active", True):
+            if viewer is None:
                 raise ValueError("Demo viewer account is not initialized.")
+            default_tenant = next(
+                (item for item in state["tenants"] if item["tenant_id"] == "default"),
+                state["tenants"][0] if state["tenants"] else None,
+            )
+            blocked = describe_access(state, viewer, default_tenant, implicit_appeal=False)
+            if blocked:
+                raise AccessBlocked(blocked)
 
             now = datetime.now(UTC)
             now_iso = now.isoformat()
@@ -629,6 +685,9 @@ class RBACManager:
                         if tenant["tenant_id"] not in tids:
                             tids.append(tenant["tenant_id"])
                         u["tenant_ids"] = tids
+                        u.setdefault("tenant_roles", {})[tenant["tenant_id"]] = "admin"
+                        tenant["owner_user_id"] = owner_user_id
+                        break
             commit()
             return tenant
 
@@ -666,6 +725,93 @@ class RBACManager:
             return tenant
 
         return await self._mutate(update)
+
+    @staticmethod
+    def _require_moderation_actor(state: dict[str, Any], actor_user_id: str) -> None:
+        """Re-read the actor from the CAS snapshot before a global moderation write."""
+        actor = next(
+            (user for user in state.get("users") or [] if user.get("user_id") == actor_user_id),
+            None,
+        )
+        if actor is None or not is_active_platform_admin(actor):
+            raise PermissionError("Platform admin role required.")
+
+    async def set_user_access(
+        self, *, actor_user_id: str, user_id: str, status: str, reason: str = ""
+    ) -> dict[str, Any]:
+        if status not in {"active", "disabled", "banned"}:
+            raise ValueError("Access status must be active, disabled, or banned.")
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            self._require_moderation_actor(state, actor_user_id)
+            target = next((user for user in state["users"] if user["user_id"] == user_id), None)
+            if target is None:
+                raise KeyError("User not found.")
+            if actor_user_id == user_id and status != "active":
+                raise ValueError("You cannot disable or ban your own account.")
+            if target.get("role") == "admin" and status != "active" and not _other_active_admins(state, user_id):
+                raise ValueError("Cannot disable or ban the last remaining platform administrator.")
+            apply_user_status(target, status, reason)  # type: ignore[arg-type]
+            commit()
+            return self._public_user(target)
+
+        return await self._mutate(update)
+
+    async def set_workspace_access(
+        self, *, actor_user_id: str, tenant_id: str, status: str, reason: str = ""
+    ) -> dict[str, Any]:
+        if status not in {"active", "disabled", "banned"}:
+            raise ValueError("Access status must be active, disabled, or banned.")
+
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            self._require_moderation_actor(state, actor_user_id)
+            tenant = next((item for item in state["tenants"] if item["tenant_id"] == tenant_id), None)
+            if tenant is None:
+                raise KeyError("Tenant workspace not found.")
+            apply_workspace_status(tenant, status, reason)  # type: ignore[arg-type]
+            commit()
+            return tenant
+
+        return await self._mutate(update)
+
+    async def set_appeal_contact(self, *, actor_user_id: str, user_id: str | None) -> dict[str, Any]:
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            self._require_moderation_actor(state, actor_user_id)
+            if not user_id:
+                state["appeal_contact_user_id"] = ""
+                commit()
+                return {"appeal_contact_user_id": "", "platform_contact_email": None}
+            target = next((user for user in state["users"] if user["user_id"] == user_id), None)
+            if target is None or not is_active_platform_admin(target):
+                raise ValueError("Choose an active platform admin.")
+            if not target.get("email_verified", True):
+                raise ValueError("The platform contact must have a verified email address.")
+            state["appeal_contact_user_id"] = user_id
+            commit()
+            return {
+                "appeal_contact_user_id": user_id,
+                "platform_contact_email": public_contact_email(state),
+            }
+
+        return await self._mutate(update)
+
+    async def block_for_api_key(self, key: dict[str, Any]) -> dict[str, Any] | None:
+        return api_key_hold(await self._load(), key)
+
+    async def api_key_actor(self, key: dict[str, Any]) -> dict[str, Any] | None:
+        state = await self._load()
+        user = next((row for row in state["users"] if row["user_id"] == key.get("created_by")), None)
+        tenant_id = key["tenant_id"]
+        if not user or access_state(user) != "active" or not self._member_of(user, tenant_id):
+            return None
+        return self._public_user(user, active_tenant_id=tenant_id)
+
+    async def block_for_workspace_id(
+        self, tenant_id: str, *, implicit_appeal: bool
+    ) -> dict[str, Any] | None:
+        state = await self._load()
+        tenant = next((item for item in state["tenants"] if item["tenant_id"] == tenant_id), None)
+        return workspace_hold(state, tenant, implicit_appeal=implicit_appeal)
 
     async def delete_tenant(self, tenant_id: str) -> dict[str, Any]:
         if tenant_id == "default":
@@ -745,6 +891,16 @@ class RBACManager:
                 user_rec.get("tenant_ids") or [user_rec["tenant_id"]]
             ):
                 raise PermissionError("You do not belong to this tenant workspace.")
+            blocked = describe_access(
+                state,
+                user_rec,
+                tenant,
+                implicit_appeal=not bool(sess.get("is_demo")),
+            )
+            if blocked and (
+                blocked["scope"] == "user" or blocked.get("tenant_id") == tenant_id
+            ):
+                raise AccessBlocked(blocked)
             sess["tenant_id"] = tenant_id
             user_rec["tenant_id"] = tenant_id
             commit()
@@ -903,6 +1059,7 @@ class RBACManager:
                 "is_active": True,
                 "created_at": now_iso,
             }
+            provision_home_workspace(state, user_rec)
             state["users"].append(user_rec)
             commit()
             return self._public_user(user_rec)
@@ -918,6 +1075,7 @@ class RBACManager:
         tenant_id: str | None = None,
         tenant_ids: list[str] | None = None,
         tenant_roles: dict[str, RoleType] | None = None,
+        actor_user_id: str | None = None,
     ) -> dict[str, Any]:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
@@ -927,39 +1085,37 @@ class RBACManager:
             if role is not None:
                 if role not in RBAC_PERMISSIONS:
                     raise ValueError(f"Invalid role: {role}")
-                # Prevent demoting the last active admin
+                # Last-admin protection keeps the existing error contract. Self-demotion
+                # applies only once another active platform administrator remains.
                 if target["role"] == "admin" and role != "admin":
-                    other_admins = [
-                        u
-                        for u in state["users"]
-                        if u["user_id"] != user_id
-                        and u["role"] == "admin"
-                        and u.get("is_active", True)
-                    ]
-                    if not other_admins:
+                    if not _other_active_admins(state, user_id):
                         raise ValueError("Cannot demote the last remaining platform administrator.")
+                    if actor_user_id and actor_user_id == user_id:
+                        raise ValueError("You cannot remove your own platform admin role.")
                 target["role"] = role
             if is_active is not None:
-                if target["role"] == "admin" and not is_active:
-                    other_admins = [
-                        u
-                        for u in state["users"]
-                        if u["user_id"] != user_id
-                        and u["role"] == "admin"
-                        and u.get("is_active", True)
-                    ]
-                    if not other_admins:
-                        raise ValueError("Cannot deactivate the last remaining platform administrator.")
-                target["is_active"] = is_active
-                if not is_active:
-                    # Revoke active sessions of deactivated user immediately
-                    sessions = state.get("sessions") or {}
-                    state["sessions"] = {
-                        k: v for k, v in sessions.items() if v.get("user_id") != user_id
-                    }
+                if actor_user_id and actor_user_id == user_id and not is_active:
+                    raise ValueError("You cannot disable your own account.")
+                next_status = "active" if is_active else (
+                    "banned" if access_state(target) == "banned" else "disabled"
+                )
+                if (
+                    target["role"] == "admin"
+                    and next_status != "active"
+                    and not _other_active_admins(state, user_id)
+                ):
+                    raise ValueError("Cannot deactivate the last remaining platform administrator.")
+                apply_user_status(
+                    target,
+                    next_status,
+                    public_reason(target) if next_status != "active" else "",
+                )
             valid_tids = {t["tenant_id"] for t in state["tenants"]}
+            home_id = target.get("home_tenant_id")
             if tenant_ids is not None:
                 cleaned = [tid for tid in dict.fromkeys(tenant_ids) if tid in valid_tids]
+                if home_id in valid_tids and home_id not in cleaned:
+                    cleaned.append(home_id)
                 if not cleaned:
                     raise ValueError("A user must belong to at least one workspace.")
                 target["tenant_ids"] = cleaned
@@ -989,6 +1145,8 @@ class RBACManager:
                     if tid in allowed_role_tids and r in RBAC_PERMISSIONS and r != "pending":
                         clean_troles[tid] = r
                 target["tenant_roles"] = clean_troles
+            if home_id in valid_tids:
+                target.setdefault("tenant_roles", {})[home_id] = "admin"
             # Clamp active sessions for non-admin users (including newly demoted admins)
             if target.get("role") != "admin":
                 member_tids = list(target.get("tenant_ids") or [target.get("tenant_id")])
@@ -1008,16 +1166,8 @@ class RBACManager:
             target = next((u for u in state["users"] if u["user_id"] == user_id), None)
             if not target:
                 raise KeyError("User not found.")
-            if target.get("role") == "admin":
-                other_admins = [
-                    u
-                    for u in state["users"]
-                    if u["user_id"] != user_id
-                    and u.get("role") == "admin"
-                    and u.get("is_active", True)
-                ]
-                if not other_admins:
-                    raise ValueError("Cannot delete the last remaining active platform administrator.")
+            if target.get("role") == "admin" and not _other_active_admins(state, user_id):
+                raise ValueError("Cannot delete the last remaining active platform administrator.")
             state["users"] = [u for u in state["users"] if u["user_id"] != user_id]
             sessions = state.get("sessions") or {}
             state["sessions"] = {
@@ -1323,16 +1473,12 @@ class RBACManager:
                 commit()
                 return self._public_user(target), token
             if owner:
-                if not owner.get("is_active", True):
-                    raise PermissionError("This account has been deactivated by an administrator.")
                 owner["email_verified"] = True
                 token = self._issue_session(state, owner)
                 commit()
                 return self._public_user(owner), token
             existing = next((u for u in state["users"] if u["email"] == clean_email), None)
             if existing:
-                if not existing.get("is_active", True):
-                    raise PermissionError("This account has been deactivated by an administrator.")
                 self._attach_oauth(existing, provider, clean_subject, clean_email)
                 existing["email_verified"] = True
                 token = self._issue_session(state, existing)
@@ -1385,9 +1531,15 @@ class RBACManager:
                 tenant_roles = {tenant_id: str(inv_role)}
             else:
                 signup_role = state.get("default_signup_role", "member")
-                role = signup_role if signup_role in RBAC_PERMISSIONS else "member"
-                tenant_id = "default"
+                role = signup_role if signup_role in {"member", "viewer", "pending"} else "member"
+                tenant_id = ""
                 tenant_roles = {}
+            if state["users"] and tenant_id:
+                chosen_tenant = next(
+                    (item for item in state["tenants"] if item["tenant_id"] == tenant_id), None
+                )
+                if chosen_tenant is None or workspace_state(chosen_tenant) != "active":
+                    raise PermissionError("This workspace is not accepting new members.")
             user_rec = {
                 "user_id": f"usr_{uuid.uuid4().hex[:12]}",
                 "email": clean_email,
@@ -1408,6 +1560,7 @@ class RBACManager:
                 "terms_version": terms_version.strip()[:40],
                 "terms_accepted_at": now.isoformat() if terms_version.strip() else "",
             }
+            provision_home_workspace(state, user_rec, use_default=not state["users"])
             self._attach_oauth(user_rec, provider, clean_subject, clean_email)
             state["users"].append(user_rec)
             token = self._issue_session(state, user_rec)
@@ -1508,7 +1661,7 @@ class RBACManager:
         state = await self._load()
         for user in state["users"]:
             for item in user.get("passkeys") or []:
-                if item.get("credential_id") == credential_id and user.get("is_active", True):
+                if item.get("credential_id") == credential_id:
                     return user, item
         raise ValueError("This passkey is not registered.")
 
@@ -1520,7 +1673,7 @@ class RBACManager:
                 for item in user.get("passkeys") or []:
                     if item.get("credential_id") == credential_id:
                         found = (user, item)
-            if not found or not found[0].get("is_active", True):
+            if not found:
                 raise ValueError("This passkey is not registered.")
             user, item = found
             previous = int(item.get("sign_count") or 0)
@@ -1868,7 +2021,7 @@ class RBACManager:
         state = await self._load()
         members: list[dict[str, Any]] = []
         for user in state.get("users") or []:
-            if not user.get("is_active", True) or not self._member_of(user, tenant_id):
+            if not user.get("is_active", True) or tenant_id not in (user.get("tenant_ids") or [user.get("tenant_id")]):
                 continue
             members.append(self._member_card(user, actor, tenant_id))
         members.sort(key=lambda row: (row["role"] != "admin", row["username"]))
@@ -2203,9 +2356,26 @@ class RBACManager:
             )
             if user is None:
                 raise KeyError("No account matches that username or email.")
-            if not user.get("is_active", True):
-                raise PermissionError("This account is disabled.")
             reset = dict(user.get("password_reset") or {})
+            if access_state(user) != "active":
+                expected = reset.get("hash") or ""
+                expires = reset.get("expires_at") or ""
+                digest = hashlib.sha256(f"{user['user_id']}:{code.strip()}".encode()).hexdigest()
+                code_ok = bool(
+                    expected
+                    and expires > datetime.now(UTC).isoformat()
+                    and hmac.compare_digest(expected, digest)
+                )
+                if code_ok:
+                    raise AccessBlocked(
+                        describe_access(state, user, None, implicit_appeal=True) or {
+                            "code": "access_blocked",
+                            "scope": "user",
+                            "status": access_state(user),
+                            "message": "This account is disabled.",
+                        }
+                    )
+                raise PermissionError("This account is disabled.")
             expected = reset.get("hash") or ""
             expires = reset.get("expires_at") or ""
             if not expected or expires <= datetime.now(UTC).isoformat():

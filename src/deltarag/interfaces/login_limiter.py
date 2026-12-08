@@ -25,9 +25,8 @@ class LoginRateLimiter:
         return self._locks[hash(email.strip().lower()) % len(self._locks)]
 
     @staticmethod
-    def _keys(peer: str, email: str) -> tuple[_Key, _Key]:
-        normalized = email.strip().lower()
-        return (normalized,), (normalized, peer)
+    def _key(peer: str, email: str) -> _Key:
+        return email.strip().lower(), peer
 
     def _recent(self, key: _Key, now: float) -> deque[float]:
         bucket = self._failures.get(key)
@@ -41,12 +40,9 @@ class LoginRateLimiter:
 
     def check(self, peer: str, email: str) -> None:
         now = monotonic()
-        retry = 0.0
-        for key in self._keys(peer, email):
-            recent = self._recent(key, now)
-            if len(recent) >= self.limit:
-                retry = max(retry, recent[0] + self.window_seconds - now)
-        if retry > 0:
+        recent = self._recent(self._key(peer, email), now)
+        if len(recent) >= self.limit:
+            retry = recent[0] + self.window_seconds - now
             raise HTTPException(
                 status_code=429, detail="Too many failed sign-in attempts.",
                 headers={"Retry-After": str(ceil(retry))},
@@ -54,17 +50,14 @@ class LoginRateLimiter:
 
     def fail(self, peer: str, email: str) -> None:
         now = monotonic()
-        for key in self._keys(peer, email):
-            bucket = self._recent(key, now)
-            if len(bucket) < self.limit:
-                bucket.append(now)
-                self._failures[key] = bucket
-                self._failures.move_to_end(key)
+        key = self._key(peer, email)
+        bucket = self._recent(key, now)
+        if len(bucket) < self.limit:
+            bucket.append(now)
+            self._failures[key] = bucket
+            self._failures.move_to_end(key)
         while len(self._failures) > self.max_keys:
             self._failures.popitem(last=False)
 
-    def reset(self, email: str) -> None:
-        normalized = email.strip().lower()
-        for key in tuple(self._failures):
-            if key[0] == normalized:
-                del self._failures[key]
+    def reset(self, peer: str, email: str) -> None:
+        self._failures.pop(self._key(peer, email), None)

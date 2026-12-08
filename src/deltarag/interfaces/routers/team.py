@@ -27,6 +27,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get("/api/v1/tenants")
     async def list_tenants(request: Request) -> list[dict[str, Any]]:
         status = await svc.rbac.get_status(access.extract_session_token(request))
+        access._raise_user_block(status)
         return list(status["tenants"])
 
     @router.post("/api/v1/tenants")
@@ -119,7 +120,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def admin_update_user(
         user_id: str, req: AdminUpdateUserRequest, request: Request
     ) -> dict[str, Any]:
-        await access.require_admin_user(request)
+        actor = await access.require_admin_user(request)
         try:
             return await svc.rbac.update_user(
                 user_id,
@@ -128,6 +129,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 tenant_id=req.tenant_id,
                 tenant_ids=req.tenant_ids,
                 tenant_roles=req.tenant_roles,
+                actor_user_id=actor["user_id"] if actor else None,
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -6,7 +6,9 @@ from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
+from deltarag.access_moderation import AccessBlocked
 from deltarag.auth import SESSION_COOKIE_NAME
 from deltarag.engine.demo_mode import (
     client_ip_from_request,
@@ -28,6 +30,15 @@ from deltarag.interfaces.requests import (
 from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 
+class AccessStatusBody(BaseModel):
+    status: str = Field(pattern="^(active|disabled|banned)$")
+    reason: str = Field(default="", max_length=280)
+
+
+class AppealContactBody(BaseModel):
+    user_id: str | None = None
+
+
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
     login_limiter = LoginRateLimiter()
@@ -41,7 +52,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             except ValueError:
                 login_limiter.fail(peer, req.email)
                 raise
-            login_limiter.reset(req.email)
+            login_limiter.reset(peer, req.email)
             return result
 
     async def registration_requires_verification() -> bool:
@@ -83,6 +94,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         try:
             user, token = await svc.rbac.issue_demo_session(svc.cfg.demo.viewer_email)
+        except AccessBlocked as exc:
+            raise HTTPException(status_code=403, detail=exc.payload) from exc
         except ValueError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         response.set_cookie(
@@ -260,10 +273,69 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         try:
             tenant = await svc.rbac.switch_tenant(token, req.tenant_id)
             return {"active_tenant": tenant}
+        except AccessBlocked as exc:
+            raise HTTPException(status_code=403, detail=exc.payload) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.post("/api/v1/auth/moderation/users/{user_id}")
+    async def moderate_user(user_id: str, body: AccessStatusBody, request: Request) -> dict[str, Any]:
+        actor = await access.require_admin_user(request)
+        if actor is None:
+            raise HTTPException(status_code=401, detail="Platform admin authentication required.")
+        try:
+            user = await svc.rbac.set_user_access(
+                actor_user_id=actor["user_id"],
+                user_id=user_id,
+                status=body.status,
+                reason=body.reason,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"user": user}
+
+    @router.post("/api/v1/auth/moderation/workspaces/{tenant_id}")
+    async def moderate_workspace(
+        tenant_id: str, body: AccessStatusBody, request: Request
+    ) -> dict[str, Any]:
+        actor = await access.require_admin_user(request)
+        if actor is None:
+            raise HTTPException(status_code=401, detail="Platform admin authentication required.")
+        try:
+            tenant = await svc.rbac.set_workspace_access(
+                actor_user_id=actor["user_id"],
+                tenant_id=tenant_id,
+                status=body.status,
+                reason=body.reason,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"tenant": tenant}
+
+    @router.put("/api/v1/auth/moderation/appeal-contact")
+    async def set_appeal_contact(body: AppealContactBody, request: Request) -> dict[str, Any]:
+        actor = await access.require_admin_user(request)
+        if actor is None:
+            raise HTTPException(status_code=401, detail="Platform admin authentication required.")
+        try:
+            return await svc.rbac.set_appeal_contact(
+                actor_user_id=actor["user_id"],
+                user_id=(body.user_id or "").strip() or None,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @router.patch("/api/v1/auth/profile")
     async def auth_update_profile(req: UpdateProfileRequest, request: Request) -> dict[str, Any]:

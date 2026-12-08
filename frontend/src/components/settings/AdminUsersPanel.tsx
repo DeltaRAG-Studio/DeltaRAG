@@ -1,12 +1,13 @@
 import { FolderKey, Trash2, UserPlus, Users } from "lucide-react";
 import { Badge, Button } from "@/components/ui/primitives";
 import { OptionSelect } from "@/components/ui/OptionSelect";
-import { Switch } from "@/components/ui/Switch";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/api/types";
 import { AdminUserDialogs } from "./AdminUserDialogs";
+import { AppealContactPicker } from "./AppealContactPicker";
 import { SettingsQueryState } from "./SettingsQueryState";
+import { UserAccessControl } from "./UserAccessControl";
 import { useAdminUsers } from "./useAdminUsers";
 
 export function AdminUsersPanel({ className }: { className?: string }) {
@@ -21,10 +22,13 @@ export function AdminUsersPanel({ className }: { className?: string }) {
           <Users className="h-4 w-4 text-fg-muted" />
           {t("rbac.usersTitle")} ({adminUsers.length})
         </h2>
-        <Button type="button" variant="primary" size="sm" onClick={model.openAddMember}>
-          <UserPlus className="h-3.5 w-3.5" />
-          {t("rbac.addMember")}
-        </Button>
+        <div className="flex flex-wrap items-end gap-3">
+          <AppealContactPicker users={adminUsers} />
+          <Button type="button" variant="primary" size="sm" onClick={model.openAddMember}>
+            <UserPlus className="h-3.5 w-3.5" />
+            {t("rbac.addMember")}
+          </Button>
+        </div>
       </div>
 
       <SettingsQueryState loading={model.loading} error={model.error} onRetry={model.refetch}>
@@ -93,14 +97,7 @@ export function AdminUsersPanel({ className }: { className?: string }) {
                         { value: "pending", label: "pending" },
                       ]}
                     />
-                    <label className="inline-flex items-center gap-1.5 text-xs text-fg-secondary cursor-pointer">
-                      <Switch
-                        aria-label={u.username}
-                        checked={u.is_active}
-                        onChange={(e) => model.setPendingUserChange({ user: u, is_active: e.target.checked })}
-                      />
-                      <span>{u.is_active ? t("common.enabled") : t("common.disabled")}</span>
-                    </label>
+                    <UserAccessControl user={u} isSelf={isSelf} />
                     {!isSelf && (
                       <button
                         type="button"

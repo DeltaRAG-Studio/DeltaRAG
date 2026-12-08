@@ -72,9 +72,11 @@ import type {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  detail: unknown;
+  constructor(status: number, message: string, detail: unknown = message) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -91,6 +93,10 @@ function encodePathSegments(rawPath: string): string {
 }
 
 function formatApiDetail(detail: unknown): string {
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const message = (detail as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
     const parts = detail
@@ -118,12 +124,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
+    let detail: unknown;
     try {
       const raw = await res.text();
       if (raw) {
         try {
           const data = JSON.parse(raw);
           if (data?.detail) {
+            detail = data.detail;
             msg = formatApiDetail(data.detail);
           } else {
             msg = raw;
@@ -135,10 +143,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // keep default HTTP status message
     }
-    if (res.status === 401 && !path.startsWith("/api/v1/auth/") && unauthorizedHandler) {
+    const accessBlocked = res.status === 403 && detail && typeof detail === "object"
+      && (detail as { code?: unknown }).code === "access_blocked";
+    if ((res.status === 401 || accessBlocked) && !path.startsWith("/api/v1/auth/") && unauthorizedHandler) {
       unauthorizedHandler();
     }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, detail);
   }
   return (await res.json()) as T;
 }
@@ -508,6 +518,33 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+
+  setUserAccess: (userId: string, payload: { status: "active" | "disabled" | "banned"; reason?: string }) =>
+    request<{ user: UserView }>(`/api/v1/auth/moderation/users/${encodeURIComponent(userId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  setWorkspaceAccess: (
+    tenantId: string,
+    payload: { status: "active" | "disabled" | "banned"; reason?: string },
+  ) =>
+    request<{ tenant: TenantView }>(`/api/v1/auth/moderation/workspaces/${encodeURIComponent(tenantId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  setAppealContact: (userId: string | null) =>
+    request<{ appeal_contact_user_id: string; platform_contact_email: string | null }>(
+      "/api/v1/auth/moderation/appeal-contact",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId }),
+      },
+    ),
 
   deleteAdminUser: (userId: string) =>
     request<{ deleted: string; username: string }>(

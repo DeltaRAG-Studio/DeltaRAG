@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - v0.3.0 RC
 
+### Added
+
+- New accounts own a personal workspace. Password and OAuth registrations preserve explicitly invited memberships, and existing accounts receive a personal workspace while retaining their memberships.
+- Platform administrators can pause or ban accounts and workspaces, restore their access, and designate a verified appeal email for the sign-in and access screens.
+
 ### Changed
 
 - Full's optional `docling` component uses the pinned official Docling Serve image alongside the standard DeltaRAG image. DeltaRAG releases no longer build a separate Docling image.
 - Remote Docling parsing retains PDF page provenance and local region cropping. Partial or failed PDF conversions fall back to PyMuPDF with a separate page-cache identity.
+- Every signed-in account can manage its workspace API keys. Each key is bounded by the account type, workspace role, collection access, and workspace policies. Reductions take effect on existing keys.
 
 ### Fixed
 

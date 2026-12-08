@@ -12,6 +12,7 @@ import { AuthBootSkeleton } from "@/components/ui/Skeleton";
 import { applyLocaleToDom, useI18n } from "@/i18n";
 import { PageTitleManager } from "@/components/layout/PageTitleManager";
 import { ErrorPage } from "@/pages/ErrorPage";
+import { AccessAppeal } from "@/components/access/AccessAppeal";
 import { useAuthStore } from "@/stores/authStore";
 import { registerGlobalNavigate } from "@/stores/chatStreamStore";
 import { applyThemeToDom, useWorkspaceStore } from "@/stores/workspaceStore";
@@ -87,7 +88,7 @@ function GlobalNavBridge() {
 function RequireAuth({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const location = useLocation();
-  const { loaded, currentUser, refresh, logout } = useAuthStore();
+  const { loaded, currentUser, accessBlock, refresh, logout } = useAuthStore();
 
   useEffect(() => {
     if (!loaded) {
@@ -102,6 +103,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (!currentUser) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return <Navigate to={`/login?next=${next}`} replace />;
+  }
+
+  if (accessBlock && !(accessBlock.scope === "workspace" && currentUser.role === "admin" && location.pathname.startsWith("/settings/users"))) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-12 text-fg">
+        <AccessAppeal block={accessBlock} />
+      </div>
+    );
   }
 
   if (currentUser.role === "pending") {

@@ -1234,6 +1234,9 @@ export interface TenantView {
   created_at: string;
   member_count?: number;
   collection_count?: number;
+  owner_user_id?: string;
+  access_status?: "active" | "disabled" | "banned";
+  access_reason?: string;
 }
 
 export interface UserView {
@@ -1244,12 +1247,15 @@ export interface UserView {
   effective_role?: UserRole;
   tenant_id: string;
   tenant_ids: string[];
+  home_tenant_id?: string | null;
   tenant_roles?: Record<string, UserRole>;
   avatar_color: string;
   avatar_url?: string;
   bio?: string;
   title?: string;
   is_active: boolean;
+  access_status?: "active" | "disabled" | "banned";
+  access_reason?: string;
   permissions: string[];
   created_at: string;
   email_verified?: boolean;
@@ -1285,6 +1291,18 @@ export interface AuthStatusResponse {
   demo_mode?: boolean;
   demo?: DemoStatusInfo;
   login_prism_stage?: boolean;
+  platform_contact_email?: string | null;
+  access_block?: {
+    code: "access_blocked";
+    scope: "user" | "workspace";
+    status: "disabled" | "banned";
+    reason?: string;
+    message?: string;
+    appeal_email?: string;
+    recovery_tenant_ids?: string[];
+    tenant_id?: string;
+  } | null;
+  appeal_contact_user_id?: string;
 }
 
 export interface VisualizationVersionPoint {

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { api } from "@/api/client";
 import type { AuthStatusResponse, DemoStatusInfo, TenantView, UserView } from "@/api/types";
+import { readAccessBlock, type AccessBlock } from "@/components/access/accessBlock";
 
 interface AuthState {
   loaded: boolean;
@@ -17,6 +18,9 @@ interface AuthState {
   currentUser: UserView | null;
   activeTenant: TenantView | null;
   tenants: TenantView[];
+  accessBlock: AccessBlock | null;
+  platformContactEmail: string | null;
+  appealContactUserId: string;
   totalUsers: number;
   totalTenants: number;
 
@@ -42,6 +46,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   currentUser: null,
   activeTenant: null,
   tenants: [],
+  accessBlock: null,
+  platformContactEmail: null,
+  appealContactUserId: "",
   totalUsers: 0,
   totalTenants: 1,
 
@@ -63,6 +70,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         currentUser: st.current_user,
         activeTenant: st.active_tenant,
         tenants: st.tenants,
+        accessBlock: readAccessBlock(st.access_block),
+        platformContactEmail: st.platform_contact_email || null,
+        appealContactUserId: st.appeal_contact_user_id || "",
         totalUsers: st.total_users,
         totalTenants: st.total_tenants,
       });

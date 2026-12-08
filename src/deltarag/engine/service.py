@@ -290,6 +290,8 @@ class DeltaRAGService:
         if not self._initialized:
             await self.storage.init()
             await self._load_persisted_settings()
+            if not self.cfg.demo.enabled:
+                await self.rbac.backfill_home_workspaces()
             await self.provider_keys.refresh()
             with tenant_scope("default"):
                 await self.ensure_collection("default", description="Default DeltaRAG workspace")

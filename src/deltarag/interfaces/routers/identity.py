@@ -17,6 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
 
+from deltarag.access_moderation import AccessBlocked
 from deltarag.auth import SESSION_COOKIE_NAME
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
@@ -480,6 +481,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 signature=signature,
             )
             user, token = await svc.rbac.finish_passkey_login(req.id, int(parsed["sign_count"]))
+        except AccessBlocked as exc:
+            raise HTTPException(status_code=403, detail=exc.payload) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (TypeError, ValueError, binascii.Error) as exc:
@@ -540,6 +543,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except AccessBlocked as exc:
+            raise HTTPException(status_code=403, detail=exc.payload) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         _cookie(response, svc, token)

@@ -38,7 +38,7 @@ export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
   let tabs: SettingsTabSlug[];
   if (input.demoMode && !isAdmin) {
-    tabs = ["profile", "mcp", "about"];
+    tabs = ["profile", "mcp", "api", "about"];
   } else if (isAdmin) {
     tabs = [
       "profile",
@@ -56,9 +56,9 @@ export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   } else if (isWorkspaceAdmin) {
     tabs = ["profile", "models", "mcp", "skills", "teams", "im", "api", "about"];
   } else if (effectiveRole === "member") {
-    tabs = ["profile", "models", "mcp", "skills", "im", "about"];
+    tabs = ["profile", "models", "mcp", "skills", "im", "api", "about"];
   } else {
-    tabs = ["profile", "mcp", "im", "about"];
+    tabs = input.currentUser ? ["profile", "mcp", "im", "api", "about"] : ["profile", "mcp", "im", "about"];
   }
   if (!canOpenPlatformUsers(input)) return tabs;
   const next = [...tabs];

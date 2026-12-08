@@ -6,8 +6,9 @@ from typing import Any, ClassVar
 
 from fastapi import HTTPException, Request
 
+from deltarag.access_moderation import blocked_http
 from deltarag.auth import SESSION_COOKIE_NAME, has_permission
-from deltarag.engine.api_keys import looks_like_api_key
+from deltarag.engine.api_keys import SCOPE_PERMISSIONS, account_allows_scope, looks_like_api_key
 from deltarag.engine.benchmark import BENCHMARK_TENANT
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
@@ -38,6 +39,7 @@ class RequestAccess:
         user = status.get("current_user")
         if user is None:
             raise HTTPException(status_code=401, detail="A signed-in user session is required.")
+        self._raise_user_block(status)
         tenant_id = workspace_id or (status.get("active_tenant") or {}).get("tenant_id")
         if not tenant_id or not any(item["tenant_id"] == tenant_id for item in status["tenants"]):
             raise HTTPException(status_code=403, detail="Workspace access denied.")
@@ -46,6 +48,9 @@ class RequestAccess:
             role = user["tenant_roles"].get(tenant_id, role)
         if not has_permission(role, permission):
             raise HTTPException(status_code=403, detail=f"Insufficient permissions: requires '{permission}'.")
+        await self._raise_workspace_block(
+            tenant_id, implicit_appeal=not bool(status.get("session_is_demo"))
+        )
         if user["role"] == "admin" and tenant_id not in user["tenant_ids"]:
             logger.info("Platform admin %s accessed workspace %s with %s", user["user_id"], tenant_id, permission)
         bind_request_tenant(tenant_id)
@@ -72,6 +77,7 @@ class RequestAccess:
 
         status = await self.service.rbac.get_status(self.extract_session_token(request))
         if status["initialized"] and (user := status.get("current_user")):
+            self._raise_user_block(status)
             if not has_permission(user["role"], "settings:write"):
                 raise HTTPException(status_code=403, detail="Platform admin role required.")
             return True
@@ -82,6 +88,25 @@ class RequestAccess:
         if not self.service.cfg.server.is_loopback_bound():
             raise HTTPException(status_code=403, detail="Register the first platform administrator or configure DELTARAG_ADMIN_TOKEN.")
         return False
+
+    @staticmethod
+    def _raise_user_block(status: dict[str, Any]) -> None:
+        block = status.get("access_block") or {}
+        if block.get("scope") == "user":
+            raise blocked_http(block)
+
+    @staticmethod
+    def _raise_saved_block(status: dict[str, Any]) -> None:
+        block = status.get("access_block")
+        if block:
+            raise blocked_http(block)
+
+    async def _raise_workspace_block(self, tenant_id: str, *, implicit_appeal: bool) -> None:
+        hold = await self.service.rbac.block_for_workspace_id(
+            tenant_id, implicit_appeal=implicit_appeal
+        )
+        if hold:
+            raise blocked_http(hold)
 
     def extract_session_token(self, request: Request) -> str | None:
         auth_h = request.headers.get("Authorization", "")
@@ -111,6 +136,7 @@ class RequestAccess:
         user = status["current_user"]
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
+        self._raise_user_block(status)
         if not has_permission(user["role"], "users:manage"):
             raise HTTPException(status_code=403, detail="Platform admin role required.")
         return user
@@ -142,6 +168,7 @@ class RequestAccess:
         user = status.get("current_user")
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
+        self._raise_saved_block(status)
         eff_role = user.get("effective_role") or user["role"]
         if eff_role == "pending":
             raise HTTPException(
@@ -159,18 +186,7 @@ class RequestAccess:
         return True, str(active_tenant["tenant_id"]), active_tenant, user
 
     # Scope -> session permission. A scoped API key needs no mapping: its grant *is* the scope.
-    SCOPE_PERMISSIONS: ClassVar[dict[str, str]] = {
-        "search:read": "docs:read",
-        "docs:read": "docs:read",
-        "tree:read": "docs:read",
-        "time_travel:read": "docs:read",
-        "usage:read": "docs:read",
-        "benchmark:run": "docs:write",
-        "ingest:write": "docs:write",
-        "docs:delete": "docs:write",
-        "docs:purge": "settings:write",
-        "web:fetch": "chat:use",
-    }
+    SCOPE_PERMISSIONS: ClassVar[dict[str, str]] = SCOPE_PERMISSIONS
 
     async def authorize_programmatic(
         self,
@@ -193,11 +209,19 @@ class RequestAccess:
             key = await self.service.authenticate_api_key(token)
             if key is None:
                 raise HTTPException(status_code=401, detail="Invalid or revoked API key.")
+            hold = await self.service.rbac.block_for_api_key(key)
+            if hold:
+                raise blocked_http(hold)
             if scope is not None and not self.service.api_key_can(key, scope):
                 raise HTTPException(
                     status_code=403,
                     detail=f"This API key lacks the '{scope}' scope.",
                 )
+            key_actor = None
+            if key.get("created_by"):
+                key_actor = await self.service.rbac.api_key_actor(key)
+                if key_actor is None or (scope and not account_allows_scope(key_actor, scope)):
+                    raise HTTPException(status_code=403, detail="The API key owner no longer has the required access.")
             bind_request_tenant(key["tenant_id"])
             if scope and await tool_scope_denied(self.service, key["tenant_id"], scope):
                 raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
@@ -217,6 +241,16 @@ class RequestAccess:
                         status_code=403,
                         detail="The API key belongs to a different workspace.",
                     )
+                if owner is not None and key_actor is not None:
+                    col = await self.service.get_collection(collection)
+                    if col is None:
+                        raise HTTPException(status_code=404, detail="Knowledge base not found.")
+                    level = await self.service.rbac.collection_access_level(
+                        key_actor, name=collection, tenant_id=owner, created_by=col.created_by,
+                    )
+                    writes = SCOPE_PERMISSIONS.get(scope or "") in {"docs:write", "settings:write"}
+                    if level is None or (writes and level != "write"):
+                        raise HTTPException(status_code=403, detail="The API key owner cannot use this knowledge base.")
             bind_usage_actor(key["tenant_id"], f"api_key:{key['key_id']}")
             return {
                 "tenant_id": key["tenant_id"],

@@ -97,7 +97,13 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             share = await svc.storage.get_share_by_token(token)
         if share is None:
             raise HTTPException(status_code=404, detail="This share link no longer exists.")
-        user, _status = await _viewer(request)
+        hold = await svc.rbac.block_for_workspace_id(str(share["tenant_id"]), implicit_appeal=False)
+        if hold:
+            raise HTTPException(status_code=403, detail=hold)
+        user, viewer_status = await _viewer(request)
+        user_block = viewer_status.get("access_block") or {}
+        if user_block.get("scope") == "user" and share["scope"] != "public":
+            raise HTTPException(status_code=403, detail=user_block)
         if not _accessible(share, user):
             raise HTTPException(
                 status_code=403,
@@ -148,6 +154,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             share = await svc.storage.get_share_by_token(token)
         if share is None:
             raise HTTPException(status_code=404, detail="This share link no longer exists.")
+        hold = await svc.rbac.block_for_workspace_id(str(share["tenant_id"]), implicit_appeal=False)
+        if hold:
+            raise HTTPException(status_code=403, detail=hold)
         if not _accessible(share, user):
             raise HTTPException(
                 status_code=403,

@@ -23,6 +23,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             user = status.get("current_user")
             if not user:
                 raise HTTPException(status_code=401, detail="Authentication required.")
+            if status.get("access_block"):
+                raise HTTPException(status_code=403, detail=status["access_block"])
             eff_role = user.get("effective_role") or user["role"]
             if eff_role == "pending":
                 raise HTTPException(status_code=403, detail="Account pending approval.")

@@ -428,6 +428,7 @@ export const zhTW: Record<MessageKey, string> = {
   "chat.placeholder": "輸入訊息，Enter 傳送，Shift+Enter 換行...",
   "chat.attach": "上傳附件",
   "chat.saveToKb": "同時存入知識庫",
+  "chat.attachmentLimit": "每輪最多上傳 4 個附件，總大小不超過 6 MiB。",
   "chat.model": "模型",
   "chat.customModel": "自訂模型名稱...",
   "chat.thinking": "思考強度",

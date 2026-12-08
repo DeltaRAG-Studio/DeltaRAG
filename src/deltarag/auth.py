@@ -1896,6 +1896,15 @@ class RBACManager:
             state, user, name=name, tenant_id=tenant_id, created_by=created_by
         )
 
+    async def readable_collection_names(
+        self, user: dict[str, Any] | None, collections: list[Any],
+    ) -> list[str]:
+        state = await self._load()
+        return [
+            item.name for item in collections
+            if self.access_level(state, user, name=item.name, tenant_id=item.tenant_id, created_by=item.created_by)
+        ]
+
     async def annotate_collections(
         self, specs: list[dict[str, Any]], user: dict[str, Any] | None
     ) -> list[dict[str, Any]]:

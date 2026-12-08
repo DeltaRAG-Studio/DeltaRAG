@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import inspect
 import json
 from contextvars import ContextVar
 from datetime import datetime
@@ -19,6 +18,12 @@ except ImportError:
 
 from deltarag.config import load_config
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
+from deltarag.engine.query_media import (
+    QueryAttachment,
+    QueryMedia,
+    decode_query_media,
+    search_attachment_queries,
+)
 from deltarag.engine.search_evidence import (
     SearchEvidence,
     retrieval_health_payload,
@@ -171,7 +176,7 @@ async def delete_document(
 @mcp.tool()
 @scoped_mcp_call
 async def search_latest(
-    query: str,
+    query: str = "",
     collection: str = "default",
     collections: list[str] | None = None,
     lineage_ids: list[str] | None = None,
@@ -182,32 +187,39 @@ async def search_latest(
     tree_boost: bool = True,
     min_score: float | None = None,
     max_per_doc: int | None = None,
+    attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
 ) -> str:
     """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
 
-    Supports federated multi-collection search (`collections=["kb1", "kb2"]` or `["*"]`) and
+    Supports federated multi-collection search (`collections=["kb1", "kb2"]`) and
     document-scoped filtering (`lineage_ids=[...]`, accepting either lineage_id or external_id).
     Optional `max_per_doc` limits repeated documents. Use `min_score` only with an evaluated
     score scale. Without it, the tool abstains only when it finds no candidates.
+    For HTTP, supply files as attachments with filename and data_base64. Images and visual
+    document regions can be searched directly, with optional text. Total decoded size is 6 MiB.
     """
     svc = await _get_service()
     await authorize_mcp_tool(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["search_latest"][0], collections or [collection], host_file=bool(image_path),
     )
-    img_bytes = Path(image_path).read_bytes() if image_path else None
+    if image_path and attachments:
+        raise ValueError("Use attachments or a local image_path in one request.")
+    media = await decode_query_media(svc.parser, attachments)
+    if image_path:
+        media = QueryMedia(images=(Path(image_path).read_bytes(),))
     lat_mode = "fast" if mode == "fast" else "accurate"
     f_mode = "potas" if fusion_mode == "potas" else "rrf"
 
     evidence = SearchEvidence(max(1, top_k), min_score=min_score, max_per_doc=max_per_doc)
 
-    if collections:
+    if collections or attachments:
         health = SearchHealth()
-        merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
-            collection_names=collections,
+        merged_hits, elapsed_ms, searched_cols = await search_attachment_queries(
+            svc, media,
+            collection_names=collections or [collection],
             query=query,
-            image_bytes=img_bytes,
             temporal_mode="latest",
             latency_mode=lat_mode,
             fusion_mode=f_mode,
@@ -254,7 +266,7 @@ async def search_latest(
     res = await svc.search(
         collection_name=collection,
         query=query,
-        image_bytes=img_bytes,
+        image_bytes=media.images[0] if media.images else None,
         temporal_mode="latest",
         latency_mode=lat_mode,
         fusion_mode=f_mode,
@@ -326,6 +338,7 @@ async def routed_search(
     top_k: int = 5,
     max_drilldown_sections: int = 2,
     max_section_chunks: int = 12,
+    attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
 ) -> str:
     """Retrieve evidence via hybrid search, versioned outline drilldown, or both.
@@ -333,14 +346,19 @@ async def routed_search(
     Auto blends long single-document queries and drills down only with a section selector.
     Specify an exact section_path with a document selector to drill into that branch.
     at_time and at_tx_time select business time and recorded-as-of time respectively.
+    Accepts text from attachments and one visual in hybrid or blended mode. Use search_latest
+    or time_travel_search to search multiple images or document figures together.
     """
     svc = await _get_service()
     request = ctx.request_context.request if ctx is not None else None
     await authorize_mcp_tool(svc, request, MCP_TOOL_SCOPES["routed_search"][0], [collection])
     if request is not None:
         enforce_demo_rate_limit(svc, request, bucket="search")
-    result = await svc.routed_search(collection_name=collection, request=RoutedSearchRequest(
-        query=query, route_mode=route_mode, lineage_id=lineage_id, external_id=external_id,
+    media = await decode_query_media(svc.parser, attachments)
+    if len(media.images) > 1:
+        raise ValueError("Routed search accepts one visual. Use search_latest or time_travel_search for multiple visuals.")
+    result = await svc.routed_search(collection_name=collection, image_bytes=media.images[0] if media.images else None, request=RoutedSearchRequest(
+        query=media.with_query(query), route_mode=route_mode, lineage_id=lineage_id, external_id=external_id,
         lineage_ids=lineage_ids, section_path=section_path, temporal_mode=temporal_mode,
         latency_mode=latency_mode, fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
         historical_tree_boost=(
@@ -363,12 +381,14 @@ async def time_travel_search(
     as_known_at: str | None = None,
     top_k: int = 5,
     historical_tree_boost: bool | None = None,
+    attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
 
     Supports multi-collection search (`collections`) and file-scoped filtering (`lineage_ids`),
     plus optional `as_known_at` transaction audit time and `historical_tree_boost` ranking.
+    Accepts base64 attachments with the same format as search_latest. Use an empty query for image-only search.
     """
     svc = await _get_service()
     await authorize_mcp_tool(
@@ -377,10 +397,12 @@ async def time_travel_search(
     )
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
-    if collections and len(collections) > 0:
+    if collections or attachments:
         health = SearchHealth()
-        merged_hits, elapsed_ms, searched_cols = await svc.search_multi(
-            collection_names=collections,
+        media = await decode_query_media(svc.parser, attachments)
+        merged_hits, elapsed_ms, searched_cols = await search_attachment_queries(
+            svc, media,
+            collection_names=collections or [collection],
             query=query,
             temporal_mode="point_in_time",
             latency_mode="accurate",
@@ -406,6 +428,8 @@ async def time_travel_search(
                         "doc_title": h.chunk.doc_title,
                         "version": h.chunk.version,
                         "page_num": h.chunk.page_num,
+                        "modality": h.chunk.modality,
+                        "blob_uri": h.chunk.blob_uri,
                         "status": h.chunk.status,
                         "valid_from": h.chunk.valid_from.isoformat(),
                         "valid_to": h.chunk.valid_to.isoformat() if h.chunk.valid_to else None,
@@ -528,12 +552,12 @@ def main() -> None:
     else:
         if args.transport == "sse":
             app = mcp.sse_app()
-        elif "host" in inspect.signature(mcp.streamable_http_app).parameters:
-            app = mcp.streamable_http_app(host=args.host, stateless_http=True)
         else:
-            mcp.settings.host = args.host
-            mcp.settings.stateless_http = True
-            app = mcp.streamable_http_app()
+            from deltarag.interfaces.mcp_http_transport import create_standalone_http_app
+
+            config = load_config()
+            config.server.host = args.host
+            app = create_standalone_http_app(config)
         uvicorn.run(app, host=args.host, port=args.port, proxy_headers=False)
 
 

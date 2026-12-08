@@ -9,7 +9,8 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 
 | 工具 | 最小作用域 | 查询的内容 |
 | --- | --- | --- |
-| `search_latest` | `search:read` | 当前生效的内容 |
+| `search_latest` | `search:read` | 当前生效的文本与视觉区域 |
+| `routed_search` | `search:read` | 混合检索及文档章节定位 |
 | `time_travel_search` | `time_travel:read` | `at_time` 指定的业务有效时间；可选 `as_known_at` 指定事务视角 |
 
 需要两类查询时勾选这两个作用域；只查现行内容时只勾选 `search:read`。不勾选
@@ -73,7 +74,28 @@ asyncio.run(main())
 - **HTTP 401**：检查 Bearer Key 是否缺失、无效或已吊销。吊销后，已初始化的客户端也必须换 Key。
 - **工具返回 `isError`**：检查工具作用域、工作区策略和目标知识库。客户端能列出工具，并不代表
   有权调用每个工具；未授权的写入、归档和永久删除不会执行。
-- 此路径只覆盖文本查询。员工委托身份、图片上传和服务端本地文件路径不在此接入方式的范围内。
+- 此路径覆盖文本和附件检索。上传的字节只用于本次查询，服务端本地路径不对 HTTP 客户端开放。
+
+## Streamable HTTP 多模态查询
+
+在 `search_latest`、`time_travel_search` 或 `routed_search` 的工具参数中传入 `attachments`。
+每项需要 `filename` 与标准 Base64 编码的 `data_base64`，无需预先上传到知识库。在前面的 SDK 示例中可这样附加一张图片：
+
+```python
+from base64 import b64encode
+from pathlib import Path
+
+file = Path("chart.png")
+arguments["attachments"] = [{"filename": file.name, "data_base64": b64encode(file.read_bytes()).decode()}]
+arguments["query"] = "找出使用相同图表的文档"
+```
+
+一次最多 4 个附件，解码后共 6 MiB。支持 PNG、JPEG、WebP、GIF、BMP、PDF、DOCX、Markdown、CSV 和纯文本。
+图片和文档中的视觉区域共享 3 张查询图像的上限，`routed_search` 每次接收 1 张。纯图查询可将 `query` 设为空字符串。
+视觉召回要求目标知识库的嵌入模型支持图像。检查 `retrieval_health` 判断视觉能力或索引状态是否影响了结果。
+
+在 Studio 聊天输入框中可选取、粘贴或拖入文件。模型调用内置 `search_latest` 时，服务端直接传入本轮附件。
+可用 `use_attached_image` 和 `use_attached_files` 分别控制视觉及文档文本输入。
 
 ## Studio 接入外部 MCP
 

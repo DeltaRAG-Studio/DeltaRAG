@@ -91,6 +91,15 @@ export function ChatPage() {
   const [skillChoices, setSkillChoices] = useState<Record<string, boolean>>({});
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [saveToKb, setSaveToKb] = useState(false);
+  const addAttachments = (picked: File[]) => {
+    if (demoMode || !picked.length) return;
+    const files = [...attachedFiles, ...picked];
+    if (files.length > 4 || files.reduce((total, file) => total + file.size, 0) > 6 * 1024 * 1024) {
+      toast.error(t("chat.attachmentLimit"));
+      return;
+    }
+    setAttachedFiles(files);
+  };
   const [isDragging, setIsDragging] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
 
@@ -633,9 +642,7 @@ export function ChatPage() {
         dragDepthRef.current = 0;
         setIsDragging(false);
         const files = Array.from(e.dataTransfer.files || []);
-        if (files.length > 0) {
-          setAttachedFiles((prev) => [...prev, ...files]);
-        }
+        addAttachments(files);
       }}
     >
       {/* Main Flat Chat Stream Surface */}
@@ -907,7 +914,7 @@ export function ChatPage() {
                     const files = Array.from(e.clipboardData.files || []);
                     if (files.length > 0) {
                       e.preventDefault();
-                      setAttachedFiles((prev) => [...prev, ...files]);
+                      addAttachments(files);
                     }
                   }}
                   placeholder={t("chat.placeholder")}
@@ -1096,13 +1103,11 @@ export function ChatPage() {
                         ref={fileInputRef}
                         type="file"
                         multiple
-                        accept="image/*,.pdf,.md,.markdown,.txt,.docx"
+                        accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.md,.markdown,.txt,.docx,.csv"
                         className="hidden"
                         onChange={(e) => {
                           const picked = Array.from(e.target.files || []);
-                          if (picked.length > 0) {
-                            setAttachedFiles((prev) => [...prev, ...picked]);
-                          }
+                          addAttachments(picked);
                           e.target.value = "";
                         }}
                       />

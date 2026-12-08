@@ -24,6 +24,7 @@ export const jaChat = {
   "chat.placeholder": "何でも聞いてください… Enter で送信、Shift+Enter で改行",
   "chat.attach": "ファイルを添付",
   "chat.saveToKb": "ナレッジベースにも保存",
+  "chat.attachmentLimit": "添付は 1 回につき 4 ファイルまで、合計 6 MiB 以下です。",
   "chat.model": "モデル",
   "chat.customModel": "カスタムモデル ID...",
   "chat.thinking": "思考",

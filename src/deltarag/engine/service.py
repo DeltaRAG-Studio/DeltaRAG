@@ -2652,7 +2652,7 @@ class DeltaRAGService:
     # --- Retrieval ---
 
     async def routed_search(
-        self, *, collection_name: str, request: RoutedSearchRequest,
+        self, *, collection_name: str, request: RoutedSearchRequest, image_bytes: bytes | None = None,
     ) -> RoutedSearchResponse:
         col = await self.storage.get_collection(collection_name)
         if col is None:
@@ -2664,6 +2664,7 @@ class DeltaRAGService:
                 self.storage, self.retrieval_for_collection(col), col,
                 request, self.cfg.engine.default_fusion_mode,
                 change_routing=self.cfg.lab.tree_diff_change_routing,
+                image_bytes=image_bytes,
             )
 
     async def search(

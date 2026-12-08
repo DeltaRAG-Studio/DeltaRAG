@@ -1,24 +1,19 @@
 from __future__ import annotations
 
-import asyncio
 import json
-import tempfile
-from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import TypeAdapter, ValidationError
 
-from deltarag.engine.chat_engine import (
-    encode_image_data_uri,
-)
 from deltarag.engine.demo_mode import (
     DEMO_SHOWCASE_CONV_ID,
     enforce_demo_rate_limit,
 )
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.chat_attachments import prepare_chat_attachments
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
 
 _SKILL_IDS = TypeAdapter(list[str] | None)
@@ -31,7 +26,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def stream_chat_message(
         conversation_id: str,
         request: Request,
-        message: str = Form(...),
+        message: str = Form(default=""),
         collection_name: str = Form(default="default"),
         model: str = Form(default=""),
         reasoning_effort: Literal["default", "off", "low", "medium", "high"] = Form(default="default"),
@@ -45,6 +40,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, active_tenant, user = await access.resolve_tenant_context(
             request, required_permission="chat:use"
         )
+        if not message.strip() and not files:
+            raise HTTPException(status_code=422, detail="Enter a message or attach a file.")
         if svc.cfg.demo.enabled:
             enforce_demo_rate_limit(
                 svc,
@@ -114,13 +111,19 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         allowed_cols_for_turn: list[str] | None = None
         if rbac_active:
             all_cols = await svc.list_collections()
-            tenant_col_names = [c.name for c in all_cols if c.tenant_id == active_tid]
+            tenant_col_names = await svc.rbac.readable_collection_names(
+                user, [col for col in all_cols if col.tenant_id == active_tid],
+            )
             if collection_name not in tenant_col_names:
+                if any(col.name == collection_name and col.tenant_id == active_tid for col in all_cols):
+                    raise HTTPException(status_code=403, detail="You cannot use this knowledge base.")
                 starter = await access.ensure_tenant_starter_collection(
                     active_tenant or {"tenant_id": active_tid, "slug": active_tid}
                 )
                 collection_name = starter.name
                 if collection_name not in tenant_col_names:
+                    if not await svc.rbac.readable_collection_names(user, [starter]):
+                        raise HTTPException(status_code=403, detail="You cannot use this knowledge base.")
                     tenant_col_names.append(collection_name)
             allowed_cols_for_turn = tenant_col_names
 
@@ -145,78 +148,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             ]
         search_lids_list = json.loads(search_lineage_ids) if search_lineage_ids.strip() else None
 
-        attachments_meta: list[dict[str, Any]] = []
-        image_uris: list[str] = []
-        first_img_bytes: bytes | None = None
-        doc_texts: list[str] = []
-
-        for uf in files:
-            raw_bytes = await uf.read()
-            if not raw_bytes:
-                continue
-            fname = uf.filename or "attachment"
-            ctype = uf.content_type or "application/octet-stream"
-            is_img = ctype.startswith("image/") or Path(fname).suffix.lower() in {
-                ".png",
-                ".jpg",
-                ".jpeg",
-                ".webp",
-                ".gif",
-            }
-            if is_img:
-                blob_uri, _, _ = await asyncio.to_thread(
-                    svc.cas.put_bytes, raw_bytes, ext=Path(fname).suffix or ".png"
-                )
-                await svc.storage.add_blob_acl(
-                    blob_uri=blob_uri,
-                    resource_kind="chat_attachment",
-                    resource_id=conversation_id,
-                    tenant_id=active_tid,
-                    owner_user_id=uid,
-                )
-                image_uris.append(encode_image_data_uri(raw_bytes, ctype))
-                if first_img_bytes is None:
-                    first_img_bytes = raw_bytes
-                attachments_meta.append(
-                    {
-                        "name": fname,
-                        "mime_type": ctype,
-                        "kind": "image",
-                        "preview_uri": f"/{blob_uri}",
-                        "size": len(raw_bytes),
-                    }
-                )
-            else:
-                suffix = Path(fname).suffix or ".txt"
-                with tempfile.TemporaryDirectory(prefix="deltarag_chat_") as tmpdir:
-                    dest = Path(tmpdir) / f"att{suffix}"
-                    dest.write_bytes(raw_bytes)
-                    extracted = ""
-                    if save_attachments_to_kb:
-                        await svc.upsert_file(
-                            collection_name=collection_name,
-                            external_id=f"chat-uploads/{fname}",
-                            file_path=dest,
-                            title=Path(fname).stem,
-                        )
-                    try:
-                        parsed = await svc.parser.parse_file(dest)
-                        extracted = "\n\n".join(
-                            u.text_content for u in parsed.units if u.text_content
-                        )
-                    except Exception:
-                        extracted = raw_bytes.decode("utf-8", errors="ignore")
-                if extracted:
-                    doc_texts.append(f"### File: {fname}\n{extracted[:4000]}")
-                attachments_meta.append(
-                    {
-                        "name": fname,
-                        "mime_type": ctype,
-                        "kind": "document",
-                        "size": len(raw_bytes),
-                        "indexed_to_kb": save_attachments_to_kb,
-                    }
-                )
+        if save_attachments_to_kb and files:
+            await access.assert_collection_access(request, collection_name, required_permission="docs:write")
+        prepared = await prepare_chat_attachments(
+            svc, files, conversation_id=conversation_id, tenant_id=active_tid, user_id=uid,
+            collection_name=collection_name, save_to_kb=save_attachments_to_kb,
+        )
 
         stream_id = svc.stream_broker.start_turn(
             svc,
@@ -233,10 +170,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 "search_collections": search_cols_list,
                 "search_lineage_ids": search_lids_list,
                 "allowed_collections": allowed_cols_for_turn,
-                "attachments": attachments_meta,
-                "image_data_uris": image_uris,
-                "attached_image_bytes": first_img_bytes,
-                "attachment_context_text": "\n\n".join(doc_texts),
+                "attachments": prepared.metadata,
+                "image_data_uris": prepared.image_uris(),
+                "query_media": prepared.media,
+                "attachment_context_text": prepared.media.text,
             },
         )
 

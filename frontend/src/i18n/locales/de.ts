@@ -428,6 +428,7 @@ export const de: Record<MessageKey, string> = {
   "chat.placeholder": "Frage eingeben… Enter zum Senden, Umschalt+Enter für Zeilenumbruch",
   "chat.attach": "Dateien anhängen",
   "chat.saveToKb": "Auch in Wissensdatenbank indizieren",
+  "chat.attachmentLimit": "Pro Nachricht sind bis zu vier Dateien mit insgesamt maximal 6 MiB möglich.",
   "chat.model": "Modell",
   "chat.customModel": "Benutzerdefinierte Modell-ID...",
   "chat.thinking": "Denktiefe",

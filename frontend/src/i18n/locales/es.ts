@@ -428,6 +428,7 @@ export const es: Record<MessageKey, string> = {
   "chat.placeholder": "Pregunta cualquier cosa… Enter para enviar, Shift+Enter para salto de línea",
   "chat.attach": "Adjuntar archivos",
   "chat.saveToKb": "Indexar también en la base",
+  "chat.attachmentLimit": "Adjunta hasta cuatro archivos por mensaje, con un tamaño total de 6 MiB como máximo.",
   "chat.model": "Modelo",
   "chat.customModel": "ID de modelo personalizado...",
   "chat.thinking": "Razonamiento",

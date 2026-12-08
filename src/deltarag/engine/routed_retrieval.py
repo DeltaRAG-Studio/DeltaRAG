@@ -169,6 +169,7 @@ async def _drilldown(
 async def routed_search(
     storage: StorageBackend, engine: TemporalRetrievalEngine, col: CollectionInfo,
     req: RoutedSearchRequest, default_fusion: FusionMode, *, change_routing: bool = False,
+    image_bytes: bytes | None = None,
 ) -> RoutedSearchResponse:
     start = time.perf_counter()
     ids, single = await _scope(storage, col, req)
@@ -176,6 +177,9 @@ async def routed_search(
     valid, tx = ensure_utc(req.at_time or now), ensure_utc(req.at_tx_time or now)
     historical = req.temporal_mode == "point_in_time" or req.at_time is not None or req.at_tx_time is not None
     explicit_versions = req.version_a is not None or req.version_b is not None
+    if image_bytes and (req.route_mode == "tree_drilldown" or req.section_path.strip() or explicit_versions
+                        or req.temporal_mode == "timeline_diff"):
+        raise ValueError("Use corpus_hybrid or blended routing for visual queries.")
     if explicit_versions and not change_routing:
         raise ValueError("Version selectors require the tree_diff_change_routing lab setting.")
     if explicit_versions and single is None:
@@ -237,10 +241,12 @@ async def routed_search(
     use_toc_vector = req.tree_boost_enabled and not (historical and not req.historical_tree_boost)
     if mode != "tree_drilldown":
         stage = time.perf_counter()
-        embedding = await engine._embed_query_safe(ModalInput(text=req.query))
+        embedding = await engine._embed_query_safe(ModalInput(
+            text=req.query, image_bytes=image_bytes if engine.embedder.supports_vision else None,
+        ))
         vector = embedding[0]
         search = await engine.search(
-            collection=col, query=req.query, query_embedding=embedding, routed_snapshot=True,
+            collection=col, query=req.query, image_bytes=image_bytes, query_embedding=embedding, routed_snapshot=True,
             temporal_mode="point_in_time" if historical else req.temporal_mode,
             at_time=valid if historical else None, at_tx_time=tx if historical else None,
             latency_mode=req.latency_mode, fusion_mode=req.fusion_mode or default_fusion,

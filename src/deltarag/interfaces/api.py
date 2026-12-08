@@ -84,6 +84,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
         )
 
     app.router.routes.append(Route("/mcp", mcp_http))
+    app.router.routes.append(Route("/mcp/", mcp_http, include_in_schema=False))
     app.add_middleware(RequestTenantMiddleware)
     app.add_middleware(IngestJsonLimit)
 

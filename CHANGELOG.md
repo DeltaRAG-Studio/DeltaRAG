@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New accounts own a personal workspace. Password and OAuth registrations preserve explicitly invited memberships, and existing accounts receive a personal workspace while retaining their memberships.
 - Platform administrators can pause or ban accounts and workspaces, restore their access, and designate a verified appeal email for the sign-in and access screens.
 - Read-only connectors for GitHub documentation, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Configure them at platform, workspace, or personal scope. Import selected files and folders, display their source in Documents, and optionally poll for new and updated files.
+- Streamable HTTP MCP search accepts bounded image and document attachments. Studio chat uses the same query preparation and visual search for its current turn's uploads.
 
 ### Changed
 
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Generate Codex MCP configuration for the running Studio address and read its bearer key from the environment. Historical MCP search includes source page numbers for both single-base and multi-base queries.
+- Accept both `/mcp` and `/mcp/` without redirecting POST requests. Standalone Streamable HTTP uses the same bearer authentication and origin checks as Studio. Chat tools now check knowledge-base permissions within the active workspace.
 - Scope sign-in throttling to each account and source, so failed attempts from one source do not lock out other sources. Replace a deleted personal workspace while preserving its owner's isolation.
 - Serialize same-document writes, return retryable conflicts, bound text-ingest requests, move parsing off the request event loop, and preserve queued uploads on Windows with cleanup for failed submissions.
 - Verify Telegram and Feishu webhooks, enforce workspace and knowledge-base permissions for channel replies, and generate callback links from the Studio address. Re-save existing channels to bind them to their workspace.

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Members can create a team workspace when the platform policy allows it. Pending, banned, and demo sessions cannot. Deleting a workspace and changing platform policy stay with platform administrators.
 - `scripts/deploy.sh` upgrades a v0.2.9 Full deployment that selected Docling onto the official Docling Serve image, takes a backup first, and restarts the previous image if the new deployment does not become ready.
 
+### Fixed
+
+- Auto-update on the POSIX and Windows launchers holds when the published release is not strictly newer than the running tag. A deployment already on v0.3.0, or on a pinned prerelease, is not rolled back to an older release.
+
 ## [0.3.0-rc.1] - 2026-12-08
 
 ### Added

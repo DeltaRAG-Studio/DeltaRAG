@@ -2546,7 +2546,6 @@ class DeltaRAGService:
         if not doc_va or not doc_vb:
             raise KeyError(f"Requested versions v{va}/v{vb} not found for '{lineage.external_id}'.")
 
-        toc_diff = diff_toc_trees(doc_va.toc_tree, doc_vb.toc_tree)
         chunks_a = await self.storage.get_chunks_for_version(lineage.lineage_id, va)
         chunks_b = await self.storage.get_chunks_for_version(lineage.lineage_id, vb)
         if va < vb:
@@ -2557,6 +2556,13 @@ class DeltaRAGService:
             )
         else:
             edges_b = await self.storage.list_lineage_edges(lineage.lineage_id, vb)
+        toc_diff = diff_toc_trees(
+            doc_va.toc_tree,
+            doc_vb.toc_tree,
+            chunks_a=chunks_a,
+            chunks_b=chunks_b,
+            lineage_edges=edges_b,
+        )
         anchor_changes, counts = diff_version_chunks_by_anchor(chunks_a, chunks_b, edges_b)
 
         return VersionCompareResult(
@@ -2570,6 +2576,7 @@ class DeltaRAGService:
             section_changes=section_changes(
                 lineage.lineage_id, lineage.external_id, va, vb,
                 doc_va.toc_tree, doc_vb.toc_tree, diff=toc_diff,
+                chunks_a=chunks_a, chunks_b=chunks_b,
             ) if self.cfg.lab.tree_diff_change_routing else None,
             anchor_changes=anchor_changes,
             lineage_edges=edges_b,

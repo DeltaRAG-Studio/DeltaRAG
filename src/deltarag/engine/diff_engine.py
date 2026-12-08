@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import math
 import random
 import re
 import time
@@ -60,6 +59,8 @@ HUNGARIAN_MATCH_THRESHOLD = 0.72
 CONTAINMENT_THRESHOLD = 0.45
 SPLIT_MERGE_COVERAGE_THRESHOLD = 0.60
 SPLIT_MERGE_MAX_SIBLING_JACCARD = 0.35
+SPLIT_MERGE_MIN_MEMBER_SHARE = 0.10
+SPLIT_MERGE_MIN_INTER_TOKENS = 2
 MAX_CONCURRENCY_RETRIES = 4
 _document_writes: WeakValueDictionary[tuple[int, str, str], asyncio.Lock] = WeakValueDictionary()
 
@@ -296,44 +297,63 @@ class DeltaDiffEngine:
         raw_split_kids: dict[int, list[tuple[float, int]]] = {}
         raw_merge_parents: dict[int, list[tuple[float, int]]] = {}
 
-        # Chunked int32 CSR multiplication keeps peak temporary memory bounded even on 2000+ chunks
+        # Chunked int32 CSR multiplication + vectorized NumPy containment & min-share filtering
+        # keeps peak memory bounded and avoids O(nnz) pure-Python scanning on 10K+ chunk catalogs.
+        old_lens_arr = np.asarray(old_lens, dtype=np.int32)
+        new_lens_arr = np.asarray(new_lens, dtype=np.int32)
+        new_min_split = np.ceil(CONTAINMENT_THRESHOLD * new_lens_arr).astype(np.int32)
+        old_min_merge = np.ceil(CONTAINMENT_THRESHOLD * old_lens_arr).astype(np.int32)
+        old_min_share = np.maximum(
+            SPLIT_MERGE_MIN_INTER_TOKENS,
+            np.ceil(SPLIT_MERGE_MIN_MEMBER_SHARE * old_lens_arr).astype(np.int32),
+        )
+        new_min_share = np.maximum(
+            SPLIT_MERGE_MIN_INTER_TOKENS,
+            np.ceil(SPLIT_MERGE_MIN_MEMBER_SHARE * new_lens_arr).astype(np.int32),
+        )
+
         row_block = 512
         for oi0 in range(0, n_old, row_block):
             oi1 = min(n_old, oi0 + row_block)
             inter_blk = (x_old[oi0:oi1] @ x_new_t).tocsr()
-            inter_blk.sort_indices()
-            indptr = inter_blk.indptr
-            indices = inter_blk.indices
-            data = inter_blk.data
-            for local_r in range(oi1 - oi0):
-                oi = oi0 + local_r
-                len_old = old_lens[oi]
-                if len_old == 0:
-                    continue
-                row_start = int(indptr[local_r])
-                row_end = int(indptr[local_r + 1])
-                if row_start == row_end:
-                    continue
-                for pos in range(row_start, row_end):
-                    ni = int(indices[pos])
-                    len_new = new_lens[ni]
-                    if len_new == 0:
-                        continue
-                    inter_cnt = int(data[pos])
-                    if (
-                        len_new < len_old * 0.85
-                        and inter_cnt >= math.ceil(CONTAINMENT_THRESHOLD * len_new)
-                    ):
-                        cont = inter_cnt / len_new
-                        if cont >= CONTAINMENT_THRESHOLD:
-                            raw_split_kids.setdefault(oi, []).append((cont, ni))
-                    elif (
-                        len_old < len_new * 0.85
-                        and inter_cnt >= math.ceil(CONTAINMENT_THRESHOLD * len_old)
-                    ):
-                        cont = inter_cnt / len_old
-                        if cont >= CONTAINMENT_THRESHOLD:
-                            raw_merge_parents.setdefault(ni, []).append((cont, oi))
+            if inter_blk.nnz == 0:
+                continue
+            row_counts = np.diff(inter_blk.indptr)
+            rows = np.repeat(np.arange(oi0, oi1, dtype=np.int32), row_counts)
+            cols = inter_blk.indices
+            vals = inter_blk.data
+            lo = old_lens_arr[rows]
+            ln = new_lens_arr[cols]
+            nonzero_both = (lo > 0) & (ln > 0)
+
+            s_mask = (
+                nonzero_both
+                & (ln < lo * 0.85)
+                & (vals >= new_min_split[cols])
+                & (vals >= old_min_share[rows])
+            )
+            if bool(s_mask.any()):
+                s_rows = rows[s_mask]
+                s_cols = cols[s_mask]
+                s_cont = vals[s_mask] / ln[s_mask]
+                for oi_v, ni_v, cont_v in zip(s_rows.tolist(), s_cols.tolist(), s_cont.tolist(), strict=True):
+                    if cont_v >= CONTAINMENT_THRESHOLD:
+                        raw_split_kids.setdefault(oi_v, []).append((cont_v, ni_v))
+
+            m_mask = (
+                nonzero_both
+                & (~s_mask)
+                & (lo < ln * 0.85)
+                & (vals >= old_min_merge[rows])
+                & (vals >= new_min_share[cols])
+            )
+            if bool(m_mask.any()):
+                m_rows = rows[m_mask]
+                m_cols = cols[m_mask]
+                m_cont = vals[m_mask] / lo[m_mask]
+                for oi_v, ni_v, cont_v in zip(m_rows.tolist(), m_cols.tolist(), m_cont.tolist(), strict=True):
+                    if cont_v >= CONTAINMENT_THRESHOLD:
+                        raw_merge_parents.setdefault(ni_v, []).append((cont_v, oi_v))
 
         # Candidate SPLIT groups: (coverage, oi, [(ni, cont), ...])
         split_candidates: list[tuple[float, int, list[tuple[int, float]]]] = []
@@ -344,15 +364,22 @@ class DeltaDiffEngine:
             raw_kids.sort(key=lambda x: (-x[0], -new_lens[x[1]], x[1]))
             chosen_kids: list[tuple[int, float]] = []
             covered: set[str] = set()
+            old_t = old_toks[oi]
+            old_l = old_lens[oi]
             for cont, ni in raw_kids:
+                if len(covered) >= old_l:
+                    break
+                gain = (old_t & new_toks[ni]) - covered
+                if not gain:
+                    continue
                 if any(
                     _jaccard(new_toks[ni], new_toks[prev_ni]) >= SPLIT_MERGE_MAX_SIBLING_JACCARD
                     for prev_ni, _ in chosen_kids
                 ):
                     continue
                 chosen_kids.append((ni, round(cont, 4)))
-                covered |= old_toks[oi] & new_toks[ni]
-            coverage = len(covered) / old_lens[oi]
+                covered |= gain
+            coverage = len(covered) / old_l
             if len(chosen_kids) >= 2 and coverage >= SPLIT_MERGE_COVERAGE_THRESHOLD:
                 split_candidates.append((coverage, oi, chosen_kids))
 
@@ -365,15 +392,22 @@ class DeltaDiffEngine:
             raw_parents.sort(key=lambda x: (-x[0], -old_lens[x[1]], x[1]))
             chosen_parents: list[tuple[int, float]] = []
             covered = set()
+            new_t = new_toks[ni]
+            new_l = new_lens[ni]
             for cont, oi in raw_parents:
+                if len(covered) >= new_l:
+                    break
+                gain = (old_toks[oi] & new_t) - covered
+                if not gain:
+                    continue
                 if any(
                     _jaccard(old_toks[oi], old_toks[prev_oi]) >= SPLIT_MERGE_MAX_SIBLING_JACCARD
                     for prev_oi, _ in chosen_parents
                 ):
                     continue
                 chosen_parents.append((oi, round(cont, 4)))
-                covered |= old_toks[oi] & new_toks[ni]
-            coverage = len(covered) / new_lens[ni]
+                covered |= gain
+            coverage = len(covered) / new_l
             if len(chosen_parents) >= 2 and coverage >= SPLIT_MERGE_COVERAGE_THRESHOLD:
                 merge_candidates.append((coverage, ni, chosen_parents))
 
@@ -462,7 +496,9 @@ class DeltaDiffEngine:
 
                 new_has_vec = np.zeros(lr, dtype=bool)
                 old_has_vec = np.zeros(lc, dtype=bool)
-                cos_mat: np.ndarray | None = None
+                new_mat: np.ndarray | None = None
+                old_mat_t: np.ndarray | None = None
+                has_vec_pair = False
 
                 if vec_dim is not None:
                     new_mat = np.zeros((lr, vec_dim), dtype=np.float32)
@@ -484,7 +520,8 @@ class DeltaDiffEngine:
                             if norm >= 1e-12:
                                 old_mat[ci] = arr / norm
                     if bool(new_has_vec.any()) and bool(old_has_vec.any()):
-                        cos_mat = new_mat @ old_mat.T
+                        has_vec_pair = True
+                        old_mat_t = old_mat.T
 
                 # Precompute CSR token intersections ONLY if any remaining text pairs lack embeddings
                 fallback_cont: dict[tuple[int, int], float] = {}
@@ -514,37 +551,50 @@ class DeltaDiffEngine:
                 if modality == "text":
                     new_secs = [inserted_units[ni].section_path for ni in m_new]
                     old_secs = [expired_chunks[oi].section_path for oi in m_old]
-                    # Fast vectorized prefilter on cosine matrix when vectors are present
+                    # Fast row-blocked BLAS cosine keeps peak memory O(row_block * lc) instead of O(lr * lc)
                     # Max possible section bonus for text is 0.18 -> need 0.82 * cos + 0.18 >= 0.72 => cos >= 0.6585
                     min_cos_with_sec = (HUNGARIAN_MATCH_THRESHOLD - 0.18) / 0.82 - 1e-6
-                    for ri in range(lr):
-                        n_sec = new_secs[ri]
-                        if cos_mat is not None and new_has_vec[ri]:
-                            row_cos = cos_mat[ri]
-                            cand_cis = np.flatnonzero(old_has_vec & (row_cos >= min_cos_with_sec))
-                            for ci_np in cand_cis:
-                                ci = int(ci_np)
-                                sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
-                                sc = 0.82 * float(row_cos[ci]) + sec_bonus
-                                if sc >= HUNGARIAN_MATCH_THRESHOLD:
-                                    valid_edges.append((ri, ci, sc))
-                            # Also check any old chunks without vectors
-                            if not bool(old_has_vec.all()):
-                                for ci in np.flatnonzero(~old_has_vec):
-                                    ci_i = int(ci)
+                    old_missing_cis = np.flatnonzero(~old_has_vec).tolist() if not bool(old_has_vec.all()) else []
+                    cos_row_block = 512
+                    for r0 in range(0, lr, cos_row_block):
+                        r1 = min(lr, r0 + cos_row_block)
+                        cos_blk = (
+                            new_mat[r0:r1] @ old_mat_t
+                            if has_vec_pair and new_mat is not None and old_mat_t is not None
+                            else None
+                        )
+                        for local_r in range(r1 - r0):
+                            ri = r0 + local_r
+                            n_sec = new_secs[ri]
+                            if cos_blk is not None and new_has_vec[ri]:
+                                row_cos = cos_blk[local_r]
+                                cand_cis = np.flatnonzero(old_has_vec & (row_cos >= min_cos_with_sec))
+                                for ci_np in cand_cis:
+                                    ci = int(ci_np)
+                                    sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
+                                    sc = 0.82 * float(row_cos[ci]) + sec_bonus
+                                    if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                        valid_edges.append((ri, ci, sc))
+                                # Also check any old chunks without vectors
+                                for ci_i in old_missing_cis:
                                     cont = fallback_cont.get((ri, ci_i), 0.0)
                                     sec_bonus = 0.18 if n_sec == old_secs[ci_i] else 0.0
                                     sc = 0.82 * cont + sec_bonus
                                     if sc >= HUNGARIAN_MATCH_THRESHOLD:
                                         valid_edges.append((ri, ci_i, sc))
-                        else:
-                            for ci in range(lc):
-                                cont = fallback_cont.get((ri, ci), 0.0)
-                                sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
-                                sc = 0.82 * cont + sec_bonus
-                                if sc >= HUNGARIAN_MATCH_THRESHOLD:
-                                    valid_edges.append((ri, ci, sc))
+                            else:
+                                for ci in range(lc):
+                                    cont = fallback_cont.get((ri, ci), 0.0)
+                                    sec_bonus = 0.18 if n_sec == old_secs[ci] else 0.0
+                                    sc = 0.82 * cont + sec_bonus
+                                    if sc >= HUNGARIAN_MATCH_THRESHOLD:
+                                        valid_edges.append((ri, ci, sc))
                 else:
+                    cos_mat = (
+                        new_mat @ old_mat_t
+                        if has_vec_pair and new_mat is not None and old_mat_t is not None
+                        else None
+                    )
                     for ri, ni in enumerate(m_new):
                         u = inserted_units[ni]
                         for ci, oi in enumerate(m_old):

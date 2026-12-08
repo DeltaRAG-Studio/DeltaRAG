@@ -204,13 +204,21 @@ async def routed_search(
             for version in (before, after)
         )):
             raise KeyError("Requested versions were not found at the requested snapshot.")
+        chunks_a, chunks_b = await asyncio.gather(*(
+            storage.get_chunks_for_version(single.lineage_id, version) for version in (va, vb)
+        ))
+        edges_b = (
+            await storage.list_lineage_edges(
+                single.lineage_id, from_version_exclusive=va, to_version_inclusive=vb,
+            )
+            if va < vb
+            else await storage.list_lineage_edges(single.lineage_id, vb)
+        )
         changes = section_changes(
             single.lineage_id, single.external_id, va, vb, before.toc_tree, after.toc_tree,
+            chunks_a=chunks_a, chunks_b=chunks_b, lineage_edges=edges_b,
         )
         if changes.changes and req.query.strip():
-            chunks_a, chunks_b = await asyncio.gather(*(
-                storage.get_chunks_for_version(single.lineage_id, version) for version in (va, vb)
-            ))
             changes = rank_section_changes(changes, req.query, req.top_k, chunks_a, chunks_b)
         return RoutedSearchResponse(
             requested_mode=req.route_mode, selected_mode="tree_diff", routing_reason="version_comparison",

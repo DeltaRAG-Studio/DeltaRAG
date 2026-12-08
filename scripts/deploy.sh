@@ -738,6 +738,39 @@ auto_update_status() {
   fi
 }
 
+# Return 0 when release tag $1 is strictly newer than $2.
+# Numeric components decide first; for the same base version a stable release
+# outranks its own prereleases. Two prereleases of the same base are treated as
+# not newer, so the updater holds a deliberately pinned prerelease instead of
+# moving sideways or backwards.
+release_tag_is_newer() {
+  _rt_left=${1#v}
+  _rt_right=${2#v}
+  _rt_left_pre=""
+  _rt_right_pre=""
+  case $_rt_left in *-*) _rt_left_pre=${_rt_left#*-}; _rt_left=${_rt_left%%-*} ;; esac
+  case $_rt_right in *-*) _rt_right_pre=${_rt_right#*-}; _rt_right=${_rt_right%%-*} ;; esac
+
+  _rt_ifs=$IFS
+  IFS=.
+  set -- $_rt_left
+  _rt_l1=${1:-0}; _rt_l2=${2:-0}; _rt_l3=${3:-0}
+  set -- $_rt_right
+  _rt_r1=${1:-0}; _rt_r2=${2:-0}; _rt_r3=${3:-0}
+  IFS=$_rt_ifs
+
+  for _rt_pair in "$_rt_l1 $_rt_r1" "$_rt_l2 $_rt_r2" "$_rt_l3 $_rt_r3"; do
+    _rt_l=${_rt_pair%% *}
+    _rt_r=${_rt_pair#* }
+    case $_rt_l$_rt_r in *[!0-9]*) continue ;; esac
+    if [ "$_rt_l" -gt "$_rt_r" ]; then return 0; fi
+    if [ "$_rt_l" -lt "$_rt_r" ]; then return 1; fi
+  done
+
+  if [ -z "$_rt_left_pre" ] && [ -n "$_rt_right_pre" ]; then return 0; fi
+  return 1
+}
+
 auto_update_once() {
   mkdir -p "$DATA_DIR_ABS"
   # Acquire non-blocking atomic lock with stale-PID recovery
@@ -767,6 +800,13 @@ auto_update_once() {
   current_tag=$(read_current_version 2>/dev/null || true)
   if [ "$current_tag" = "$latest_tag" ]; then
     autoupdate_log "Up to date ($latest_tag)."
+    exit 0
+  fi
+  # The latest release is not always ahead of what is running: a pinned
+  # prerelease, or a manual --upgrade to a newer tag, both leave the deployment
+  # ahead of releases/latest. Never move backwards on a plain "different tag".
+  if [ -n "$current_tag" ] && ! release_tag_is_newer "$latest_tag" "$current_tag"; then
+    autoupdate_log "Holding at $current_tag; latest release $latest_tag is not newer."
     exit 0
   fi
 

@@ -108,7 +108,7 @@ jobs:
         run: >-
           uv run pytest -v tests/test_docker_enterprise_stack.py tests/test_storage_contract.py
           tests/test_routed_retrieval.py tests/test_async_ingest_jobs.py tests/test_postgres_rls.py
-          tests/test_ingest_latency_benchmark.py
+          tests/test_ingest_latency_benchmark.py tests/test_mcp_readonly_client.py
 
       - name: Build and smoke-test the application image
         env:

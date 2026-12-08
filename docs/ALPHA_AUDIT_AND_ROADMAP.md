@@ -129,6 +129,7 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 上线 `platform / workspace / personal` 三级作用域设置与 `If-Match` 乐观并发写（[设置 RBAC 设计](SETTINGS_RBAC_DESIGN.md)）、多厂商模型池与模型大全（[模型池设计](MODEL_POOL_AND_CATALOG_2026-12-06.md)）、上游加密 API Key 池轮换/故障转移及按用途路由模型。
 - [x] 加固公网与企业认证安全边界：公网首装 Bootstrap Token、MCP stdio 白名单（PR #5）、OAuth / SMTP 邮箱验证 / WebAuthn Passkeys，以及用户级 IM 通道集成（Telegram / Feishu / QQ / WeChat iLink 绑定知识库）。
 - [x] 提供工作区级 API Key 与工具级作用域（REST 与 MCP 能力对齐，密钥永不继承管理员权限）、Token 用量审计 `/usage`、可恢复 Qdrant 活跃向量投影（`qdrant_projection.py`）、单容器 Lite 部署脚本与 SQLite → PostgreSQL 平滑迁移工具（`scripts/migrate_lite.py` + `docker-compose.transition.yml`）。
+- [x] [外部 MCP 只读查询](MCP_READONLY_QUERY.md)通过实际 HTTP 客户端验证现行与历史引用、工作区隔离和密钥吊销（SQLite & PostgreSQL）。
 - [x] 支持知识库互操作：OKF v0.3 bundle 导入/导出、NLWeb `/ask` 形状、OpenAI vector store 检索形状，并用能力清单暴露给外部平台。见[知识库互操作协议调研与适配](KNOWLEDGE_BASE_INTEROP_2026-12-06.md)。
 - [x] 上线 CI/CD（`ci.yml` 含实时 Docker PostgreSQL/Redis/Qdrant/RustFS 集成测试 + `release.yml`）、GitHub Releases 自动检查与首次注册交互导览。
 - [x] **在线演示模式（Lite + Mock 公网体验站）**：基于现有 `mock` 模型与单容器 Lite 模式扩展 `DELTARAG_DEMO_MODE=true` 沙箱开关——启动自动预置多版本示例库（50 页 PDF 五版演进、SLA/隐私条款、财报图表、预约生效指引与内置评测报告），登录页提供「一键进入在线体验」直入只读 `Viewer` 并附带限流与大小上限，锁定全局模型配置/外部 `stdio` MCP/`web_fetch`/自由注册并保持零上游 API 费用，配套 `docker-compose.demo.yml`、Caddy/Nginx 限流反代与 `scripts/demo_reset.sh` 定时快照重置脚本。见[线上演示模式说明](ONLINE_DEMO_MODE.md)。

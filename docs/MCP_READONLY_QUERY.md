@@ -1,0 +1,72 @@
+# 外部 MCP 客户端只读查询
+
+DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工作区 API Key
+检索知识库，而不需要登录会话。Key 代表该集成，不代表员工，也不继承创建者的权限。
+
+## 创建只读密钥
+
+在 Studio 切换到目标工作区，打开「设置 → API 访问」（`/settings/api`），选择「新建密钥」：
+
+| 工具 | 最小作用域 | 查询的内容 |
+| --- | --- | --- |
+| `search_latest` | `search:read` | 当前生效的内容 |
+| `time_travel_search` | `time_travel:read` | `at_time` 指定的业务有效时间；可选 `as_known_at` 指定事务视角 |
+
+需要两类查询时勾选这两个作用域；只查现行内容时只勾选 `search:read`。不勾选
+`ingest:write`、`docs:delete` 或 `docs:purge`。明文只显示一次，保存到客户端的密钥管理器。
+调用时附上 `Authorization: Bearer <WORKSPACE_API_KEY>`，并显式指定该工作区内的
+`collection`（或 `collections` 列表）。远程接入使用受信任的 HTTPS 地址。
+
+## 用官方 Python SDK 查询
+
+示例可用仓库锁定的 MCP SDK 2.3.0 运行。设置 `DELTARAG_MCP_URL`（包含 `/mcp`）、
+`DELTARAG_API_KEY`、`DELTARAG_COLLECTION` 和 `DELTARAG_QUERY`。如需查询历史内容，
+额外设置 `DELTARAG_AT_TIME` 为带时区的 ISO 8601 时间，并为 Key 授予 `time_travel:read`。
+
+```python
+import asyncio
+import json
+import os
+
+import httpx2
+from mcp import ClientSession, types
+from mcp.client.streamable_http import streamable_http_client
+
+
+async def main():
+    arguments = {
+        "collection": os.environ["DELTARAG_COLLECTION"],
+        "query": os.environ["DELTARAG_QUERY"],
+    }
+    tool = "search_latest"
+    if at_time := os.environ.get("DELTARAG_AT_TIME"):
+        tool = "time_travel_search"
+        arguments["at_time"] = at_time
+
+    headers = {"Authorization": f"Bearer {os.environ['DELTARAG_API_KEY']}"}
+    async with (
+        httpx2.AsyncClient(headers=headers) as http,
+        streamable_http_client(os.environ["DELTARAG_MCP_URL"], http_client=http) as (read, write),
+        ClientSession(read, write, read_timeout_seconds=30) as session,
+    ):
+        await session.initialize()
+        result = await session.call_tool(tool, arguments)
+        if not isinstance(result, types.CallToolResult) or result.is_error:
+            raise RuntimeError(f"{tool} did not complete; check scopes and workspace.")
+        (content,) = result.content
+        if not isinstance(content, types.TextContent):
+            raise RuntimeError(f"{tool} did not return a text result.")
+        for hit in json.loads(content.text)["results"]:
+            print(hit["collection"], hit["doc_title"], hit["lineage_id"], hit["version"], hit["page_num"])
+
+
+asyncio.run(main())
+```
+
+显示引用时保留知识库、`lineage_id`、版本与页码；`doc_title` 适合做展示标题。
+没有页码的切片可能返回 `null`，此时可以只显示文档和版本。
+
+- **HTTP 401**：检查 Bearer Key 是否缺失、无效或已吊销。吊销后，已初始化的客户端也必须换 Key。
+- **工具返回 `isError`**：检查工具作用域、工作区策略和目标知识库。客户端能列出工具，并不代表
+  有权调用每个工具；未授权的写入、归档和永久删除不会执行。
+- 此路径只覆盖文本查询。员工委托身份、图片上传和服务端本地文件路径不在此接入方式的范围内。

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { IdentityConfig } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
+import { ConnectorSettings } from "@/components/connectors/ConnectorSettings";
 import { SettingsSaveBar } from "@/components/settings/SettingsSaveBar";
 import { Switch } from "@/components/ui/Switch";
 import { OptionSelect } from "@/components/ui/OptionSelect";
@@ -476,6 +477,9 @@ export function OthersTab() {
           {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {t("settings.save")}
         </Button>
+      </div>
+      <div className="pt-6">
+        <ConnectorSettings scope="platform" />
       </div>
       </div>
     </div>

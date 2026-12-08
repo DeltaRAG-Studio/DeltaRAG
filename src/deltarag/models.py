@@ -189,6 +189,14 @@ class CollectionInfo(BaseModel):
     can_manage_access: bool = False
 
 
+class DocumentSource(BaseModel):
+    """Backend-owned connector label. Never derived from document text or a secret URL."""
+
+    kind: Literal["connector"] = "connector"
+    provider_id: str
+    issuer_label: str
+
+
 class DocLineage(BaseModel):
     lineage_id: str
     collection_id: str
@@ -203,6 +211,7 @@ class DocLineage(BaseModel):
     active_visual_chunks: int = 0
     staged_chunks: int = 0
     updated_at: datetime
+    source: DocumentSource | None = None
 
 
 class StageTimings(BaseModel):

@@ -20,6 +20,7 @@ import { passkeySupported, registerPasskey } from "@/lib/passkey";
 import { useI18n } from "@/i18n";
 import { useAuthStore } from "@/stores/authStore";
 
+import { ConnectorSettings } from "@/components/connectors/ConnectorSettings";
 import { ProfileAvatarEditor } from "./ProfileAvatarEditor";
 
 export function ProfileTab() {
@@ -548,6 +549,9 @@ export function ProfileTab() {
             ))}
           </div>
         </div>
+      </section>
+      <section className="pt-6">
+        <ConnectorSettings scope="personal" />
       </section>
     </div>
   );

@@ -29,6 +29,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DocLineage } from "@/api/types";
+import { ConnectorProviderBadge } from "@/components/connectors/ConnectorProviderBadge";
 import { DatabaseVisualization } from "@/components/documents/DatabaseVisualization";
 import {
   DocumentPreviewDrawer,
@@ -151,6 +152,7 @@ export function DocumentsPage() {
                       {t("docs.archived")}
                     </Badge>
                   )}
+                  <ConnectorProviderBadge doc={row} />
                 </div>
                 <div
                   title={row.external_id}
@@ -510,6 +512,7 @@ export function DocumentsPage() {
                           {t("docs.archived")}
                         </Badge>
                       )}
+                      <ConnectorProviderBadge doc={row} />
                     </div>
                   </div>
                 </div>

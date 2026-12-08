@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   CheckCircle2,
+  Cloud,
   FileText,
   FileUp,
   Loader2,
@@ -17,6 +18,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DiffReceipt, IngestJobStatusView } from "@/api/types";
+import { ConnectorImportTab } from "@/components/connectors/ConnectorImportTab";
+import { showConnectorImportTab } from "@/components/connectors/contract";
+import { useConnectorText } from "@/components/connectors/copy";
 import { waitForIngestCommit } from "./ingestJob";
 import {
   Button,
@@ -61,6 +65,7 @@ export function UploadDocumentModal() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t } = useI18n();
+  const connectorText = useConnectorText();
   const {
     activeCollection,
     uploadOpen,
@@ -71,7 +76,7 @@ export function UploadDocumentModal() {
 
   const isVersionUpdate = Boolean(uploadPresetExternalId);
 
-  const [tab, setTab] = useState<"file" | "markdown">("file");
+  const [tab, setTab] = useState<"file" | "markdown" | "import">("file");
   const [externalId, setExternalId] = useState("");
   const [title, setTitle] = useState("");
   const [validFrom, setValidFrom] = useState("");
@@ -340,6 +345,8 @@ export function UploadDocumentModal() {
   });
 
   const isPending = isUploadingBatch || textMutation.isPending;
+  const showImport = showConnectorImportTab(isVersionUpdate);
+  const visibleTab = !showImport && tab === "import" ? "file" : tab;
   const isBatchMode = tab === "file" && queue.length > 1;
   const pendingCount = useMemo(
     () => queue.filter((it) => it.status === "pending").length,
@@ -369,7 +376,7 @@ export function UploadDocumentModal() {
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "file" | "markdown")}>
+        <Tabs value={visibleTab} onValueChange={(v) => setTab(v as "file" | "markdown" | "import")}>
           <TabsList className="mb-4">
             <TabsTrigger value="file" disabled={isPending}>
               <FileUp className="h-3.5 w-3.5" />
@@ -379,6 +386,12 @@ export function UploadDocumentModal() {
               <FileText className="h-3.5 w-3.5" />
               {t("upload.tabMarkdown")}
             </TabsTrigger>
+            {showImport ? (
+              <TabsTrigger value="import" disabled={isPending}>
+                <Cloud className="h-3.5 w-3.5" />
+                {connectorText("importTab")}
+              </TabsTrigger>
+            ) : null}
           </TabsList>
 
           {isBatchMode ? (
@@ -685,6 +698,11 @@ export function UploadDocumentModal() {
               </Button>
             </div>
           </TabsContent>
+          {showImport ? (
+            <TabsContent value="import" className="space-y-4">
+              <ConnectorImportTab collectionId={activeCollection} active={visibleTab === "import"} disabled={isPending} />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </DialogContent>
     </Dialog>

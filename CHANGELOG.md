@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New accounts own a personal workspace. Password and OAuth registrations preserve explicitly invited memberships, and existing accounts receive a personal workspace while retaining their memberships.
 - Platform administrators can pause or ban accounts and workspaces, restore their access, and designate a verified appeal email for the sign-in and access screens.
+- Read-only connectors for GitHub documentation, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Configure them at platform, workspace, or personal scope. Import selected files and folders, display their source in Documents, and optionally poll for new and updated files.
 
 ### Changed
 

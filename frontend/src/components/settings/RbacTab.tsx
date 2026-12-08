@@ -8,6 +8,7 @@ import { OptionSelect } from "@/components/ui/OptionSelect";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
+import { ConnectorSettings } from "@/components/connectors/ConnectorSettings";
 import { AdminUsersPanel } from "./AdminUsersPanel";
 import { RbacPolicySection } from "./RbacPolicySection";
 import { TenantWorkspacePanel } from "./TenantWorkspacePanel";
@@ -126,8 +127,19 @@ export function RbacTab() {
     </section>
   ) : null;
 
+  const connectors = (
+    <div className="pt-6">
+      <ConnectorSettings scope="workspace" />
+    </div>
+  );
+
   if (!isAdmin) {
-    return <div className="flex flex-col gap-6">{invitePanel}</div>;
+    return (
+      <div className="flex flex-col gap-6 divide-y divide-hairline">
+        {invitePanel}
+        {connectors}
+      </div>
+    );
   }
 
   return (
@@ -157,6 +169,7 @@ export function RbacTab() {
 
       <TenantWorkspacePanel className="pt-6" />
       <AdminUsersPanel className="pt-6" />
+      {connectors}
     </div>
   );
 }

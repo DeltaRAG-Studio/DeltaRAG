@@ -9,12 +9,14 @@ from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
 
+from deltarag.connectors.importing.sources import attach_document_sources
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import (
     UpsertTextRequest,
 )
+from deltarag.interfaces.routers import connector_imports
 from deltarag.models import (
     DeleteReceipt,
     DiffReceipt,
@@ -74,7 +76,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         name: str, request: Request, include_deleted: bool = True
     ) -> list[DocLineage]:
         await access.assert_collection_access(request, name, required_permission="docs:read")
-        return await svc.list_documents(name, include_deleted=include_deleted)
+        documents = await svc.list_documents(name, include_deleted=include_deleted)
+        return await attach_document_sources(svc.storage, documents)
 
     @router.get("/api/v1/collections/{name}/documents/{external_id:path}/content")
     async def document_content(
@@ -224,4 +227,5 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    router.include_router(connector_imports.create_router(svc, access))
     return router

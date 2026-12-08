@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiment": "Exp 7: Industrial Scale-Out (2,551 pp) & Zero-LLM Evolution-Aware Merkle Tree Diff",
+  "generated_at": "2026-12-08",
+  "paid_api_calls": 0,
+  "llm_tokens_used": 0,
+  "artifacts": [
+    {
+      "file": "exp7a_livingdocbench_scale.json",
+      "bytes": 50558,
+      "sha256": "a1455ca9be93b258cc42992c14a09329ebcc4c68661ca2b4f5e3371a37d97b3b"
+    },
+    {
+      "file": "exp7a_proposition3_scale.pdf",
+      "bytes": 16314,
+      "sha256": "88e46d7cd83f592dff094ae53b45ff91df6372ab112f1543bc9a54dd69cb467e"
+    },
+    {
+      "file": "exp7b_evolution_tree_diff.json",
+      "bytes": 78486,
+      "sha256": "0f77aedf17c6aa57f26a7628c78aaaf8d3badaf397e8d984dc8daf9f028aafba"
+    },
+    {
+      "file": "exp7b_evolution_tree_diff.pdf",
+      "bytes": 14415,
+      "sha256": "8b06e1b6538459feb539fb7f9772da204c46ca38d98ba89ef13044bd0710bd9c"
+    }
+  ]
+}

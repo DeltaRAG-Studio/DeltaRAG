@@ -1,0 +1,2373 @@
+{
+  "schema_version": 1,
+  "experiment": "Exp 7B: Evolution-Aware Merkle Tree Diff & Calibrated Change Retrieval",
+  "llm_tokens_used": 0,
+  "paid_api_calls": 0,
+  "part1_exp5_frozen_ablation": {
+    "queries_total": 7,
+    "frozen_pageindex_reference": {
+      "arm": "pageindex_llm_tree",
+      "macro_f1": 0.5714,
+      "mean_llm_tokens_per_query": 14292,
+      "source": "docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md"
+    },
+    "arms": {
+      "merkle_v1_uncalibrated": {
+        "use_evolution_tree_diff": false,
+        "score_gap_ratio": 0.0,
+        "llm_tokens_used": 0,
+        "macro_f1": 0.1428,
+        "queries_hit": 3,
+        "queries_exact_f1_1": 0,
+        "queries_total": 7,
+        "avg_predictions_per_query": 5,
+        "mean_latency_ms": 18.9,
+        "per_query": [
+          {
+            "query_id": "cross_version_diff-01",
+            "doc_id": "fips203",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 26,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 22,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.1 Key-Encapsulation Mechanisms"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 21,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.1 Key-Encapsulation Mechanisms"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 22,
+                  "section": "3 Overview of the ML-KEM Scheme"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 21,
+                  "section": "3 Overview of the ML-KEM Scheme"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 5,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 6,
+                  "section": "Administrative information"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.2 The ML-KEM Scheme"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 24,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.2 The ML-KEM Scheme"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 16.98
+          },
+          {
+            "query_id": "cross_version_diff-02",
+            "doc_id": "fips203",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Appendix B",
+              "page": 55,
+              "anchor": "resolve within a reasonable number of iterations"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix B — SampleNTT Loop Bounds"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission > C.2 Changes From FIPS 203 Initial Public Draft"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix A — Precomputed Values for the NTT"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 44,
+                  "section": "7 The ML-KEM Key-Encapsulation Mechanism > 7.1 ML-KEM Key Generation"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 16.53
+          },
+          {
+            "query_id": "cross_version_diff-03",
+            "doc_id": "fips204",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "Appendix B",
+              "page": 56,
+              "anchor": "The Montgomery_Reduce function takes as input an integer"
+            },
+            "gold_after": {
+              "section": "Appendix A",
+              "page": 60,
+              "anchor": "Extracting the four low- or high-order bytes"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 64,
+                  "section": "Appendix D — Differences from the CRYSTALS-Dilithium Submission"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 51,
+                  "section": "References"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 57,
+                  "section": "References"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 34,
+                  "section": "6 Internal Functions > 6.2 ML-DSA Signing (Internal)"
+                }
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 28,
+                  "section": "6 Signing"
+                },
+                "after": null
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 34,
+                  "section": "6 Internal Functions"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 18.25
+          },
+          {
+            "query_id": "cross_version_diff-04",
+            "doc_id": "fips205",
+            "gold_kind": "removed",
+            "gold_before": {
+              "section": "Appendix A",
+              "page": 56,
+              "anchor": "comparatively easy-to-analyze reference primitive"
+            },
+            "gold_after": null,
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 59,
+                  "section": "Appendix B — Implementation Considerations"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 56,
+                  "section": "Appendix A — Security Strength Categories"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 51,
+                  "section": "10 Parameter Sets"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 51,
+                  "section": "10 Parameter Sets > 10.2 SLH-DSA Using SHA2 for Security Category 1"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 52,
+                  "section": "10 Parameter Sets > 10.3 SLH-DSA Using SHA2 for Security Categories 3 and 5"
+                },
+                "after": null
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 22.43
+          },
+          {
+            "query_id": "cross_version_diff-05",
+            "doc_id": "fips205",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 6,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 5,
+                  "section": "Administrative information"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 23,
+                  "section": "4 Functions and Addressing > 4.1 Hash Functions and Pseudorandom Functions"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 21,
+                  "section": "4 Functions and Addressing > 4.1 Hash Functions and Pseudorandom Functions"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 53,
+                  "section": "References"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 57,
+                  "section": "References"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 13,
+                  "section": "1 Introduction > 1.2 Context"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 11,
+                  "section": "1 Introduction > 1.2 Context"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 13,
+                  "section": "1 Introduction"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 11,
+                  "section": "1 Introduction"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 22.02
+          },
+          {
+            "query_id": "cross_version_diff-06",
+            "doc_id": "rag-survey",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "How to Match the Semantic Space of Queries and Documents",
+              "page": 11,
+              "anchor": "How to Match the Semantic Space of Queries and Documents"
+            },
+            "gold_after": {
+              "section": "Align Query and Documents",
+              "page": 10,
+              "anchor": "Align Query and Documents"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework > Naive RAG > Drawbacks in Naive RAG"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework > Naive RAG > Drawbacks in Naive RAG"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework > Naive RAG"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework > Naive RAG"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework > Advanced RAG > Pre-Retrieval Process"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 5,
+                  "section": "RAG Framework > Advanced RAG > Pre-Retrieval Process"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 22,
+                  "section": "Conclusion"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 24,
+                  "section": "Conclusion"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 17.29
+          },
+          {
+            "query_id": "cross_version_diff-07",
+            "doc_id": "rag-survey",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Modality Extension of RAG",
+              "page": 21,
+              "anchor": "Modality Extension of RAG"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Pattern"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Modules"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 20,
+                  "section": "Future Prospects > Future Challenges of RAG"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 12,
+                  "section": "Generator > Fine-tuning LLM for RAG > Utilizing Contrastive Learning"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 12,
+                  "section": "Generator > Fine-tuning LLM for RAG"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 18.82
+          }
+        ]
+      },
+      "merkle_v1_calibrated": {
+        "use_evolution_tree_diff": false,
+        "score_gap_ratio": 0.72,
+        "llm_tokens_used": 0,
+        "macro_f1": 0.2857,
+        "queries_hit": 3,
+        "queries_exact_f1_1": 1,
+        "queries_total": 7,
+        "avg_predictions_per_query": 2.43,
+        "mean_latency_ms": 21.46,
+        "per_query": [
+          {
+            "query_id": "cross_version_diff-01",
+            "doc_id": "fips203",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 26,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 19.09
+          },
+          {
+            "query_id": "cross_version_diff-02",
+            "doc_id": "fips203",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Appendix B",
+              "page": 55,
+              "anchor": "resolve within a reasonable number of iterations"
+            },
+            "predicted_count": 3,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix B — SampleNTT Loop Bounds"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission > C.2 Changes From FIPS 203 Initial Public Draft"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix A — Precomputed Values for the NTT"
+                }
+              }
+            ],
+            "f1": 0.5,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 20.72
+          },
+          {
+            "query_id": "cross_version_diff-03",
+            "doc_id": "fips204",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "Appendix B",
+              "page": 56,
+              "anchor": "The Montgomery_Reduce function takes as input an integer"
+            },
+            "gold_after": {
+              "section": "Appendix A",
+              "page": 60,
+              "anchor": "Extracting the four low- or high-order bytes"
+            },
+            "predicted_count": 4,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 64,
+                  "section": "Appendix D — Differences from the CRYSTALS-Dilithium Submission"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 51,
+                  "section": "References"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 57,
+                  "section": "References"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 34,
+                  "section": "6 Internal Functions > 6.2 ML-DSA Signing (Internal)"
+                }
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 28,
+                  "section": "6 Signing"
+                },
+                "after": null
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 23.25
+          },
+          {
+            "query_id": "cross_version_diff-04",
+            "doc_id": "fips205",
+            "gold_kind": "removed",
+            "gold_before": {
+              "section": "Appendix A",
+              "page": 56,
+              "anchor": "comparatively easy-to-analyze reference primitive"
+            },
+            "gold_after": null,
+            "predicted_count": 3,
+            "predictions": [
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 59,
+                  "section": "Appendix B — Implementation Considerations"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 56,
+                  "section": "Appendix A — Security Strength Categories"
+                },
+                "after": null
+              },
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 51,
+                  "section": "10 Parameter Sets"
+                },
+                "after": null
+              }
+            ],
+            "f1": 0.5,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 23.79
+          },
+          {
+            "query_id": "cross_version_diff-05",
+            "doc_id": "fips205",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 6,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 5,
+                  "section": "Administrative information"
+                }
+              }
+            ],
+            "f1": 1.0,
+            "hit": true,
+            "exact_match": true,
+            "latency_ms": 24.81
+          },
+          {
+            "query_id": "cross_version_diff-06",
+            "doc_id": "rag-survey",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "How to Match the Semantic Space of Queries and Documents",
+              "page": 11,
+              "anchor": "How to Match the Semantic Space of Queries and Documents"
+            },
+            "gold_after": {
+              "section": "Align Query and Documents",
+              "page": 10,
+              "anchor": "Align Query and Documents"
+            },
+            "predicted_count": 3,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework > Naive RAG > Drawbacks in Naive RAG"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework > Naive RAG > Drawbacks in Naive RAG"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 6,
+                  "section": "RAG Framework > Naive RAG"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 4,
+                  "section": "RAG Framework > Naive RAG"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 19.06
+          },
+          {
+            "query_id": "cross_version_diff-07",
+            "doc_id": "rag-survey",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Modality Extension of RAG",
+              "page": 21,
+              "anchor": "Modality Extension of RAG"
+            },
+            "predicted_count": 2,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Pattern"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Modules"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 19.5
+          }
+        ]
+      },
+      "evo_merkle_uncalibrated": {
+        "use_evolution_tree_diff": true,
+        "score_gap_ratio": 0.0,
+        "llm_tokens_used": 0,
+        "macro_f1": 0.2381,
+        "queries_hit": 5,
+        "queries_exact_f1_1": 0,
+        "queries_total": 7,
+        "avg_predictions_per_query": 5,
+        "mean_latency_ms": 67.85,
+        "per_query": [
+          {
+            "query_id": "cross_version_diff-01",
+            "doc_id": "fips203",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 26,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 22,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.1 Key-Encapsulation Mechanisms"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 21,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.1 Key-Encapsulation Mechanisms"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 22,
+                  "section": "3 Overview of the ML-KEM Scheme"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 21,
+                  "section": "3 Overview of the ML-KEM Scheme"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 5,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 6,
+                  "section": "Administrative information"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.2 The ML-KEM Scheme"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 24,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.2 The ML-KEM Scheme"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 51.69
+          },
+          {
+            "query_id": "cross_version_diff-02",
+            "doc_id": "fips203",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Appendix B",
+              "page": 55,
+              "anchor": "resolve within a reasonable number of iterations"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix B — SampleNTT Loop Bounds"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission > C.2 Changes From FIPS 203 Initial Public Draft"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix A — Precomputed Values for the NTT"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 44,
+                  "section": "7 The ML-KEM Key-Encapsulation Mechanism > 7.1 ML-KEM Key Generation"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission > C.1 Differences Between CRYSTALS-Kyber and FIPS 203 Initial Public Draft"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 73.88
+          },
+          {
+            "query_id": "cross_version_diff-03",
+            "doc_id": "fips204",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "Appendix B",
+              "page": 56,
+              "anchor": "The Montgomery_Reduce function takes as input an integer"
+            },
+            "gold_after": {
+              "section": "Appendix A",
+              "page": 60,
+              "anchor": "Extracting the four low- or high-order bytes"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 28,
+                  "section": "6 Signing"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 34,
+                  "section": "6 Internal Functions > 6.2 ML-DSA Signing (Internal)"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 15,
+                  "section": "1 Introduction > 1.3 Differences Between the ML-DSA Standard and CRYSTALS-Dilithium"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 64,
+                  "section": "Appendix D — Differences from the CRYSTALS-Dilithium Submission"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 56,
+                  "section": "Appendix B — Montgomery Reduction"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 60,
+                  "section": "Appendix A — Montgomery Multiplication"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 22,
+                  "section": "3 Overview of the ML-DSA Signature Scheme > 3.3 The ML-DSA Construction"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 20,
+                  "section": "3 Overview of the ML-DSA Signature Scheme > 3.3 ML-DSA Construction"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 24,
+                  "section": "3 Overview of the ML-DSA Signature Scheme > 3.5 Additional Requirements > 3.5.3 Intermediate Values"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 23,
+                  "section": "3 Overview of the ML-DSA Signature Scheme > 3.6 Additional Requirements > 3.6.3 Intermediate Values"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 84.2
+          },
+          {
+            "query_id": "cross_version_diff-04",
+            "doc_id": "fips205",
+            "gold_kind": "removed",
+            "gold_before": {
+              "section": "Appendix A",
+              "page": 56,
+              "anchor": "comparatively easy-to-analyze reference primitive"
+            },
+            "gold_after": null,
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 56,
+                  "section": "Appendix A — Security Strength Categories"
+                },
+                "after": null
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 59,
+                  "section": "Appendix B — Implementation Considerations"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 20,
+                  "section": "3 Overview of the SLH-DSA Signature Scheme > 3.2 Implementation Considerations"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 61,
+                  "section": "Appendix A — Differences From the SPHINCS+ Submission > A.1 Changes From FIPS 205 Initial Public Draft"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 14,
+                  "section": "1 Introduction > 1.3 Differences From the SPHINCS+ Submission"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 61,
+                  "section": "Appendix A — Differences From the SPHINCS+ Submission"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 51,
+                  "section": "10 Parameter Sets"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 54,
+                  "section": "11 Parameter Sets"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 123.23
+          },
+          {
+            "query_id": "cross_version_diff-05",
+            "doc_id": "fips205",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 6,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 5,
+                  "section": "Administrative information"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 23,
+                  "section": "4 Functions and Addressing > 4.1 Hash Functions and Pseudorandom Functions"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 21,
+                  "section": "4 Functions and Addressing > 4.1 Hash Functions and Pseudorandom Functions"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 53,
+                  "section": "References"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 57,
+                  "section": "References"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 13,
+                  "section": "1 Introduction > 1.2 Context"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 11,
+                  "section": "1 Introduction > 1.2 Context"
+                }
+              },
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 13,
+                  "section": "1 Introduction"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 11,
+                  "section": "1 Introduction"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 56.4
+          },
+          {
+            "query_id": "cross_version_diff-06",
+            "doc_id": "rag-survey",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "How to Match the Semantic Space of Queries and Documents",
+              "page": 11,
+              "anchor": "How to Match the Semantic Space of Queries and Documents"
+            },
+            "gold_after": {
+              "section": "Align Query and Documents",
+              "page": 10,
+              "anchor": "Align Query and Documents"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 19,
+                  "section": "RAG Evaluation > Key Metrics and Abilities > Key abilities"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 18,
+                  "section": "RAG Evaluation > Evaluation Aspects > Required Abilities"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 10,
+                  "section": "Retriever > How to acquire accurate semantic representations?"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 10,
+                  "section": "Retriever > Better Semantic Representations"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 11,
+                  "section": "Retriever > How to Match the Semantic Space of Queries and Documents"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 10,
+                  "section": "Retriever > Align Query and Documents"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 11,
+                  "section": "Retriever > How to Aligning Retriever's Output and LLM's Preference"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 10,
+                  "section": "Retriever > Align Retriever and LLM"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 20,
+                  "section": "Future Prospects > Vertical Optimization of RAG"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 20,
+                  "section": "Future Prospects > Future Challenges of RAG"
+                }
+              }
+            ],
+            "f1": 0.3333,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 42.61
+          },
+          {
+            "query_id": "cross_version_diff-07",
+            "doc_id": "rag-survey",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Modality Extension of RAG",
+              "page": 21,
+              "anchor": "Modality Extension of RAG"
+            },
+            "predicted_count": 5,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Modules"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 19,
+                  "section": "Discussion"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 17,
+                  "section": "RAG Evaluation > Evaluation Targets > Retrieval Quality"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 17,
+                  "section": "RAG Evaluation > Evaluation Targets > Generation Quality"
+                }
+              },
+              {
+                "kind": "modified",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 1,
+                  "section": "Introduction"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 1,
+                  "section": "Introduction"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 42.93
+          }
+        ]
+      },
+      "evo_merkle_calibrated": {
+        "use_evolution_tree_diff": true,
+        "score_gap_ratio": 0.72,
+        "llm_tokens_used": 0,
+        "macro_f1": 0.3571,
+        "queries_hit": 3,
+        "queries_exact_f1_1": 2,
+        "queries_total": 7,
+        "avg_predictions_per_query": 1.57,
+        "mean_latency_ms": 46.24,
+        "per_query": [
+          {
+            "query_id": "cross_version_diff-01",
+            "doc_id": "fips203",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips203",
+                  "version": 1,
+                  "page": 26,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                },
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 25,
+                  "section": "3 Overview of the ML-KEM Scheme > 3.3 Requirements for ML-KEM Implementations"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 47.34
+          },
+          {
+            "query_id": "cross_version_diff-02",
+            "doc_id": "fips203",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Appendix B",
+              "page": 55,
+              "anchor": "resolve within a reasonable number of iterations"
+            },
+            "predicted_count": 3,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix B — SampleNTT Loop Bounds"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 56,
+                  "section": "Appendix C — Differences From the CRYSTALS-Kyber Submission > C.2 Changes From FIPS 203 Initial Public Draft"
+                }
+              },
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "fips203",
+                  "version": 2,
+                  "page": 55,
+                  "section": "Appendix A — Precomputed Values for the NTT"
+                }
+              }
+            ],
+            "f1": 0.5,
+            "hit": true,
+            "exact_match": false,
+            "latency_ms": 44.77
+          },
+          {
+            "query_id": "cross_version_diff-03",
+            "doc_id": "fips204",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "Appendix B",
+              "page": 56,
+              "anchor": "The Montgomery_Reduce function takes as input an integer"
+            },
+            "gold_after": {
+              "section": "Appendix A",
+              "page": 60,
+              "anchor": "Extracting the four low- or high-order bytes"
+            },
+            "predicted_count": 2,
+            "predictions": [
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 28,
+                  "section": "6 Signing"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 34,
+                  "section": "6 Internal Functions > 6.2 ML-DSA Signing (Internal)"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "fips204",
+                  "version": 1,
+                  "page": 15,
+                  "section": "1 Introduction > 1.3 Differences Between the ML-DSA Standard and CRYSTALS-Dilithium"
+                },
+                "after": {
+                  "doc_id": "fips204",
+                  "version": 2,
+                  "page": 64,
+                  "section": "Appendix D — Differences from the CRYSTALS-Dilithium Submission"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 55.38
+          },
+          {
+            "query_id": "cross_version_diff-04",
+            "doc_id": "fips205",
+            "gold_kind": "removed",
+            "gold_before": {
+              "section": "Appendix A",
+              "page": 56,
+              "anchor": "comparatively easy-to-analyze reference primitive"
+            },
+            "gold_after": null,
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "removed",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 56,
+                  "section": "Appendix A — Security Strength Categories"
+                },
+                "after": null
+              }
+            ],
+            "f1": 1.0,
+            "hit": true,
+            "exact_match": true,
+            "latency_ms": 51.6
+          },
+          {
+            "query_id": "cross_version_diff-05",
+            "doc_id": "fips205",
+            "gold_kind": "moved",
+            "gold_before": {
+              "section": "Administrative information",
+              "page": 6,
+              "anchor": "NIST will develop a validation program"
+            },
+            "gold_after": {
+              "section": "Administrative information",
+              "page": 5,
+              "anchor": "NIST will develop a validation program"
+            },
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "moved",
+                "before": {
+                  "doc_id": "fips205",
+                  "version": 1,
+                  "page": 6,
+                  "section": "Administrative information"
+                },
+                "after": {
+                  "doc_id": "fips205",
+                  "version": 2,
+                  "page": 5,
+                  "section": "Administrative information"
+                }
+              }
+            ],
+            "f1": 1.0,
+            "hit": true,
+            "exact_match": true,
+            "latency_ms": 51.58
+          },
+          {
+            "query_id": "cross_version_diff-06",
+            "doc_id": "rag-survey",
+            "gold_kind": "renamed",
+            "gold_before": {
+              "section": "How to Match the Semantic Space of Queries and Documents",
+              "page": 11,
+              "anchor": "How to Match the Semantic Space of Queries and Documents"
+            },
+            "gold_after": {
+              "section": "Align Query and Documents",
+              "page": 10,
+              "anchor": "Align Query and Documents"
+            },
+            "predicted_count": 2,
+            "predictions": [
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 19,
+                  "section": "RAG Evaluation > Key Metrics and Abilities > Key abilities"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 18,
+                  "section": "RAG Evaluation > Evaluation Aspects > Required Abilities"
+                }
+              },
+              {
+                "kind": "renamed",
+                "before": {
+                  "doc_id": "rag-survey",
+                  "version": 1,
+                  "page": 10,
+                  "section": "Retriever > How to acquire accurate semantic representations?"
+                },
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 10,
+                  "section": "Retriever > Better Semantic Representations"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 36.18
+          },
+          {
+            "query_id": "cross_version_diff-07",
+            "doc_id": "rag-survey",
+            "gold_kind": "added",
+            "gold_before": null,
+            "gold_after": {
+              "section": "Modality Extension of RAG",
+              "page": 21,
+              "anchor": "Modality Extension of RAG"
+            },
+            "predicted_count": 1,
+            "predictions": [
+              {
+                "kind": "added",
+                "before": null,
+                "after": {
+                  "doc_id": "rag-survey",
+                  "version": 2,
+                  "page": 7,
+                  "section": "RAG Framework > Modular RAG > New Modules"
+                }
+              }
+            ],
+            "f1": 0.0,
+            "hit": false,
+            "exact_match": false,
+            "latency_ms": 36.83
+          }
+        ]
+      }
+    }
+  },
+  "part2_held_out_intake_2551pp": {
+    "total_families": 4,
+    "total_physical_pages": 2551,
+    "aggregate": {
+      "baseline_renamed_total": 12,
+      "evo_renamed_total": 913,
+      "baseline_added_plus_removed": 4088,
+      "evo_added_plus_removed": 1788,
+      "spurious_add_remove_eliminated": 2300,
+      "spurious_add_remove_reduction_pct": 56.26,
+      "audit_renames_matched": 6,
+      "audit_renames_total": 13,
+      "audit_zero_fp_passed": 7,
+      "audit_zero_fp_total": 7
+    },
+    "families": [
+      {
+        "family": "nist-sp800-63-digital-identity",
+        "physical_pages": [
+          76,
+          96
+        ],
+        "baseline_merkle": {
+          "total_changes": 122,
+          "by_type": {
+            "added": 74,
+            "moved": 1,
+            "removed": 47
+          },
+          "added_plus_removed": 121,
+          "content_changed_count": 1,
+          "latency_ms": 1.42
+        },
+        "evolution_aware_merkle": {
+          "total_changes": 112,
+          "by_type": {
+            "added": 64,
+            "moved": 1,
+            "removed": 37,
+            "renamed": 10
+          },
+          "added_plus_removed": 101,
+          "renamed_pure": 0,
+          "renamed_with_content_edit": 10,
+          "content_changed_count": 11,
+          "latency_ms": 174.72
+        },
+        "spurious_add_remove_eliminated": 20,
+        "spurious_add_remove_reduction_pct": 16.53,
+        "audit": {
+          "expected_renames_matched": 0,
+          "expected_renames_total": 2,
+          "expected_renames": [
+            {
+              "old_contains": "Digital Identity Model",
+              "new_contains": "Digital Identity Model",
+              "matched": false
+            },
+            {
+              "old_contains": "Digital Identity Risk Management",
+              "new_contains": "Digital Identity Risk Management",
+              "matched": false
+            }
+          ],
+          "zero_fp_added_passed": 2,
+          "zero_fp_added_total": 2,
+          "zero_fp_added": [
+            {
+              "section_contains": "Artificial Intelligence and Machine Learning in Identity Systems",
+              "stayed_added": true,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_added": true
+            },
+            {
+              "section_contains": "Appendix Change Log",
+              "stayed_added": false,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_added": false
+            }
+          ],
+          "zero_fp_removed_passed": 1,
+          "zero_fp_removed_total": 1,
+          "zero_fp_removed": [
+            {
+              "section_contains": "1 Purpose",
+              "stayed_removed": false,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_removed": false
+            }
+          ]
+        },
+        "sample_recovered_renames": [
+          {
+            "from": "Appendix A > 2.1 \nApplicability",
+            "to": "1.\nIntroduction > 1.1. Scope and Applicability",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.1 \nOverview",
+            "to": "2.\nDigital Identity Model > 2.1.\nOverview",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.2 \nEnrollment and Identity Proofing",
+            "to": "2.\nDigital Identity Model > 2.2.\nIdentity Proofing and Enrollment",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.3 \nAuthentication and Lifecycle Management",
+            "to": "2.\nDigital Identity Model > 2.3.\nAuthentication and Authenticator Management",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.3 \nAuthentication and Lifecycle Management > 4.3.1 Authenticators",
+            "to": "2.\nDigital Identity Model > 2.3.\nAuthentication and Authenticator Management > 2.3.1.\nAuthenticators",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.3 \nAuthentication and Lifecycle Management > 4.3.3 Authentication Process",
+            "to": "2.\nDigital Identity Model > 2.3.\nAuthentication and Authenticator Management > 2.3.2.\nAuthentication Process",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 4.4 \nFederation and Assertions",
+            "to": "2.\nDigital Identity Model > 2.4.\nFederation and Assertions",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 5.2 \nAssurance Levels",
+            "to": "4. Tailor and document assurance level determinations: In this step, detailed > 3.3.\nSelect Initial Assurance Levels and Baseline Controls > 3.3.1.\nAssurance Levels",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A—Definitions and Abbreviations",
+            "to": "Appendix B.\nGlossary",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix A > 2.5 \nChange History",
+            "to": "Appendix C.\nChange Log",
+            "content_changed": true
+          }
+        ]
+      },
+      {
+        "family": "nist-sp800-53-controls",
+        "physical_pages": [
+          463,
+          492
+        ],
+        "baseline_merkle": {
+          "total_changes": 1461,
+          "by_type": {
+            "added": 494,
+            "moved": 16,
+            "removed": 951
+          },
+          "added_plus_removed": 1445,
+          "content_changed_count": 11,
+          "latency_ms": 5.13
+        },
+        "evolution_aware_merkle": {
+          "total_changes": 1282,
+          "by_type": {
+            "added": 315,
+            "moved": 86,
+            "removed": 772,
+            "renamed": 109
+          },
+          "added_plus_removed": 1087,
+          "renamed_pure": 0,
+          "renamed_with_content_edit": 109,
+          "content_changed_count": 190,
+          "latency_ms": 2280.43
+        },
+        "spurious_add_remove_eliminated": 358,
+        "spurious_add_remove_reduction_pct": 24.78,
+        "audit": {
+          "expected_renames_matched": 0,
+          "expected_renames_total": 4,
+          "expected_renames": [
+            {
+              "old_contains": "Introduction",
+              "new_contains": "INTRODUCTION",
+              "matched": false
+            },
+            {
+              "old_contains": "Fundamentals",
+              "new_contains": "FUNDAMENTALS",
+              "matched": false
+            },
+            {
+              "old_contains": "Glossary",
+              "new_contains": "GLOSSARY",
+              "matched": false
+            },
+            {
+              "old_contains": "References",
+              "new_contains": "REFERENCES",
+              "matched": false
+            }
+          ],
+          "zero_fp_added_passed": 1,
+          "zero_fp_added_total": 1,
+          "zero_fp_added": [
+            {
+              "section_contains": "CONTROL SUMMARIES",
+              "stayed_added": true,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_added": true
+            }
+          ],
+          "zero_fp_removed_passed": 1,
+          "zero_fp_removed_total": 1,
+          "zero_fp_removed": [
+            {
+              "section_contains": "3 The Process",
+              "stayed_removed": false,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_removed": false
+            }
+          ]
+        },
+        "sample_recovered_renames": [
+          {
+            "from": "and Organizations > JOINT TASK FORCE \nTRANSFORMATION INITIATIVE",
+            "to": "Security and Privacy Controls for \nInformation Systems and Organizations > September 2020",
+            "content_changed": true
+          },
+          {
+            "from": "and Organizations > INFORMATION SECURITY DUE DILIGENCE",
+            "to": "Acknowledgements > RISK MANAGEMENT",
+            "content_changed": true
+          },
+          {
+            "from": "and Organizations > FIPS 200 AND SP 800-53",
+            "to": "Acknowledgements > COMMON SECURITY AND PRIVACY FOUNDATIONS",
+            "content_changed": true
+          },
+          {
+            "from": "APPENDIX F \n PAGE F-3",
+            "to": "Acknowledgements > DEVELOPMENT OF INFORMATION SYSTEMS, COMPONENTS, AND SERVICES",
+            "content_changed": true
+          },
+          {
+            "from": "CHAPTER 1 \nPAGE 3 > 1.4 ORGANIZATIONAL RESPONSIBILITIES",
+            "to": "Errata > 1.3 ORGANIZATIONAL RESPONSIBILITIES",
+            "content_changed": true
+          },
+          {
+            "from": "CHAPTER 2 \nPAGE 25 > 2.7 REVISIONS AND EXTENSIONS",
+            "to": "Errata > 1.5 REVISIONS AND EXTENSIONS",
+            "content_changed": true
+          },
+          {
+            "from": "CHAPTER 2 \nPAGE 19 > 2.6 ASSURANCE AND TRUSTWORTHINESS",
+            "to": "Errata > 2.5 TRUSTWORTHINESS AND ASSURANCE",
+            "content_changed": true
+          },
+          {
+            "from": "2. Information system usage may be monitored, recorded, and subject to audit;",
+            "to": "2. System usage may be monitored, recorded, and subject to audit;",
+            "content_changed": true
+          },
+          {
+            "from": "APPENDIX F-AC \n PAGE F-21",
+            "to": "4. Use of the system indicates consent to monitoring and recording;",
+            "content_changed": true
+          },
+          {
+            "from": "APPENDIX F-AU \n PAGE F-49",
+            "to": "2. When required by system changes; > AU-10 NON-REPUDIATION",
+            "content_changed": true
+          },
+          {
+            "from": "APPENDIX F-AU \n PAGE F-54",
+            "to": "1. Notify [Assignment: organization-defined personnel or roles]; and > 3.4 ASSESSMENT, AUTHORIZATION, AND MONITORING",
+            "content_changed": true
+          },
+          {
+            "from": "APPENDIX F-CA \n PAGE F-61",
+            "to": "2. Authorizes the system to operate; > CA-8 \nPENETRATION TESTING",
+            "content_changed": true
+          }
+        ]
+      },
+      {
+        "family": "riscv-isa-unprivileged",
+        "physical_pages": [
+          670,
+          696
+        ],
+        "baseline_merkle": {
+          "total_changes": 2587,
+          "by_type": {
+            "added": 1322,
+            "modified": 2,
+            "moved": 51,
+            "removed": 1200,
+            "renamed": 12
+          },
+          "added_plus_removed": 2522,
+          "content_changed_count": 30,
+          "latency_ms": 12.31
+        },
+        "evolution_aware_merkle": {
+          "total_changes": 1626,
+          "by_type": {
+            "added": 361,
+            "modified": 2,
+            "moved": 230,
+            "removed": 239,
+            "renamed": 794
+          },
+          "added_plus_removed": 600,
+          "renamed_pure": 72,
+          "renamed_with_content_edit": 722,
+          "content_changed_count": 893,
+          "latency_ms": 6863.68
+        },
+        "spurious_add_remove_eliminated": 1922,
+        "spurious_add_remove_reduction_pct": 76.21,
+        "audit": {
+          "expected_renames_matched": 6,
+          "expected_renames_total": 7,
+          "expected_renames": [
+            {
+              "old_contains": "Zifencei",
+              "new_contains": "Zifencei",
+              "matched": true
+            },
+            {
+              "old_contains": "Zicsr",
+              "new_contains": "Zicsr",
+              "matched": false
+            },
+            {
+              "old_contains": "Zicntr",
+              "new_contains": "Zicntr",
+              "matched": true
+            },
+            {
+              "old_contains": "Zihintntl",
+              "new_contains": "Zihintntl",
+              "matched": true
+            },
+            {
+              "old_contains": "Zihintpause",
+              "new_contains": "Zihintpause",
+              "matched": true
+            },
+            {
+              "old_contains": "Zimop",
+              "new_contains": "Zimop",
+              "matched": true
+            },
+            {
+              "old_contains": "Zcmop",
+              "new_contains": "Zcmop",
+              "matched": true
+            }
+          ],
+          "zero_fp_added_passed": 1,
+          "zero_fp_added_total": 1,
+          "zero_fp_added": [
+            {
+              "section_contains": "Zicfiss",
+              "stayed_added": true,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_added": true
+            }
+          ],
+          "zero_fp_removed_passed": 1,
+          "zero_fp_removed_total": 1,
+          "zero_fp_removed": [
+            {
+              "section_contains": "RV128I",
+              "stayed_removed": true,
+              "falsely_renamed": false,
+              "zero_fp_pass": true,
+              "present_and_removed": true
+            }
+          ]
+        },
+        "sample_recovered_renames": [
+          {
+            "from": "Manual Volume I",
+            "to": "Manual, Volume I",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix C: Vector Assembly Code Examples\n 630",
+            "to": "Preface",
+            "content_changed": true
+          },
+          {
+            "from": "Appendix C: Vector Assembly Code Examples\n 630 > The document contains the following versions of the RISC-V ISA modules:",
+            "to": "Preface > Preface to Document Version 20240411",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.3. RISC-V ISA Overview | Page 13",
+            "to": " > 1.3. RISC-V ISA Overview | Page 16",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.3. RISC-V ISA Overview | Page 14",
+            "to": " > 1.4. Memory | Page 17",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.5. Base Instruction-Length Encoding | Page 17",
+            "to": " > 1.5. Base Instruction-Length Encoding | Page 19",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.6. Exceptions, Traps, and Interrupts | Page 18",
+            "to": " > 1.6. Exceptions, Traps, and Interrupts | Page 20",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.7. UNSPECIFIED Behaviors and Values | Page 20",
+            "to": " > 1.7. UNSPECIFIED Behaviors and Values | Page 21",
+            "content_changed": true
+          },
+          {
+            "from": " > 1.7. UNSPECIFIED Behaviors and Values",
+            "to": " > 1.7. UNSPECIFIED Behaviors and Values | Page 22",
+            "content_changed": true
+          },
+          {
+            "from": " > 2.1. Programmers' Model for Base Integer ISA | Page 22",
+            "to": " > 2.1. Programmers' Model for Base Integer ISA | Page 24",
+            "content_changed": true
+          },
+          {
+            "from": " > 2.2. Base Instruction Formats | Page 23",
+            "to": " > 2.2. Base Instruction Formats | Page 25",
+            "content_changed": true
+          },
+          {
+            "from": " > 2.3. Immediate Encoding Variants | Page 24",
+            "to": " > 2.3. Immediate Encoding Variants | Page 26",
+            "content_changed": true
+          }
+        ]
+      },
+      {
+        "family": "ich-q9-r1-corrigenda",
+        "physical_pages": [
+          29,
+          29
+        ],
+        "baseline_merkle": {
+          "total_changes": 5,
+          "by_type": {
+            "modified": 5
+          },
+          "added_plus_removed": 0,
+          "content_changed_count": 5,
+          "latency_ms": 2.42
+        },
+        "evolution_aware_merkle": {
+          "total_changes": 3,
+          "by_type": {
+            "modified": 3
+          },
+          "added_plus_removed": 0,
+          "renamed_pure": 0,
+          "renamed_with_content_edit": 0,
+          "content_changed_count": 3,
+          "latency_ms": 4.21
+        },
+        "spurious_add_remove_eliminated": 0,
+        "spurious_add_remove_reduction_pct": 0.0,
+        "audit": {
+          "expected_renames_matched": 0,
+          "expected_renames_total": 0,
+          "expected_renames": [],
+          "zero_fp_added_passed": 0,
+          "zero_fp_added_total": 0,
+          "zero_fp_added": [],
+          "zero_fp_removed_passed": 0,
+          "zero_fp_removed_total": 0,
+          "zero_fp_removed": []
+        },
+        "sample_recovered_renames": []
+      }
+    ]
+  }
+}

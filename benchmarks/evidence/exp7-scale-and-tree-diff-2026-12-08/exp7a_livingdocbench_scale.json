@@ -1,0 +1,1744 @@
+{
+  "schema_version": 1,
+  "experiment": "Exp 7A: LivingDocBench Intake Scale-Out (Proposition 3 + Bi-Temporal Isolation)",
+  "status": "draft_only",
+  "formal_truth": false,
+  "parser": "PyMuPDF",
+  "storage": "SQLite",
+  "embedding": "mock",
+  "paid_api_calls": 0,
+  "total_families": 4,
+  "total_pdfs": 8,
+  "total_physical_pages": 2551,
+  "aggregate": {
+    "all_passed": true,
+    "all_parity_ok": true,
+    "safety_checks_passed": 22,
+    "safety_checks_total": 22,
+    "mock_top5_recall_passed": 16,
+    "mock_top5_recall_total": 19,
+    "total_v2_chunks": 32917,
+    "total_exact_reused_chunks": 7019,
+    "aggregate_exact_chunk_reuse_pct": 21.32,
+    "aggregate_reused_citation_drift_pct": 96.44,
+    "total_rebuild_v2_embedded_items": 25651,
+    "total_incremental_v2_embedded_items": 21151,
+    "aggregate_embedding_reduction_pct": 17.54
+  },
+  "families": [
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "publisher": "NIST",
+      "title": "Digital Identity Guidelines",
+      "editions": [
+        "SP 800-63-3",
+        "SP 800-63-4"
+      ],
+      "physical_pages": [
+        76,
+        96
+      ],
+      "scenario_valid_times_utc": [
+        "2017-06-01T00:00:00+00:00",
+        "2025-08-01T00:00:00+00:00"
+      ],
+      "passed": true,
+      "parity_ok": true,
+      "safety_checks_passed": 6,
+      "safety_checks_total": 6,
+      "probe_checks_passed": 4,
+      "probe_checks_total": 5,
+      "proposition3_summary": {
+        "v1_pages": 76,
+        "v2_pages": 96,
+        "norm_text_matched_pages": 0,
+        "layout_fingerprint_matched_pages": 0,
+        "skipped_pages": 0,
+        "page_skip_rate_pct": 0.0,
+        "v2_total_chunks": 1669,
+        "exact_reused_chunks": 115,
+        "reused_same_location": 0,
+        "reused_shifted_location": 115,
+        "inserted_chunks": 1554,
+        "expired_chunks": 1136,
+        "splits": 227,
+        "merges": 30,
+        "exact_chunk_reuse_rate_pct": 6.89,
+        "reused_citation_drift_rate_pct": 100.0,
+        "rebuild_v2_embedded_items": 1461,
+        "incremental_v2_embedded_items": 1358,
+        "parse_cache_v2_embedded_items": 1358,
+        "embedding_write_amplification": 0.9295,
+        "embedding_reduction_pct": 7.05,
+        "parse_ms": 4195.47,
+        "diff_ms": 2.6,
+        "csr_align_ms": 266.75,
+        "embed_ms": 502.29,
+        "commit_ms": 566.84,
+        "v2_rebuild_wall_ms": 5819.84,
+        "v2_incremental_wall_ms": 6038.02
+      },
+      "toc_diff_baseline": {
+        "v1_toc_nodes": 48,
+        "v2_toc_nodes": 75,
+        "total_changes": 122,
+        "by_type": {
+          "added": 74,
+          "moved": 1,
+          "removed": 47
+        }
+      },
+      "probes": {
+        "anti_ghost_and_pit_v1": {
+          "anchor": "trust framework",
+          "raw_v1_pages": [
+            28
+          ],
+          "raw_v2_pages": [],
+          "latest_ghost_anchor_pages": [],
+          "zero_ghost_pass": true,
+          "pit_v1_anchor_pages": [],
+          "pit_v1_hit_pass": false,
+          "pit_v1_wrong_version_hits": 0
+        },
+        "v2_new_and_tx_isolation": {
+          "anchor": "artificial intelligence and machine learning in identity systems",
+          "raw_v1_pages": [],
+          "raw_v2_pages": [
+            8,
+            62
+          ],
+          "historical_tx_leak_pages": [],
+          "tx_isolation_pass": true,
+          "latest_v2_anchor_pages": [
+            8
+          ],
+          "latest_v2_hit_pass": true
+        },
+        "shifted_citation_pit_vs_latest": {
+          "anchor": "biometric characteristic",
+          "raw_v1_pages": [
+            26
+          ],
+          "raw_v2_pages": [
+            21,
+            22,
+            77
+          ],
+          "indexed_v1_pages": [
+            26
+          ],
+          "indexed_v2_pages": [
+            21,
+            22,
+            77
+          ],
+          "index_visibility_pass": true,
+          "pit_v1_wrong_version_hits": 0,
+          "pit_v1_anchor_pages": [
+            26
+          ],
+          "latest_v2_anchor_pages": [
+            21,
+            22
+          ],
+          "pit_v1_valid_pages": true,
+          "latest_v2_valid_pages": true
+        },
+        "future_staged_isolation": {
+          "staged_flag": true,
+          "anchor": "artificial intelligence and machine learning in identity systems",
+          "pre_effective_leak_pages": [],
+          "zero_future_leak_pass": true,
+          "post_effective_anchor_pages": [
+            8
+          ],
+          "post_effective_visible_pass": true
+        }
+      },
+      "snapshot_index_parity": {
+        "parse_cache": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        },
+        "incremental": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        }
+      },
+      "arms": {
+        "rebuild": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 8107.19,
+              "embedded_items": 1000,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 1251,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 1251,
+                "pages_total": 76,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 6528.5,
+                  "diff_ms": 0.31,
+                  "embed_ms": 1025.14,
+                  "align_ms": 0.02,
+                  "commit_ms": 283.57,
+                  "total_ms": 8098.82
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 5819.84,
+              "embedded_items": 1461,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 1669,
+                "expired": 1251,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 1669,
+                "pages_total": 96,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 4099.24,
+                  "diff_ms": 1.43,
+                  "embed_ms": 409.83,
+                  "align_ms": 0.02,
+                  "commit_ms": 875.63,
+                  "total_ms": 5809.77
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 1669,
+              "version_match": true
+            }
+          ]
+        },
+        "parse_cache": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 6738.11,
+              "embedded_items": 1000,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 1251,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 1251,
+                "pages_total": 76,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 5669.52,
+                  "diff_ms": 0.14,
+                  "embed_ms": 702.06,
+                  "align_ms": 0.01,
+                  "commit_ms": 213.08,
+                  "total_ms": 6728.68
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 4750.68,
+              "embedded_items": 1358,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 115,
+                "inserted": 1554,
+                "expired": 1136,
+                "splits": 227,
+                "merges": 30,
+                "total_new_units": 1669,
+                "pages_total": 96,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.145,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 2958.92,
+                  "diff_ms": 1.55,
+                  "embed_ms": 538.74,
+                  "align_ms": 184.92,
+                  "commit_ms": 756.59,
+                  "total_ms": 4726.34
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 1669,
+              "version_match": true
+            }
+          ]
+        },
+        "incremental": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 8014.53,
+              "embedded_items": 1000,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 1251,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 1251,
+                "pages_total": 76,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 5486.78,
+                  "diff_ms": 0.11,
+                  "embed_ms": 1566.64,
+                  "align_ms": 0.02,
+                  "commit_ms": 617.06,
+                  "total_ms": 8000.71
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 6038.02,
+              "embedded_items": 1358,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 115,
+                "inserted": 1554,
+                "expired": 1136,
+                "splits": 227,
+                "merges": 30,
+                "total_new_units": 1669,
+                "pages_total": 96,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.145,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 4195.47,
+                  "diff_ms": 2.6,
+                  "embed_ms": 502.29,
+                  "align_ms": 266.75,
+                  "commit_ms": 566.84,
+                  "total_ms": 6014.65
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 1251,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 1669,
+              "version_match": true
+            }
+          ]
+        }
+      },
+      "eval_wall_seconds": 55.23
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "publisher": "NIST",
+      "title": "Security and Privacy Controls",
+      "editions": [
+        "SP 800-53 Rev. 4",
+        "SP 800-53 Rev. 5"
+      ],
+      "physical_pages": [
+        463,
+        492
+      ],
+      "scenario_valid_times_utc": [
+        "2013-04-01T00:00:00+00:00",
+        "2020-09-01T00:00:00+00:00"
+      ],
+      "passed": true,
+      "parity_ok": true,
+      "safety_checks_passed": 6,
+      "safety_checks_total": 6,
+      "probe_checks_passed": 4,
+      "probe_checks_total": 5,
+      "proposition3_summary": {
+        "v1_pages": 463,
+        "v2_pages": 492,
+        "norm_text_matched_pages": 0,
+        "layout_fingerprint_matched_pages": 0,
+        "skipped_pages": 0,
+        "page_skip_rate_pct": 0.0,
+        "v2_total_chunks": 13954,
+        "exact_reused_chunks": 803,
+        "reused_same_location": 0,
+        "reused_shifted_location": 803,
+        "inserted_chunks": 13151,
+        "expired_chunks": 12340,
+        "splits": 3142,
+        "merges": 478,
+        "exact_chunk_reuse_rate_pct": 5.75,
+        "reused_citation_drift_rate_pct": 100.0,
+        "rebuild_v2_embedded_items": 10514,
+        "incremental_v2_embedded_items": 10136,
+        "parse_cache_v2_embedded_items": 10136,
+        "embedding_write_amplification": 0.964,
+        "embedding_reduction_pct": 3.6,
+        "parse_ms": 24232.34,
+        "diff_ms": 40.96,
+        "csr_align_ms": 7627.0,
+        "embed_ms": 2182.07,
+        "commit_ms": 6768.32,
+        "v2_rebuild_wall_ms": 41310.13,
+        "v2_incremental_wall_ms": 46664.32
+      },
+      "toc_diff_baseline": {
+        "v1_toc_nodes": 967,
+        "v2_toc_nodes": 510,
+        "total_changes": 1461,
+        "by_type": {
+          "added": 494,
+          "moved": 16,
+          "removed": 951
+        }
+      },
+      "probes": {
+        "anti_ghost_and_pit_v1": {
+          "anchor": "au-2 audit events",
+          "raw_v1_pages": [
+            111,
+            123,
+            199,
+            403,
+            413
+          ],
+          "raw_v2_pages": [],
+          "latest_ghost_anchor_pages": [],
+          "zero_ghost_pass": true,
+          "pit_v1_anchor_pages": [
+            111,
+            199
+          ],
+          "pit_v1_hit_pass": true,
+          "pit_v1_wrong_version_hits": 0
+        },
+        "v2_new_and_tx_isolation": {
+          "anchor": "sr-2 supply chain risk management plan",
+          "raw_v1_pages": [],
+          "raw_v2_pages": [
+            391,
+            492
+          ],
+          "historical_tx_leak_pages": [],
+          "tx_isolation_pass": true,
+          "latest_v2_anchor_pages": [
+            391,
+            492
+          ],
+          "latest_v2_hit_pass": true
+        },
+        "shifted_citation_pit_vs_latest": {
+          "anchor": "sc-7 boundary protection",
+          "raw_v1_pages": [
+            115,
+            144,
+            346,
+            407,
+            416
+          ],
+          "raw_v2_pages": [
+            324,
+            485
+          ],
+          "indexed_v1_pages": [
+            115,
+            346,
+            407
+          ],
+          "indexed_v2_pages": [
+            324
+          ],
+          "index_visibility_pass": true,
+          "pit_v1_wrong_version_hits": 0,
+          "pit_v1_anchor_pages": [
+            115,
+            346
+          ],
+          "latest_v2_anchor_pages": [],
+          "pit_v1_valid_pages": true,
+          "latest_v2_valid_pages": false
+        },
+        "future_staged_isolation": {
+          "staged_flag": true,
+          "anchor": "sr-2 supply chain risk management plan",
+          "pre_effective_leak_pages": [],
+          "zero_future_leak_pass": true,
+          "post_effective_anchor_pages": [
+            391,
+            492
+          ],
+          "post_effective_visible_pass": true
+        }
+      },
+      "snapshot_index_parity": {
+        "parse_cache": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        },
+        "incremental": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        }
+      },
+      "arms": {
+        "rebuild": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 44264.26,
+              "embedded_items": 9188,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 13143,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 13143,
+                "pages_total": 463,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 31958.21,
+                  "diff_ms": 1.28,
+                  "embed_ms": 4270.47,
+                  "align_ms": 0.03,
+                  "commit_ms": 2839.97,
+                  "total_ms": 44218.37
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 41310.13,
+              "embedded_items": 10514,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 13954,
+                "expired": 13143,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 13954,
+                "pages_total": 492,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 25344.29,
+                  "diff_ms": 10.99,
+                  "embed_ms": 1295.37,
+                  "align_ms": 0.04,
+                  "commit_ms": 8674.92,
+                  "total_ms": 41018.29
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 13954,
+              "version_match": true
+            }
+          ]
+        },
+        "parse_cache": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 70987.77,
+              "embedded_items": 9188,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 13143,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 13143,
+                "pages_total": 463,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 52406.63,
+                  "diff_ms": 3.86,
+                  "embed_ms": 6337.39,
+                  "align_ms": 0.01,
+                  "commit_ms": 3240.2,
+                  "total_ms": 70815.06
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 45880.9,
+              "embedded_items": 10136,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 803,
+                "inserted": 13151,
+                "expired": 12340,
+                "splits": 3142,
+                "merges": 478,
+                "total_new_units": 13954,
+                "pages_total": 492,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0603,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 23856.22,
+                  "diff_ms": 42.92,
+                  "embed_ms": 2093.15,
+                  "align_ms": 6539.12,
+                  "commit_ms": 6947.75,
+                  "total_ms": 45540.91
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 13954,
+              "version_match": true
+            }
+          ]
+        },
+        "incremental": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 45574.88,
+              "embedded_items": 9188,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 13143,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 13143,
+                "pages_total": 463,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 31015.63,
+                  "diff_ms": 1.89,
+                  "embed_ms": 5077.88,
+                  "align_ms": 0.01,
+                  "commit_ms": 2905.73,
+                  "total_ms": 45462.88
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 46664.32,
+              "embedded_items": 10136,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 803,
+                "inserted": 13151,
+                "expired": 12340,
+                "splits": 3142,
+                "merges": 478,
+                "total_new_units": 13954,
+                "pages_total": 492,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0603,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 24232.34,
+                  "diff_ms": 40.96,
+                  "embed_ms": 2182.07,
+                  "align_ms": 7627.0,
+                  "commit_ms": 6768.32,
+                  "total_ms": 46295.55
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 13143,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 13954,
+              "version_match": true
+            }
+          ]
+        }
+      },
+      "eval_wall_seconds": 446.31
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "publisher": "RISC-V International",
+      "title": "RISC-V Instruction Set Manual Volume I",
+      "editions": [
+        "20240411",
+        "20260120"
+      ],
+      "physical_pages": [
+        670,
+        696
+      ],
+      "scenario_valid_times_utc": [
+        "2024-04-11T00:00:00+00:00",
+        "2026-01-20T00:00:00+00:00"
+      ],
+      "passed": true,
+      "parity_ok": true,
+      "safety_checks_passed": 6,
+      "safety_checks_total": 6,
+      "probe_checks_passed": 4,
+      "probe_checks_total": 5,
+      "proposition3_summary": {
+        "v1_pages": 670,
+        "v2_pages": 696,
+        "norm_text_matched_pages": 1,
+        "layout_fingerprint_matched_pages": 1,
+        "skipped_pages": 0,
+        "page_skip_rate_pct": 0.0,
+        "v2_total_chunks": 16943,
+        "exact_reused_chunks": 5762,
+        "reused_same_location": 1,
+        "reused_shifted_location": 5761,
+        "inserted_chunks": 11181,
+        "expired_chunks": 6886,
+        "splits": 3033,
+        "merges": 309,
+        "exact_chunk_reuse_rate_pct": 34.01,
+        "reused_citation_drift_rate_pct": 99.98,
+        "rebuild_v2_embedded_items": 13333,
+        "incremental_v2_embedded_items": 9644,
+        "parse_cache_v2_embedded_items": 9644,
+        "embedding_write_amplification": 0.7233,
+        "embedding_reduction_pct": 27.67,
+        "parse_ms": 61769.24,
+        "diff_ms": 82.96,
+        "csr_align_ms": 5944.85,
+        "embed_ms": 8338.75,
+        "commit_ms": 7750.62,
+        "v2_rebuild_wall_ms": 61188.25,
+        "v2_incremental_wall_ms": 97949.06
+      },
+      "toc_diff_baseline": {
+        "v1_toc_nodes": 1267,
+        "v2_toc_nodes": 1389,
+        "total_changes": 2587,
+        "by_type": {
+          "added": 1322,
+          "modified": 2,
+          "moved": 51,
+          "removed": 1200,
+          "renamed": 12
+        }
+      },
+      "probes": {
+        "anti_ghost_and_pit_v1": {
+          "anchor": "chapter 5. rv128i",
+          "raw_v1_pages": [
+            62
+          ],
+          "raw_v2_pages": [],
+          "latest_ghost_anchor_pages": [],
+          "zero_ghost_pass": true,
+          "pit_v1_anchor_pages": [],
+          "pit_v1_hit_pass": false,
+          "pit_v1_wrong_version_hits": 0
+        },
+        "v2_new_and_tx_isolation": {
+          "anchor": "zicfiss",
+          "raw_v1_pages": [],
+          "raw_v2_pages": [
+            17,
+            22,
+            24,
+            25,
+            580,
+            584,
+            585,
+            586,
+            587,
+            588,
+            589,
+            590,
+            591,
+            592,
+            593,
+            594
+          ],
+          "historical_tx_leak_pages": [],
+          "tx_isolation_pass": true,
+          "latest_v2_anchor_pages": [
+            580,
+            584
+          ],
+          "latest_v2_hit_pass": true
+        },
+        "shifted_citation_pit_vs_latest": {
+          "anchor": "may-be-operations",
+          "raw_v1_pages": [
+            3,
+            78,
+            79
+          ],
+          "raw_v2_pages": [
+            3,
+            79,
+            80
+          ],
+          "indexed_v1_pages": [
+            3,
+            78,
+            79
+          ],
+          "indexed_v2_pages": [
+            3,
+            79,
+            80
+          ],
+          "index_visibility_pass": true,
+          "pit_v1_wrong_version_hits": 0,
+          "pit_v1_anchor_pages": [
+            3,
+            78,
+            79
+          ],
+          "latest_v2_anchor_pages": [
+            79,
+            80
+          ],
+          "pit_v1_valid_pages": true,
+          "latest_v2_valid_pages": true
+        },
+        "future_staged_isolation": {
+          "staged_flag": true,
+          "anchor": "zicfiss",
+          "pre_effective_leak_pages": [],
+          "zero_future_leak_pass": true,
+          "post_effective_anchor_pages": [
+            580,
+            584
+          ],
+          "post_effective_visible_pass": true
+        }
+      },
+      "snapshot_index_parity": {
+        "parse_cache": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        },
+        "incremental": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        }
+      },
+      "arms": {
+        "rebuild": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 48712.63,
+              "embedded_items": 10560,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 12648,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 12648,
+                "pages_total": 670,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 32898.33,
+                  "diff_ms": 1.9,
+                  "embed_ms": 6535.6,
+                  "align_ms": 0.02,
+                  "commit_ms": 2651.74,
+                  "total_ms": 48655.22
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 61188.25,
+              "embedded_items": 13333,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 16943,
+                "expired": 12648,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 16943,
+                "pages_total": 696,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 35924.37,
+                  "diff_ms": 9.21,
+                  "embed_ms": 6539.87,
+                  "align_ms": 0.02,
+                  "commit_ms": 7745.43,
+                  "total_ms": 61066.36
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 16943,
+              "version_match": true
+            }
+          ]
+        },
+        "parse_cache": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 48080.58,
+              "embedded_items": 10560,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 12648,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 12648,
+                "pages_total": 670,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 32043.54,
+                  "diff_ms": 3.16,
+                  "embed_ms": 6592.4,
+                  "align_ms": 0.0,
+                  "commit_ms": 2526.65,
+                  "total_ms": 47938.56
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 77033.24,
+              "embedded_items": 9644,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 1,
+                "shifted": 5761,
+                "inserted": 11181,
+                "expired": 6886,
+                "splits": 3033,
+                "merges": 309,
+                "total_new_units": 16943,
+                "pages_total": 696,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.3727,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 34121.73,
+                  "diff_ms": 80.32,
+                  "embed_ms": 8102.01,
+                  "align_ms": 7604.35,
+                  "commit_ms": 12201.57,
+                  "total_ms": 76461.62
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 16943,
+              "version_match": true
+            }
+          ]
+        },
+        "incremental": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 57227.64,
+              "embedded_items": 10560,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 12648,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 12648,
+                "pages_total": 670,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 39911.99,
+                  "diff_ms": 2.21,
+                  "embed_ms": 6705.77,
+                  "align_ms": 0.01,
+                  "commit_ms": 4166.19,
+                  "total_ms": 57093.91
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 97949.06,
+              "embedded_items": 9644,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 1,
+                "shifted": 5761,
+                "inserted": 11181,
+                "expired": 6886,
+                "splits": 3033,
+                "merges": 309,
+                "total_new_units": 16943,
+                "pages_total": 696,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.3727,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 61769.24,
+                  "diff_ms": 82.96,
+                  "embed_ms": 8338.75,
+                  "align_ms": 5944.85,
+                  "commit_ms": 7750.62,
+                  "total_ms": 97536.92
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 12648,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 16943,
+              "version_match": true
+            }
+          ]
+        }
+      },
+      "eval_wall_seconds": 592.9
+    },
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "publisher": "International Council for Harmonisation",
+      "title": "Quality Risk Management Q9(R1)",
+      "editions": [
+        "Step 4, 26 January 2023 corrigendum",
+        "Step 4, 15 January 2025 corrigendum"
+      ],
+      "physical_pages": [
+        29,
+        29
+      ],
+      "scenario_valid_times_utc": [
+        "2023-01-26T00:00:00+00:00",
+        "2025-01-15T00:00:00+00:00"
+      ],
+      "passed": true,
+      "parity_ok": true,
+      "safety_checks_passed": 4,
+      "safety_checks_total": 4,
+      "probe_checks_passed": 4,
+      "probe_checks_total": 4,
+      "proposition3_summary": {
+        "v1_pages": 29,
+        "v2_pages": 29,
+        "norm_text_matched_pages": 20,
+        "layout_fingerprint_matched_pages": 0,
+        "skipped_pages": 0,
+        "page_skip_rate_pct": 0.0,
+        "v2_total_chunks": 351,
+        "exact_reused_chunks": 339,
+        "reused_same_location": 249,
+        "reused_shifted_location": 90,
+        "inserted_chunks": 12,
+        "expired_chunks": 13,
+        "splits": 2,
+        "merges": 2,
+        "exact_chunk_reuse_rate_pct": 96.58,
+        "reused_citation_drift_rate_pct": 26.55,
+        "rebuild_v2_embedded_items": 343,
+        "incremental_v2_embedded_items": 13,
+        "parse_cache_v2_embedded_items": 13,
+        "embedding_write_amplification": 0.0379,
+        "embedding_reduction_pct": 96.21,
+        "parse_ms": 842.47,
+        "diff_ms": 1.17,
+        "csr_align_ms": 1.41,
+        "embed_ms": 25.63,
+        "commit_ms": 54.65,
+        "v2_rebuild_wall_ms": 1379.48,
+        "v2_incremental_wall_ms": 962.6
+      },
+      "toc_diff_baseline": {
+        "v1_toc_nodes": 25,
+        "v2_toc_nodes": 25,
+        "total_changes": 5,
+        "by_type": {
+          "modified": 5
+        }
+      },
+      "probes": {
+        "v2_new_and_tx_isolation": {
+          "anchor": "15 january 2025",
+          "raw_v1_pages": [],
+          "raw_v2_pages": [
+            2
+          ],
+          "historical_tx_leak_pages": [],
+          "tx_isolation_pass": true,
+          "latest_v2_anchor_pages": [
+            2
+          ],
+          "latest_v2_hit_pass": true
+        },
+        "shifted_citation_pit_vs_latest": {
+          "anchor": "experience with manufacturing of a product",
+          "raw_v1_pages": [
+            23
+          ],
+          "raw_v2_pages": [
+            24
+          ],
+          "indexed_v1_pages": [
+            23
+          ],
+          "indexed_v2_pages": [
+            24
+          ],
+          "index_visibility_pass": true,
+          "pit_v1_wrong_version_hits": 0,
+          "pit_v1_anchor_pages": [
+            23
+          ],
+          "latest_v2_anchor_pages": [
+            24
+          ],
+          "pit_v1_valid_pages": true,
+          "latest_v2_valid_pages": true
+        },
+        "future_staged_isolation": {
+          "staged_flag": true,
+          "anchor": "15 january 2025",
+          "pre_effective_leak_pages": [],
+          "zero_future_leak_pass": true,
+          "post_effective_anchor_pages": [
+            2
+          ],
+          "post_effective_visible_pass": true
+        }
+      },
+      "snapshot_index_parity": {
+        "parse_cache": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        },
+        "incremental": {
+          "v1_historical_valid": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v1_historical_tx": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          },
+          "v2_latest": {
+            "rebuild_only": 0,
+            "arm_only": 0
+          }
+        }
+      },
+      "arms": {
+        "rebuild": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 1060.73,
+              "embedded_items": 344,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 352,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 352,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 904.4,
+                  "diff_ms": 0.02,
+                  "embed_ms": 62.67,
+                  "align_ms": 1.83,
+                  "commit_ms": 53.79,
+                  "total_ms": 1058.42
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 1379.48,
+              "embedded_items": 343,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 351,
+                "expired": 352,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 351,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 1008.27,
+                  "diff_ms": 0.47,
+                  "embed_ms": 79.99,
+                  "align_ms": 0.02,
+                  "commit_ms": 226.0,
+                  "total_ms": 1376.58
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 351,
+              "version_match": true
+            }
+          ]
+        },
+        "parse_cache": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 1122.44,
+              "embedded_items": 344,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 352,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 352,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 911.6,
+                  "diff_ms": 0.03,
+                  "embed_ms": 100.61,
+                  "align_ms": 0.0,
+                  "commit_ms": 63.53,
+                  "total_ms": 1118.41
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 1035.13,
+              "embedded_items": 13,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 249,
+                "shifted": 90,
+                "inserted": 12,
+                "expired": 13,
+                "splits": 2,
+                "merges": 2,
+                "total_new_units": 351,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.9658,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 892.08,
+                  "diff_ms": 1.63,
+                  "embed_ms": 30.92,
+                  "align_ms": 1.93,
+                  "commit_ms": 64.52,
+                  "total_ms": 1029.7
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 351,
+              "version_match": true
+            }
+          ]
+        },
+        "incremental": {
+          "ingest": [
+            {
+              "version": 1,
+              "wall_ms": 1153.82,
+              "embedded_items": 344,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 0,
+                "shifted": 0,
+                "inserted": 352,
+                "expired": 0,
+                "splits": 0,
+                "merges": 0,
+                "total_new_units": 352,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.0,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 955.18,
+                  "diff_ms": 0.03,
+                  "embed_ms": 95.81,
+                  "align_ms": 0.0,
+                  "commit_ms": 55.82,
+                  "total_ms": 1149.02
+                }
+              }
+            },
+            {
+              "version": 2,
+              "wall_ms": 962.6,
+              "embedded_items": 13,
+              "embed_calls": 2,
+              "diff": {
+                "reused": 249,
+                "shifted": 90,
+                "inserted": 12,
+                "expired": 13,
+                "splits": 2,
+                "merges": 2,
+                "total_new_units": 351,
+                "pages_total": 29,
+                "pages_skipped": 0,
+                "reuse_ratio": 0.9658,
+                "llm_tokens_used": 0,
+                "staged": false,
+                "embed_status": "READY",
+                "timings": {
+                  "page_skip_ms": 0.0,
+                  "parse_ms": 842.47,
+                  "diff_ms": 1.17,
+                  "embed_ms": 25.63,
+                  "align_ms": 1.41,
+                  "commit_ms": 54.65,
+                  "total_ms": 958.56
+                }
+              }
+            }
+          ],
+          "snapshots": [
+            {
+              "case": "v1_historical_valid",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v1_historical_tx",
+              "version": 1,
+              "expected_version": 1,
+              "indexed_chunks": 352,
+              "version_match": true
+            },
+            {
+              "case": "v2_latest",
+              "version": 2,
+              "expected_version": 2,
+              "indexed_chunks": 351,
+              "version_match": true
+            }
+          ]
+        }
+      },
+      "eval_wall_seconds": 10.38
+    }
+  ]
+}

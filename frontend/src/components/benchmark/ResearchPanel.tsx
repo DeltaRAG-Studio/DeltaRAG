@@ -5,7 +5,7 @@ import { api } from "@/api/client";
 import type { ResearchReport, ResearchStudy } from "@/api/types";
 import { ReportDigestError, downloadVerifiedReport } from "@/components/benchmark/researchDownload";
 import { researchCopy } from "@/components/benchmark/researchCopy";
-import { Badge, Button, Card } from "@/components/ui/primitives";
+import { Badge, Button, Card, Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -74,8 +74,15 @@ export function ResearchPanel({ demo }: { demo: boolean }) {
             ))}
           </div>
           <StudyBody study={study} copy={copy} text={text} showRows={showRows} demo={demo} busy={busy} onToggle={() => setShowRows((open) => !open)} onDownload={(report) => void download(report)} />
-          {showRows && replay.data && <ReplayTable columns={replay.data.columns} rows={replay.data.rows} zh={zh} />}
-          {showRows && replay.error instanceof Error && <p className="mt-2 text-xs text-delta-danger">{replay.error.message}</p>}
+          <Dialog open={showRows} onOpenChange={setShowRows}>
+            <DialogContent className="max-h-[94dvh] max-w-[min(1200px,calc(100vw-1.5rem))] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{text(study.title, study.title_zh)}</DialogTitle>
+              </DialogHeader>
+              {replay.data && <ReplayTable columns={replay.data.columns} rows={replay.data.rows} zh={zh} />}
+              {replay.error instanceof Error && <p className="mt-2 text-xs text-delta-danger">{replay.error.message}</p>}
+            </DialogContent>
+          </Dialog>
         </>
       )}
     </Card>
@@ -140,7 +147,7 @@ function StudyBody({
 
 function ReplayTable({ columns, rows, zh }: { columns: ResearchReplayColumns; rows: Array<Record<string, string>>; zh: boolean }) {
   return (
-    <div className="mt-3 max-h-80 overflow-auto rounded-lg border border-hairline">
+    <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-hairline">
       <table className="w-full text-left text-[11px]">
         <thead className="sticky top-0 bg-sidebar text-fg-muted">
           <tr>{columns.map((column) => <th key={column.key} className="px-2 py-1.5 font-medium">{zh ? column.label_zh : column.label}</th>)}</tr>

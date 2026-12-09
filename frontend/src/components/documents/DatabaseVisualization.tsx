@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   BookOpen,
-  Box,
   Database,
-  FileDiff,
   GitBranch,
   Image as ImageIcon,
   Info,
   Layers,
   RotateCcw,
-  Type,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -20,14 +16,12 @@ import { api } from "@/api/client";
 import type {
   CollectionVisualizationResponse,
   VisualizationChunkPoint,
-  VisualizationLineage,
 } from "@/api/types";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { VisualizationSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { cn, formatDateTime, formatPercent } from "@/lib/utils";
 
-type VizMode = "matrix" | "atlas3d";
 type PartitionFilter = "all" | "active" | "staged" | "history";
 type ModalityFilter = "all" | "text" | "visual_region";
 
@@ -84,7 +78,7 @@ function SpaceTimeAtlas3D({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       setZoom((z) =>
-        Math.max(0.65, Math.min(1.8, Number((z - Math.sign(e.deltaY) * 0.08).toFixed(2)))),
+        Math.max(0.45, Math.min(2.8, Number((z - Math.sign(e.deltaY) * 0.08).toFixed(2)))),
       );
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -399,7 +393,7 @@ function SpaceTimeAtlas3D({
             variant="ghost"
             size="sm"
             aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
+            onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.15).toFixed(2))))}
             className="h-7 w-7 p-0"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -411,7 +405,7 @@ function SpaceTimeAtlas3D({
             variant="ghost"
             size="sm"
             aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
+            onClick={() => setZoom((z) => Math.min(2.8, Number((z + 0.15).toFixed(2))))}
             className="h-7 w-7 p-0"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -428,10 +422,15 @@ function SpaceTimeAtlas3D({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-xl border border-hairline bg-gradient-to-b from-sidebar/60 via-canvas to-sidebar/40">
+      <div className="relative h-[min(72vh,820px)] overflow-hidden rounded-xl border border-hairline bg-gradient-to-b from-sidebar/60 via-canvas to-sidebar/40">
         <canvas
           ref={canvasRef}
-          className="block h-[420px] w-full cursor-grab active:cursor-grabbing touch-none"
+          className="block h-full w-full cursor-grab active:cursor-grabbing touch-none"
+          onDoubleClick={() => {
+            setYaw(-0.62);
+            setPitch(0.42);
+            setZoom(1);
+          }}
           onPointerDown={(e) => {
             dragRef.current = { active: true, x: e.clientX, y: e.clientY, moved: 0 };
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -548,11 +547,9 @@ export function DatabaseVisualization({
   const { t } = useI18n();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<VizMode>("matrix");
   const [partitionFilter, setPartitionFilter] = useState<PartitionFilter>("all");
   const [modalityFilter, setModalityFilter] = useState<ModalityFilter>("all");
   const [selectedLineageId, setSelectedLineageId] = useState<string | null>(null);
-  const [selectedVersion, setSelectedVersion] = useState<number | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<VisualizationChunkPoint | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -568,33 +565,6 @@ export function DatabaseVisualization({
       return true;
     });
   }, [data, partitionFilter, modalityFilter]);
-
-  const activeLineage: VisualizationLineage | null = useMemo(() => {
-    if (!data || data.lineages.length === 0) return null;
-    return (
-      data.lineages.find((l) => l.lineage_id === selectedLineageId) ?? data.lineages[0]
-    );
-  }, [data, selectedLineageId]);
-
-  const inspectedChunks = useMemo(() => {
-    if (!activeLineage) return [];
-    return filteredPoints.filter(
-      (p) =>
-        p.lineage_id === activeLineage.lineage_id &&
-        (selectedVersion === null || p.version === selectedVersion),
-    );
-  }, [filteredPoints, activeLineage, selectedVersion]);
-
-  const groupedBySection = useMemo(() => {
-    const map = new Map<string, VisualizationChunkPoint[]>();
-    for (const pt of inspectedChunks) {
-      const key = pt.section_path || t("viz.unsectioned");
-      const list = map.get(key) ?? [];
-      list.push(pt);
-      map.set(key, list);
-    }
-    return [...map.entries()];
-  }, [inspectedChunks, t]);
 
   if (isLoading) {
     return <VisualizationSkeleton />;
@@ -728,31 +698,6 @@ export function DatabaseVisualization({
       {/* 2. Mode & Filter Toolbar */}
       <Card className="p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setMode("matrix")}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-3 py-1.5 font-medium transition-colors",
-                mode === "matrix" ? "bg-card text-fg shadow-2xs" : "text-fg-muted hover:text-fg",
-              )}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>{t("viz.modeMatrix")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("atlas3d")}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-3 py-1.5 font-medium transition-colors",
-                mode === "atlas3d" ? "bg-card text-fg shadow-2xs" : "text-fg-muted hover:text-fg",
-              )}
-            >
-              <Box className="h-3.5 w-3.5" />
-              <span>{t("viz.modeAtlas3d")}</span>
-            </button>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             {/* Partition Filter */}
             <div className="inline-flex rounded-full border border-hairline bg-sidebar/60 p-0.5 text-[11px]">
@@ -811,7 +756,7 @@ export function DatabaseVisualization({
         <div className="flex items-start gap-2 rounded-lg border border-hairline bg-sidebar/50 px-3 py-2 text-[11.5px] text-fg-secondary">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-muted" />
           <p className="leading-relaxed">
-            {mode === "matrix" ? t("viz.matrixDesc") : t("viz.atlas3dDesc")}
+            {t("viz.atlas3dDesc")}
             {data.truncated && (
               <span className="ml-1.5 font-mono text-[10.5px] text-fg-muted">
                 ({t("viz.sampledNotice", { count: data.points.length })})
@@ -820,280 +765,50 @@ export function DatabaseVisualization({
           </p>
         </div>
 
-        {mode === "matrix" ? (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
-            {/* Left: Bi-Temporal Lineage Swimlanes */}
-            <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
-              {data.lineages.map((lineage) => {
-                const isSelected = activeLineage?.lineage_id === lineage.lineage_id;
-                return (
-                  <div
-                    key={lineage.lineage_id}
-                    onClick={() => {
-                      setSelectedLineageId(lineage.lineage_id);
-                      setSelectedVersion(null);
-                    }}
-                    className={cn(
-                      "rounded-xl border p-3.5 transition-colors cursor-pointer space-y-3",
-                      isSelected
-                        ? "border-fg/35 bg-elevated/70 ring-1 ring-fg/10"
-                        : "border-hairline bg-canvas hover:bg-elevated/40",
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-[13px] font-semibold text-fg">
-                            {lineage.title}
-                          </span>
-                          <Badge className="font-mono text-[10px] uppercase">
-                            {lineage.source_format}
-                          </Badge>
-                          {lineage.is_deleted && (
-                            <Badge className="border-delta-expired/30 text-delta-expired text-[10px]">
-                              {t("docs.archived")}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="mt-0.5 truncate font-mono text-[10.5px] text-fg-muted">
-                          {lineage.external_id}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenReader({
-                              collection,
-                              lineageId: lineage.lineage_id,
-                              version: lineage.current_version,
-                              title: lineage.title,
-                            });
-                          }}
-                        >
-                          <BookOpen className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/diff/${lineage.lineage_id}`);
-                          }}
-                        >
-                          <FileDiff className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/tree/${lineage.lineage_id}`);
-                          }}
-                        >
-                          <GitBranch className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Version Evolution Timeline */}
-                    <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
-                      {lineage.versions.map((ver, idx) => {
-                        const verSelected = isSelected && selectedVersion === ver.version;
-                        const totalDiff = Math.max(
-                          1,
-                          ver.reused + ver.shifted + ver.inserted + ver.expired,
-                        );
-                        return (
-                          <div key={ver.version_id} className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedLineageId(lineage.lineage_id);
-                                setSelectedVersion(verSelected ? null : ver.version);
-                              }}
-                              className={cn(
-                                "w-44 rounded-lg border p-2.5 text-left transition-colors cursor-pointer space-y-1.5",
-                                verSelected
-                                  ? "border-accent bg-accent/8 ring-1 ring-accent/25"
-                                  : "border-hairline bg-card hover:border-hairline-strong",
-                              )}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-mono text-xs font-semibold text-fg">
-                                  v{ver.version}
-                                </span>
-                                <span className="font-mono text-[10px] text-delta-reused">
-                                  {formatPercent(ver.reuse_ratio)}
-                                </span>
-                              </div>
-                              <div className="font-mono text-[10px] text-fg-muted">
-                                {ver.valid_from.slice(0, 10)}
-                              </div>
-                              {/* 4-state delta micro-bar */}
-                              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                                <div
-                                  className="bg-delta-reused"
-                                  style={{ width: `${(ver.reused / totalDiff) * 100}%` }}
-                                />
-                                <div
-                                  className="bg-delta-shifted"
-                                  style={{ width: `${(ver.shifted / totalDiff) * 100}%` }}
-                                />
-                                <div
-                                  className="bg-delta-inserted"
-                                  style={{ width: `${(ver.inserted / totalDiff) * 100}%` }}
-                                />
-                                <div
-                                  className="bg-delta-expired"
-                                  style={{ width: `${(ver.expired / totalDiff) * 100}%` }}
-                                />
-                              </div>
-                              <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
-                                {ver.active_count > 0 && (
-                                  <span className="rounded bg-delta-reused/12 px-1 py-0.5 text-delta-reused">
-                                    A:{ver.active_count}
-                                  </span>
-                                )}
-                                {ver.staged_count > 0 && (
-                                  <span className="rounded bg-delta-inserted/15 px-1 py-0.5 text-delta-inserted">
-                                    S:{ver.staged_count}
-                                  </span>
-                                )}
-                                {ver.history_count > 0 && (
-                                  <span className="rounded bg-delta-shifted/12 px-1 py-0.5 text-delta-shifted">
-                                    H:{ver.history_count}
-                                  </span>
-                                )}
-                                {ver.toc_node_count > 0 && (
-                                  <span className="ml-auto text-fg-muted">
-                                    TOC:{ver.toc_node_count}
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                            {idx < lineage.versions.length - 1 && (
-                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg-muted/60" />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Right: TOC & Partition Chunk Inspector */}
-            <div className="rounded-xl border border-hairline bg-sidebar/30 p-3.5 flex flex-col max-h-[540px]">
-              <div className="flex items-center justify-between gap-2 border-b border-hairline pb-2.5">
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-fg">
-                    {activeLineage?.title}
-                  </div>
-                  <div className="text-[11px] text-fg-muted">
-                    {selectedVersion !== null
-                      ? `v${selectedVersion} · ${t("viz.chunksCount", { count: inspectedChunks.length })}`
-                      : t("viz.allVersionsChunks", { count: inspectedChunks.length })}
-                  </div>
-                </div>
-                {selectedVersion !== null && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedVersion(null)}
-                    className="h-6 px-2 text-[10.5px]"
-                  >
-                    {t("docs.filterAll")}
-                  </Button>
-                )}
-              </div>
-
-              <div className="mt-2.5 flex-1 space-y-2.5 overflow-y-auto pr-1">
-                {groupedBySection.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-fg-muted">
-                    {t("viz.noMatchingChunks")}
-                  </div>
-                ) : (
-                  groupedBySection.map(([section, chunks]) => (
-                    <div
-                      key={section}
-                      className="rounded-lg border border-hairline bg-card p-2.5 space-y-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-mono text-[11px] font-medium text-fg">
-                          {section}
-                        </span>
-                        <Badge className="shrink-0 font-mono text-[10px]">
-                          {chunks.length}
-                        </Badge>
-                      </div>
-                      <div className="space-y-1.5">
-                        {chunks.slice(0, 8).map((pt) => (
-                          <div
-                            key={pt.chunk_id}
-                            className="rounded-md border border-hairline/70 bg-sidebar/40 px-2 py-1.5 space-y-1"
-                          >
-                            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                              <span
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full",
-                                  pt.partition === "active"
-                                    ? "bg-delta-reused"
-                                    : pt.partition === "staged"
-                                      ? "bg-delta-inserted"
-                                      : "bg-delta-shifted",
-                                )}
-                              />
-                              <span className="text-fg">v{pt.version}</span>
-                              <span className="text-fg-muted">{pt.partition}</span>
-                              <span className="inline-flex items-center gap-0.5 text-fg-muted">
-                                {pt.modality === "visual_region" ? (
-                                  <ImageIcon className="h-2.5 w-2.5 text-delta-inserted" />
-                                ) : (
-                                  <Type className="h-2.5 w-2.5" />
-                                )}
-                                {pt.modality === "visual_region"
-                                  ? t("viz.modalityVisual")
-                                  : t("viz.modalityText")}
-                              </span>
-                              {pt.page_num != null && (
-                                <span className="ml-auto text-fg-muted">p.{pt.page_num}</span>
-                              )}
-                            </div>
-                            {pt.text_preview && (
-                              <p className="line-clamp-2 text-[11px] leading-snug text-fg-secondary">
-                                {pt.text_preview}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                        {chunks.length > 8 && (
-                          <p className="text-right font-mono text-[10px] text-fg-muted">
-                            +{chunks.length - 8} more
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
             <SpaceTimeAtlas3D
               data={data}
-              points={filteredPoints}
+              points={
+                selectedLineageId
+                  ? filteredPoints.filter((point) => point.lineage_id === selectedLineageId)
+                  : filteredPoints
+              }
               selectedPointId={selectedPoint?.chunk_id ?? null}
               onSelectPoint={setSelectedPoint}
             />
+            <div className="space-y-3 xl:max-h-[min(72vh,820px)] xl:overflow-y-auto">
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedLineageId(null)}
+                  className={cn(
+                    "w-full cursor-pointer rounded-lg border px-2.5 py-1.5 text-left text-xs",
+                    selectedLineageId === null
+                      ? "border-fg/30 bg-card text-fg"
+                      : "border-hairline text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {t("docs.filterAll")}
+                </button>
+                {data.lineages.map((lineage) => (
+                  <button
+                    key={lineage.lineage_id}
+                    type="button"
+                    onClick={() => setSelectedLineageId(lineage.lineage_id)}
+                    className={cn(
+                      "w-full cursor-pointer rounded-lg border px-2.5 py-1.5 text-left",
+                      selectedLineageId === lineage.lineage_id
+                        ? "border-fg/30 bg-card"
+                        : "border-hairline hover:bg-sidebar/50",
+                    )}
+                  >
+                    <div className="truncate text-xs font-medium text-fg">{lineage.title}</div>
+                    <div className="font-mono text-[10px] text-fg-muted">
+                      v{lineage.current_version}
+                    </div>
+                  </button>
+                ))}
+              </div>
 
             {selectedPoint && (
               <div className="rounded-xl border border-hairline-strong bg-sidebar/50 p-3.5 space-y-2">
@@ -1151,8 +866,8 @@ export function DatabaseVisualization({
                 )}
               </div>
             )}
+            </div>
           </div>
-        )}
       </Card>
     </div>
   );

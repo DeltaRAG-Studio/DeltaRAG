@@ -116,6 +116,15 @@ Bei einer künstlichen Revision eines Markdown-Dokuments aus 40 SciFact-Abstract
 
 ## Schnellstart
 
+### Auf diesem Rechner starten
+
+```sh
+pip install deltarag
+deltarag
+```
+
+Der Dienst lauscht auf `http://127.0.0.1:8000` und legt SQLite unter `~/.deltarag` ab. Eine vorhandene `deltarag.yaml` im Arbeitsverzeichnis oder bereits gesetzte `DELTARAG_*`-Variablen behalten Speicherort und Port. Studio wird ausgeliefert, wenn das Paket die gebaute Oberfläche enthält oder `frontend/dist` vorhanden ist.
+
 ### Start im schlanken Modus
 
 Ein Docker-Container stellt Studio und API bereit. SQLite und Anhänge liegen standardmäßig unter `./data/lite`.
@@ -203,7 +212,7 @@ pnpm --dir frontend dev
 
 Der Dienst `app` baut Studio und liefert es auf demselben Origin wie FastAPI aus. Standard ist ParadeDB. Das Profil `enterprise` startet zusätzlich Qdrant, Redis und RustFS. Starten Sie kein zweites `deltarag-api`, solange Compose die API bereits bereitstellt.
 
-In v0.3.0 ist die Schreibsperre für dasselbe Dokument prozesslokal. Ein PostgreSQL-Stack soll einen API-Worker und ein Replikat nutzen; verteilte Sperren folgen in v0.4.0. Der GitHub-Import ist allgemein verfügbar. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark und Confluence Cloud sind Beta: Antworten bis 8 MB, Abfrage alle 5 Minuten, eine gelöschte Quelle behält die importierte Kopie und den Verlauf. WeChat iLink ist Preview. Die MinerU-Option delegiert an Docling oder PyMuPDF.
+In v0.3.1 ist die Schreibsperre für dasselbe Dokument prozesslokal. Ein PostgreSQL-Stack soll einen API-Worker und ein Replikat nutzen; verteilte Sperren folgen in v0.4.0. Der GitHub-Import ist allgemein verfügbar. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark und Confluence Cloud sind Beta: Antworten bis 8 MB, Abfrage alle 5 Minuten, eine gelöschte Quelle behält die importierte Kopie und den Verlauf. WeChat iLink ist Preview. Die MinerU-Option delegiert an Docling oder PyMuPDF.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

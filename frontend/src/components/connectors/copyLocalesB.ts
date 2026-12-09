@@ -52,6 +52,8 @@ export const zhTW = {
   beta: "Beta",
   preview: "Preview",
   betaLimits: "Beta：上游回應上限 8 MB，輪詢預設 5 分鐘，來源刪除後仍保留已匯入副本與歷史。尚未完成實號端到端驗收。",
+  openSite: "前往 {provider}",
+  direction: "變更從 {provider} 進入知識庫。刪除來源會保留已匯入的副本。Studio 裡的修改不會寫回服務商。",
 };
 
 export const ja = {
@@ -108,4 +110,6 @@ export const ja = {
   beta: "Beta",
   preview: "Preview",
   betaLimits: "Beta：応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。実アカウントでの通し確認は未了です。",
+  openSite: "{provider} を開く",
+  direction: "変更は {provider} からナレッジベースへ入ります。元のファイルを削除しても取り込み済みのコピーは残ります。Studio での編集は書き戻しません。",
 };

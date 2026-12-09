@@ -950,6 +950,20 @@ export const api = {
       `/api/v1/collections/${encodeURIComponent(collection)}/documents?include_deleted=${includeDeleted}`,
     ),
 
+  gitRemote: (collection: string) =>
+    request<{
+      enabled: boolean;
+      remote_url: string;
+      branch: string;
+      last_sync: {
+        at?: string;
+        updated?: number;
+        removed?: number;
+        skipped?: number;
+        errors?: { path?: string; error?: string }[];
+      } | null;
+    }>(`/api/v1/collections/${encodeURIComponent(collection)}/git`),
+
   upsertText: (
     collection: string,
     payload: {

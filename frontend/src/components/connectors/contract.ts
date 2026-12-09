@@ -222,7 +222,7 @@ function providerMaturity(id: string, raw: unknown): "ga" | "beta" {
 
 function normalizeProvider(raw: unknown): ConnectorProvider {
   const clean = (raw && typeof raw === "object" ? stripStoredSecrets(raw) : {}) as {
-    id?: unknown; label?: unknown; maturity?: unknown; config_fields?: unknown; secret_fields?: unknown;
+    id?: unknown; label?: unknown; maturity?: unknown; site_url?: unknown; config_fields?: unknown; secret_fields?: unknown;
   };
   const configFields = Array.isArray(clean.config_fields) ? clean.config_fields : [];
   const secretFields = Array.isArray(clean.secret_fields) ? clean.secret_fields : [];
@@ -243,6 +243,7 @@ function normalizeProvider(raw: unknown): ConnectorProvider {
     id,
     label: String(clean.label ?? clean.id ?? ""),
     maturity: providerMaturity(id, clean.maturity),
+    ...(typeof clean.site_url === "string" && clean.site_url ? { siteUrl: clean.site_url } : {}),
     fields: fields.filter((field) => field.key),
   };
 }

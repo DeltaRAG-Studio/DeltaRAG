@@ -114,6 +114,15 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 
 ## クイックスタート
 
+### このマシンで直接起動
+
+```sh
+pip install deltarag
+deltarag
+```
+
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。
+
 ### 軽量モードで起動
 
 単一の Docker コンテナが Studio と API を提供します。SQLite と添付ファイルの既定の保存先は `./data/lite` です。
@@ -196,7 +205,7 @@ pnpm --dir frontend dev
 
 本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
-v0.3.0 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
+v0.3.1 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

@@ -93,9 +93,6 @@ jobs:
           uv run ruff check src/ tests/
           uv run pytest -q tests/
 
-      - name: Build Python sdist & wheel
-        run: uv build
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -111,7 +108,12 @@ jobs:
           pnpm --dir frontend typecheck
           pnpm --dir frontend test
           pnpm --dir frontend build
+          rm -rf src/deltarag/studio
+          cp -R frontend/dist src/deltarag/studio
           tar -czf "dist/deltarag-studio-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
+
+      - name: Build Python sdist & wheel
+        run: uv build
 
       - name: Package GHCR deployment configuration
         env:

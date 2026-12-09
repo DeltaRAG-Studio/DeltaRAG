@@ -617,7 +617,7 @@ export function RagPipelineVisualizer({
                   <div className="border-b border-hairline px-3.5 py-2 text-[11px] font-medium text-fg-secondary">
                     {t("benchmark.indexedDocsTitle")}
                   </div>
-                  <div className="max-h-[240px] divide-y divide-hairline overflow-y-auto">
+                  <div className="max-h-[min(42vh,420px)] divide-y divide-hairline overflow-y-auto">
                     {[...indexingSummary.recent_docs].reverse().map((doc) => (
                       <div
                         key={`${doc.index}-${doc.external_id}`}
@@ -945,7 +945,7 @@ export function RagPipelineVisualizer({
             {/* 2-Column Deep Inspection: Candidate Score Breakdown + Execution Log */}
             <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
               {/* Candidate Score Decomposition */}
-              <div className="flex max-h-[340px] min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-card">
+              <div className="flex max-h-[min(68vh,760px)] min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-card">
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-sidebar/30 px-3.5 py-2.5">
                   <span className="text-xs font-semibold text-fg">
                     {t("benchmark.candidatePanelTitle")}
@@ -1008,7 +1008,7 @@ export function RagPipelineVisualizer({
               </div>
 
               {/* Real-Time Pipeline Execution Event Log */}
-              <div className="flex max-h-[340px] min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-card">
+              <div className="flex max-h-[min(68vh,760px)] min-w-0 flex-col overflow-hidden rounded-xl border border-hairline bg-card">
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-sidebar/30 px-3.5 py-2.5">
                   <span className="text-xs font-semibold text-fg">
                     {t("benchmark.eventStreamTitle")}

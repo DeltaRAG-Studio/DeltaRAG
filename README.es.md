@@ -116,6 +116,15 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
 
 ## Inicio rápido
 
+### Arrancar en esta máquina
+
+```sh
+pip install deltarag
+deltarag
+```
+
+Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`.
+
 ### Arranque en modo ligero
 
 Un solo contenedor Docker ofrece Studio y la API. SQLite y los archivos adjuntos se guardan en `./data/lite` por defecto.
@@ -203,7 +212,7 @@ Abre `http://localhost:5173`, crea la cuenta inicial de administrador e importa 
 
 El servicio `app` construye Studio y lo sirve en el mismo origen que FastAPI. La pila predeterminada es ParadeDB. El perfil `enterprise` añade Qdrant, Redis y RustFS. No arranques otro `deltarag-api` mientras Compose ya sirve la API.
 
-En v0.3.0 el bloqueo de escritura del mismo documento es local al proceso. Un despliegue PostgreSQL debe usar un worker de API y una sola réplica; el bloqueo distribuido queda para v0.4.0. La importación de GitHub está disponible de forma general. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark y Confluence Cloud son Beta: respuestas de hasta 8 MB, sondeo cada 5 minutos y, si se borra el origen, se conserva la copia importada y su historial. WeChat iLink es Preview. La opción MinerU delega en Docling o PyMuPDF.
+En v0.3.1 el bloqueo de escritura del mismo documento es local al proceso. Un despliegue PostgreSQL debe usar un worker de API y una sola réplica; el bloqueo distribuido queda para v0.4.0. La importación de GitHub está disponible de forma general. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark y Confluence Cloud son Beta: respuestas de hasta 8 MB, sondeo cada 5 minutos y, si se borra el origen, se conserva la copia importada y su historial. WeChat iLink es Preview. La opción MinerU delega en Docling o PyMuPDF.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

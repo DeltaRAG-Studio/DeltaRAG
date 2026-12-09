@@ -5,8 +5,24 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from 
 import { buildConnectorBody, missingConnectorField } from "./contract";
 import type { ConnectorText } from "./copy";
 import { ConnectorFields } from "./ConnectorFields";
+import { ProviderIcon } from "./ProviderIcon";
 import { draftFrom, emptyDraft, fieldsFor, withCredentialMode, withProvider, type ConnectorDraft } from "./draft";
 import type { ConnectorCreate, ConnectorPatch, ConnectorProvider, ConnectorRecord } from "./types";
+
+const PROVIDER_SITES: Record<string, string> = {
+  github: "https://github.com/settings/personal-access-tokens",
+  google_drive: "https://console.cloud.google.com/apis/credentials",
+  microsoft_graph: "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+  notion: "https://www.notion.so/profile/integrations",
+  feishu: "https://open.feishu.cn/app",
+  confluence: "https://id.atlassian.com/manage-profile/security/api-tokens",
+};
+
+function providerSite(provider: ConnectorProvider | undefined, region: string): string {
+  if (!provider) return "";
+  if (provider.id === "feishu" && region === "lark") return "https://open.larksuite.com/app";
+  return provider.siteUrl || PROVIDER_SITES[provider.id] || "";
+}
 
 export function ConnectorEditor({
   open, record, providers, providersReady, demoMode, pending, text, onClose, onSave,
@@ -40,6 +56,8 @@ export function ConnectorEditor({
     credentialMode: draft.credentialMode, credentialValues: draft.credentialValues, hasCredentials: draft.hasCredentials,
   });
   const locked = demoMode || pending;
+  const selected = providers.find((item) => item.id === draft.provider);
+  const site = providerSite(selected, String(draft.config.region ?? ""));
   const bodyInput = {
     id: draft.id, name: draft.name, provider: draft.provider, enabled: draft.enabled, fields,
     config: draft.config, credentialMode: draft.credentialMode, credentialValues: draft.credentialValues,
@@ -67,11 +85,21 @@ export function ConnectorEditor({
               options={providers.map((item) => ({
                 value: item.id,
                 label: item.maturity === "beta" ? `${item.label} (${text("beta")})` : item.label,
+                icon: <ProviderIcon id={item.id} />,
               }))}
               placeholder={text("provider")}
             />
           </label>
-          {providers.find((item) => item.id === draft.provider)?.maturity === "beta" ? (
+          {selected && site ? (
+            <a href={site} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[11px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline">
+              <ProviderIcon id={selected.id} />
+              {text("openSite", { provider: selected.label })}
+            </a>
+          ) : null}
+          {selected ? (
+            <p className="text-[11px] leading-relaxed text-fg-muted">{text("direction", { provider: selected.label })}</p>
+          ) : null}
+          {selected?.maturity === "beta" ? (
             <p className="text-[11px] leading-relaxed text-fg-muted">{text("betaLimits")}</p>
           ) : null}
           <ConnectorFields

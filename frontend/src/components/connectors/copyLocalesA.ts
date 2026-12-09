@@ -52,6 +52,8 @@ export const en = {
   beta: "Beta",
   preview: "Preview",
   betaLimits: "Beta: responses are capped at 8 MB, polling defaults to 5 minutes, and deleting the source keeps the imported copy and its history. A real-account end-to-end check is still open.",
+  openSite: "Open {provider}",
+  direction: "Changes flow from {provider} into the knowledge base. Deleting the source keeps the imported copy. Studio edits are not written back.",
 };
 
 export const zh = {
@@ -108,4 +110,6 @@ export const zh = {
   beta: "Beta",
   preview: "Preview",
   betaLimits: "Beta：上游响应上限 8 MB，轮询默认 5 分钟，源端删除后仍保留已导入副本和历史。尚未完成实号端到端验收。",
+  openSite: "前往 {provider}",
+  direction: "变更从 {provider} 进入知识库。删除源文件会保留已导入的副本。Studio 里的修改不会写回服务商。",
 };

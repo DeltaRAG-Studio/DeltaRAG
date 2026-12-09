@@ -9,7 +9,7 @@
 1. **免注册一键体验**：
    - 自动初始化 RBAC，并创建只读访客账号 `demo@deltarag.local`（角色 `viewer`）与内部锁定管理员账号。
    - 登录页（`/`、`/login`）展示「一键进入在线体验」入口，调用 `POST /api/v1/auth/demo-login` 发放受限只读会话 Cookie，直接进入 Studio。
-   - 顶部提供演示模式提示条与快捷跳转入口（50 页 PDF 演进 / 双时态检索 / 目录图谱 / 评测报告 / 私有部署指南）。
+   - 顶部提供演示模式提示条与快捷跳转入口（50 页 PDF 演进 / 双时态检索 / 目录图谱 / 评测报告 / 三维时空图谱 / 私有部署指南）。
 
 2. **自动预置多版本示例知识库**：
    - **`default`（DeltaCloud SLA / 隐私条款 & 多模态图表库）**：
@@ -37,7 +37,7 @@
 | :--- | :--- |
 | **零上游 API 费用** | `enforce_demo_config()` 强制锁定 `embedding=mock`、`reranker=mock`、`llm=none`、`web_search=none`、`web_fetch=none (fallback=false)`、`profiles=[]`，忽略环境变量中的 `DASHSCOPE_API_KEY` 与历史数据库持久化配置。 |
 | **禁止主机/外部探测** | 强制关闭 `mcp_stdio_enabled`、`allow_local_provider_urls`，返回 `403` 禁用 `/api/v1/tools/web-fetch`、MCP `web_fetch`、外部 MCP 配置、模型连接测试、拉取上游模型列表、GitHub Skill 导入与 IM 通道。 |
-| **禁止自由注册与篡改** | 返回 `403` 禁用 `/api/v1/auth/register`、`/api/v1/auth/login-or-register`、个人资料/头像/密码修改、OAuth/Passkey/SMTP、全局设置写入、会话公开分享链接与文档写入。 |
+| **禁止自由注册与篡改** | 返回 `403` 禁用 `/api/v1/auth/register`、`/api/v1/auth/login-or-register`、个人资料/头像/密码修改、OAuth/Passkey/SMTP、全局设置写入、会话公开分享链接、文档写入、连接器配置/浏览/导入，以及 `/git/{collection}.git` 的克隆与推送。 |
 | **资源与频次上限** | 内置 `DemoRateLimiter` 按 IP 限流（登录、检索、对话、评测）；限制单条消息长度（默认 2000 字符）、对话轮次（30 轮）、禁止聊天上传文件、限制多模态检索图片 ≤ 2MB、评测仅允许运行内置 `deltarag_core`，并自动裁剪历史访客会话与过期 Session。 |
 
 ## 三、快速启动与公网部署

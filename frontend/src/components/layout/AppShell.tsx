@@ -1047,6 +1047,18 @@ export function AppShell() {
                 >
                   {t("demo.jumpBenchmark")}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (collections.some((c) => c.name === "operations-50p-pdf")) {
+                      setActiveCollection("operations-50p-pdf");
+                    }
+                    navigate("/documents?atlas=1");
+                  }}
+                  className="cursor-pointer rounded-md border border-hairline bg-card/85 px-2 py-0.5 text-[11px] font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+                >
+                  {t("demo.jumpAtlas")}
+                </button>
                 <a
                   href="https://github.com/DeltaRAG-Studio/DeltaRAG"
                   target="_blank"

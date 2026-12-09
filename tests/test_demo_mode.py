@@ -382,6 +382,17 @@ def test_demo_mode_locks_all_dangerous_and_mutation_endpoints(tmp_path: Path) ->
             ).status_code
             == 403
         )
+        git = client.get("/git/default.git/info/refs", params={"service": "git-upload-pack"})
+        assert git.status_code == 403
+        assert "Git remote" in git.json()["detail"]
+        pushed = client.post("/git/default.git/git-receive-pack", content=b"0000")
+        assert pushed.status_code == 403
+        connector = client.post(
+            "/api/v1/workspaces/default/connectors",
+            json={"name": "Drive", "provider": "github", "enabled": True, "config": {}},
+        )
+        assert connector.status_code == 403
+        assert "Connector configuration" in connector.json()["detail"]
 
 
 def test_demo_mode_locks_settings_even_with_admin_token(

@@ -1,6 +1,6 @@
 [project]
 name = "deltarag"
-version = "0.3.0"
+version = "0.3.1"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -24,6 +24,7 @@ dependencies = [
     "aiosqlite>=0.20.0",
     "cryptography>=44.0.0",
     "qrcode>=8,<9",
+    "dulwich>=0.22.0,<2",
 ]
 
 [project.urls]
@@ -70,6 +71,7 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [project.scripts]
+deltarag = "deltarag.quickstart:main"
 deltarag-api = "deltarag.interfaces.api:main"
 deltarag-mcp = "deltarag.interfaces.mcp_server:main"
 deltarag-setup = "deltarag.setup_cli:main"
@@ -80,6 +82,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/deltarag"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/deltarag/studio" = "deltarag/studio"
 
 # Read-only benchmark evidence is not part of the PyPI sdist. The offline
 # LivingDocBench scorecard hashes this pinned Exp 6 directory, so the narrow

@@ -17,15 +17,14 @@ import {
   FileText,
   GitBranch,
   Image as ImageIcon,
-  List,
   Pencil,
   Search,
   Trash2,
   Type,
   Upload,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DocLineage } from "@/api/types";
@@ -35,7 +34,7 @@ import {
   DocumentPreviewDrawer,
   type DocumentReaderTarget,
 } from "@/components/documents/DocumentReaderPanel";
-import { Badge, Button, Card, ConfirmDialog, Input } from "@/components/ui/primitives";
+import { Badge, Button, Card, ConfirmDialog, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -51,6 +50,7 @@ type DocStatusFilter = "all" | "active" | "archived";
 
 export function DocumentsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const qc = useQueryClient();
   const { t } = useI18n();
   const { activeCollection, openUploadModal } = useWorkspaceStore();
@@ -59,7 +59,14 @@ export function DocumentsPage() {
   );
 
   const [globalFilter, setGlobalFilter] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "visualize">("list");
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  useEffect(() => {
+    if (searchParams.get("atlas") !== "1") return;
+    setAtlasOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("atlas");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [statusFilter, setStatusFilter] = useState<DocStatusFilter>("all");
   const [sorting, setSorting] = useState<SortingState>([
     { id: "updated_at", desc: true },
@@ -342,38 +349,17 @@ export function DocumentsPage() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {/* View Mode Switcher: Document List vs Database Visualization */}
-          <div className="grid grid-cols-2 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
-                viewMode === "list"
-                  ? "bg-card text-fg shadow-2xs"
-                  : "text-fg-muted hover:text-fg",
-              )}
-            >
-              <List className="h-3.5 w-3.5" />
-              <span>{t("docs.viewList")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("visualize")}
-              className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 font-medium transition-colors cursor-pointer",
-                viewMode === "visualize"
-                  ? "bg-card text-fg shadow-2xs"
-                  : "text-fg-muted hover:text-fg",
-              )}
-            >
-              <Database className="h-3.5 w-3.5" />
-              <span>{t("docs.viewVisualize")}</span>
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setAtlasOpen(true)}
+          >
+            <Database className="h-3.5 w-3.5" />
+            {t("docs.viewVisualize")}
+          </Button>
 
-          {viewMode === "list" && (
-            <>
+          <>
               <div className="grid grid-cols-3 sm:inline-flex rounded-lg border border-hairline bg-sidebar p-0.5 text-xs">
                 {(
                   [
@@ -409,17 +395,9 @@ export function DocumentsPage() {
                 />
               </div>
             </>
-          )}
         </div>
       </div>
 
-      {viewMode === "visualize" ? (
-        <DatabaseVisualization
-          collection={activeCollection}
-          onOpenReader={(target) => setPreviewTarget(target)}
-        />
-      ) : (
-        <>
           {/* Summary Metrics Strip */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
         <Card className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3">
@@ -710,8 +688,21 @@ export function DocumentsPage() {
           </table>
         </div>
       </Card>
-        </>
-      )}
+
+      <Dialog open={atlasOpen} onOpenChange={setAtlasOpen}>
+        <DialogContent className="max-h-[94dvh] max-w-[min(1440px,calc(100vw-1.5rem))] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("viz.modeAtlas3d")}</DialogTitle>
+          </DialogHeader>
+          <DatabaseVisualization
+            collection={activeCollection}
+            onOpenReader={(target) => {
+              setAtlasOpen(false);
+              setPreviewTarget(target);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

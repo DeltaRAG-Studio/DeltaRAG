@@ -5,6 +5,22 @@ All notable changes to **DeltaRAG** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-09
+
+### Added
+
+- A `deltarag` console command starts a local stack without a checkout. It keeps an existing `deltarag.yaml` or `DELTARAG_*` variables, otherwise stores SQLite and attachments in `~/.deltarag`, serves Studio from `frontend/dist` or the bundled copy, and opens the browser. The built Studio is packaged inside the wheel under `deltarag/studio`, so `pip install deltarag` is enough to run the interface.
+- Every knowledge base exposes a Git smart HTTP remote at `/git/{collection}.git`. An API key with `docs:read` can clone and pull; `ingest:write` can also push. Browser session cookies are rejected, so opening the URL does not clone the library. A push to `main` ingests the supported files, uses the repository-relative path as the document id, turns a later push of the same path into a new version, and archives a path that left `main` while keeping its history. Single files are capped at 100 MB and each push at 200 files. Uploads, text edits, and deletes made in Studio are mirrored into the repository.
+- Studio shows the database as a 3D space-time atlas: `history`, `active`, and `staged` partitions sit on separate depth planes, with a modality filter, zoom, and an entry into the document reader. It opens from Documents and from the demo bar (`/documents?atlas=1`).
+- The connector catalog reports a `site_url` per provider. The editor shows the provider icon and a link to the page that issues the credential for GitHub, Google Drive, Microsoft Graph, Notion, Feishu/Lark, and Confluence Cloud.
+- New research artifacts: Exp 8 two-tier hybrid rerank and Exp 8B outline rerank over the whole bookmark skeleton, official PageIndex 0.8.8 and LightRAG 1.5.8 baselines on the frozen revision set, a LivingDocBench v2 batch of five 10-K/10-K-A restatements, a ColPali baseline dry run, and the RAGFlow incremental-update boundary review. Each has a readable report, machine-readable evidence, and protocol tests.
+
+### Changed
+
+- The benchmark pipeline visualizer and the research study replay open in large dialogs instead of expanding inline. The pipeline dialog opens automatically when a run starts, and the replay table renders inside the dialog it belongs to.
+- The sign-in benchmark card keeps BEIR SciFact, BEIR NFCorpus, and ViDoRe TAT-DQA and adds the outline rerank result: Section Hit@5 89.23% on the 65 section questions over the five LivingDocBench v1 PDF pairs, with zero ingest LLM tokens and 26.27% of PageIndex's query tokens. The dialog now shows the metric, scale, and pipeline of whichever study is selected, and links the separate experiment report.
+- The release workflow builds the Studio bundle before packing the Python wheel, so the published wheel and the interface come from one build. The storage note in every README references v0.3.1.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

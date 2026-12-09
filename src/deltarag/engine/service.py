@@ -147,6 +147,17 @@ from deltarag.storage.tenant_context import (
 )
 
 logger = logging.getLogger(__name__)
+_GIT_MIRROR_BYTES = 100 * 1024 * 1024
+
+
+def _git_file_bytes(path: Path) -> bytes | None:
+    try:
+        size = path.stat().st_size
+        if size <= 0 or size > _GIT_MIRROR_BYTES:
+            return None
+        return path.read_bytes()
+    except OSError:
+        return None
 
 EDITABLE_TEXT_FORMATS = frozenset({"md", "markdown", "txt", "text", "plain"})
 
@@ -2324,6 +2335,18 @@ class DeltaRAGService:
             raise KeyError("Knowledge base not found.")
         return summarize_ingest_metrics(await self.storage.ingest_jobs.ingest_metric_rows(collection.collection_id))
 
+    async def _mirror_git_document(
+        self, collection: str, external_id: str, payload: bytes | None,
+    ) -> None:
+        if self.cfg.demo.enabled:
+            return
+        try:
+            from deltarag.git_ingest import mirror_document
+
+            await mirror_document(self, collection, external_id, payload)
+        except Exception:
+            logger.warning("Git mirror failed for %s", external_id, exc_info=True)
+
     async def upsert_file(
         self,
         *,
@@ -2343,7 +2366,7 @@ class DeltaRAGService:
         if not path.exists():
             raise FileNotFoundError(f"File not found: {path}")
         with model_usage_scope(self.usage, col.tenant_id, col.name):
-            return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+            receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
                 collection=col,
                 external_id=external_id,
                 title=title or path.stem,
@@ -2352,6 +2375,10 @@ class DeltaRAGService:
                 valid_to=valid_to,
                 async_embed=async_embed,
             )
+        payload = _git_file_bytes(path)
+        if payload is not None:
+            await self._mirror_git_document(collection_name, external_id, payload)
+        return receipt
 
     async def upsert_text(
         self,
@@ -2372,7 +2399,7 @@ class DeltaRAGService:
         self._assert_vision_capable(col)
         parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
-            return await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+            receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
                 collection=col,
                 external_id=external_id,
                 title=title or external_id,
@@ -2383,6 +2410,8 @@ class DeltaRAGService:
                 valid_to=valid_to,
                 async_embed=async_embed,
             )
+        await self._mirror_git_document(collection_name, external_id, text_content.encode("utf-8"))
+        return receipt
 
     async def upsert_parsed(
         self,
@@ -2423,9 +2452,11 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
-        return await self.diff_engine_for(self.embedder_for_collection(col)).delete(
+        receipt = await self.diff_engine_for(self.embedder_for_collection(col)).delete(
             collection=col, external_id=external_id, hard_delete=hard_delete
         )
+        await self._mirror_git_document(collection_name, external_id, None)
+        return receipt
 
     # --- Documents, Versions & TOC Navigation ---
 

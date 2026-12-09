@@ -28,6 +28,8 @@ data/uploads/
 # Frontend
 frontend/node_modules/
 frontend/dist/
+src/deltarag/studio/*
+!src/deltarag/studio/.gitkeep
 frontend/.vite/
 *.tsbuildinfo
 

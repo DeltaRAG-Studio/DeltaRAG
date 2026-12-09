@@ -114,6 +114,15 @@ flowchart LR
 
 ## 快速開始
 
+### 在本機直接啟動
+
+```sh
+pip install deltarag
+deltarag
+```
+
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。
+
 ### 一鍵啟動（輕量模式）
 
 輕量模式透過單一 Docker 容器提供 Studio 與 API。SQLite 和附件預設儲存在 `./data/lite`。
@@ -202,7 +211,7 @@ pnpm --dir frontend dev
 
 `app` 服務會建置 Studio，並與 FastAPI 同源提供。預設棧是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 與 RustFS。Compose 已提供 API 時，不要再另外執行 `deltarag-api`。
 
-v0.3.0 的同文件寫入鎖在行程內。PostgreSQL 企業棧請以單一 API worker、單一複本執行；多複本分散式鎖排在 v0.4.0。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
+v0.3.1 的同文件寫入鎖在行程內。PostgreSQL 企業棧請以單一 API worker、單一複本執行；多複本分散式鎖排在 v0.4.0。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

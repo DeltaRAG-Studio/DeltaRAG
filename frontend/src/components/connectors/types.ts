@@ -13,6 +13,7 @@ export type ConnectorProvider = {
   id: string;
   label: string;
   maturity: "ga" | "beta";
+  siteUrl?: string;
   fields: ProviderField[];
 };
 

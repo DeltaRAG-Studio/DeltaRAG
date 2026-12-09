@@ -6,6 +6,7 @@ import {
   Cloud,
   FileText,
   FileUp,
+  GitBranch,
   Loader2,
   Plus,
   RotateCcw,
@@ -19,6 +20,7 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DiffReceipt, IngestJobStatusView } from "@/api/types";
 import { ConnectorImportTab } from "@/components/connectors/ConnectorImportTab";
+import { GitRemotePanel } from "./GitRemotePanel";
 import { showConnectorImportTab } from "@/components/connectors/contract";
 import { useConnectorText } from "@/components/connectors/copy";
 import { waitForIngestCommit } from "./ingestJob";
@@ -76,7 +78,7 @@ export function UploadDocumentModal() {
 
   const isVersionUpdate = Boolean(uploadPresetExternalId);
 
-  const [tab, setTab] = useState<"file" | "markdown" | "import">("file");
+  const [tab, setTab] = useState<"file" | "markdown" | "import" | "git">("file");
   const [externalId, setExternalId] = useState("");
   const [title, setTitle] = useState("");
   const [validFrom, setValidFrom] = useState("");
@@ -346,7 +348,8 @@ export function UploadDocumentModal() {
 
   const isPending = isUploadingBatch || textMutation.isPending;
   const showImport = showConnectorImportTab(isVersionUpdate);
-  const visibleTab = !showImport && tab === "import" ? "file" : tab;
+  const showGit = !isVersionUpdate;
+  const visibleTab = (!showImport && tab === "import") || (!showGit && tab === "git") ? "file" : tab;
   const isBatchMode = tab === "file" && queue.length > 1;
   const pendingCount = useMemo(
     () => queue.filter((it) => it.status === "pending").length,
@@ -366,7 +369,7 @@ export function UploadDocumentModal() {
         if (!open && !isPending) closeUploadModal();
       }}
     >
-      <DialogContent className="max-w-xl">
+      <DialogContent className={cn("max-w-xl", visibleTab === "git" && "max-w-2xl")}>
         <DialogHeader>
           <DialogTitle>
             {isVersionUpdate ? t("upload.titleVersion") : t("upload.titleNew")}
@@ -376,7 +379,7 @@ export function UploadDocumentModal() {
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={visibleTab} onValueChange={(v) => setTab(v as "file" | "markdown" | "import")}>
+        <Tabs value={visibleTab} onValueChange={(v) => setTab(v as "file" | "markdown" | "import" | "git")}>
           <TabsList className="mb-4">
             <TabsTrigger value="file" disabled={isPending}>
               <FileUp className="h-3.5 w-3.5" />
@@ -392,9 +395,15 @@ export function UploadDocumentModal() {
                 {connectorText("importTab")}
               </TabsTrigger>
             ) : null}
+            {showGit ? (
+              <TabsTrigger value="git" disabled={isPending}>
+                <GitBranch className="h-3.5 w-3.5" />
+                {t("upload.tabGit")}
+              </TabsTrigger>
+            ) : null}
           </TabsList>
 
-          {isBatchMode ? (
+          {visibleTab === "git" ? null : isBatchMode ? (
             <div className="mb-3 rounded-lg border border-hairline bg-sidebar/55 px-3 py-2 text-[11.5px] leading-relaxed text-fg-secondary">
               {t("upload.batchMetaHint")}
             </div>
@@ -426,6 +435,7 @@ export function UploadDocumentModal() {
             </div>
           )}
 
+          {visibleTab === "git" ? null : (
           <div className="mb-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-fg-secondary">
@@ -449,6 +459,7 @@ export function UploadDocumentModal() {
               <span className="truncate">{t("upload.fastWrite")}</span>
             </label>
           </div>
+          )}
 
           <TabsContent value="file" className="space-y-3.5">
             <input
@@ -701,6 +712,11 @@ export function UploadDocumentModal() {
           {showImport ? (
             <TabsContent value="import" className="space-y-4">
               <ConnectorImportTab collectionId={activeCollection} active={visibleTab === "import"} disabled={isPending} />
+            </TabsContent>
+          ) : null}
+          {showGit ? (
+            <TabsContent value="git">
+              <GitRemotePanel collection={activeCollection} active={visibleTab === "git"} />
             </TabsContent>
           ) : null}
         </Tabs>

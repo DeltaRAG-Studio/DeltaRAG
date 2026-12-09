@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, Check, FlaskConical, Info, Loader2, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { BenchmarkCustomDataset, BenchmarkQuery, BenchmarkRun } from "@/api/types";
@@ -9,7 +9,7 @@ import { BenchmarkCorpusSources } from "@/components/benchmark/BenchmarkCorpusSo
 import { ResearchPanel } from "@/components/benchmark/ResearchPanel";
 import { BenchmarkResults } from "@/components/benchmark/BenchmarkResults";
 import { RagPipelineVisualizer } from "@/components/benchmark/RagPipelineVisualizer";
-import { Badge, Button, Card } from "@/components/ui/primitives";
+import { Badge, Button, Card, Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/primitives";
 import { useBenchmarkStream } from "@/hooks/useBenchmarkStream";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ function WorkspaceBenchmark({
   const [fileName, setFileName] = useState("");
   const [runId, setRunId] = useState<string | null>(null);
   const [inspectedQueryIndex, setInspectedQueryIndex] = useState<number | null>(null);
-  const pipelineRef = useRef<HTMLDivElement | null>(null);
+  const [pipelineOpen, setPipelineOpen] = useState(false);
 
   const datasets = useQuery({
     queryKey: ["benchmark-datasets", tenantId, userId],
@@ -119,9 +119,13 @@ function WorkspaceBenchmark({
   const canRun = usesKnowledgeBase ? Boolean(collection && judgments.length)
     : selected === "custom" ? Boolean(custom) : Boolean(dataset?.available);
 
+  useEffect(() => {
+    if (status === "queued" || status === "running") setPipelineOpen(true);
+  }, [status]);
+
   const handleInspectQuery = (index: number) => {
     setInspectedQueryIndex(index);
-    pipelineRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setPipelineOpen(true);
   };
 
   return (
@@ -345,15 +349,27 @@ function WorkspaceBenchmark({
       <ResearchPanel demo={demoMode} />
 
       {run.data && (status === "queued" || status === "running" || Boolean(result)) && (
-        <div ref={pipelineRef} className="scroll-mt-4">
-          <RagPipelineVisualizer
-            run={run.data}
-            streamConnected={streamConnected}
-            inspectedQueryIndex={inspectedQueryIndex}
-            onSelectQueryIndex={setInspectedQueryIndex}
-          />
+        <div className="flex justify-end">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setPipelineOpen(true)}>
+            {t("benchmark.pipelineTitle")}
+          </Button>
         </div>
       )}
+      <Dialog open={pipelineOpen && Boolean(run.data)} onOpenChange={setPipelineOpen}>
+        <DialogContent className="max-h-[94dvh] max-w-[min(1440px,calc(100vw-1.5rem))] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("benchmark.pipelineTitle")}</DialogTitle>
+          </DialogHeader>
+          {run.data && (
+            <RagPipelineVisualizer
+              run={run.data}
+              streamConnected={streamConnected}
+              inspectedQueryIndex={inspectedQueryIndex}
+              onSelectQueryIndex={setInspectedQueryIndex}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {status === "failed" && (
         <Card className="rounded-xl border-delta-danger/30 bg-delta-danger/8 p-4 text-xs text-delta-danger">

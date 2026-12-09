@@ -64,6 +64,14 @@ _LABELS = {
     "feishu": "Feishu / Lark",
     "confluence": "Confluence Cloud",
 }
+_SITES = {
+    "github": "https://github.com/settings/personal-access-tokens",
+    "google_drive": "https://console.cloud.google.com/apis/credentials",
+    "microsoft_graph": "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+    "notion": "https://www.notion.so/profile/integrations",
+    "feishu": "https://open.feishu.cn/app",
+    "confluence": "https://id.atlassian.com/manage-profile/security/api-tokens",
+}
 # GitHub has a recorded upstream check. The other providers are usable, but
 # they have not had a real-account import, poll, and revoke pass.
 _MATURITY = {
@@ -84,6 +92,8 @@ def provider_label(record: dict[str, Any]) -> str:
     if provider == "feishu":
         return "Lark" if config.get("region") == "lark" else "飞书"
     return _LABELS[provider]
+
+
 IMPORT_METHOD = {
     "fetch_items": "deltarag.connectors.fetch_items",
     "download_item": "deltarag.connectors.download_item",
@@ -118,6 +128,7 @@ def provider_catalog() -> dict[str, Any]:
                 "secret_fields": _SECRETS[name],
                 "env": env,
                 "hosts": _HOSTS[name],
+                "site_url": _SITES[name],
             }
         )
     return {"import_method": IMPORT_METHOD, "providers": providers}

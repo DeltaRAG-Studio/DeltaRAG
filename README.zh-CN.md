@@ -138,6 +138,15 @@ flowchart LR
 
 ## 快速开始
 
+### 在本机直接启动
+
+```sh
+pip install deltarag
+deltarag
+```
+
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。
+
 ### 一条 Docker 命令启动（无需克隆）
 
 SQLite 数据及附件保存在 Docker 的 `deltarag_data` 卷中。为避免与宿主机常见服务端口冲突，Docker 宿主机默认端口统一使用非冲突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`）。
@@ -257,7 +266,7 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 
 `app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。默认宿主机端口已避开常见端口冲突：Studio `:18080`、ParadeDB `:15432`、Qdrant `:16333`/`:16334`、Redis `:16379`、RustFS `:19000`/`:19001`、vLLM `:18001`–`:18003`、Ollama `:21434`。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
-v0.3.0 的同文档写锁在进程内。PostgreSQL 企业栈请以单个 API worker、单个副本运行；多副本分布式锁排在 v0.4.0。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
+v0.3.1 的同文档写锁在进程内。PostgreSQL 企业栈请以单个 API worker、单个副本运行；多副本分布式锁排在 v0.4.0。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
 
 ```bash
 # 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。

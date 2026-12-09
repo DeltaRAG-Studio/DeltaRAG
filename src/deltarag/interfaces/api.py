@@ -32,6 +32,7 @@ from deltarag.interfaces.routers import (
     documents,
     editor,
     external_mcp,
+    git_http,
     identity,
     im,
     interop,
@@ -50,6 +51,21 @@ from deltarag.interfaces.routers import (
     versions,
 )
 from deltarag.models import ConcurrencyConflictError
+
+
+def resolve_studio_dist() -> Path | None:
+    """Studio build next to the working directory, the repo, or the installed package."""
+    package_root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[3]
+    for candidate in (
+        Path("frontend/dist"),
+        repo_root / "frontend" / "dist",
+        package_root / "studio",
+    ):
+        path = candidate.resolve()
+        if (path / "index.html").is_file():
+            return path
+    return None
 
 
 def create_app(service: DeltaRAGService | None = None) -> FastAPI:
@@ -118,6 +134,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     app.include_router(shares.create_router(svc, access))
     app.include_router(collections.create_router(svc, access))
     app.include_router(documents.create_router(svc, access))
+    app.include_router(git_http.create_router(svc, access))
     app.include_router(editor.create_router(svc, access))
     app.include_router(api_keys.create_router(svc, access))
     app.include_router(benchmark.create_router(svc, access))
@@ -132,13 +149,13 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     # Implemented as a 404 exception handler (NOT a catch-all GET route!) so API routes
     # always preserve exact 404 / 405 (Allow) / 307 trailing-slash semantics.
 
-    dist_dir = Path("frontend/dist").resolve()
+    dist_dir = resolve_studio_dist()
     if (
         svc.cfg.server.serve_frontend_dist
-        and dist_dir.exists()
-        and (dist_dir / "index.html").exists()
+        and dist_dir is not None
+        and (dist_dir / "index.html").is_file()
     ):
-        _reserved_prefixes = ("api", "blobs", "docs", "redoc", "openapi.json")
+        _reserved_prefixes = ("api", "blobs", "docs", "git", "redoc", "openapi.json")
 
         @app.exception_handler(StarletteHTTPException)
         async def spa_http_exception_handler(request: Request, exc: StarletteHTTPException):

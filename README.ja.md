@@ -117,7 +117,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 ### このマシンで直接起動
 
 ```sh
-pip install deltarag
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
 deltarag
 ```
 

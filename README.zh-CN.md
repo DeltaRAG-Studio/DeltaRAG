@@ -141,7 +141,7 @@ flowchart LR
 ### 在本机直接启动
 
 ```sh
-pip install deltarag
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
 deltarag
 ```
 

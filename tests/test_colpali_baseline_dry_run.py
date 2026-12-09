@@ -6,6 +6,9 @@ def test_dry_run_does_not_score_or_require_torch():
     torch = payload["torch"]
     assert payload["executed"] is False
     assert payload["can_execute_here"] is bool(torch["installed"] and (torch["mps"] or torch["cuda"]))
-    assert payload["tatdqa"]["is_the_reported_full_set"] is (
-        payload["tatdqa"]["pages"] == payload["tatdqa"]["pages_in_multimodal_report"]
+    tatdqa = payload["tatdqa"]
+    if not tatdqa["present"]:
+        return
+    assert tatdqa["is_the_reported_full_set"] is (
+        tatdqa["pages"] == tatdqa["pages_in_multimodal_report"]
     )

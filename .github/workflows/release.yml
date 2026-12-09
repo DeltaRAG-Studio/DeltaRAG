@@ -110,6 +110,7 @@ jobs:
           pnpm --dir frontend build
           rm -rf src/deltarag/studio
           cp -R frontend/dist src/deltarag/studio
+          mkdir -p dist
           tar -czf "dist/deltarag-studio-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
 
       - name: Build Python sdist & wheel

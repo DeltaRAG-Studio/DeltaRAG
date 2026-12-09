@@ -1,0 +1,70 @@
+{
+  "protocol": "exp8-hybrid-two-tier-1",
+  "mode": "offline",
+  "offline_simulation": true,
+  "run_id": "06442375197c5de69d3c4337e878604d4b5bdeece26f1716e78650df8a0a2e59",
+  "fixture_sha256": "63a3d3d8d619c9a7cdf805e62e5b2fab5c4650bab7d40491d03434bbdb8b11e4",
+  "implementation_sha256": "c39b83c400fab5ab478d246957d3d260b19b4a86c8d4ca6721d38eb09a830ff2",
+  "ground_truth": {
+    "pdfs": 10,
+    "physical_pages": 441,
+    "verified_query_anchors": 72,
+    "verified_forbidden_anchors": 10,
+    "verified_change_locations": 11
+  },
+  "query_counts": {
+    "single_doc_tree": 25,
+    "multi_doc_corpus": 18,
+    "anti_ghost_trap": 10,
+    "bitemporal_pit": 12,
+    "cross_version_diff": 7
+  },
+  "scaling_sizes": [
+    1,
+    5,
+    20,
+    50
+  ],
+  "scaling_query_ids": [
+    "multi_doc_corpus-18",
+    "multi_doc_corpus-02",
+    "multi_doc_corpus-06",
+    "multi_doc_corpus-11",
+    "multi_doc_corpus-13",
+    "multi_doc_corpus-17",
+    "multi_doc_corpus-01",
+    "multi_doc_corpus-07",
+    "multi_doc_corpus-10",
+    "multi_doc_corpus-15"
+  ],
+  "arms": [
+    "deltarag_routed_blended",
+    "hybrid_two_tier",
+    "pageindex_llm_tree"
+  ],
+  "shortlist": {
+    "doc_cap": 2,
+    "node_cap": 24,
+    "excerpt_chars": 120,
+    "diff_shortlist": 8,
+    "diff_score_gap_ratio": 0.0,
+    "citation_cap": 5,
+    "basis": "Document cap matches the Exp 5 PageIndex route cap. Change shortlist matches the Exp 5 rerank budget of 8. Score gap 0 is the published Exp 7B high-recall ranker, used as a retriever. Node cap 24 and excerpt cap 120 were fixed before scoring this run."
+  },
+  "python": "3.12.16",
+  "pymupdf": "2.2",
+  "token_accounting": "offline_token_proxy",
+  "account_invoice_verified": false,
+  "live_cache": null,
+  "forbidden": "Do not describe offline proxy tokens as a model provider measurement.",
+  "status": "complete",
+  "result_rows": 296,
+  "artifacts_sha256": {
+    "billing.json": "3d91c338f9643d69c4cec9eec9c3dfc405b5b4aed6f54027b8cb3277f717b1f0",
+    "exp8_pareto.pdf": "412110bab947124f9b41a31a98e671037b9fd3e9a0759cdbe570e869ba558b34",
+    "per_query.jsonl.gz": "d849191c321a150c80116062a27888e6f7d98b9b84daec70c7fb5358e9370dab",
+    "provider_requests.jsonl.gz": "f1b651238a58fe290baec6c5e32f3bdb1943dd2bd582f02569231f7a757c7837",
+    "scaling.json": "ce4f729719c60bfd02529941ab5c86f60214906b63ff528de9b68bb502cc2a20",
+    "summary.json": "559483a04b910deef820ab6ff0c4394f8d4c741673907af7e14814a79a6e18f4"
+  }
+}

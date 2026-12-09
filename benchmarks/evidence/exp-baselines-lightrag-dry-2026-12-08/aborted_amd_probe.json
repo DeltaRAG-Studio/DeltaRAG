@@ -1,0 +1,10 @@
+{
+  "call_count": 14,
+  "prompt_tokens": 58778,
+  "completion_tokens": 18085,
+  "total_tokens": 76863,
+  "usd": 0.026585,
+  "cap_usd": 0.35,
+  "status": "aborted_before_dashscope",
+  "note": "Partial AMD DeepSeek-V4.1-Flash extract, 7 of 17 chunks. Index discarded."
+}

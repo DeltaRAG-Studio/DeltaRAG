@@ -1,0 +1,71 @@
+{
+  "protocol": "exp8-hybrid-two-tier-1",
+  "mode": "live",
+  "offline_simulation": false,
+  "run_id": "fba4889d4265beae588b94e41c04ab4135219a7ac7b28f5e067201bc831d0a43",
+  "fixture_sha256": "63a3d3d8d619c9a7cdf805e62e5b2fab5c4650bab7d40491d03434bbdb8b11e4",
+  "implementation_sha256": "c39b83c400fab5ab478d246957d3d260b19b4a86c8d4ca6721d38eb09a830ff2",
+  "ground_truth": {
+    "pdfs": 10,
+    "physical_pages": 441,
+    "verified_query_anchors": 72,
+    "verified_forbidden_anchors": 10,
+    "verified_change_locations": 11
+  },
+  "query_counts": {
+    "single_doc_tree": 25,
+    "multi_doc_corpus": 18,
+    "anti_ghost_trap": 10,
+    "bitemporal_pit": 12,
+    "cross_version_diff": 7
+  },
+  "scaling_sizes": [
+    1,
+    5,
+    20,
+    50
+  ],
+  "scaling_query_ids": [
+    "multi_doc_corpus-18",
+    "multi_doc_corpus-02",
+    "multi_doc_corpus-06",
+    "multi_doc_corpus-11",
+    "multi_doc_corpus-13",
+    "multi_doc_corpus-17",
+    "multi_doc_corpus-01",
+    "multi_doc_corpus-07",
+    "multi_doc_corpus-10",
+    "multi_doc_corpus-15"
+  ],
+  "arms": [
+    "deltarag_routed_blended",
+    "hybrid_two_tier",
+    "pageindex_llm_tree"
+  ],
+  "shortlist": {
+    "doc_cap": 2,
+    "node_cap": 24,
+    "excerpt_chars": 120,
+    "diff_shortlist": 8,
+    "diff_score_gap_ratio": 0.0,
+    "citation_cap": 5,
+    "basis": "Document cap matches the Exp 5 PageIndex route cap. Change shortlist matches the Exp 5 rerank budget of 8. Score gap 0 is the published Exp 7B high-recall ranker, used as a retriever. Node cap 24 and excerpt cap 120 were fixed before scoring this run."
+  },
+  "python": "3.12.16",
+  "pymupdf": "2.2",
+  "token_accounting": "provider_reported",
+  "account_invoice_verified": false,
+  "live_cache": "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/runs/exp5-cache/cache.db",
+  "forbidden": "Do not describe offline proxy tokens as a model provider measurement.",
+  "status": "complete",
+  "result_rows": 296,
+  "artifacts_sha256": {
+    "billing.json": "1fe142b7f72408c9b933917d28ca0c6564e653bd6550028b087907f5ca37a199",
+    "exp8_pareto.pdf": "13e3c07a1f03756b05e402d6d45907b0728a6279d77bd9609d8317063d291ab7",
+    "per_query.jsonl.gz": "c4c90fb48ab3782d5c7384f85c166dc2f46485bad9dbe1f73a7ab62944065082",
+    "provider_requests.jsonl.gz": "964fc1727d630a50ab933980df07354873080cc612496504ce6e061c6bb08c1c",
+    "scaling.json": "31ec166ecf1d8136af4f2fbc13b35cec69c24174607d3feb7524a48475e81fc3",
+    "summary.json": "48ad087e2d937a502a8ab3d5b36cb13214ee93bc1b91203cf625fe9d727df85c"
+  },
+  "cost_accounting_note": "pageindex_main_ingest_llm_tokens was rewritten from the stored ingestion rows after the run. The first writer ignored provider tokens on rows that have no mode field. per_query.jsonl.gz was not regenerated."
+}

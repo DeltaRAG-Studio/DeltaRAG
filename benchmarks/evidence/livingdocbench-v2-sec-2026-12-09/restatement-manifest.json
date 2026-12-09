@@ -1,0 +1,101 @@
+{
+  "protocol": "livingdocbench-v2-sec-restatement",
+  "draft_only": true,
+  "formal_truth": false,
+  "python": "3.12.16",
+  "fixture_sha256": "594ce0642ac9d3b3a9455c2334adc5b96512be1280eeb02d66f5218bc1d281ac",
+  "status": "complete",
+  "summary": {
+    "benchmark": "LivingDocBench v2 SEC restatement",
+    "draft_only": true,
+    "formal_truth": false,
+    "blind_review_admission": false,
+    "pdf_moddate_used": false,
+    "embedder": "mock",
+    "llm_tokens": 0,
+    "account_invoice_verified": false,
+    "clock": "valid_from is the fiscal report day at UTC midnight, date precision. tx time is the filing's data.sec.gov acceptanceDateTime, frozen as the commit clock. Acceptance is not a dissemination time.",
+    "pairs": 5,
+    "look_ahead_restated_leaks": 0,
+    "look_ahead_previous_hits": 5,
+    "current_restated_hits": 5,
+    "current_superseded_v1_visible": 0,
+    "clock_match_failures": 0,
+    "arm_identity_failures": 0,
+    "incremental_v2": [
+      {
+        "doc_id": "edgar-jynt-fy2024",
+        "reuse_ratio": 0.4107,
+        "write_amplification": 0.5893271461716937,
+        "inserted": 254,
+        "expired": 227,
+        "reused": 177,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": true,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-azek-fy2023",
+        "reuse_ratio": 0.3166,
+        "write_amplification": 0.6853281853281853,
+        "inserted": 355,
+        "expired": 334,
+        "reused": 163,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-alur-fy2024",
+        "reuse_ratio": 0.4693,
+        "write_amplification": 0.5306930693069307,
+        "inserted": 536,
+        "expired": 450,
+        "reused": 474,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-ugro-fy2023",
+        "reuse_ratio": 0.1586,
+        "write_amplification": 0.8932038834951457,
+        "inserted": 260,
+        "expired": 229,
+        "reused": 33,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": true,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-mlp-fy2023",
+        "reuse_ratio": 0.3957,
+        "write_amplification": 0.60431654676259,
+        "inserted": 168,
+        "expired": 139,
+        "reused": 110,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      }
+    ]
+  },
+  "artifacts_sha256": {
+    "restatement.json": "f876d35ce916811164d0a91a885507662dc7be0b8caba9c2a0f46975b21fe788"
+  }
+}

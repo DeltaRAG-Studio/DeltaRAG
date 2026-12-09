@@ -1,0 +1,86 @@
+{
+  "protocol": "lightrag-dashscope-dry-1",
+  "status": "complete",
+  "pdf": "benchmarks/datasets/multimodal-e2e/colpali-v2.pdf",
+  "pdf_sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+  "pdf_bytes": 9379754,
+  "extracted_chars": 66644,
+  "extract_seconds": 0.786,
+  "parser": "lightrag.parser.legacy.pdf_budget.extract_pdf_text (pypdf)",
+  "lightrag": "1.5.8",
+  "openai": "3.66.0",
+  "pypdf": "7.3.1",
+  "llm": {
+    "provider": "dashscope",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "model": "deepseek-v4.1-flash-1017",
+    "temperature": 0,
+    "enable_thinking": false,
+    "max_async": 4,
+    "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing"
+  },
+  "embedding": {
+    "provider": "dashscope",
+    "model": "qwen3-vl-embedding",
+    "dimensions": 1024
+  },
+  "rerank": {
+    "provider": "dashscope",
+    "model": "qwen3-vl-rerank"
+  },
+  "budget_cny": 6.0,
+  "query": "What is the main method proposed in this document, and what task does it target?",
+  "discarded_prior_attempt": "AMD DeepSeek-V4.1-Flash partial index was not reused",
+  "ingest": {
+    "model": "deepseek-v4.1-flash-1017",
+    "call_count": 37,
+    "prompt_tokens": 162065,
+    "completion_tokens": 73343,
+    "total_tokens": 235408,
+    "cny": 0.910874,
+    "cap_cny": 6.0,
+    "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "prompt_cny_per_million": 2.0,
+    "completion_cny_per_million": 8.0,
+    "wall_seconds": 206.841
+  },
+  "embedding_during_ingest": {
+    "calls": 1310,
+    "input_tokens": 92135,
+    "cny": 0.165843
+  },
+  "query_answer_preview": "## Main Method and Target Task\n\n**Target Task: Document Retrieval**\n\nThe document targets **document retrieval**, which consists of matching a user query to relevant documents in a given corpus. This task is central to many industrial applications, either as a standalone ranking system (search engines) or as part of more complex information extraction or Retrieval Augmented Generation (RAG) pipelines. The work specifically focuses on **page-level retrieval**—given a query, is the correct document page retrieved by the system?—where the term \"document\" refers to individual pages. The authors emphasize that documents are visually rich structures conveying information through text as well as tables, figures, page layouts, or fonts, and that modern systems struggle to exploit visual cues efficiently.\n\n**Main Method: ColPali**\n\nThe main method proposed is **ColPali**, a novel document retrieval model architecture that leverages the document understanding capabilities of recent **Vision Language Models (VLMs)** to produce high-quality contextualized embeddings solely from images of document pages. Specifically, ColPali is a **PaliGemma-3B extension** capable of generating ColBERT-style multi-vector representations of text and images, built by adding **late interaction** (the ColBERT strategy) on top of BiPali. This enables interactions between text tokens and image patches, allowing the model to encode pages directly from their image representation and to be trained end-to-end for ",
+  "query_llm": {
+    "calls": 2,
+    "prompt_tokens": 30736,
+    "completion_tokens": 417,
+    "cny": 0.064808
+  },
+  "llm_total": {
+    "model": "deepseek-v4.1-flash-1017",
+    "call_count": 39,
+    "prompt_tokens": 192801,
+    "completion_tokens": 73760,
+    "total_tokens": 266561,
+    "cny": 0.975682,
+    "cap_cny": 6.0,
+    "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "prompt_cny_per_million": 2.0,
+    "completion_cny_per_million": 8.0
+  },
+  "embedding_total": {
+    "calls": 1312,
+    "input_tokens": 92200,
+    "cny": 0.16596
+  },
+  "rerank_total": {
+    "calls": 1,
+    "tokens": 22645,
+    "cny": 0.011322
+  },
+  "wall_seconds": 213.014,
+  "per_1k_chars": {
+    "llm_cny": 0.01464,
+    "llm_tokens": 3999.77
+  }
+}

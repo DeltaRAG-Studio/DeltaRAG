@@ -1,0 +1,7 @@
+{
+  "summary_sha256": "08efd98f3d4473b968fedaf6d52805088787d8e2c01c78405d293a4a50acd02b",
+  "script_sha256": "bb87f0080ec50a7c93dd6911fd23b43802bb509d88e7488d10fc51e8dee2780a",
+  "catalog_sha256": "4a91e8c28486b13a38ffffc355370bc76cf9f6b2cea82aed75cefb60aa7568bf",
+  "queries_sha256": "63a3d3d8d619c9a7cdf805e62e5b2fab5c4650bab7d40491d03434bbdb8b11e4",
+  "lightrag": "1.5.8"
+}

@@ -1,0 +1,85 @@
+{
+  "protocol": "exp8b-hybrid-outline-v2",
+  "mode": "live",
+  "offline_simulation": false,
+  "run_id": "e6ac3a441b3f3875a794abf4c9d8d1c3749770506fa3ad2dad864614972b1165",
+  "fixture_sha256": "63a3d3d8d619c9a7cdf805e62e5b2fab5c4650bab7d40491d03434bbdb8b11e4",
+  "implementation_sha256": "2db9a697bc8d0481063dda11d9a6c5bebd9c62b7a17d1f7841cd21d6d7fd98a1",
+  "ground_truth": {
+    "pdfs": 10,
+    "physical_pages": 441,
+    "verified_query_anchors": 72,
+    "verified_forbidden_anchors": 10,
+    "verified_change_locations": 11
+  },
+  "query_counts": {
+    "single_doc_tree": 25,
+    "multi_doc_corpus": 18,
+    "anti_ghost_trap": 10,
+    "bitemporal_pit": 12,
+    "cross_version_diff": 7
+  },
+  "scaling_sizes": [
+    1,
+    5,
+    20,
+    50
+  ],
+  "scaling_query_ids": [
+    "multi_doc_corpus-18",
+    "multi_doc_corpus-02",
+    "multi_doc_corpus-06",
+    "multi_doc_corpus-11",
+    "multi_doc_corpus-13",
+    "multi_doc_corpus-17",
+    "multi_doc_corpus-01",
+    "multi_doc_corpus-07",
+    "multi_doc_corpus-10",
+    "multi_doc_corpus-15"
+  ],
+  "heterogeneous": {
+    "enabled": true,
+    "requested_sizes": [
+      17
+    ],
+    "scale_n_encoding": "1000 + actual document count",
+    "background": "qasper-weak-holdout PDFs, not overlapping extracts",
+    "clock": "distractor stamp 2020-01-01Z is not a disclosure time"
+  },
+  "arms": [
+    "deltarag_routed_blended",
+    "hybrid_outline_v2",
+    "pageindex_llm_tree"
+  ],
+  "outline": {
+    "doc_cap": 2,
+    "node_cap": null,
+    "fields": [
+      "node_id",
+      "title",
+      "page_span"
+    ],
+    "page_policy": "bottom citation page, else best indexed text unit, else section start",
+    "single_document_pool": "full outline even when bottom citations are empty",
+    "multi_document_pool": "full outlines of the two bottom-routed documents, else abstain",
+    "diff_path": "unchanged Exp 8 evolution shortlist",
+    "basis": "Document cap matches the Exp 5 PageIndex route cap. The outline is the zero-LLM bookmark skeleton. No question-specific lexicon is added."
+  },
+  "python": "3.12.16",
+  "pymupdf": "2.2",
+  "token_accounting": "provider_reported",
+  "account_invoice_verified": false,
+  "live_cache": "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/runs/exp5-cache/cache.db",
+  "forbidden": "Do not describe offline proxy tokens as a model provider measurement.",
+  "status": "complete",
+  "result_rows": 316,
+  "distractor_count": 12,
+  "artifacts_sha256": {
+    "billing.json": "ca8afd2c997c8c22e0e25e79d5e0c6be2f8326aa35c8bbefa3c75b14b49ef159",
+    "exp8b_pareto.pdf": "b26c6ed7851d29179165526ee5f4806f551bf524c1985129cadf595269ab8b5d",
+    "per_query.jsonl.gz": "ed9be417aa033f2bfa2cf8e9e7f4921acf6abc7665764a7a6f0e8de89c0e9f7f",
+    "provider_requests.jsonl.gz": "264cae7a9960aefcc28ec4df440e782730ab8394e0da9c21714bda7c83f073ae",
+    "scaling.json": "c7207e9dde79036d3058ed0f3dae215dfb834a87e3b43808809ba04634696be7",
+    "summary.json": "b4c998067e76916b09cf2987d9270459f851481f8dbc1f0dabf60030d347fa04"
+  }
+}

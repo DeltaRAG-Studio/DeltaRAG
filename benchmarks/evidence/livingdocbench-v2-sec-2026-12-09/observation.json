@@ -1,0 +1,881 @@
+{
+  "schema_version": 1,
+  "formal_truth": false,
+  "blind_review_admission": false,
+  "clock_note": "acceptance_utc is data.sec.gov acceptanceDateTime. filing_date is the EDGAR filing calendar day. Neither is a dissemination time or a PDF ModDate.",
+  "companies": [
+    {
+      "cik": "0000926282",
+      "name": "ADTRAN Holdings, Inc.",
+      "pairs": [
+        {
+          "report_date": "2024-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": " by reference into Part III of this report to the extent described in Part III. EXPLANATORY NOTE ADTRAN Holdings, Inc. (“ADTRAN,” the “Company,” “we,” “us” or “our”) is filing this Amendment No. 1 on Form 10-K/A (this “Amendment No. 1” or \"Form 10-K/A\") to amend and restate certain portions of the Company’s Annual Report on Form 10-K for the year ended December 31, 2024 filed with the U.S. Securities and Exchange Commission (the “SEC”) on March 3, 2025 (the “Original Filing”). Financial information of Fiscal 2023 and the 2024 Interim Periods (each as defined below) is also restated within this Amendment No. 1. As previously disclosed in the Company’s Current Report on Form 8-K furnished to the SEC on April 16, 2025 (the “Form 8-K”), the Company’s majority-owned subsidia",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-25-031056",
+              "primary_document": "adtn-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000095017025031056/adtn-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2024-12-31-original.htm",
+              "sha256": "b6725f8927dd18b7aba330c19aa026bbea70ea9c9d823411a4dc3be68da4d8b0",
+              "bytes": 6040940,
+              "filing_date": "2025-03-03",
+              "acceptance_utc": "2025-03-03T22:21:29.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-25-075366",
+              "primary_document": "adtn-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000095017025075366/adtn-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2024-12-31-amendment.htm",
+              "sha256": "a2c462ebe9f8f7979b0caa4b4776d8d8bf85e17397479f1e7df16e3ba8b20c67",
+              "bytes": 10761134,
+              "filing_date": "2025-05-20",
+              "acceptance_utc": "2025-05-20T21:19:54.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2022-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": " 27, 2023. PricewaterhouseCoopers LLP; PCAOB Firm ID: 238 ; Birmingham, Alabama EXPLANATORY NOTE ADTRAN Holdings, Inc. (“ADTRAN,” the “Company,” “we,” “us” or “our”) is filing this Amendment No. 1 on Form 10-K/A (this “Amendment No. 1”) to amend and restate certain portions of the Company’s Annual Report on Form 10-K for the year ended December 31, 2022 filed with the U.S. Securities and Exchange Commission (the “SEC”) on March 1, 2023 (the “Original Filing”) As previously disclosed in the Company’s Current Report on Form 8-K filed on August 10, 2023, subsequent to the Company’s second fiscal quarter earnings call on August 8, 2023 and during the preparation of its unaudited condensed consolidated financial statements to be included in the Company’s Form 10-Q for the se",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-23-005536",
+              "primary_document": "adtn-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000095017023005536/adtn-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2022-12-31-original.htm",
+              "sha256": "bba1fc65a328dc5a146c947792e1a5dad83a031b1439138584cb33c75edd2c83",
+              "bytes": 7916668,
+              "filing_date": "2023-03-01",
+              "acceptance_utc": "2023-03-01T21:15:47.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-23-042432",
+              "primary_document": "adtn-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000095017023042432/adtn-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2022-12-31-amendment.htm",
+              "sha256": "af078ce4a59c56ddbb24b7fba4ad38cd7869fbfc0382e0b59c3a6c66b5ade4e3",
+              "bytes": 7318439,
+              "filing_date": "2023-08-14",
+              "acceptance_utc": "2023-08-14T20:18:01.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2018-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "ere were 47,777,043 shares of common stock outstanding as of February 15, 2019. EXPLANATORY NOTE ADTRAN, Inc. (“ADTRAN,” the “Company,” “we,” “us” or “our”) is filing this Amendment No. 1 on Form 10-K/A (this “Amendment No. 1”) to amend and restate certain portions of the Company’s Annual Report on Form 10-K for the year ended December 31, 2018 filed with the U.S. Securities and Exchange Commission (the “SEC”) on February 28, 2019 (the “Original Filing”) as a result of the identification of the material weaknesses described below. Specifically, the Company is filing this Amendment No. 1 to (i) revise the disclosure on the effectiveness of our disclosure controls and procedures and restate management’s report on internal control over financial reporting in Part II, Item ",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001564590-19-005179",
+              "primary_document": "adtn-10k_20181231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000156459019005179/adtn-10k_20181231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2018-12-31-original.htm",
+              "sha256": "616b09d6a3d8b206c58f40ef6fe6823b74985956bfa71ec722951b2da48bddf9",
+              "bytes": 6141557,
+              "filing_date": "2019-02-28",
+              "acceptance_utc": "2019-02-28T12:37:57.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001564590-19-035139",
+              "primary_document": "adtn-10ka_20181231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/926282/000156459019035139/adtn-10ka_20181231.htm",
+              "path": "datasets/livingdocbench-v2/sec/926282-2018-12-31-amendment.htm",
+              "sha256": "421a115fd96dfb82ff666d5046f79f06cfb3e48df6c3eb5d24c70211ed3d3a3a",
+              "bytes": 4125904,
+              "filing_date": "2019-09-20",
+              "acceptance_utc": "2019-09-20T21:12:04.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001612630",
+      "name": "JOINT Corp",
+      "pairs": [
+        {
+          "report_date": "2024-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "s, Financial Statement Schedules 83 Item 16. Form 10-K Summary 88 SIGNATURES 89 EXPLANATORY NOTE We are filing this Amendment No. 1 on Form 10-K/A (the \"Amendment\" or \"Form 10-K/A\") to amend our Annual Report on Form 10-K for the fiscal year ended December 31, 2024, which was originally filed with the U.S. Securities and Exchange Commission (“SEC”) on March 14, 2025 (the “Original Form 10-K”). The purpose of this Amendment is restate our previously issued audited consolidated financial statements and related financial information in the Original Form 10-K. This Amendment also restates our previous conclusion and disclosure with respect to the effectiveness of our internal control over financial reporting. Restatement Background As previously disclosed, on July 24, 2025,",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001628280-25-012702",
+              "primary_document": "jynt-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000162828025012702/jynt-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1612630-2024-12-31-original.htm",
+              "sha256": "a19467bb153190d1e216093569c277b7bcbd5e1fd7748b73346e3c6820406583",
+              "bytes": 1990290,
+              "filing_date": "2025-03-14",
+              "acceptance_utc": "2025-03-14T00:07:44.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001612630-25-000033",
+              "primary_document": "jynt-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000161263025000033/jynt-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1612630-2024-12-31-amendment.htm",
+              "sha256": "292c7b1743107b329a94d2f7d0414f323d3f8afca5c77bc194173561b262bdcf",
+              "bytes": 2175831,
+              "filing_date": "2025-08-12",
+              "acceptance_utc": "2025-08-12T00:08:31.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2022-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": " Financial Statement Schedules 97 Item 16. Form 10-K Summary 100 SIGNATURES 101 EXPLANATORY NOTE The Joint Corp. (the “Company”) filed its Annual Report on Form 10-K for the fiscal year ended December 31, 2022 with the U.S. Securities and Exchange Commission (“SEC”) on March 10, 2023 (the “Original Form 10-K”). This Comprehensive Form 10-K/A contains the restatement of the following previously filed periods: (i) our audited consolidated financial statements for the fiscal year ended December 31, 2022, (ii) our audited consolidated financial statements for the fiscal year ended December 31, 2021, (iii) our unaudited consolidated financial statements covering the quarterly reporting periods during fiscal year 2022, consisting of the quarters ended June 30, 2022, and Septe",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001628280-23-007589",
+              "primary_document": "jynt-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000162828023007589/jynt-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1612630-2022-12-31-original.htm",
+              "sha256": "e8b6a76994a7af984c4713cf3815a9e66c82192c3fabbf677a25e5674a2939df",
+              "bytes": 2098854,
+              "filing_date": "2023-03-10",
+              "acceptance_utc": "2023-03-10T22:18:03.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001628280-23-033039",
+              "primary_document": "jynt-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000162828023033039/jynt-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1612630-2022-12-31-amendment.htm",
+              "sha256": "30f9917b6537aef3760d0994833186848f587e0ef86fa635e9dfb0ca8968378d",
+              "bytes": 2728481,
+              "filing_date": "2023-09-26",
+              "acceptance_utc": "2023-09-26T21:14:05.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001782754",
+      "name": "AZEK Co Inc.",
+      "pairs": [
+        {
+          "report_date": "2023-09-30",
+          "classification": "financial_restatement",
+          "amendment_window": ", 2023, are incorporated herein by reference in Part III of this Form 10-K/A. 2 EXPLANATORY NOTE The AZEK Company Inc. (“we,” “us,” “our,” “AZEK,” or the “Company”) is filing this Amendment No. 1 on Form 10-K/A (this “Amendment” or “Form 10-K/A”) to amend and restate certain items in its Annual Report on Form 10-K for the fiscal year ended September 30, 2023, originally filed with the Securities and Exchange Commission (the “SEC”) on November 29, 2023 (the “Original Form 10-K”). In filing this Amendment, we are restating our previously issued audited Consolidated Financial Statements as of and for the fiscal years ended September 30, 2023, 2022 and 2021, as well as the related unaudited condensed consolidated interim financial information for each of the quarters within",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-23-066594",
+              "primary_document": "azek-20230930.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000095017023066594/azek-20230930.htm",
+              "path": "datasets/livingdocbench-v2/sec/1782754-2023-09-30-original.htm",
+              "sha256": "d0ba54cee77de01a04f3c44ebbd749639dcb0cc044acaa042287d2e87db141e6",
+              "bytes": 4144679,
+              "filing_date": "2023-11-29",
+              "acceptance_utc": "2023-11-29T17:17:41.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-24-073335",
+              "primary_document": "azek-20230930.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000095017024073335/azek-20230930.htm",
+              "path": "datasets/livingdocbench-v2/sec/1782754-2023-09-30-amendment.htm",
+              "sha256": "e9dd1c96f1acc812d6fe61ba7c6712e2b5c84746bd498f38ec92f8710dcc194d",
+              "bytes": 8959011,
+              "filing_date": "2024-06-14",
+              "acceptance_utc": "2024-06-14T11:51:19.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2020-09-30",
+          "classification": "not_admitted",
+          "amendment_window": "lass B Common Stock, $0.001 par value per share, outstanding. Table of Contents EXPLANATORY NOTE We are filing this Amendment No. 1 on Form 10-K/A, or this Amendment, to our Annual Report on Form 10-K for the fiscal year ended September 30, 2020 for the sole purpose of reporting the information required by Part III of Form 10-K. Our Annual Report on Form 10-K, or the Original Filing, was originally filed with the Securities and Exchange Commission, or the SEC, on December 4, 2020. Items 10 through 14 of Item III of Form 10-K are more limited than what is required to be included in the definitive proxy statement to be filed in connection with our 2021 Annual Meeting of Stockholders. Accordingly, the definitive proxy statement to be filed at a later date will include addi",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001193125-20-310665",
+              "primary_document": "d37420d10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000119312520310665/d37420d10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1782754-2020-09-30-original.htm",
+              "sha256": "6ef638d9f96bd90898288e811d689e08c36b0e039ee33341344e68f704a7f2d9",
+              "bytes": 1575298,
+              "filing_date": "2020-12-04",
+              "acceptance_utc": "2020-12-04T21:31:02.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001193125-21-027095",
+              "primary_document": "d72909d10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000119312521027095/d72909d10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1782754-2020-09-30-amendment.htm",
+              "sha256": "de3797884835740cbdf80205a661cf53f545718016037ecd0b0d6779ce3c93e9",
+              "bytes": 339862,
+              "filing_date": "2021-02-03",
+              "acceptance_utc": "2021-02-03T19:40:00.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0000063330",
+      "name": "MAUI LAND & PINEAPPLE CO INC",
+      "pairs": [
+        {
+          "report_date": "2023-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "ed by reference in Part III, Items 10-14 of this Form 10-K. . Table of Contents EXPLANATORY NOTE This Amendment No. 1 on Form 10-K/A (the “Amended Report”) amends and restates certain items noted below in the Annual Report on Form 10-K of Maui Land & Pineapple Company, Inc. (the “Company”) for the fiscal year ended December 31, 2023, originally filed with the Securities and Exchange Commission (“SEC”) on March 28, 2024 (the “Original Report”). Background of Restatement In connection with the filing of the Original Report, the Company received an SEC comment letter issued in the ordinary course of the SEC’s review of the Company’s periodic filings. The letter questioned the reporting of approximately $1.6 million in operating revenue in the Land Development and Sales bus",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001437749-24-009834",
+              "primary_document": "mlp20231231c_10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774924009834/mlp20231231c_10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2023-12-31-original.htm",
+              "sha256": "a19634cce896668ba6192980e7a760479488a2ac79bd7fc629385fc7c0ce051b",
+              "bytes": 1231732,
+              "filing_date": "2024-03-28",
+              "acceptance_utc": "2024-03-28T20:23:27.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001437749-25-004460",
+              "primary_document": "mlp20231231_10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774925004460/mlp20231231_10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2023-12-31-amendment.htm",
+              "sha256": "462c01e3ff279a90feb8a8ba66e7424c0cc6963275a49f52e8f777eaeab883fe",
+              "bytes": 1529576,
+              "filing_date": "2025-02-20",
+              "acceptance_utc": "2025-02-20T00:44:47.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2021-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "mber of shares of common stock outstanding at April 30, 2022) Table of Contents EXPLANATORY NOTE We are filing this Amendment No. 1 on Form 10-K/A, or this Amendment, to amend our Annual Report on Form 10-K for the year ended December 31, 2021 as filed with the Securities and Exchange Commission on March 1, 2022, or the Original Filing. The purpose of this Amendment No. 1 is to present the information that was previously omitted from Part III of the Original Filing because we no longer intend to file a definitive proxy statement for our annual meeting of stockholders within 120 days after the end of our fiscal year ended December 31, 2021. In addition, pursuant to Rule 12b-15 under the Securities Exchange Act of 1934, as amended, or the Exchange Act, this Amendment cont",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001437749-22-004848",
+              "primary_document": "mlp20211231_10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774922004848/mlp20211231_10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2021-12-31-original.htm",
+              "sha256": "e0d1068dfa6f1b1a782c25310417c15468afad14cb358c5f2b81df629822d1c5",
+              "bytes": 1165745,
+              "filing_date": "2022-03-01",
+              "acceptance_utc": "2022-03-01T21:09:26.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001437749-22-010513",
+              "primary_document": "mlp20220501_10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774922010513/mlp20220501_10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2021-12-31-amendment.htm",
+              "sha256": "c3be968d7ba3842020a3eec4a17a5ad4652dd57e342005cf38203eb7e154edcb",
+              "bytes": 307746,
+              "filing_date": "2022-05-03",
+              "acceptance_utc": "2022-05-02T22:59:02.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2007-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "incorporated by reference herein shall constitute a part of this annual report. Explanatory Note We are filing this Amendment No. 1 to our Form 10-K originally filed with the Securities and Exchange Commission on March 17, 2008 because: (1) Pursuant to Rule 3-09 of Regulation S-X, we are required to file separate audited financial statements of W2005 Kapalua/Gengate Hotel Holdings L.L.C., as of December 31, 2007. Such audited financial statements were not available when we filed the original Form 10-K for 2007. (2) A complete copy of our Restated Articles of Association, amended as of May 7, 2007, was inadvertently not filed with our original Form 10-K for 2007, and is thus being filed as Exhibit 3.1 to this Amendment No. 1. The Exhibit Index has been revised accordingl",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001047469-08-002846",
+              "primary_document": "a2183456z10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000104746908002846/a2183456z10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2007-12-31-original.htm",
+              "sha256": "393f0eebe651dfe0a36e351bf31f2a886c9cba5c9852de84c98c921c3ca0794f",
+              "bytes": 983938,
+              "filing_date": "2008-03-17",
+              "acceptance_utc": "2008-03-15T00:20:32.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001104659-08-021625",
+              "primary_document": "a08-9454_110ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000110465908021625/a08-9454_110ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/63330-2007-12-31-amendment.htm",
+              "sha256": "68ef398d09b559c27ff110c6513cc520aec42b0498072f156671f8954a1a368c",
+              "bytes": 111453,
+              "filing_date": "2008-04-01",
+              "acceptance_utc": "2008-04-01T19:30:07.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001706524",
+      "name": "Flash Sports & Media Holdings, Inc.",
+      "pairs": [
+        {
+          "report_date": "2025-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "pril 15, 2026, the registrant had 1,128,140 shares of Common Stock outstanding. Explanatory Note Urban-gro, Inc. (the “Company”) is filing this Amendment No. 1 (this “Amendment”) to its Annual Report on Form 10-K for the fiscal year ended December 31, 2025, filed with the U.S. Securities and Exchange Commission (the “SEC”) on April 15, 2026 (the “Original Filing”), solely to (1) include a copy of the Company’s Clawback Policy (the “Clawback Policy”) as Exhibit 97.1 hereto, (2) to make corrections to the cover page, and (3) to restate Note 19 – Subsequent Events in the Notes to Consolidated Financial Statements to correct a clerical error where the name Hudson Global Ventures, LLC was incorrectly stated instead of the correct name, Agile Capital Funding, LLC. This Amendm",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001213900-26-044091",
+              "primary_document": "ea0285150-10k_urbangro.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000121390026044091/ea0285150-10k_urbangro.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2025-12-31-original.htm",
+              "sha256": "148e9a11125446d59d19788f3822ddd6ea38a8061e049fa1bbd1afcdedcf2c36",
+              "bytes": 1509325,
+              "filing_date": "2026-04-15",
+              "acceptance_utc": "2026-04-15T20:32:22.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001213900-26-046211",
+              "primary_document": "ea0287188-10ka1_urban.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000121390026046211/ea0287188-10ka1_urban.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2025-12-31-amendment.htm",
+              "sha256": "c9a20ba4a55a59659dd4623b7853f537f7d7a735f5c0f7010576809a36218e63",
+              "bytes": 1083786,
+              "filing_date": "2026-04-21",
+              "acceptance_utc": "2026-04-21T20:32:00.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2023-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "ties and Exchange Commission on April 25, 2024, as supplemented on May 7, 2024. EXPLANATORY NOTE REGARDING THE RESTATEMENT This Amendment No. 2 on Form 10-K/A (“Amendment No. 2”) is being filed to amend and restate urban-gro, Inc.’s (together with its wholly owned subsidiaries, the “Company”) Annual Report on Form 10-K for the fiscal year ended December 31, 2023 (“Original Filing”), filed with the U.S. Securities and Exchange Commission (“SEC”) on March 28, 2024 (“Original Filing Date”), as amended on April 25, 2024 on Form 10-K/A (\"Amendment No. 1\"). Amendment No. 1 was filed for the sole purpose to correct the previously filed Exhibit Index, which inadvertently did not incorporate by reference previously-filed exhibits or include a reference to the date, and the filin",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001706524-24-000014",
+              "primary_document": "ugro-20231231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000170652424000014/ugro-20231231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2023-12-31-original.htm",
+              "sha256": "0e6991cc96bf664b502c8d1b63fcc766adec1dfb43df7986e6918ba3d2f74667",
+              "bytes": 1323817,
+              "filing_date": "2024-03-28",
+              "acceptance_utc": "2024-03-28T13:00:32.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001706524-25-000008",
+              "primary_document": "ugro-20231231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000170652425000008/ugro-20231231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2023-12-31-amendment.htm",
+              "sha256": "c4b695037289f2c3f2d93243c97073270471fa48faba158a6becd60bfb69a143",
+              "bytes": 3497683,
+              "filing_date": "2025-02-18",
+              "acceptance_utc": "2025-02-18T22:10:03.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2018-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "d in the future, are incorporated by reference in certain sections of PART III. EXPLANATORY NOTE urban-gro Inc. (the “Company”) is filing this Amendment No.1 on Form 10-K/A (the “Amendment”) to amend its Annual Report on Form 10-K for the year ended December 31, 2018 (the “Form 10-K”), which was originally filed with the Securities and Exchange Commission on April 3, 2019 (the “Original Filing Date”) The Company is filing this Amendment to clarify the disclosure under Part II, Item 9A, Controls and Procedures, wherein it indicated that such controls were ineffective as of December 31, 2018. The Company’s Controls and Procedures were effective on December 31, 2018. Except for the foregoing, no other changes have been made to the Form 10-K. This Amendment speaks as of the",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001683168-19-000891",
+              "primary_document": "urbangro_10k-123118.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000168316819000891/urbangro_10k-123118.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2018-12-31-original.htm",
+              "sha256": "94688c0370063cac81df7abcd0db9116b56df7f7041ca5fb0ad98723d23875ae",
+              "bytes": 536299,
+              "filing_date": "2019-04-01",
+              "acceptance_utc": "2019-04-01T16:16:39.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001683168-20-000189",
+              "primary_document": "urbangro_10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000168316820000189/urbangro_10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1706524-2018-12-31-amendment.htm",
+              "sha256": "963ffa722d96780c990ada08dff2d0ae1a23e4619dd5a19728dd2343fda2603a",
+              "bytes": 45104,
+              "filing_date": "2020-01-21",
+              "acceptance_utc": "2020-01-21T11:01:11.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001417926",
+      "name": "INVO Fertility, Inc.",
+      "pairs": [
+        {
+          "report_date": "2025-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": ", as of June 12, 2026 was 1,786,035 . DOCUMENTS INCORPORATED BY REFERENCE None. Explanatory Note This Amendment No. 1 to Form 10-K (this “ Amendment ” or “ Amendment No. 1 ”) amends the Annual Report on Form 10-K for the fiscal year ended December 31, 2025 originally filed on June 2, 2026 (the “ Original Filing ”) by INVO Fertility, Inc., a Nevada corporation (“ INVO ,” the “ Company ,” “ we ,” or “ us ”). We are filing this Amendment to provide the information required by Part III of Form 10-K, as we did not file our definitive proxy statement within 120 days of the end of the fiscal year ended December 31, 2025. The references in the Original Filing to the incorporation by reference of our definitive proxy statement into Part III of the Original filing are hereby dele",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001493152-26-026775",
+              "primary_document": "form10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315226026775/form10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2025-12-31-original.htm",
+              "sha256": "bdcc8115a6e1a6fe10cf84fda4c3b7236b39d309c55acb31aa03de70b60d1e1f",
+              "bytes": 3620383,
+              "filing_date": "2026-06-02",
+              "acceptance_utc": "2026-06-02T12:36:15.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001493152-26-028454",
+              "primary_document": "form10-ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315226028454/form10-ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2025-12-31-amendment.htm",
+              "sha256": "2f30908730b1364d36a85838e5f3413f3745e33e6c6aed1e825ae03f45dd8509",
+              "bytes": 327065,
+              "filing_date": "2026-06-12",
+              "acceptance_utc": "2026-06-12T20:29:58.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2024-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": ", as of May 19, 2025 was 2,149,131 . DOCUMENTS INCORPORATED BY REFERENCE None . Explanatory Note This Amendment No. 1 to Form 10-K (this “Amendment” or “Amendment No. 1”) amends the Annual Report on Form 10-K for the fiscal year ended December 31, 2024 originally filed on April 30, 2025 (the “Original Filing”) by INVO Fertility, Inc., a Nevada corporation (“INVO,” the” Company,” “we,” or “us”). We are filing this Amendment to include a copy of our Clawback Policy in the exhibits as well as the required related disclosure in Part III, Item 10 – Directors, Executive Officers and Corporate Governance. Part III, Item 10 is also being amended to include disclosure on our Insider Trading Policy in accordance with Item 408(b) of Regulation S-K. In addition, Item 15 of Part IV ",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001641172-25-006726",
+              "primary_document": "form10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000164117225006726/form10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2024-12-31-original.htm",
+              "sha256": "a9b1624e6d86d3137d323d86a803d39f8b9b8fe212a6bdfe04840f686e38f36b",
+              "bytes": 2731352,
+              "filing_date": "2025-04-30",
+              "acceptance_utc": "2025-04-30T00:43:24.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001641172-25-011493",
+              "primary_document": "form10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000164117225011493/form10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2024-12-31-amendment.htm",
+              "sha256": "fd3f2e112f3589049fb40c933b5308964ffbbae6315870485b9c9363071fd0c3",
+              "bytes": 129495,
+              "filing_date": "2025-05-19",
+              "acceptance_utc": "2025-05-19T20:46:41.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2023-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": " of November 19, 2024 was 4,935,728 . DOCUMENTS INCORPORATED BY REFERENCE None. Explanatory Note This Amendment No. 3 to Form 10-K (this “Amendment” or “Amendment No. 3”) amends the Annual Report on Form 10-K for the fiscal year ended December 31, 2023 originally filed on April 16, 2024 (the “Original Filing”) and amended on April 17, 2024 (the “First Amendment”) and on April 29, 2024 (the “Second Amendment”) by NAYA Biosciences, Inc., a Nevada corporation formerly known as INVO Bioscience, Inc. (“NAYA,” the” Company,” “we,” or “us”). We are filing this Amendment to restate our financial statements as of and for the periods ending December 31, 2023, September 30, 2023, June 30, 2023, March 31, 2023, December 31, 2022, September 30, 2022, June 30, 2022, March 31, 2022, D",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001493152-24-014838",
+              "primary_document": "form10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315224014838/form10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2023-12-31-original.htm",
+              "sha256": "f09538f6d6bbb2b85dd4cfd547a3a9de37ac78181403d4c1dbe4dded30532485",
+              "bytes": 2518624,
+              "filing_date": "2024-04-16",
+              "acceptance_utc": "2024-04-16T20:50:13.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001493152-24-046808",
+              "primary_document": "form10-ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315224046808/form10-ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2023-12-31-amendment.htm",
+              "sha256": "68c1edcbb1392fc940f6da89b46137f138c20ea352a44ec28d29629a9f9868be",
+              "bytes": 2097429,
+              "filing_date": "2024-11-19",
+              "acceptance_utc": "2024-11-19T21:05:52.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2022-12-31",
+          "classification": "not_admitted",
+          "amendment_window": ". Audit Firm Id Auditor Name: Auditor Location: 2738 M&K CPAS, PLLC Houston, TX Explanatory Note This Amendment No. 2 to Form 10-K (this “Amendment” or “Amendment No. 2”) amends the Annual Report on Form 10-K for the fiscal year ended December 31, 2022 originally filed on April 17, 2023 (the “Original Filing”) and amended on April 27, 2023 (the “First Amendment”) by INVO Bioscience, Inc., a Nevada corporation (“INVO,” the” Company,” “we,” or “us”). We are filing this Amendment to include an updated consent of M&K CPA’s PLLC, our independent registered public accounting firm (the “Auditors”), to the incorporation in previously filed Registration Statements on Forms S-3 and S-8 Nos. 333-234230, 333-252228, 333-255096, 333-263239, and 333-269258 of its report dated April 1",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001493152-23-012532",
+              "primary_document": "form10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315223012532/form10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2022-12-31-original.htm",
+              "sha256": "094a272211cacd5920a92ec2c21761144570604d6dd3ea2bcbf37471738e198e",
+              "bytes": 1579393,
+              "filing_date": "2023-04-17",
+              "acceptance_utc": "2023-04-17T20:05:47.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001493152-24-011557",
+              "primary_document": "form10-ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315224011557/form10-ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2022-12-31-amendment.htm",
+              "sha256": "ddc1f4d8d8187fcff94a7916764a9a5c045fe3127d234550f497f453c4965e1d",
+              "bytes": 56670,
+              "filing_date": "2024-03-27",
+              "acceptance_utc": "2024-03-27T21:24:08.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2021-12-31",
+          "classification": "not_admitted",
+          "amendment_window": " as of March 31, 2022 was 12,089,298. DOCUMENTS INCORPORATED BY REFERENCE None. EXPLANATORY NOTE INVO Bioscience, Inc. (the “Company”) is filing this Amendment No. 1 on Form 10-K/A (“Amendment”) to its Annual Report on Form 10-K for the fiscal year ended December 31, 2021, as originally filed with the Securities and Exchange Commission on March 31,2021 (the “Original Filing”), solely to replace Exhibit 23.1 Consent of Independent Registered Public Accounting Firm included in the Original Filing with a corrected Exhibit 23.1. The Exhibit 23.1 included in the Original Filing inadvertently omitted the Registration Statement on Form S-8 (No. 333-263239) from the list of registration statements as to which consent was provided by M&K CPAs LLC. This Amendment speaks as of the",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001493152-22-008421",
+              "primary_document": "form10-k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315222008421/form10-k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2021-12-31-original.htm",
+              "sha256": "4ea52b6aebbef7c35ca9cd84356aaec104e21c5b6d10adb459ee4c7bf41b1f09",
+              "bytes": 2011848,
+              "filing_date": "2022-03-31",
+              "acceptance_utc": "2022-03-31T20:01:55.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001493152-22-009731",
+              "primary_document": "form10-ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315222009731/form10-ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2021-12-31-amendment.htm",
+              "sha256": "25d6c3f02a52fb3aeb2560d7e6f2f25b0e205bcc2fdce613503281ff786c3724",
+              "bytes": 37637,
+              "filing_date": "2022-04-12",
+              "acceptance_utc": "2022-04-12T21:22:40.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2020-12-31",
+          "classification": "not_admitted",
+          "amendment_window": ", is included herein and in our other filings with the SEC. 3 Table of Contents EXPLANATORY NOTE This Amendment No. 2 to Form 10-K (this “Amendment”) amends the Annual Report on Form 10-K for the fiscal year ended December 31, 2020 originally filed on March 30, 2021 (the “Original Filing”) and amended by Amendment No. 1 to 10-K filed on June 21, 2021 (the “Amendment”) by INVO Bioscience, Inc., a Nevada corporation (“INVO Bioscience,” “INVO,” the “Company,” “we,” or “us”). We are filing this Amendment to include management’s definitive conclusion on the effectiveness of our internal control over financial reporting in Item 9A. which was inadvertently omitted from the Report contained in the Original Filing. Except as described above and in the Amendment, no other changes",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001185185-21-000413",
+              "primary_document": "invobio20201231_10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000118518521000413/invobio20201231_10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2020-12-31-original.htm",
+              "sha256": "03b11438756cb798311f6947cf16962b550d0dc9f228a2872b63336372b53cf9",
+              "bytes": 1443350,
+              "filing_date": "2021-03-30",
+              "acceptance_utc": "2021-03-30T20:43:20.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001493152-21-016473",
+              "primary_document": "form10-ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000149315221016473/form10-ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2020-12-31-amendment.htm",
+              "sha256": "4a31862a1227e21ebf41cde49c3b84788dae2dea769c7a2db72e51ff97e8a824",
+              "bytes": 1316670,
+              "filing_date": "2021-07-08",
+              "acceptance_utc": "2021-07-08T20:56:35.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2018-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "strant’s common stock, $0.0001 par value, as of April 12, 2019 was 154,711,112. EXPLANATORY NOTE This Amendment No. 1 on Form 10-K/A (Amendment) amends INVO Bioscience, Inc.’s Annual Report on Form 10-K for the fiscal year ended December 31, 2018 (Original Filing). The purpose of this Amendment No. 1 is to: Fulfill the requirements of Part III of our Annual Report on Form 10-K, which include the following: Item 10. Directors, Executive Officers and Corporate Governance. Item 11. Executive and Director Compensation Item 12. Security Ownership of Certain Beneficial Owners and Management and Related Stockholder Matters Item 13. Certain Relationships and Related Transactions, and Director Independence Item 14. Principal Accountant Fees and Services As required by Rule 12b-1",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001185185-19-000550",
+              "primary_document": "invobio20181231_10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000118518519000550/invobio20181231_10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2018-12-31-original.htm",
+              "sha256": "9438a7d48cc2f1b36f5be5d0d27028b0ab5621345ce6f44144af14ff9dee15ae",
+              "bytes": 806969,
+              "filing_date": "2019-04-16",
+              "acceptance_utc": "2019-04-16T20:16:28.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001185185-19-000843",
+              "primary_document": "invobio20181231_10ka.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1417926/000118518519000843/invobio20181231_10ka.htm",
+              "path": "datasets/livingdocbench-v2/sec/1417926-2018-12-31-amendment.htm",
+              "sha256": "4ada755f005129355f10bd3c706adaf1d09351a7e5701be8520a77b2f87942a3",
+              "bytes": 194882,
+              "filing_date": "2019-06-03",
+              "acceptance_utc": "2019-06-03T20:05:43.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001101680",
+      "name": "DZS INC.",
+      "pairs": [
+        {
+          "report_date": "2022-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "chedules 98 Item 16. Form 10-K/A Summary 98 Index to Exhibits 99 Signatures 101 EXPLANATORY NOTE This Annual Report on Form 10-K/A as of and for the year ended December 31, 2022 includes consolidated financial statements for the years ended December 31, 2022, 2021, and 2020. The consolidated financial statements as of and for the year ended December 31, 2022 are restated. This Form 10-K/A also contains the restatement details in the notes to consolidated financial statements, primarily in Note 1, Restatement of Consolidated Financial Statements. Subsequent to the issuance of the unaudited condensed consolidated financial statements as of March 31, 2023 and as previously disclosed on June 1, 2023, the Audit Committee (the “Audit Committee”) of the Board of Directors of D",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-23-007289",
+              "primary_document": "dzsi-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000095017023007289/dzsi-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2022-12-31-original.htm",
+              "sha256": "85fba95f76772059b6291347ce6fd6f28fab9d689b176a4c233ce080ae536d30",
+              "bytes": 5036865,
+              "filing_date": "2023-03-10",
+              "acceptance_utc": "2023-03-10T21:16:56.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-24-096338",
+              "primary_document": "dzsi-20221231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000095017024096338/dzsi-20221231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2022-12-31-amendment.htm",
+              "sha256": "c9037911dd086a927e2981818733b68019eb1268955e466e3e27576b2e6e19fd",
+              "bytes": 4058994,
+              "filing_date": "2024-08-13",
+              "acceptance_utc": "2024-08-13T20:32:02.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2016-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "-affiliates of the registrant was approximately $34,173,915. US-DOCS\\94356990.1 EXPLANATORY NOTE This Amendment No. 1 to the Annual Report on Form 10-K/A (“Amendment No. 1”) of DASAN Zhone Solutions, Inc. (the “Company”) amends the Company’s Annual Report on Form 10-K for the year ended December 31, 2016 (the “Original Filing”), which was filed with the Securities and Exchange Commission on September 27, 2017. The Company is filing this Amendment No. 1 solely to furnish the Company’s eXtensible Business Reporting Language (“XBRL”) interactive data files as Exhibit 101. Except as described above, this Amendment No. 1 does not amend any information set forth in the Original Filing, and the Company has not updated disclosures included therein to reflect any events that occ",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001101680-17-000056",
+              "primary_document": "zhne-12312016x10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000110168017000056/zhne-12312016x10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2016-12-31-original.htm",
+              "sha256": "56977439ff90421c54d617e6a42949cbbc08d1da8f82a03d9a3565854143799d",
+              "bytes": 2867967,
+              "filing_date": "2017-09-27",
+              "acceptance_utc": "2017-09-27T21:29:54.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001101680-17-000062",
+              "primary_document": "dzsi-12312016x10kamended.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000110168017000062/dzsi-12312016x10kamended.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2016-12-31-amendment.htm",
+              "sha256": "de139377aa677991198490ad8d8276de8df46b91d8ee4bba0b9461de395e11ba",
+              "bytes": 212822,
+              "filing_date": "2017-09-28",
+              "acceptance_utc": "2017-09-28T20:11:10.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2015-12-31",
+          "classification": "not_admitted",
+          "amendment_window": "trant was approximately $58,498,069. DOCUMENTS INCORPORATED BY REFERENCE: None. EXPLANATORY NOTE Zhone Technologies, Inc. (the “Company,” “Zhone,” “we,” “us,” or “our”) is filing this Amendment No. 1 on Form 10-K/A (this “Amended Filing”) to amend our Annual Report on Form 10-K for the year ended December 31, 2015, which was originally filed with the Securities and Exchange Commission (“SEC”) on March 23, 2016 (the “Original Filing”). This Amended Filing is being filed solely for the purpose of including the information required in Part III (Items 10, 11, 12, 13 and 14) that was previously omitted from the Original Filing in reliance on General Instruction G(3) to Form 10-K, which provides that registrants may incorporate by reference certain information from a definiti",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0001101680-16-000060",
+              "primary_document": "zhne-12312015x10k.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000110168016000060/zhne-12312015x10k.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2015-12-31-original.htm",
+              "sha256": "2aa13c93b3e256c66fb2daf800aa5352fe90ba758ebb5b8871010e78d3310237",
+              "bytes": 1506504,
+              "filing_date": "2016-03-23",
+              "acceptance_utc": "2016-03-23T20:17:08.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0001101680-16-000072",
+              "primary_document": "partiii.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1101680/000110168016000072/partiii.htm",
+              "path": "datasets/livingdocbench-v2/sec/1101680-2015-12-31-amendment.htm",
+              "sha256": "4736355de1cb4e8113adcd7aee06507cd00efcb5a732eff429517d44bfde2b8f",
+              "bytes": 629919,
+              "filing_date": "2016-04-28",
+              "acceptance_utc": "2016-04-28T21:05:01.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cik": "0001964979",
+      "name": "ALLURION TECHNOLOGIES, INC.",
+      "pairs": [
+        {
+          "report_date": "2023-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "as of March 22, 2024 was 47,852,203 . DOCUMENTS INCORPORATED BY REFERENCE None. EXPLANATORY NOTE This Amendment No. 2 on Form 10-K/A (“Form 10-K/A”, or “Amended Annual Report on Form 10-K”) amends and restates certain items in Allurion Technologies, Inc.'s (the “Company”) Annual Report on Form 10-K, as amended, for the fiscal year ended December 31, 2023, initially filed with the Securities and Exchange Commission (the \"SEC\") on March 26, 2024 and subsequently amended on April 29, 2024 (the \"Original Form 10-K\"). In this Form 10-K/A, the Company is restating its previously issued audited consolidated financial statements as of and for the fiscal year ended December 31, 2023 as further described below. In addition, the Company previously filed (i) Amendment No. 1 to its ",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-24-036478",
+              "primary_document": "alur-20231231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017024036478/alur-20231231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1964979-2023-12-31-original.htm",
+              "sha256": "998377a3b0802c0f1c0d66910a5c25f92245eafaf6f7f2826d730728f07bd88a",
+              "bytes": 3819062,
+              "filing_date": "2024-03-26",
+              "acceptance_utc": "2024-03-26T20:39:21.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-25-111978",
+              "primary_document": "alur-20231231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017025111978/alur-20231231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1964979-2023-12-31-amendment.htm",
+              "sha256": "924cd5d2b2e8764c62bb4d881b128c34d9e618187cb98d08130cdcf04653fdb6",
+              "bytes": 5797171,
+              "filing_date": "2025-08-28",
+              "acceptance_utc": "2025-08-28T20:30:40.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        },
+        {
+          "report_date": "2024-12-31",
+          "classification": "financial_restatement",
+          "amendment_window": "s of Registrant’s common stock outstanding as of March 24, 2025 was 5,963,549 . EXPLANATORY NOTE This Amendment No. 1 on Form 10-K/A (“Form 10-K/A”) amends and restates certain items in Allurion Technologies, Inc.'s (the “Company”) Annual Report on Form 10-K for the fiscal year ended December 31, 2024, initially filed with the Securities and Exchange Commission (the \"SEC\") on March 27, 2025 (the \"Original Form 10-K\"). In this Form 10-K/A, the Company is restating its previously issued audited consolidated financial statements as of and for the fiscal year ended December 31, 2024 as further described below. In addition, the Company is filing amendments to (i) its Annual Report on Form 10-K for the fiscal year ended December 31, 2023, as amended (together with the Origina",
+          "filings": {
+            "original": {
+              "form": "10-K",
+              "accession": "0000950170-25-046063",
+              "primary_document": "alur-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017025046063/alur-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1964979-2024-12-31-original.htm",
+              "sha256": "229621a3562f9cebbece6ad66e58b28c79582aa4d6d7f01c387af51f3958096b",
+              "bytes": 5472431,
+              "filing_date": "2025-03-27",
+              "acceptance_utc": "2025-03-27T20:08:52.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            },
+            "amendment": {
+              "form": "10-K/A",
+              "accession": "0000950170-25-110133",
+              "primary_document": "alur-20241231.htm",
+              "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017025110133/alur-20241231.htm",
+              "path": "datasets/livingdocbench-v2/sec/1964979-2024-12-31-amendment.htm",
+              "sha256": "fc2a72f52857561e4edeead592ab92088fad0520c9f3370d2485f63d845085f3",
+              "bytes": 9423373,
+              "filing_date": "2025-08-19",
+              "acceptance_utc": "2025-08-19T20:30:58.000Z",
+              "clock": "edgar_acceptance_utc",
+              "pdf_moddate_used": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

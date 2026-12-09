@@ -1,0 +1,65 @@
+{
+  "protocol": "pageindex-official-exp5-1",
+  "status": "complete",
+  "dry_run": true,
+  "pageindex": "0.8.8",
+  "model": "deepseek-v4.1-flash-1017",
+  "temperature": 0,
+  "enable_thinking": false,
+  "summary_concurrency": 4,
+  "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "pinned_with": {
+    "embedding": "qwen3-vl-embedding",
+    "rerank": "qwen3-vl-rerank",
+    "note": "PageIndex local mode does not call them"
+  },
+  "budget_cny": 6.0,
+  "documents": {
+    "colpali-v2": {
+      "label": "colpali-v2",
+      "doc_id": "pi-0fad928658d34aa08c4bc4d3e5d924e5",
+      "path": "livingdocbench/2407.01449v2.pdf",
+      "pages": 20,
+      "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+      "calls": 1,
+      "prompt_tokens": 25420,
+      "completion_tokens": 1781,
+      "cny": 0.065088,
+      "wall_seconds": 9.865,
+      "reported_usage": {
+        "prompt_tokens": 25420,
+        "completion_tokens": 1781,
+        "total_tokens": 27201,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  },
+  "llm_total": {
+    "model": "deepseek-v4.1-flash-1017",
+    "call_count": 4,
+    "prompt_tokens": 39389,
+    "completion_tokens": 2264,
+    "total_tokens": 41653,
+    "cny": 0.09689,
+    "cap_cny": 6.0,
+    "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "prompt_cny_per_million": 2.0,
+    "completion_cny_per_million": 8.0
+  },
+  "query_counts": {
+    "rows": 1,
+    "not_applicable": 0,
+    "page_hit": 1,
+    "section_hit": 0,
+    "answered_scored": 1,
+    "ghost_in_answer": 0,
+    "mixed_ghost_in_answer": 0,
+    "ghost_checked": 0
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "mode": "live",
+  "limit_cny": 15.0,
+  "by_model": {
+    "deepseek-v4.1-flash-1017": {
+      "http_requests": 93,
+      "prompt_tokens": 67729,
+      "completion_tokens": 4120,
+      "estimated_cny": 0.168418,
+      "unconfirmed_requests": 0
+    }
+  },
+  "estimated_cny": 0.168418,
+  "held_and_reconciled_cny": 0.168418004,
+  "request_count": 93,
+  "attribution": "Provider charges counted once here; arm comparisons price equivalent requests.",
+  "rates_cny_per_million": {
+    "deepseek-v4.1-flash-1017": [
+      2.0,
+      8.0
+    ],
+    "qwen3-vl-embedding": [
+      1.8,
+      0.0
+    ],
+    "qwen3-vl-rerank": [
+      0.5,
+      0.0
+    ]
+  },
+  "public_rate_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "embedding_text_cny_per_million": 0.7,
+  "price_basis": "Published busy-hour rates without prompt-cache, discount or free-tier credits.",
+  "account_invoice_verified": false
+}

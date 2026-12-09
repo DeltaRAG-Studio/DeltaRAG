@@ -1,0 +1,1117 @@
+{
+  "summary": {
+    "benchmark": "LivingDocBench v2 SEC restatement",
+    "draft_only": true,
+    "formal_truth": false,
+    "blind_review_admission": false,
+    "pdf_moddate_used": false,
+    "embedder": "mock",
+    "llm_tokens": 0,
+    "account_invoice_verified": false,
+    "clock": "valid_from is the fiscal report day at UTC midnight, date precision. tx time is the filing's data.sec.gov acceptanceDateTime, frozen as the commit clock. Acceptance is not a dissemination time.",
+    "pairs": 5,
+    "look_ahead_restated_leaks": 0,
+    "look_ahead_previous_hits": 5,
+    "current_restated_hits": 5,
+    "current_superseded_v1_visible": 0,
+    "clock_match_failures": 0,
+    "arm_identity_failures": 0,
+    "incremental_v2": [
+      {
+        "doc_id": "edgar-jynt-fy2024",
+        "reuse_ratio": 0.4107,
+        "write_amplification": 0.5893271461716937,
+        "inserted": 254,
+        "expired": 227,
+        "reused": 177,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": true,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-azek-fy2023",
+        "reuse_ratio": 0.3166,
+        "write_amplification": 0.6853281853281853,
+        "inserted": 355,
+        "expired": 334,
+        "reused": 163,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-alur-fy2024",
+        "reuse_ratio": 0.4693,
+        "write_amplification": 0.5306930693069307,
+        "inserted": 536,
+        "expired": 450,
+        "reused": 474,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-ugro-fy2023",
+        "reuse_ratio": 0.1586,
+        "write_amplification": 0.8932038834951457,
+        "inserted": 260,
+        "expired": 229,
+        "reused": 33,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": true,
+        "superseded_v1_hashes_visible": 0
+      },
+      {
+        "doc_id": "edgar-mlp-fy2023",
+        "reuse_ratio": 0.3957,
+        "write_amplification": 0.60431654676259,
+        "inserted": 168,
+        "expired": 139,
+        "reused": 110,
+        "llm_tokens_used": 0,
+        "look_ahead_restated_visible": false,
+        "look_ahead_previous_visible": true,
+        "current_restated_visible": true,
+        "current_previous_visible": false,
+        "superseded_v1_hashes_visible": 0
+      }
+    ]
+  },
+  "identity": [
+    {
+      "doc_id": "edgar-jynt-fy2024",
+      "arm": "rebuild",
+      "case": "edgar-jynt-fy2024:rebuild",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-azek-fy2023",
+      "arm": "rebuild",
+      "case": "edgar-azek-fy2023:rebuild",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-alur-fy2024",
+      "arm": "rebuild",
+      "case": "edgar-alur-fy2024:rebuild",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-ugro-fy2023",
+      "arm": "rebuild",
+      "case": "edgar-ugro-fy2023:rebuild",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-mlp-fy2023",
+      "arm": "rebuild",
+      "case": "edgar-mlp-fy2023:rebuild",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-jynt-fy2024",
+      "arm": "parse_cache",
+      "case": "edgar-jynt-fy2024:parse_cache",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-azek-fy2023",
+      "arm": "parse_cache",
+      "case": "edgar-azek-fy2023:parse_cache",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-alur-fy2024",
+      "arm": "parse_cache",
+      "case": "edgar-alur-fy2024:parse_cache",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-ugro-fy2023",
+      "arm": "parse_cache",
+      "case": "edgar-ugro-fy2023:parse_cache",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "doc_id": "edgar-mlp-fy2023",
+      "arm": "parse_cache",
+      "case": "edgar-mlp-fy2023:parse_cache",
+      "passed": true,
+      "missing_count": 0,
+      "extra_count": 0,
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "arms": {
+    "rebuild": [
+      {
+        "doc_id": "edgar-jynt-fy2024",
+        "arm": "rebuild",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 404,
+          "expired": 0,
+          "total_new_units": 404,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 431,
+          "expired": 404,
+          "total_new_units": 431,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-14T00:07:44+00:00",
+          "visible_chunks": 404,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-12T00:08:31+00:00",
+          "visible_chunks": 431,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-azek-fy2023",
+        "arm": "rebuild",
+        "valid_from": "2023-09-30T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "committed_at": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 497,
+          "expired": 0,
+          "total_new_units": 497,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 518,
+          "expired": 497,
+          "total_new_units": 518,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "look_ahead": {
+          "as_known_at": "2023-11-29T17:17:41+00:00",
+          "visible_chunks": 497,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2024-06-14T11:51:19+00:00",
+          "visible_chunks": 518,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-alur-fy2024",
+        "arm": "rebuild",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 924,
+          "expired": 0,
+          "total_new_units": 924,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 1010,
+          "expired": 924,
+          "total_new_units": 1010,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-27T20:08:52+00:00",
+          "visible_chunks": 924,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-19T20:30:58+00:00",
+          "visible_chunks": 1010,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-ugro-fy2023",
+        "arm": "rebuild",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 278,
+          "expired": 0,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 309,
+          "expired": 278,
+          "total_new_units": 309,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T13:00:32+00:00",
+          "visible_chunks": 278,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-18T22:10:03+00:00",
+          "visible_chunks": 309,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-mlp-fy2023",
+        "arm": "rebuild",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 249,
+          "expired": 0,
+          "total_new_units": 249,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 278,
+          "expired": 249,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T20:23:27+00:00",
+          "visible_chunks": 249,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-20T00:44:47+00:00",
+          "visible_chunks": 278,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      }
+    ],
+    "parse_cache": [
+      {
+        "doc_id": "edgar-jynt-fy2024",
+        "arm": "parse_cache",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 404,
+          "expired": 0,
+          "total_new_units": 404,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 177,
+          "shifted": 0,
+          "inserted": 254,
+          "expired": 227,
+          "total_new_units": 431,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.4107,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.5893271461716937
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-14T00:07:44+00:00",
+          "visible_chunks": 404,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-12T00:08:31+00:00",
+          "visible_chunks": 431,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-azek-fy2023",
+        "arm": "parse_cache",
+        "valid_from": "2023-09-30T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "committed_at": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 497,
+          "expired": 0,
+          "total_new_units": 497,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.002,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 163,
+          "shifted": 0,
+          "inserted": 355,
+          "expired": 334,
+          "total_new_units": 518,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.3166,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.6853281853281853
+        },
+        "look_ahead": {
+          "as_known_at": "2023-11-29T17:17:41+00:00",
+          "visible_chunks": 497,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2024-06-14T11:51:19+00:00",
+          "visible_chunks": 518,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-alur-fy2024",
+        "arm": "parse_cache",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 924,
+          "expired": 0,
+          "total_new_units": 924,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 474,
+          "shifted": 0,
+          "inserted": 536,
+          "expired": 450,
+          "total_new_units": 1010,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.4693,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.5306930693069307
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-27T20:08:52+00:00",
+          "visible_chunks": 924,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-19T20:30:58+00:00",
+          "visible_chunks": 1010,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-ugro-fy2023",
+        "arm": "parse_cache",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 278,
+          "expired": 0,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 33,
+          "shifted": 16,
+          "inserted": 260,
+          "expired": 229,
+          "total_new_units": 309,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.1586,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.8932038834951457
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T13:00:32+00:00",
+          "visible_chunks": 278,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-18T22:10:03+00:00",
+          "visible_chunks": 309,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-mlp-fy2023",
+        "arm": "parse_cache",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 249,
+          "expired": 0,
+          "total_new_units": 249,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 110,
+          "shifted": 0,
+          "inserted": 168,
+          "expired": 139,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.3957,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.60431654676259
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T20:23:27+00:00",
+          "visible_chunks": 249,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-20T00:44:47+00:00",
+          "visible_chunks": 278,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      }
+    ],
+    "incremental": [
+      {
+        "doc_id": "edgar-jynt-fy2024",
+        "arm": "incremental",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-14T00:07:44+00:00",
+          "amendment": "2025-08-12T00:08:31+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 404,
+          "expired": 0,
+          "total_new_units": 404,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 177,
+          "shifted": 0,
+          "inserted": 254,
+          "expired": 227,
+          "total_new_units": 431,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.4107,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.5893271461716937
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-14T00:07:44+00:00",
+          "visible_chunks": 404,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-12T00:08:31+00:00",
+          "visible_chunks": 431,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-azek-fy2023",
+        "arm": "incremental",
+        "valid_from": "2023-09-30T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "committed_at": {
+          "original": "2023-11-29T17:17:41+00:00",
+          "amendment": "2024-06-14T11:51:19+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 497,
+          "expired": 0,
+          "total_new_units": 497,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.002,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 163,
+          "shifted": 0,
+          "inserted": 355,
+          "expired": 334,
+          "total_new_units": 518,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.3166,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.6853281853281853
+        },
+        "look_ahead": {
+          "as_known_at": "2023-11-29T17:17:41+00:00",
+          "visible_chunks": 497,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2024-06-14T11:51:19+00:00",
+          "visible_chunks": 518,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-alur-fy2024",
+        "arm": "incremental",
+        "valid_from": "2024-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "committed_at": {
+          "original": "2025-03-27T20:08:52+00:00",
+          "amendment": "2025-08-19T20:30:58+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 924,
+          "expired": 0,
+          "total_new_units": 924,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 474,
+          "shifted": 0,
+          "inserted": 536,
+          "expired": 450,
+          "total_new_units": 1010,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.4693,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.5306930693069307
+        },
+        "look_ahead": {
+          "as_known_at": "2025-03-27T20:08:52+00:00",
+          "visible_chunks": 924,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-08-19T20:30:58+00:00",
+          "visible_chunks": 1010,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-ugro-fy2023",
+        "arm": "incremental",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T13:00:32+00:00",
+          "amendment": "2025-02-18T22:10:03+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 278,
+          "expired": 0,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 33,
+          "shifted": 16,
+          "inserted": 260,
+          "expired": 229,
+          "total_new_units": 309,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.1586,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.8932038834951457
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T13:00:32+00:00",
+          "visible_chunks": 278,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-18T22:10:03+00:00",
+          "visible_chunks": 309,
+          "restated_visible": true,
+          "previous_visible": true,
+          "superseded_v1_hashes_visible": 0
+        }
+      },
+      {
+        "doc_id": "edgar-mlp-fy2023",
+        "arm": "incremental",
+        "valid_from": "2023-12-31T00:00:00+00:00",
+        "valid_precision": "calendar_day_utc_midnight",
+        "requested_tx": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "committed_at": {
+          "original": "2024-03-28T20:23:27+00:00",
+          "amendment": "2025-02-20T00:44:47+00:00"
+        },
+        "clock_matches_acceptance": {
+          "original": true,
+          "amendment": true
+        },
+        "versions": {
+          "original": 1,
+          "amendment": 2
+        },
+        "v1": {
+          "reused": 0,
+          "shifted": 0,
+          "inserted": 249,
+          "expired": 0,
+          "total_new_units": 249,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.0,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 1.0
+        },
+        "v2": {
+          "reused": 110,
+          "shifted": 0,
+          "inserted": 168,
+          "expired": 139,
+          "total_new_units": 278,
+          "pages_total": 1,
+          "pages_skipped": 0,
+          "reuse_ratio": 0.3957,
+          "llm_tokens_used": 0,
+          "embed_status": "READY",
+          "write_amplification": 0.60431654676259
+        },
+        "look_ahead": {
+          "as_known_at": "2024-03-28T20:23:27+00:00",
+          "visible_chunks": 249,
+          "previous_visible": true,
+          "restated_visible": false
+        },
+        "current": {
+          "as_known_at": "2025-02-20T00:44:47+00:00",
+          "visible_chunks": 278,
+          "restated_visible": true,
+          "previous_visible": false,
+          "superseded_v1_hashes_visible": 0
+        }
+      }
+    ]
+  }
+}

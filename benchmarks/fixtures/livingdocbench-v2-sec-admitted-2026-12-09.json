@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "benchmark": "LivingDocBench v2 SEC",
+  "formal_truth": false,
+  "blind_review_admission": false,
+  "clock_note": "acceptance_utc is data.sec.gov acceptanceDateTime. filing_date is the EDGAR filing calendar day. Neither is a dissemination time or a PDF ModDate.",
+  "pairs": [
+    {
+      "doc_id": "edgar-jynt-fy2024",
+      "registrant": "JOINT Corp",
+      "cik": "0001612630",
+      "report_date": "2024-12-31",
+      "classification": "financial_restatement",
+      "fact": {
+        "label": "Prepaid expenses and other current assets at December 31, 2024",
+        "previous": "1,729,079",
+        "restated": "$ 1,787,994"
+      },
+      "original": {
+        "form": "10-K",
+        "accession": "0001628280-25-012702",
+        "primary_document": "jynt-20241231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000162828025012702/jynt-20241231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1612630-2024-12-31-original.htm",
+        "sha256": "a19467bb153190d1e216093569c277b7bcbd5e1fd7748b73346e3c6820406583",
+        "bytes": 1990290,
+        "filing_date": "2025-03-14",
+        "acceptance_utc": "2025-03-14T00:07:44.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      },
+      "amendment": {
+        "form": "10-K/A",
+        "accession": "0001612630-25-000033",
+        "primary_document": "jynt-20241231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1612630/000161263025000033/jynt-20241231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1612630-2024-12-31-amendment.htm",
+        "sha256": "292c7b1743107b329a94d2f7d0414f323d3f8afca5c77bc194173561b262bdcf",
+        "bytes": 2175831,
+        "filing_date": "2025-08-12",
+        "acceptance_utc": "2025-08-12T00:08:31.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      }
+    },
+    {
+      "doc_id": "edgar-azek-fy2023",
+      "registrant": "AZEK Co Inc.",
+      "cik": "0001782754",
+      "report_date": "2023-09-30",
+      "classification": "financial_restatement",
+      "fact": {
+        "label": "Cost of sales for the year ended September 30, 2023",
+        "previous": "$932.7 million",
+        "restated": "$940.0 million"
+      },
+      "original": {
+        "form": "10-K",
+        "accession": "0000950170-23-066594",
+        "primary_document": "azek-20230930.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000095017023066594/azek-20230930.htm",
+        "path": "datasets/livingdocbench-v2/sec/1782754-2023-09-30-original.htm",
+        "sha256": "d0ba54cee77de01a04f3c44ebbd749639dcb0cc044acaa042287d2e87db141e6",
+        "bytes": 4144679,
+        "filing_date": "2023-11-29",
+        "acceptance_utc": "2023-11-29T17:17:41.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      },
+      "amendment": {
+        "form": "10-K/A",
+        "accession": "0000950170-24-073335",
+        "primary_document": "azek-20230930.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1782754/000095017024073335/azek-20230930.htm",
+        "path": "datasets/livingdocbench-v2/sec/1782754-2023-09-30-amendment.htm",
+        "sha256": "e9dd1c96f1acc812d6fe61ba7c6712e2b5c84746bd498f38ec92f8710dcc194d",
+        "bytes": 8959011,
+        "filing_date": "2024-06-14",
+        "acceptance_utc": "2024-06-14T11:51:19.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      }
+    },
+    {
+      "doc_id": "edgar-alur-fy2024",
+      "registrant": "ALLURION TECHNOLOGIES, INC.",
+      "cik": "0001964979",
+      "report_date": "2024-12-31",
+      "classification": "financial_restatement",
+      "fact": {
+        "label": "Net loss for the year ended December 31, 2024",
+        "previous": "$26.1 million",
+        "restated": "$7.2 million (as restated)"
+      },
+      "original": {
+        "form": "10-K",
+        "accession": "0000950170-25-046063",
+        "primary_document": "alur-20241231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017025046063/alur-20241231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1964979-2024-12-31-original.htm",
+        "sha256": "229621a3562f9cebbece6ad66e58b28c79582aa4d6d7f01c387af51f3958096b",
+        "bytes": 5472431,
+        "filing_date": "2025-03-27",
+        "acceptance_utc": "2025-03-27T20:08:52.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      },
+      "amendment": {
+        "form": "10-K/A",
+        "accession": "0000950170-25-110133",
+        "primary_document": "alur-20241231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1964979/000095017025110133/alur-20241231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1964979-2024-12-31-amendment.htm",
+        "sha256": "fc2a72f52857561e4edeead592ab92088fad0520c9f3370d2485f63d845085f3",
+        "bytes": 9423373,
+        "filing_date": "2025-08-19",
+        "acceptance_utc": "2025-08-19T20:30:58.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      }
+    },
+    {
+      "doc_id": "edgar-ugro-fy2023",
+      "registrant": "urban-gro, Inc.",
+      "edgar_name_on_2026_12_09": "Flash Sports & Media Holdings, Inc.",
+      "cik": "0001706524",
+      "report_date": "2023-12-31",
+      "classification": "financial_restatement",
+      "fact": {
+        "label": "Equipment systems revenue for the year ended December 31, 2023",
+        "previous": "$ 12,675,645",
+        "restated": "$ 12,720,873"
+      },
+      "original": {
+        "form": "10-K",
+        "accession": "0001706524-24-000014",
+        "primary_document": "ugro-20231231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000170652424000014/ugro-20231231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1706524-2023-12-31-original.htm",
+        "sha256": "0e6991cc96bf664b502c8d1b63fcc766adec1dfb43df7986e6918ba3d2f74667",
+        "bytes": 1323817,
+        "filing_date": "2024-03-28",
+        "acceptance_utc": "2024-03-28T13:00:32.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      },
+      "amendment": {
+        "form": "10-K/A",
+        "accession": "0001706524-25-000008",
+        "primary_document": "ugro-20231231.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1706524/000170652425000008/ugro-20231231.htm",
+        "path": "datasets/livingdocbench-v2/sec/1706524-2023-12-31-amendment.htm",
+        "sha256": "c4b695037289f2c3f2d93243c97073270471fa48faba158a6becd60bfb69a143",
+        "bytes": 3497683,
+        "filing_date": "2025-02-18",
+        "acceptance_utc": "2025-02-18T22:10:03.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      }
+    },
+    {
+      "doc_id": "edgar-mlp-fy2023",
+      "registrant": "MAUI LAND & PINEAPPLE CO INC",
+      "cik": "0000063330",
+      "report_date": "2023-12-31",
+      "classification": "financial_restatement",
+      "fact": {
+        "label": "Operating revenues for the year ended December 31, 2023, in thousands",
+        "previous": "Operating revenues $ 10,915",
+        "restated": "10,915 ( 1,626 ) 9,289"
+      },
+      "original": {
+        "form": "10-K",
+        "accession": "0001437749-24-009834",
+        "primary_document": "mlp20231231c_10k.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774924009834/mlp20231231c_10k.htm",
+        "path": "datasets/livingdocbench-v2/sec/63330-2023-12-31-original.htm",
+        "sha256": "a19634cce896668ba6192980e7a760479488a2ac79bd7fc629385fc7c0ce051b",
+        "bytes": 1231732,
+        "filing_date": "2024-03-28",
+        "acceptance_utc": "2024-03-28T20:23:27.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      },
+      "amendment": {
+        "form": "10-K/A",
+        "accession": "0001437749-25-004460",
+        "primary_document": "mlp20231231_10ka.htm",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/63330/000143774925004460/mlp20231231_10ka.htm",
+        "path": "datasets/livingdocbench-v2/sec/63330-2023-12-31-amendment.htm",
+        "sha256": "462c01e3ff279a90feb8a8ba66e7424c0cc6963275a49f52e8f777eaeab883fe",
+        "bytes": 1529576,
+        "filing_date": "2025-02-20",
+        "acceptance_utc": "2025-02-20T00:44:47.000Z",
+        "clock": "edgar_acceptance_utc",
+        "pdf_moddate_used": false
+      }
+    }
+  ]
+}

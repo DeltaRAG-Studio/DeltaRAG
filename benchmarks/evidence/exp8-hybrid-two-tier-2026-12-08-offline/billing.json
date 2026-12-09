@@ -1,0 +1,27 @@
+{
+  "mode": "offline",
+  "limit_cny": 0.0,
+  "by_model": {},
+  "estimated_cny": 0,
+  "held_and_reconciled_cny": 0,
+  "request_count": 0,
+  "attribution": "Provider charges counted once here; arm comparisons price equivalent requests.",
+  "rates_cny_per_million": {
+    "deepseek-v4.1-flash-1017": [
+      2.0,
+      8.0
+    ],
+    "qwen3-vl-embedding": [
+      1.8,
+      0.0
+    ],
+    "qwen3-vl-rerank": [
+      0.5,
+      0.0
+    ]
+  },
+  "public_rate_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "embedding_text_cny_per_million": 0.7,
+  "price_basis": "Published busy-hour rates without prompt-cache, discount or free-tier credits.",
+  "account_invoice_verified": false
+}

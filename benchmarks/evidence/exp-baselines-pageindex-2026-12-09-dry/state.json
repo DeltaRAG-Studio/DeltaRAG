@@ -1,0 +1,39 @@
+{
+  "documents": {
+    "colpali-v2": {
+      "label": "colpali-v2",
+      "doc_id": "pi-0fad928658d34aa08c4bc4d3e5d924e5",
+      "path": "livingdocbench/2407.01449v2.pdf",
+      "pages": 20,
+      "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+      "calls": 1,
+      "prompt_tokens": 25420,
+      "completion_tokens": 1781,
+      "cny": 0.065088,
+      "wall_seconds": 9.865,
+      "reported_usage": {
+        "prompt_tokens": 25420,
+        "completion_tokens": 1781,
+        "total_tokens": 27201,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "single_doc_tree-21"
+    },
+    {
+      "id": "single_doc_tree-21"
+    }
+  ],
+  "llm_calls": 4,
+  "prompt_tokens": 39389,
+  "completion_tokens": 2264
+}

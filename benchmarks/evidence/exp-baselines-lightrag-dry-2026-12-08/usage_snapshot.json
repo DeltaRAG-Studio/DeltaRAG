@@ -1,0 +1,12 @@
+{
+  "model": "deepseek-v4.1-flash-1017",
+  "call_count": 39,
+  "prompt_tokens": 192801,
+  "completion_tokens": 73760,
+  "total_tokens": 266561,
+  "cny": 0.975682,
+  "cap_cny": 6.0,
+  "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "prompt_cny_per_million": 2.0,
+  "completion_cny_per_million": 8.0
+}

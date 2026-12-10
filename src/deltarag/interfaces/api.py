@@ -49,6 +49,7 @@ from deltarag.interfaces.routers import (
     tools,
     usage,
     versions,
+    workspace_sso,
 )
 from deltarag.models import ConcurrencyConflictError
 
@@ -119,6 +120,7 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     app.include_router(system.create_router(svc, access))
     app.include_router(auth.create_router(svc, access))
     app.include_router(identity.create_router(svc, access))
+    app.include_router(workspace_sso.create_router(svc, access))
     app.include_router(im.create_router(svc, access))
     app.include_router(team.create_router(svc, access))
     app.include_router(settings.create_router(svc, access))

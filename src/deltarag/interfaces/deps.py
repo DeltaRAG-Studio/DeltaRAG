@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 def personal_skill_owner(user: dict[str, Any] | None) -> str:
-    if user and has_permission(user["effective_role"], "skills:use"):
+    if user and not user.get("sso_workspace_id") and has_permission(user["effective_role"], "skills:use"):
         return user["user_id"]
     return ""
 
@@ -163,7 +163,7 @@ class RequestAccess:
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         self._raise_user_block(status)
-        if status.get("session_is_demo") or user.get("role") == "pending":
+        if status.get("session_is_demo") or user.get("role") == "pending" or user.get("sso_workspace_id"):
             raise HTTPException(status_code=403, detail="This account cannot create a workspace.")
         chosen = plan if plan in {"personal", "team", "enterprise"} else "team"
         if user.get("role") == "admin":

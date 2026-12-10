@@ -50,6 +50,8 @@ async def open_scope(
         return SkillScope("workspace", tenant), tenant, user
     permission = "models:use" if write else "docs:read"
     tenant, user = await access.require_workspace_permission(request, workspace_id, permission)
+    if user.get("sso_workspace_id"):
+        raise HTTPException(status_code=403, detail="Personal connectors require a DeltaRAG account sign-in.")
     if write and user.get("effective_role") == "viewer":
         raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
     runtime = await load_effective_settings(service, tenant, user["user_id"])
@@ -126,17 +128,18 @@ async def importable_connectors(
     workspace_id: str,
 ) -> list[dict[str, Any]]:
     tenant, user = await access.require_workspace_permission(request, workspace_id, "docs:write")
-    runtime = await load_effective_settings(service, tenant, user["user_id"])
     rows: list[dict[str, Any]] = []
     workspace = ConnectorStore(service, SkillScope("workspace", tenant))
     rows.extend(
         public_connector(item) for item in await workspace.list() if item.get("enabled", True)
     )
-    if runtime.personal_allowed:
-        personal = ConnectorStore(service, SkillScope("personal", user["user_id"]))
-        rows.extend(
-            public_connector(item) for item in await personal.list() if item.get("enabled", True)
-        )
+    if not user.get("sso_workspace_id"):
+        runtime = await load_effective_settings(service, tenant, user["user_id"])
+        if runtime.personal_allowed:
+            personal = ConnectorStore(service, SkillScope("personal", user["user_id"]))
+            rows.extend(
+                public_connector(item) for item in await personal.list() if item.get("enabled", True)
+            )
     if user.get("role") == "admin" and has_permission(user["role"], "settings:write"):
         platform = ConnectorStore(service, PLATFORM_SKILLS)
         rows.extend(

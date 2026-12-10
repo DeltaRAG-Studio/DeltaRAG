@@ -67,6 +67,7 @@ import type {
   UserView,
   WorkspaceInvite,
   WorkspaceInviteResult,
+  WorkspaceSsoSettings,
   VersionCompareResult,
 } from "./types";
 
@@ -151,6 +152,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, msg, detail);
   }
   return (await res.json()) as T;
+}
+
+function workspaceSsoPath(tenantId: string) {
+  return `/api/v1/tenants/${encodeURIComponent(tenantId)}/sso`;
 }
 
 function workspaceApiKeysPath(workspaceId: string) {
@@ -315,8 +320,30 @@ export const api = {
       method: "DELETE",
     }),
 
+  getWorkspaceSso: (tenantId: string) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId)),
+
+  saveWorkspaceSso: (
+    tenantId: string, payload: { revision: string; issuer: string; client_id: string; client_secret: string },
+  ) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  setWorkspaceSsoEnabled: (tenantId: string, revision: string, enabled: boolean) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId) + "/enabled", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision, enabled }),
+    }),
+
+  beginWorkspaceSso: (tenantId: string, purpose: "bind" | "test") =>
+    request<{ authorization_url: string }>(workspaceSsoPath(tenantId) + "/" + purpose, { method: "POST" }),
+
   previewInvite: (token: string) =>
-    request<{ email: string; role: string; tenant_name: string; expires_at: string }>(
+    request<{ email: string; role: string; tenant_name: string; expires_at: string; sso_available?: boolean }>(
       `/api/v1/auth/invitations/preview?token=${encodeURIComponent(token)}`,
     ),
 

@@ -1,6 +1,22 @@
 import type { MessageKey } from "../../messages";
 
 export const jaAccount = {
+  "sso.title": "{workspace} · エンタープライズ SSO",
+  "sso.optional": "任意のログイン方法です。パスワードと既存の OAuth ログインは引き続き利用できます。",
+  "sso.sessionScope": "企業 SSO で利用できるのは、このワークスペースのみです。アカウントやワークスペースの管理には、従来の DeltaRAG アカウントでログインしてください。",
+  "sso.needOrigin": "プラットフォーム管理者に、認証設定で Studio の公開 URL を指定してもらってください。",
+  "sso.callback": "OIDC コールバック URL",
+  "sso.keepSecret": "保存済みのシークレットを維持する場合は空欄",
+  "sso.saveDraft": "設定を保存して再テスト",
+  "sso.saved": "下書きを保存しました。有効にする前にログインをテストしてください。",
+  "sso.test": "ログインをテスト",
+  "sso.tested": "ログインテストに成功しました",
+  "sso.enable": "任意の SSO を有効にする",
+  "sso.disable": "SSO を無効にする",
+  "sso.loginLink": "ワークスペースの SSO ログインリンク",
+  "sso.linked": "このアカウントには企業 ID が連携済みです。",
+  "sso.bind": "このアカウントに企業 ID を連携する",
+  "sso.invite": "企業 SSO で招待を承諾",
   "auth.signIn": "ログイン",
   "auth.signUp": "登録",
   "auth.signOut": "ログアウト",

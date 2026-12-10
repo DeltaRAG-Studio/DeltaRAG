@@ -22,6 +22,7 @@ import { useAuthStore } from "@/stores/authStore";
 
 import { ConnectorSettings } from "@/components/connectors/ConnectorSettings";
 import { ProfileAvatarEditor } from "./ProfileAvatarEditor";
+import { WorkspaceSsoPanel } from "./WorkspaceSsoPanel";
 
 export function ProfileTab() {
   const { t } = useI18n();
@@ -51,12 +52,13 @@ export function ProfileTab() {
   const [showPw, setShowPw] = useState(false);
 
   useEffect(() => {
-    const marker = `${searchParams.get("oauth_error") || ""}|${searchParams.get("linked") || ""}`;
-    if (!marker.replace("|", "") || announced.current === marker) return;
+    const marker = ["oauth_error", "linked", "sso_tested"].map((key) => searchParams.get(key) || "").join("|");
+    if (!marker.replace(/\|/g, "") || announced.current === marker) return;
     announced.current = marker;
     const err = searchParams.get("oauth_error");
     const linked = searchParams.get("linked");
     if (err) toast.error(err);
+    if (searchParams.get("sso_tested")) toast.success(t("sso.tested"));
     if (linked) {
       void refreshAuth();
       toast.success(t("profile.connected"));
@@ -137,6 +139,17 @@ export function ProfileTab() {
     return (
       <div className="rounded-xl border border-dashed border-hairline px-6 py-10 text-center text-xs text-fg-muted">
         {t("profile.notSignedIn")}
+      </div>
+    );
+  }
+
+  if (currentUser.sso_workspace_id && activeTenant) {
+    return (
+      <div className="space-y-4">
+        <p className="rounded-xl border border-hairline px-4 py-3 text-sm text-fg-secondary">
+          {t("sso.sessionScope")}
+        </p>
+        <WorkspaceSsoPanel key={activeTenant.tenant_id} tenant={activeTenant} />
       </div>
     );
   }
@@ -550,6 +563,10 @@ export function ProfileTab() {
           </div>
         </div>
       </section>
+      {activeTenant?.plan === "enterprise" && !demoMode
+        && currentUser.tenant_ids.includes(activeTenant.tenant_id) && (
+        <WorkspaceSsoPanel key={activeTenant.tenant_id} tenant={activeTenant} />
+      )}
       <section className="pt-6">
         <ConnectorSettings scope="personal" />
       </section>

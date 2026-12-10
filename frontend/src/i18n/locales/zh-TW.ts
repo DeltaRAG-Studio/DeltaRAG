@@ -1,6 +1,22 @@
 import type { MessageKey } from "../messages";
 
 export const zhTW: Record<MessageKey, string> = {
+  "sso.title": "{workspace} · 企業單一登入",
+  "sso.optional": "這是選用的登入方式，不會停用密碼或現有的 OAuth 登入。",
+  "sso.sessionScope": "企業登入僅適用於目前的工作區。若要管理個人帳號或工作區設定，請使用原有的 DeltaRAG 帳號登入。",
+  "sso.needOrigin": "請平台管理員先在身分設定中填寫 Studio 的公開網址。",
+  "sso.callback": "OIDC 回呼網址",
+  "sso.keepSecret": "留空以保留已儲存的密鑰",
+  "sso.saveDraft": "儲存設定並重新測試",
+  "sso.saved": "草稿已儲存。請先測試登入再啟用。",
+  "sso.test": "測試登入",
+  "sso.tested": "登入測試已通過",
+  "sso.enable": "啟用選用 SSO",
+  "sso.disable": "停用 SSO",
+  "sso.loginLink": "工作區 SSO 登入連結",
+  "sso.linked": "目前帳號已連結企業身分。",
+  "sso.bind": "將企業身分連結至目前帳號",
+  "sso.invite": "使用企業 SSO 接受邀請",
   "nav.overview": "概覽",
   "nav.chat": "對話",
   "nav.kb": "知識庫",

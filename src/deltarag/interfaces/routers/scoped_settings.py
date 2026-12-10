@@ -105,6 +105,8 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             return SkillScope("workspace", tenant)
         permission = "models:use" if kind == "defaults" else f"{kind}:use"
         tenant, user = await access.require_workspace_permission(request, workspace_id if kind == "defaults" else None, permission)
+        if user.get("sso_workspace_id"):
+            raise HTTPException(status_code=403, detail="Personal settings require a DeltaRAG account sign-in.")
         if write and user["role"] == "viewer":
             raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
         runtime = await load_effective_settings(service, tenant, user["user_id"])

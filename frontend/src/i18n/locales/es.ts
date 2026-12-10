@@ -1,6 +1,22 @@
 import type { MessageKey } from "../messages";
 
 export const es: Record<MessageKey, string> = {
+  "sso.title": "{workspace} · Inicio de sesión único empresarial",
+  "sso.optional": "Inicio de sesión opcional. La contraseña y el acceso mediante OAuth siguen disponibles.",
+  "sso.sessionScope": "El inicio de sesión empresarial solo permite acceder a este espacio. Usa tu cuenta original de DeltaRAG para administrar tu cuenta o el espacio.",
+  "sso.needOrigin": "Pide a un administrador que defina la URL pública de Studio en los ajustes de identidad.",
+  "sso.callback": "URL de redirección OIDC",
+  "sso.keepSecret": "Déjalo vacío para conservar el secreto guardado",
+  "sso.saveDraft": "Guardar la configuración y volver a probar",
+  "sso.saved": "Borrador guardado. Prueba el acceso antes de activar el SSO.",
+  "sso.test": "Probar el inicio de sesión",
+  "sso.tested": "Prueba de inicio de sesión superada",
+  "sso.enable": "Activar el SSO opcional",
+  "sso.disable": "Desactivar el SSO",
+  "sso.loginLink": "Enlace de acceso SSO del espacio",
+  "sso.linked": "Esta cuenta tiene una identidad empresarial vinculada.",
+  "sso.bind": "Vincular una identidad empresarial a esta cuenta",
+  "sso.invite": "Aceptar la invitación mediante SSO empresarial",
   "nav.overview": "Resumen",
   "nav.chat": "Chat",
   "nav.kb": "Bases de conocimiento",

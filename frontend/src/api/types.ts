@@ -1246,6 +1246,19 @@ export interface CustomSkillCreateRequest {
 
 export type UserRole = "admin" | "member" | "viewer" | "pending";
 
+export interface WorkspaceSsoSettings {
+  issuer: string;
+  client_id: string;
+  has_secret: boolean;
+  revision: string;
+  tested_at: string | null;
+  enabled: boolean;
+  linked: boolean;
+  can_manage: boolean;
+  callback_url: string;
+  login_url: string;
+}
+
 export interface TenantView {
   tenant_id: string;
   name: string;
@@ -1268,6 +1281,7 @@ export interface UserView {
   tenant_id: string;
   tenant_ids: string[];
   home_tenant_id?: string | null;
+  sso_workspace_id?: string;
   tenant_roles?: Record<string, UserRole>;
   avatar_color: string;
   avatar_url?: string;

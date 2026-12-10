@@ -1,6 +1,22 @@
 import type { MessageKey } from "../messages";
 
 export const fr: Record<MessageKey, string> = {
+  "sso.title": "{workspace} · Authentification unique d’entreprise",
+  "sso.optional": "Connexion facultative : le mot de passe et les connexions OAuth existantes restent disponibles.",
+  "sso.sessionScope": "La connexion d’entreprise est limitée à cet espace. Connectez-vous avec votre compte DeltaRAG habituel pour gérer votre compte ou cet espace.",
+  "sso.needOrigin": "Demandez à un administrateur de définir l’URL publique de Studio dans les paramètres d’identité.",
+  "sso.callback": "URL de redirection OIDC",
+  "sso.keepSecret": "Laissez vide pour conserver le secret enregistré",
+  "sso.saveDraft": "Enregistrer la configuration et refaire le test",
+  "sso.saved": "Brouillon enregistré. Testez la connexion avant d’activer le SSO.",
+  "sso.test": "Tester la connexion",
+  "sso.tested": "Test de connexion réussi",
+  "sso.enable": "Activer le SSO facultatif",
+  "sso.disable": "Désactiver le SSO",
+  "sso.loginLink": "Lien de connexion SSO de l’espace",
+  "sso.linked": "Une identité d’entreprise est liée à ce compte.",
+  "sso.bind": "Associer une identité d’entreprise à ce compte",
+  "sso.invite": "Accepter l’invitation via le SSO d’entreprise",
   "nav.overview": "Aperçu",
   "nav.chat": "Chat",
   "nav.kb": "Bases de connaissances",

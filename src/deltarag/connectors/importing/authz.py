@@ -32,11 +32,16 @@ def session_can_read(user: dict[str, Any], connector: ImportableConnector) -> bo
         return user.get("role") == "admin"
     if connector.scope_type == "workspace":
         return True
-    return connector.scope_type == "personal" and user.get("user_id") == connector.owner_user_id
+    return (
+        connector.scope_type == "personal" and not user.get("sso_workspace_id")
+        and user.get("user_id") == connector.owner_user_id
+    )
 
 
 def can_manage_watch(user: dict[str, Any] | None, watch: dict[str, Any], connector: ImportableConnector | None) -> bool:
     if user is None or account_blocked(user) or not same_workspace(user, str(watch["tenant_id"])):
+        return False
+    if user.get("sso_workspace_id") and watch.get("scope_type") == "personal":
         return False
     if user.get("role") == "admin" or user.get("user_id") == watch.get("initiator_user_id"):
         return True

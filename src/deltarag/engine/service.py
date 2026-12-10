@@ -130,6 +130,7 @@ from deltarag.providers.factory import (
 from deltarag.providers.key_pool import ProviderKeyPool
 from deltarag.providers.local_net import is_local_or_private_url, runtime_model_client
 from deltarag.providers.ollama import ollama_base_url
+from deltarag.retrieval_budget import SCAN_WORKERS, check_query, limit_searches
 from deltarag.security import SecretBox, mask_secret, validate_provider_base_url
 from deltarag.storage.adapters import (
     InMemoryEventBus,
@@ -2689,9 +2690,11 @@ class DeltaRAGService:
 
     # --- Retrieval ---
 
+    @limit_searches
     async def routed_search(
         self, *, collection_name: str, request: RoutedSearchRequest, image_bytes: bytes | None = None,
     ) -> RoutedSearchResponse:
+        check_query(request.query)
         col = await self.storage.get_collection(collection_name)
         if col is None:
             raise KeyError(f"Collection '{collection_name}' not found.")
@@ -2705,6 +2708,7 @@ class DeltaRAGService:
                 image_bytes=image_bytes,
             )
 
+    @limit_searches
     async def search(
         self,
         *,
@@ -2724,6 +2728,7 @@ class DeltaRAGService:
         structural_hop: bool = False,
         max_hop2_chunks: int = 4,
     ) -> SearchResponse:
+        check_query(query)
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         col = await self.storage.get_collection(collection_name)
@@ -2785,6 +2790,7 @@ class DeltaRAGService:
             section_changes=route.section_changes,
         )
 
+    @limit_searches
     async def search_two_hop(
         self,
         *,
@@ -2800,6 +2806,7 @@ class DeltaRAGService:
         frozen_now: datetime | None = None,
     ) -> TwoHopResult:
         """Semantic two-hop over one frozen scope. The rewriter, if any, is caller-supplied."""
+        check_query(query)
         locked = frozen_now or datetime.now(UTC)
         if temporal_mode != "point_in_time":
             await self.storage.activate_due_staged(locked)
@@ -2820,6 +2827,7 @@ class DeltaRAGService:
             frozen_now=locked,
         )
 
+    @limit_searches
     async def search_multi(
         self,
         *,
@@ -2842,6 +2850,7 @@ class DeltaRAGService:
         Pass ``health`` to receive the aggregated readiness report (status, channels,
         degradations) for the searched knowledge bases.
         """
+        check_query(query)
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         all_cols = await self.list_collections()
@@ -2898,29 +2907,34 @@ class DeltaRAGService:
         # Heterogeneous knowledge bases: each group embeds the query with its own model,
         # then results are fused by rank so scores from different vector spaces never mix.
         started = time.perf_counter()
-        group_healths: list[SearchHealth] = []
-        tasks = []
-        for engine, group_cols in groups.values():
-            group_health = SearchHealth()
-            group_healths.append(group_health)
-            tasks.append(
-                self._search_group(
-                    engine, group_cols,
-                    query=query,
-                    image_bytes=image_bytes,
-                    temporal_mode=temporal_mode,
-                    latency_mode=latency_mode,
-                    fusion_mode=fusion_mode,
-                    tree_boost_enabled=tree_boost_enabled,
-                    historical_tree_boost=historical_tree_boost,
-                    at_time=at_time,
-                    at_tx_time=at_tx_time,
-                    top_k=max(top_k, engine.rerank_candidates),
-                    lineage_ids=lineage_ids,
-                    health=group_health,
-                )
+        group_healths = [SearchHealth() for _ in groups]
+
+        async def search_group(engine, group_cols, group_health):
+            return await self._search_group(
+                engine, group_cols,
+                query=query,
+                image_bytes=image_bytes,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=max(top_k, engine.rerank_candidates),
+                lineage_ids=lineage_ids,
+                health=group_health,
             )
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        work = list(zip(groups.values(), group_healths, strict=True))
+        results = []
+        for offset in range(0, len(work), SCAN_WORKERS):
+            results.extend(await asyncio.gather(
+                *(search_group(engine, cols, group_health)
+                  for (engine, cols), group_health in work[offset:offset + SCAN_WORKERS]),
+                return_exceptions=True,
+            ))
+
         fused: list[tuple[float, str, Any]] = []
         seen: set[str] = set()
         for result in results:
@@ -2946,9 +2960,12 @@ class DeltaRAGService:
         if self.cfg.lab.routed_retrieval_default and not options.get("image_bytes") and options["top_k"] <= 30:
             started = time.perf_counter()
             route_options = {key: value for key, value in options.items() if key not in {"image_bytes", "health"}}
-            results = await asyncio.gather(*(
-                self._search_via_route(col, **route_options) for col in collections
-            ))
+            results = []
+            for offset in range(0, len(collections), SCAN_WORKERS):
+                results.extend(await asyncio.gather(*(
+                    self._search_via_route(col, **route_options)
+                    for col in collections[offset:offset + SCAN_WORKERS]
+                )))
             if all(result is not None for result in results):
                 hits = [
                     (result.collection, result.hits[rank])

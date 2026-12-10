@@ -5,16 +5,22 @@ import asyncio
 import json
 from contextvars import ContextVar
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
+from typing import Annotated
 
 import uvicorn
 
 try:
     from mcp.server.mcpserver import MCPServer as _MCPServer
     from mcp.server.mcpserver.context import Context
+    from mcp.server.mcpserver.exceptions import ToolError
 except ImportError:
     from mcp.server.fastmcp import Context
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
+    from mcp.server.fastmcp.exceptions import ToolError
+
+from pydantic import Field
 
 from deltarag.config import load_config
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
@@ -42,6 +48,19 @@ from deltarag.models import (
     SearchLatencyMode,
     SearchTemporalMode,
 )
+from deltarag.retrieval_budget import QueryBudgetError, SearchBusyError, check_query
+
+
+def _scoped_search_tool(func):
+    @wraps(func)
+    async def run(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except (QueryBudgetError, SearchBusyError) as exc:
+            raise ToolError(str(exc)) from exc
+
+    return scoped_mcp_call(run)
+
 
 mcp = _MCPServer(
     "DeltaRAG",
@@ -174,14 +193,14 @@ async def delete_document(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_scoped_search_tool
 async def search_latest(
     query: str = "",
     collection: str = "default",
     collections: list[str] | None = None,
     lineage_ids: list[str] | None = None,
     image_path: str | None = None,
-    top_k: int = 5,
+    top_k: Annotated[int, Field(ge=1, le=50)] = 5,
     mode: str = "accurate",
     fusion_mode: str = "rrf",
     tree_boost: bool = True,
@@ -204,6 +223,7 @@ async def search_latest(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["search_latest"][0], collections or [collection], host_file=bool(image_path),
     )
+    check_query(query)
     if image_path and attachments:
         raise ValueError("Use attachments or a local image_path in one request.")
     media = await decode_query_media(svc.parser, attachments)
@@ -317,7 +337,7 @@ async def search_latest(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_scoped_search_tool
 async def routed_search(
     query: str = "",
     collection: str = "default",
@@ -352,6 +372,7 @@ async def routed_search(
     svc = await _get_service()
     request = ctx.request_context.request if ctx is not None else None
     await authorize_mcp_tool(svc, request, MCP_TOOL_SCOPES["routed_search"][0], [collection])
+    check_query(query)
     if request is not None:
         enforce_demo_rate_limit(svc, request, bucket="search")
     media = await decode_query_media(svc.parser, attachments)
@@ -371,7 +392,7 @@ async def routed_search(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_scoped_search_tool
 async def time_travel_search(
     query: str,
     at_time: str,
@@ -379,7 +400,7 @@ async def time_travel_search(
     collections: list[str] | None = None,
     lineage_ids: list[str] | None = None,
     as_known_at: str | None = None,
-    top_k: int = 5,
+    top_k: Annotated[int, Field(ge=1, le=50)] = 5,
     historical_tree_boost: bool | None = None,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
@@ -395,6 +416,7 @@ async def time_travel_search(
         svc, ctx.request_context.request if ctx else None,
         MCP_TOOL_SCOPES["time_travel_search"][0], collections or [collection],
     )
+    check_query(query)
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
     if collections or attachments:

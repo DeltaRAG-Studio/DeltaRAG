@@ -25,6 +25,7 @@ from deltarag.models import (
     TreeDrilldownSection,
 )
 from deltarag.providers.base import ModalInput
+from deltarag.retrieval_budget import check_query
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc
 
@@ -171,6 +172,7 @@ async def routed_search(
     req: RoutedSearchRequest, default_fusion: FusionMode, *, change_routing: bool = False,
     image_bytes: bytes | None = None,
 ) -> RoutedSearchResponse:
+    check_query(req.query)
     start = time.perf_counter()
     ids, single = await _scope(storage, col, req)
     now = datetime.now(UTC)

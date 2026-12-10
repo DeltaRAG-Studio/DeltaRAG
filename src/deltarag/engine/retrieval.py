@@ -32,6 +32,7 @@ from deltarag.models import (
     VectorReadiness,
 )
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput
+from deltarag.retrieval_budget import SCAN_WORKERS, bounded_scan, check_query
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.cas import LocalCAS
 from deltarag.storage.sqlite import _bm25_score_rows
@@ -258,6 +259,11 @@ def potas_upper_tail_calibrate(
             cal = 0.0
         out[ch.chunk_id] = round(cal, 6)
     return out
+
+
+@bounded_scan
+async def _score_scoped_lexical(query: str, rows: list[tuple[ChunkRecord, str]]):
+    return await asyncio.to_thread(_bm25_score_rows, query, rows)
 
 
 class TemporalRetrievalEngine:
@@ -541,7 +547,8 @@ class TemporalRetrievalEngine:
                                     seen_vec_ids.add(ch.chunk_id)
 
                 if lex_candidates and query.strip():
-                    for ch, bm_sc in _bm25_score_rows(query, lex_candidates)[:recall_k]:
+                    lex_scores = await _score_scoped_lexical(query, lex_candidates)
+                    for ch, bm_sc in lex_scores[:recall_k]:
                         if ch.chunk_id not in seen_lex_ids:
                             lex_hits.append((ch.model_copy(update={"embedding": None}), bm_sc))
                             seen_lex_ids.add(ch.chunk_id)
@@ -898,6 +905,7 @@ class TemporalRetrievalEngine:
         query_embedding: tuple[list[float] | None, float, str] | None = None,
         routed_snapshot: bool = False,
     ) -> SearchResponse:
+        check_query(query)
         t_start = time.perf_counter()
         timings = SearchTimings()
         degradations: list[SearchDegradation] = []
@@ -1046,6 +1054,7 @@ class TemporalRetrievalEngine:
 
         Pass ``health`` to receive the aggregated readiness report for the searched bases.
         """
+        check_query(query)
         t0 = time.perf_counter()
         if not collections:
             return [], 0.0
@@ -1081,8 +1090,8 @@ class TemporalRetrievalEngine:
             )
 
         per_col_budget = max(top_k * 2, self.rerank_candidates)
-        tasks = [
-            self._recall_and_fuse_collection(
+        async def recall(col: CollectionInfo):
+            return await self._recall_and_fuse_collection(
                 collection=col,
                 query=query,
                 q_vec=q_vec,
@@ -1099,9 +1108,12 @@ class TemporalRetrievalEngine:
                 degradations=degradations,
                 channels=channels,
             )
-            for col in collections
-        ]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+        results = []
+        for offset in range(0, len(collections), SCAN_WORKERS):
+            results.extend(await asyncio.gather(
+                *(recall(col) for col in collections[offset:offset + SCAN_WORKERS]),
+                return_exceptions=True,
+            ))
 
         # Combine per-collection ranked lists with uniform cross-collection rank fusion
         global_pool: list[dict[str, Any]] = []

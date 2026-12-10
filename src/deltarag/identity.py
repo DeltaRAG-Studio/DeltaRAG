@@ -13,11 +13,17 @@ import ssl
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from typing import Any
-from urllib.parse import urlencode, urlparse
+from urllib.parse import parse_qsl, urlencode
 
 import httpx
 
 from deltarag import mail_templates
+from deltarag.platform_oauth import (
+    CUSTOM_IDENTITY_FIELDS,
+    custom_config_error,
+    custom_endpoint,
+    custom_endpoints,
+)
 from deltarag.storage.base import StorageBackend
 
 render_invite_email = mail_templates.render_invite_email
@@ -61,14 +67,6 @@ def default_identity_config() -> dict[str, Any]:
 _CUSTOM_ID = re.compile(r"^oc_[a-z0-9]{8,16}$")
 
 
-def _http_url(value: str) -> str:
-    text = value.strip()
-    parsed = urlparse(text)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        return ""
-    return text[:300]
-
-
 def _clean_custom(raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
@@ -88,9 +86,9 @@ def _clean_custom(raw: Any) -> list[dict[str, Any]]:
                 "enabled": bool(item.get("enabled")),
                 "client_id": str(item.get("client_id") or "")[:200],
                 "client_secret": str(item.get("client_secret") or ""),
-                "authorize_url": _http_url(str(item.get("authorize_url") or "")),
-                "token_url": _http_url(str(item.get("token_url") or "")),
-                "userinfo_url": _http_url(str(item.get("userinfo_url") or "")),
+                **{key: str(item.get(key) or "") for key in CUSTOM_IDENTITY_FIELDS[1:]},
+                "identity_namespace": str(item.get("identity_namespace") or ""),
+                "token_auth_method": str(item.get("token_auth_method") or "client_secret_post"),
                 "scopes": str(item.get("scopes") or "openid email profile")[:200],
                 "icon_url": str(item.get("icon_url") or "")[:300],
             }
@@ -103,14 +101,16 @@ def new_custom_id() -> str:
 
 
 async def load_identity(storage: StorageBackend) -> dict[str, Any]:
+    config, _ = await load_identity_version(storage)
+    return config
+
+
+async def load_identity_version(storage: StorageBackend) -> tuple[dict[str, Any], datetime | None]:
     row = await storage.get_setting(IDENTITY_CONFIG_KEY)
-    base = default_identity_config()
-    if not row:
-        return base
-    data, _ = row
-    if not isinstance(data, dict):
-        return base
+    data, version = row if row else ({}, None)
     merged = default_identity_config()
+    if not isinstance(data, dict):
+        return merged, version
     merged["public_base_url"] = str(data.get("public_base_url") or "").rstrip("/")
     merged["state_secret"] = str(data.get("state_secret") or "")
     oauth = data.get("oauth") if isinstance(data.get("oauth"), dict) else {}
@@ -138,7 +138,7 @@ async def load_identity(storage: StorageBackend) -> dict[str, Any]:
         "require_verification": bool(smtp.get("enabled") and smtp.get("require_verification")),
         "allow_password_reset": bool(smtp.get("enabled") and smtp.get("allow_password_reset")),
     }
-    return merged
+    return merged, version
 
 
 async def save_identity(storage: StorageBackend, config: dict[str, Any]) -> None:
@@ -166,6 +166,10 @@ def public_identity(config: dict[str, Any], *, base_url: str) -> dict[str, Any]:
             "authorize_url": item["authorize_url"],
             "token_url": item["token_url"],
             "userinfo_url": item["userinfo_url"],
+            "issuer": item["issuer"],
+            "jwks_url": item["jwks_url"],
+            "token_auth_method": item["token_auth_method"],
+            "configuration_error": custom_config_error(item) if item.get("enabled") else "",
             "scopes": item["scopes"],
             "icon_url": item["icon_url"],
             "callback_url": f"{root}/api/v1/auth/oauth/{item['id']}/callback" if root else "",
@@ -232,17 +236,25 @@ def apply_identity_update(current: dict[str, Any], patch: dict[str, Any]) -> dic
         smtp["password"] = str(smtp_patch["password"])
     oauth_patch = patch.get("oauth") if isinstance(patch.get("oauth"), dict) else {}
     if isinstance(oauth_patch.get("custom"), list):
+        if len(oauth_patch["custom"]) > 20:
+            raise ValueError("At most 20 custom OAuth providers can be configured.")
         previous = {row["id"]: row for row in updated["oauth"].get("custom") or []}
+        seen: set[str] = set()
         staged: list[dict[str, Any]] = []
         for raw in oauth_patch["custom"]:
             if not isinstance(raw, dict):
                 continue
             pid = str(raw.get("id") or "")
-            if not _CUSTOM_ID.fullmatch(pid):
-                pid = new_custom_id()
             prev = previous.get(pid, {})
+            if not prev:
+                pid = new_custom_id()
+            if pid in seen:
+                raise ValueError("Duplicate custom OAuth provider.")
+            seen.add(pid)
             name = str(raw.get("name") or "").strip()[:40]
             if len(name) < 2:
+                if raw.get("enabled"):
+                    raise ValueError("Give each enabled custom OAuth provider a name.")
                 continue
             secret = str(raw.get("client_secret") or "").strip()
             if raw.get("clear_secret"):
@@ -254,16 +266,36 @@ def apply_identity_update(current: dict[str, Any], patch: dict[str, Any]) -> dic
                     "id": pid,
                     "name": name,
                     "enabled": bool(raw.get("enabled")),
-                    "client_id": str(raw.get("client_id") or prev.get("client_id") or ""),
+                    "client_id": str(raw.get("client_id", prev.get("client_id")) or "").strip(),
                     "client_secret": secret,
-                    "authorize_url": str(raw.get("authorize_url") or ""),
-                    "token_url": str(raw.get("token_url") or ""),
-                    "userinfo_url": str(raw.get("userinfo_url") or ""),
-                    "scopes": str(raw.get("scopes") or "openid email profile"),
+                    **{key: str(raw.get(key, prev.get(key)) or "").strip() for key in CUSTOM_IDENTITY_FIELDS[1:]},
+                    "token_auth_method": str(raw.get("token_auth_method", prev.get("token_auth_method"))
+                                             or "client_secret_post"),
+                    "scopes": str(raw.get("scopes", prev.get("scopes")) or "openid email profile").strip(),
                     "icon_url": str(raw.get("icon_url") or prev.get("icon_url") or ""),
                 }
             )
-        updated["oauth"]["custom"] = _clean_custom(staged)
+        custom = _clean_custom(staged)
+        for item in custom:
+            prev = previous.get(item["id"], {})
+            if item["enabled"]:
+                custom_endpoints(item)
+                if any(item.get(key) != prev.get(key) for key in (*CUSTOM_IDENTITY_FIELDS, "scopes")):
+                    item["identity_namespace"] = secrets.token_hex(16)
+                else:
+                    item["identity_namespace"] = prev.get("identity_namespace") or secrets.token_hex(16)
+                if problem := custom_config_error(item):
+                    raise ValueError(problem)
+            else:
+                # An operator must be able to disable an existing bad configuration.
+                # New or changed nonempty endpoints never accept insecure URLs.
+                for field in CUSTOM_IDENTITY_FIELDS[1:]:
+                    value = item[field]
+                    if value and value != prev.get(field):
+                        custom_endpoint(value, field)
+                if all(item.get(key) == prev.get(key) for key in (*CUSTOM_IDENTITY_FIELDS, "scopes")):
+                    item["identity_namespace"] = prev.get("identity_namespace", "")
+        updated["oauth"]["custom"] = custom
     return updated
 
 
@@ -278,7 +310,7 @@ def public_providers(config: dict[str, Any]) -> dict[str, Any]:
         "custom": [
             {"id": item["id"], "name": item["name"], "has_icon": bool(item.get("icon_url"))}
             for item in config["oauth"].get("custom") or []
-            if item.get("enabled") and item.get("client_id") and item.get("authorize_url")
+            if item.get("enabled") and not custom_config_error(item)
         ],
     }
 
@@ -328,10 +360,8 @@ def provider_ready(config: dict[str, Any], provider: str) -> dict[str, Any]:
     label = str(item.get("name") or provider)
     if not item.get("enabled") or not item.get("client_id") or not item.get("client_secret"):
         raise ValueError(f"{label} sign-in is not configured.")
-    if provider not in _OAUTH and not (
-        item.get("authorize_url") and item.get("token_url") and item.get("userinfo_url")
-    ):
-        raise ValueError(f"{label} is missing an OAuth endpoint.")
+    if provider not in _OAUTH and (problem := custom_config_error(item)):
+        raise ValueError(problem)
     return item
 
 
@@ -343,6 +373,8 @@ def authorize_url(
     state: str,
     authorize_endpoint: str = "",
     scopes: str = "",
+    nonce: str = "",
+    code_challenge: str = "",
 ) -> str:
     if provider == "github":
         query = urlencode(
@@ -369,69 +401,20 @@ def authorize_url(
         return f"https://accounts.google.com/o/oauth2/v2/auth?{query}"
     if not authorize_endpoint:
         raise ValueError("This provider has no authorization URL.")
-    query = urlencode(
-        {
-            "client_id": client_id,
-            "redirect_uri": redirect_uri,
-            "response_type": "code",
-            "scope": scopes or "openid email profile",
-            "state": state,
-        }
-    )
-    joiner = "&" if "?" in authorize_endpoint else "?"
-    return f"{authorize_endpoint}{joiner}{query}"
-
-
-async def _exchange_standard(
-    client: httpx.AsyncClient,
-    *,
-    token_url: str,
-    userinfo_url: str,
-    client_id: str,
-    client_secret: str,
-    code: str,
-    redirect_uri: str,
-) -> dict[str, str]:
-    body = {
-        "grant_type": "authorization_code",
-        "code": code,
-        "redirect_uri": redirect_uri,
+    endpoint, _, existing = authorize_endpoint.partition("?")
+    controlled = {
         "client_id": client_id,
-        "client_secret": client_secret,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": scopes or "openid email profile",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256" if code_challenge else "",
     }
-    token_res = await client.post(token_url, data=body, headers={"Accept": "application/json"})
-    if token_res.status_code >= 400:
-        token_res = await client.post(
-            token_url,
-            data={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri},
-            headers={"Accept": "application/json"},
-            auth=(client_id, client_secret),
-        )
-    token_res.raise_for_status()
-    access = str(token_res.json().get("access_token") or "")
-    if not access:
-        raise ValueError("The provider did not return an access token.")
-    info = await client.get(
-        userinfo_url,
-        headers={"Authorization": f"Bearer {access}", "Accept": "application/json"},
-    )
-    info.raise_for_status()
-    profile = info.json()
-    if not isinstance(profile, dict):
-        raise TypeError("The provider userinfo response was not an object.")
-    if profile.get("email_verified") is False:
-        raise ValueError("The provider has not verified this email address.")
-    email = str(profile.get("email") or profile.get("mail") or "").lower()
-    if "@" not in email:
-        raise ValueError("The provider did not return an email address.")
-    subject = str(profile.get("sub") or profile.get("id") or email)
-    username = str(profile.get("name") or profile.get("preferred_username") or email.split("@", 1)[0])
-    return {
-        "subject": subject[:200],
-        "email": email,
-        "username": username[:80] or "User",
-        "avatar_url": str(profile.get("picture") or profile.get("avatar_url") or ""),
-    }
+    query = [(key, value) for key, value in parse_qsl(existing, keep_blank_values=True) if key not in controlled]
+    query.extend((key, value) for key, value in controlled.items() if value)
+    return f"{endpoint}?{urlencode(query)}"
 
 
 async def exchange_oauth(
@@ -441,20 +424,10 @@ async def exchange_oauth(
     client_secret: str,
     code: str,
     redirect_uri: str,
-    token_url: str = "",
-    userinfo_url: str = "",
 ) -> dict[str, str]:
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        if provider not in {"github", "google"}:
-            return await _exchange_standard(
-                client,
-                token_url=token_url,
-                userinfo_url=userinfo_url,
-                client_id=client_id,
-                client_secret=client_secret,
-                code=code,
-                redirect_uri=redirect_uri,
-            )
+    if provider not in _OAUTH:
+        raise ValueError("Unknown built-in OAuth provider.")
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
         if provider == "github":
             token_res = await client.post(
                 "https://github.com/login/oauth/access_token",

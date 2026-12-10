@@ -500,6 +500,7 @@ class RBACManager:
                 "user_id": user_rec["user_id"],
                 "tenant_id": user_rec["tenant_id"],
                 "created_at": now.isoformat(),
+                "auth_method": "password",
                 "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
             }
             commit()
@@ -1356,7 +1357,8 @@ class RBACManager:
         await self._mutate(update)
 
     def _issue_session(
-        self, state: dict[str, Any], user_rec: dict[str, Any], *, remember_me: bool = True
+        self, state: dict[str, Any], user_rec: dict[str, Any], *,
+        remember_me: bool = True, auth_method: str = "",
     ) -> str:
         now = datetime.now(UTC)
         base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
@@ -1366,6 +1368,7 @@ class RBACManager:
             "user_id": user_rec["user_id"],
             "tenant_id": user_rec.get("tenant_id") or "default",
             "created_at": now.isoformat(),
+            "auth_method": auth_method,
             "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
         }
         return raw_token
@@ -1453,6 +1456,26 @@ class RBACManager:
 
         return await self._mutate(update)
 
+    def _recent_oauth_binding_user(
+        self, state: dict[str, Any], token: str,
+    ) -> dict[str, Any]:
+        message = "Sign in again with a password or passkey before linking a custom provider."
+        user = self._session_user(state, token)
+        session = state["sessions"][_token_digest(token)]
+        if (
+            session.get("auth_method") not in {"password", "passkey"}
+            or str(session.get("created_at") or "") <= (datetime.now(UTC) - timedelta(minutes=15)).isoformat()
+            or access_state(user) != "active"
+            or required_terms(user)
+        ):
+            raise PermissionError(message)
+        return user
+
+    async def recent_oauth_binding_user(self, token: str) -> str:
+        if not await self.resolve_session(token):
+            raise PermissionError("Sign in before linking an identity provider.")
+        return self._recent_oauth_binding_user(await self._load(), token)["user_id"]
+
     async def complete_oauth(
         self,
         *,
@@ -1462,18 +1485,25 @@ class RBACManager:
         username: str,
         avatar_url: str = "",
         bind_user_id: str | None = None,
+        bind_session_token: str = "",
+        custom_email_verified: bool = False,
         invite_token: str = "",
         join_token: str = "",
     ) -> tuple[dict[str, Any], str]:
         clean_email = email.strip().lower()
         clean_subject = subject.strip()
-        known = provider in {"github", "google"} or provider.startswith("oc_")
-        if not known or not clean_subject or "@" not in clean_email:
+        custom = provider.startswith("oc_")
+        if custom:
+            if not re.fullmatch(r"v2:[0-9a-f]{64}", clean_subject):
+                raise ValueError("Re-link this account with the current custom provider configuration.")
+        elif provider not in {"github", "google"} or not clean_subject or "@" not in clean_email:
             raise ValueError("The identity provider did not return a usable account.")
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> tuple[dict[str, Any], str]:
             owner = self._user_by_oauth(state, provider, clean_subject)
             if bind_user_id:
+                if custom and self._recent_oauth_binding_user(state, bind_session_token)["user_id"] != bind_user_id:
+                    raise PermissionError("Your session changed. Start account linking again.")
                 target = next((u for u in state["users"] if u["user_id"] == bind_user_id), None)
                 if not target or not target.get("is_active", True):
                     raise PermissionError("Sign in again before linking this account.")
@@ -1486,12 +1516,17 @@ class RBACManager:
                 commit()
                 return self._public_user(target), token
             if owner:
-                owner["email_verified"] = True
+                if not custom:
+                    owner["email_verified"] = True
                 token = self._issue_session(state, owner)
                 commit()
                 return self._public_user(owner), token
+            if custom and (not custom_email_verified or "@" not in clean_email):
+                raise PermissionError("A verified provider email is required to create an account.")
             existing = next((u for u in state["users"] if u["email"] == clean_email), None)
             if existing:
+                if custom:
+                    raise PermissionError("Sign in to the existing account and link this provider from Profile.")
                 self._attach_oauth(existing, provider, clean_subject, clean_email)
                 existing["email_verified"] = True
                 token = self._issue_session(state, existing)
@@ -1713,7 +1748,7 @@ class RBACManager:
                 raise PermissionError("This passkey was rejected because its signature counter did not advance.")
             if sign_count > 0:
                 item["sign_count"] = sign_count
-            token = self._issue_session(state, user)
+            token = self._issue_session(state, user, auth_method="passkey")
             commit()
             return self._public_user(user), token
 

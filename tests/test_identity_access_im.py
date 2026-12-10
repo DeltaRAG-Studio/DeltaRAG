@@ -265,6 +265,8 @@ def test_custom_oauth_keeps_secret_and_builds_authorize_url() -> None:
                         "authorize_url": "https://id.example/authorize",
                         "token_url": "https://id.example/token",
                         "userinfo_url": "https://id.example/userinfo",
+                        "issuer": "https://id.example",
+                        "jwks_url": "https://id.example/keys",
                     }
                 ]
             }
@@ -284,6 +286,8 @@ def test_custom_oauth_keeps_secret_and_builds_authorize_url() -> None:
                         "authorize_url": "https://id.example/authorize",
                         "token_url": "https://id.example/token",
                         "userinfo_url": "https://id.example/userinfo",
+                        "issuer": "https://id.example",
+                        "jwks_url": "https://id.example/keys",
                     }
                 ]
             }

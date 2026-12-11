@@ -97,6 +97,36 @@ arguments["query"] = "找出使用相同图表的文档"
 在 Studio 聊天输入框中可选取、粘贴或拖入文件。模型调用内置 `search_latest` 时，服务端直接传入本轮附件。
 可用 `use_attached_image` 和 `use_attached_files` 分别控制视觉及文档文本输入。
 
+## Codex CLI 带图查询
+
+Codex 的 `--image` 把图片附到提示中，不等于给已配置的 MCP 工具填入 `attachments`。
+如果要让工具实际用图搜索，可用本地 stdio 转发脚本。启动时由操作者指定一张本地图、
+目标知识库和可信的 Studio MCP 地址；模型只传查询文字及历史时间。脚本读取选定文件，
+调用已有的 Streamable HTTP 工具，不会把 Base64 放入模型的工具参数，也不向知识库入库。
+
+在仓库执行 `uv sync --locked` 安装依赖，从密钥管理器把具备 `search:read` 和
+`time_travel:read` 的工作区 Key 注入环境变量 `DELTARAG_API_KEY`。把示例中的绝对路径和
+URL 换成自己的值；两处图片路径选用同一张图。下面只为本次执行配置 MCP，不修改 Codex 的持久配置。
+
+```bash
+codex exec --ephemeral --sandbox read-only --image /absolute/path/chart.png \
+  -c 'mcp_servers.deltarag_image.command="/absolute/path/DeltaRAG/.venv/bin/python"' \
+  -c 'mcp_servers.deltarag_image.args=["/absolute/path/DeltaRAG/scripts/codex_mcp_image.py","--url","https://studio.example.test/mcp","--collection","default","--image","/absolute/path/chart.png"]' \
+  -c 'mcp_servers.deltarag_image.env_vars=["DELTARAG_API_KEY"]' \
+  -c 'mcp_servers.deltarag_image.tools.search_latest.approval_mode="approve"' \
+  -c 'mcp_servers.deltarag_image.tools.time_travel_search.approval_mode="approve"' \
+  -- '用 deltarag_image 先按图查询现行，再查询 2020-06-01T00:00:00Z 的历史。报告引用版本和页码。'
+```
+
+只想把图交给 DeltaRAG 而不附入模型提示时，省略最外层的 `--image`，保留脚本参数中的选图。
+转发只支持单图（至多 6 MiB），只暴露 `search_latest` 和 `time_travel_search`；选择其他图片时
+重新运行。查询 Key 仍是只读，回查证据页可使用具备该知识库阅读权限的 Studio 会话。
+
+维护者验证：`uv run pytest -q tests/test_mcp_multimodal_http.py tests/test_codex_mcp_image.py`。
+企业栈 CI 同时运行 SQLite 和真实 PostgreSQL。若要另测真实 Codex 客户端，设置
+`DELTARAG_TEST_CODEX_BIN` 为已登录的 Codex 二进制路径，再加 `-s -k real_codex_cli`；
+独立测试服务只处理合成图和两版测试 PDF，输出收到的图片哈希以及成功回查的版本和页码。
+
 ## Studio 接入外部 MCP
 
 如外部服务测试显示 0 个工具，先查看连接详情。若详情包含 `DNS returned proxy Fake-IP`，为运行

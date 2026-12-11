@@ -130,7 +130,7 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] Exp 8B 整棵书签骨架终排在 65 道非差分题上将 Section Hit@5 从 `56.92%` 提到 `89.23%`，Page Recall@5 为 `72.31%`，差分为 `5/7`。单文档 `N=1` 修复弃权，10/10 有引用。与 PageIndex 的章节配对差 −4.62 pp，95% CI [−12.31, +3.08]。见 [Exp 8B](EXP8B_HYBRID_V2_2026-12-09.md)。
 - [x] RAGFlow 1.0 核查公开增量重分块与内容哈希路径。材料未给出等价的文档双时态查询契约，本轮采用文献对照。见 [RAGFlow 增量边界](EXP_BASELINES_RAGFLOW_INCREMENTAL_2026-12-09.md)。
 - [x] 在同批五对 SEC 摘录上实跑 Graphiti OSS 0.29.2 + Kuzu 0.11.3，十次写入 196 请求，61,860 生成 token，公开牌价估算 ¥0.1598246。目标原值与修正值的事实边覆盖均为 0/5，因此无法判定时态正确性，`account_invoice_verified: false`。见 [Graphiti 基线](EXP_BASELINES_GRAPHITI_2026-12-09.md)。
-- [x] 在本地 MPS 上实跑官方 **ColQwen2 v1.0**（`colpali-engine 0.3.18`）对 Exp 3 冻结的 180 页 / 216 题做页级 MaxSim 检索。整库索引 `409.2 s`、`148.0 KB/页`，页级 Recall@4 总体 `81.10%`、nDCG@5 `67.70%`；文本搜图与图搜图分别高出 DeltaRAG 页臂 `12.5` 与 `16.0` pp，图文联合 RRF 低 `4.1` pp。显式 eager 注意力在 MPS + FP16 下产出全 NaN，已改为 sdpa 并加入编码有限性校验。见 [ColQwen2 基线](EXP_BASELINES_COLPALI_2026-12-09.md)。
+- [x] 在本地 MPS 上实跑官方 **ColQwen2 v1.0**（`colpali-engine 0.3.18`）对 Exp 3 冻结的 180 页 / 216 题做页级 MaxSim 检索。整库索引 `409.2 s`、`148.0 KB/页`，页级 Recall@4 总体 `81.10%`、nDCG@5 `67.70%`；文本搜图与图搜图分别高出 DeltaRAG 页臂 `12.5` 与 `16.0` pp，图文联合 RRF 低 `4.1` pp。同一协议续跑 **ViDoRe TAT-DQA 全量**（277 页 / 1,663 题）：索引 `879.3 s`、`192.7 KB/页`，Recall@4 `88.3%`、nDCG@5 `80.6%`，高出 DeltaRAG 精排臂 `10.0` 与 `8.0` pp，说明密集财报页上页级多向量仍是单向量页嵌入的上限参照。显式 eager 注意力在 MPS + FP16 下产出全 NaN，已改为 sdpa 并加入编码有限性校验。见 [ColQwen2 基线](EXP_BASELINES_COLPALI_2026-12-09.md)。
 
 通过条件为现行和历史模式的目录、片段、引用版本严格一致，并能量化目录树相对无树基线的独立收益。
 

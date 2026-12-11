@@ -1,0 +1,27 @@
+{
+  "corpus": {
+    "pages": 277,
+    "queries": 1663,
+    "relevant_per_query": "1 for every query"
+  },
+  "metrics": {
+    "potas": {
+      "page_recall_at_4": 0.6355983162958508,
+      "ndcg_at_5": 0.5551479084416169,
+      "median_latency_s": 0.24227
+    },
+    "potas_rerank": {
+      "page_recall_at_4": 0.782922429344558,
+      "ndcg_at_5": 0.7255013261853288,
+      "median_latency_s": 23.00496
+    },
+    "colqwen2_maxsim": {
+      "page_recall_at_4": 0.8833433553818401,
+      "ndcg_at_5": 0.8056455235185807,
+      "median_latency_s": 0.07809716599876992
+    }
+  },
+  "colqwen2_index_wall_s": 879.3214609169991,
+  "colqwen2_kb_per_page": 192.74766787003608,
+  "boundary": "Both methods rank the same 277 pages for the same 1,663 queries and are scored by one metric function. DeltaRAG arms read an archived DashScope run; ColQwen2 ran locally on MPS, so the latency columns are not like-for-like hardware."
+}

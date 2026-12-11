@@ -2,15 +2,18 @@
   "algorithm": "SHA-256",
   "files": {
     "comparison.json": "448ba6e379b8e89d6c31f552ae1b609071f362e61756932ddbee11b290ce7c44",
+    "comparison_tatdqa.json": "425ee83967cd5bbfa5e27521b7825f6ad7bc54acb25ddac5c41e80ddaf271c37",
     "dry-run.json": "3681961ceb3d01dc5a04c517568313dcc70d06c0a5bd7dc843c48cfd264a0b87",
     "exp3.json": "0b076c0a1fa9d97930e2f02d9e2fdc594b8b056171a7bbf1eb2225028241d1bf",
-    "page_recall_comparison.pdf": "fd1e9f79a1438e433beb29a4150b0d77830ffa5fbe7320c53cd1250ff3bf22c8"
+    "page_recall_comparison.pdf": "fd1e9f79a1438e433beb29a4150b0d77830ffa5fbe7320c53cd1250ff3bf22c8",
+    "tatdqa.json": "dc0f3fda05ff5c89f14fd2d245e5cdb16dc7b4cb8e2b51d400036348604be779",
+    "tatdqa_comparison.pdf": "ae3ee6df811109feaf1e46e628c890a94de7c1ea7357c5e83c7a7750bce9a16b"
   },
   "sources": {
-    "benchmarks/fixtures/multimodal-e2e-frozen.json": "17744a5ef419e48a15c427219fe6b5ba089a6a1915c046d037b6ba426f5dc649",
-    "benchmarks/evidence/multimodal-e2e-2026-12-06/formal-docling/per_query.jsonl.gz": "f9b601142fb3b8791020b6c85719bddd45df704d2eb9919c7befb75747d2e0a4",
+    "benchmarks/evidence/full-retrieval-2026-12-06/tatdqa/per_query.jsonl.gz": "10a466da1bd15dc95138bc5e540f2c0059a8e89357a81297861d0d8d8d1d1f63",
     "benchmarks/run_colpali_baseline.py": "8f7106392ab9273b6b2cb2b3285410efd5b49d177d10c7526b41374e44d1feb9",
     "benchmarks/colpali_baseline_data.py": "7535456d37a3fea5bfa0510fa09a01a263f669be4a14f23e4ed453b22eff83a6",
-    "benchmarks/plot_research_closeout.py": "8b30fd98733756a4aff2d0236939f04bb44220afbc108a6e6afac4e4dc39ca6b"
+    "benchmarks/tatdqa_comparison.py": "c74e668491a4bae72382a2a1805a8c4dcf6e94ab01725a9eec34976c2f459a19",
+    "benchmarks/plot_research_closeout.py": "92300305bdf7a04942a226897cc10c2e693a0686b6f440c0421a6cc93297a4b4"
   }
 }

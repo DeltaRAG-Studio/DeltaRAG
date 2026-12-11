@@ -17,6 +17,7 @@ from colpali_baseline_data import EXP3, ROOT
 from matplotlib.patches import Patch
 from research_closeout_evidence import manifest, write_json
 from run_colpali_baseline import metrics
+from tatdqa_comparison import TATDQA_DELTA, compare
 
 EXP3_DELTA = ROOT / "benchmarks/evidence/multimodal-e2e-2026-12-06/formal-docling/per_query.jsonl.gz"
 
@@ -115,15 +116,62 @@ def visual(directory: Path) -> None:
                          ROOT / "benchmarks/colpali_baseline_data.py", Path(__file__).resolve()])
 
 
+def tatdqa(directory: Path) -> None:
+    payload = json.loads((directory / "tatdqa.json").read_text())
+    if not payload["executed"]:
+        raise ValueError("The measured TAT-DQA arm is required")
+    result = compare(payload["result"])
+    write_json(directory / "comparison_tatdqa.json", result)
+    series = (
+        ("potas", "#8a9aac", "DeltaRAG | PoTAS, no rerank"),
+        ("potas_rerank", "#364a81", "DeltaRAG | PoTAS + Qwen3-VL rerank"),
+        ("colqwen2_maxsim", "#00877d", "ColQwen2 v1.0 | MaxSim"),
+    )
+    figure, (quality, speed) = plt.subplots(
+        1, 2, figsize=(10.4, 4.0), layout="constrained", gridspec_kw={"width_ratios": [1.55, 1]}
+    )
+    names = ("page_recall_at_4", "ndcg_at_5")
+    for offset, (arm, color, label) in zip((-0.26, 0.0, 0.26), series, strict=True):
+        values = [result["metrics"][arm][name] for name in names]
+        bars = quality.bar([i + offset for i in range(2)], values, width=0.24, color=color,
+                           label=label)
+        quality.bar_label(bars, labels=[f"{value:.1%}" for value in values], fontsize=8, padding=2)
+    quality.set(title="TAT-DQA | 1,663 queries over 277 pages", ylabel="Score",
+                ylim=(0, 1.1), xticks=[0, 1], xticklabels=["Page Recall@4", "nDCG@5"])
+    quality.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
+    quality.grid(axis="y", alpha=0.2)
+    quality.set_axisbelow(True)
+    quality.legend(loc="upper left", frameon=False, fontsize=8)
+
+    rows = [(label, color, result["metrics"][arm]["median_latency_s"])
+            for arm, color, label in series]
+    bars = speed.barh(range(len(rows)), [row[2] for row in rows],
+                      color=[row[1] for row in rows], height=0.55)
+    speed.bar_label(bars, labels=[f"{row[2]:.2f} s" if row[2] < 1 else f"{row[2]:.1f} s"
+                                  for row in rows], fontsize=8, padding=3)
+    speed.set(title="Median per-query wall time", xlabel="Seconds (log scale)",
+              yticks=range(len(rows)), yticklabels=[], xscale="log", xlim=(0.05, 60))
+    speed.grid(axis="x", alpha=0.2)
+    speed.set_axisbelow(True)
+    speed.invert_yaxis()
+    figure.savefig(directory / "tatdqa_comparison.pdf")
+    plt.close(figure)
+    manifest(directory, [TATDQA_DELTA, ROOT / "benchmarks/run_colpali_baseline.py",
+                         ROOT / "benchmarks/colpali_baseline_data.py",
+                         ROOT / "benchmarks/tatdqa_comparison.py", Path(__file__).resolve()])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=("recovery", "visual"))
+    parser.add_argument("experiment", choices=("recovery", "visual", "tatdqa"))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     if args.experiment == "recovery":
         recovery(args.directory)
-    else:
+    elif args.experiment == "visual":
         visual(args.directory)
+    else:
+        tatdqa(args.directory)
 
 
 if __name__ == "__main__":

@@ -27,3 +27,24 @@ def test_page_metrics_count_unique_relevant_pages_by_rank():
     assert actual["ndcg_at_5"] == pytest.approx(
         (1 / math.log2(3) + 1 / math.log2(6)) / (1 + 1 / math.log2(3))
     )
+
+
+def test_tatdqa_comparison_reproduces_the_archived_deltarag_arm():
+    import json
+    from pathlib import Path
+
+    import pytest
+
+    from benchmarks.tatdqa_comparison import compare
+
+    evidence = Path(__file__).resolve().parents[1] / "benchmarks/evidence/exp-baselines-colpali-2026-12-09"
+    payload = json.loads((evidence / "tatdqa.json").read_text())
+    result = compare(payload["result"])
+    assert result["corpus"]["pages"] == payload["result"]["page_count"] == 277
+    assert result["corpus"]["queries"] == payload["result"]["query_count"] == 1663
+    # The archived DeltaRAG arms are the ones cited by the full-retrieval report.
+    assert result["metrics"]["potas"]["ndcg_at_5"] == pytest.approx(0.5551, abs=5e-4)
+    assert result["metrics"]["potas_rerank"]["ndcg_at_5"] == pytest.approx(0.7255, abs=5e-4)
+    assert result["metrics"]["colqwen2_maxsim"]["page_recall_at_4"] == pytest.approx(
+        payload["result"]["metrics"]["page_recall_at_4"]
+    )

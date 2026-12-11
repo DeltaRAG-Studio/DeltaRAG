@@ -1,0 +1,16 @@
+{
+  "algorithm": "SHA-256",
+  "files": {
+    "docker-check.json": "601c789b9c21b39b10f08149fc987956264d80678cac4f31fb5e094d64b652d7",
+    "postgres.json": "ff5816c7a952aae079975c7c9574b08840408deb111de11255c0675d2add803e",
+    "recovery.pdf": "97063d11af70b06be597af2733c4bbf53e638983408114e89f5138a2a90ad4de",
+    "sqlite-contention.json": "b242bac7feda5f5e2a544603d1e3e90002caac1ea0b9ff48d8985ee37b0eb3ab",
+    "sqlite.json": "a67c5f1bcfd037fa41642f4a4d75e1602108deaedd64b36828d64428c756bd0f"
+  },
+  "sources": {
+    "benchmarks/run_exp2_pg_recovery.py": "3e278b04a5945063afee3b1de13f73876b6384f9b306c158bc833f48889e3014",
+    "benchmarks/exp2_recovery_worker.py": "4c917f8328dfd4c727d095df6ef421f25b2729044d56f4072e0d096435e7937e",
+    "sql/001_init.sql": "73e6d4f7f1f787cc5d19d3d180eefc595ed95a65c4369948ac3dc329780a1d0d",
+    "benchmarks/plot_research_closeout.py": "8b30fd98733756a4aff2d0236939f04bb44220afbc108a6e6afac4e4dc39ca6b"
+  }
+}

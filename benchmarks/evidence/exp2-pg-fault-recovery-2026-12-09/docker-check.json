@@ -1,0 +1,16 @@
+{
+  "server_version": "29.10.1",
+  "paradedb_image_arch": "arm64",
+  "paradedb_image_id": "sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3",
+  "paradedb_container": "deltarag-paradedb-1",
+  "postgres_container_started": true,
+  "postgres_server_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "postgres_benchmark_executed": true,
+  "attempt": "docker compose up -d --wait paradedb (repository-pinned image), isolated database per round",
+  "prior_attempt": {
+    "attempt": "docker run with dedicated name, loopback random host port, isolated DB container",
+    "postgres_container_started": false,
+    "postgres_benchmark_executed": false,
+    "error": "approval required by policy, but AskForApproval is set to Never"
+  }
+}

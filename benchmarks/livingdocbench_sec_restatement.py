@@ -8,7 +8,6 @@ that upsert. formal_truth stays false. PDF ModDate is not used.
 
 from __future__ import annotations
 
-import html
 import re
 from collections import Counter
 from contextlib import contextmanager
@@ -18,6 +17,7 @@ from unittest.mock import patch
 
 from livingdocbench_v2 import verify_pair
 from run_stage0 import config
+from sec_filing_text import filing_paragraphs
 from stage0_checks import compare_snapshots, signature
 
 from deltarag.engine import diff_engine
@@ -27,18 +27,6 @@ from deltarag.storage import sqlite
 
 COLLECTION = "sec-restatement"
 ARMS = ("rebuild", "parse_cache", "incremental")
-_TAG = re.compile(r"<[^>]+>")
-_BLOCK = re.compile(r"(?i)</(p|div|h[1-6]|li|table|section|tr)>")
-_BREAK = re.compile(r"(?i)<br\s*/?>")
-
-
-def filing_paragraphs(raw: str) -> str:
-    """Turn HTML into paragraphs. A table row stays on one line so cell text remains adjacent."""
-    blocked = _BREAK.sub("\n", _BLOCK.sub("\n\n", raw))
-    text = html.unescape(_TAG.sub(" ", blocked))
-    lines = [" ".join(line.split()) for line in text.splitlines()]
-    return "\n".join(line for line in lines if line)
-
 
 def report_day(value: str) -> datetime:
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):

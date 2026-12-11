@@ -16,13 +16,16 @@ else:
     from run_colpali_baseline import metrics
 
 TATDQA_DELTA = ROOT / "benchmarks/evidence/full-retrieval-2026-12-06/tatdqa/per_query.jsonl.gz"
-TATDQA_MANIFEST = ROOT / "benchmarks/datasets/vidore_tatdqa_full/manifest.json"
 ARMS = ("potas", "potas_rerank")
 
 
-def compare(result: dict, rows: Path = TATDQA_DELTA, manifest: Path = TATDQA_MANIFEST) -> dict:
+def compare(result: dict, rows: Path = TATDQA_DELTA) -> dict:
     """Recompute DeltaRAG's arms over ColQwen2's queries and report all arms together."""
-    page_ids = {row["doc_id"] for row in json.loads(manifest.read_text())["pages"]}
+    # The pages ColQwen2 actually encoded define the shared id space; the dataset itself is not
+    # committed, so this is the only corpus listing available to a fresh checkout.
+    page_ids = set(result["page_storage"])
+    if len(page_ids) != result["page_count"]:
+        raise ValueError("ColQwen2 page storage does not cover its own corpus")
     archived = {}
     with gzip.open(rows, "rt") as stream:
         for line in stream:

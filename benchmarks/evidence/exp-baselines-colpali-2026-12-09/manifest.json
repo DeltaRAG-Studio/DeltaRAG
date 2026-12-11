@@ -7,13 +7,13 @@
     "exp3.json": "0b076c0a1fa9d97930e2f02d9e2fdc594b8b056171a7bbf1eb2225028241d1bf",
     "page_recall_comparison.pdf": "fd1e9f79a1438e433beb29a4150b0d77830ffa5fbe7320c53cd1250ff3bf22c8",
     "tatdqa.json": "dc0f3fda05ff5c89f14fd2d245e5cdb16dc7b4cb8e2b51d400036348604be779",
-    "tatdqa_comparison.pdf": "ae3ee6df811109feaf1e46e628c890a94de7c1ea7357c5e83c7a7750bce9a16b"
+    "tatdqa_comparison.pdf": "665fc3caf3bcde889bf42d437db817fcb010806b457e3d92fb6ee1e3619cb86d"
   },
   "sources": {
     "benchmarks/evidence/full-retrieval-2026-12-06/tatdqa/per_query.jsonl.gz": "10a466da1bd15dc95138bc5e540f2c0059a8e89357a81297861d0d8d8d1d1f63",
     "benchmarks/run_colpali_baseline.py": "8f7106392ab9273b6b2cb2b3285410efd5b49d177d10c7526b41374e44d1feb9",
     "benchmarks/colpali_baseline_data.py": "7535456d37a3fea5bfa0510fa09a01a263f669be4a14f23e4ed453b22eff83a6",
-    "benchmarks/tatdqa_comparison.py": "c74e668491a4bae72382a2a1805a8c4dcf6e94ab01725a9eec34976c2f459a19",
+    "benchmarks/tatdqa_comparison.py": "94193094df9a3aa09cdc6ec629ded637f88e7b2fbc8c3d6de949d0cef6b0d644",
     "benchmarks/plot_research_closeout.py": "92300305bdf7a04942a226897cc10c2e693a0686b6f440c0421a6cc93297a4b4"
   }
 }

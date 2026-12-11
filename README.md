@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>Incremental Multimodal RAG Engine with Three-Partition Bi-Temporal Isolation, Multi-Tenant RBAC &amp; MCP Integration</strong>
+  <strong>A maintenance-first knowledge engine for documents that keep changing</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,17 @@
 </p>
 
 ---
-**DeltaRAG** is a production-oriented incremental multimodal retrieval engine and workbench built for rapidly evolving, visually rich document corpora (PDFs, financial reports, technical specs, policies, and runbooks). Indexing uses deterministic parsing and incremental chunk reuse, with support for bitemporal version isolation and zero-OCR visual retrieval. It runs without a generative model. Hosted embeddings may incur charges.
+**DeltaRAG** is a maintenance-first knowledge engine for documents that keep changing. Most retrieval stacks spend generative-model budget up front guessing how knowledge will be used, then pay again whenever a source is revised. DeltaRAG keeps ingestion deterministic and defers understanding to query time: a local edit re-processes the affected pages, reuses vectors for text that did not change, and rebuilds citation anchors for content that moved.
+
+It deliberately keeps three things separate, because a real revision makes them disagree:
+
+- **Content identity** — what a passage says. BLAKE3 hashing lets identical text reuse its vectors across versions.
+- **Evidence location** — where that passage is cited. In a 2,551-page revision study, 96.44% of reused chunks (6,769 / 7,019) moved page or section; reusing content without relocating citations would silently invalidate every reference.
+- **Valid time** — when the passage is authoritative. Bi-temporal partitions keep superseded and not-yet-effective text out of current answers.
+
+Ingestion needs no generative model. Query-time reranking is optional, and an external model can drive retrieval over MCP. Hosted embedding and rerank services may still be billed.
+
+**Scope.** This is a research platform and reference implementation, not a general-purpose enterprise product. It is strongest where a corpus is revised continuously and maintenance cost dominates: technical standards, regulations, contracts, engineering specifications, financial filings. It does not try to win every benchmark. On the full ViDoRe TAT-DQA split, page-level single-vector retrieval reaches 78.3% page Recall@4 against 88.3% for multi-vector MaxSim; multi-hop questions remain weaker than graph pre-computation; and incremental maintenance is not always cheaper — on a 696-page manual with heavy layout churn it took 1.6× longer than a full rebuild. Those boundaries are measured and reported rather than hidden.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -44,7 +54,7 @@ English interface in light mode, using public sample documents.
 
 | Capability | Static RAG | GraphRAG / LightRAG | **DeltaRAG** |
 | :--- | :--- | :--- | :--- |
-| **Indexing LLM Cost** | Low / None | High (entity/relation extraction per update) | **No generative model required** |
+| **Indexing LLM Cost** | Low / None | High (entity/relation extraction per update) | **No generative model at ingest** |
 | **Incremental Document Updates** | Full re-embed & re-index | Full / partial graph rebuild | **Page skipping and chunk reuse** |
 | **Stale / Deleted Clause Recall** | Frequent ghost chunks | Orphan graph entities | **Bitemporal filtering of outdated content** |
 | **Charts, Tables & PDF Visuals** | Lossy OCR / VLM captioning | Text-centric | **Zero-OCR visual embeddings** (`visual_region` + CAS) |
@@ -394,6 +404,22 @@ uv run ruff check src/ tests/
 # Frontend typecheck & production build
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+## Roadmap
+
+DeltaRAG is in a consolidation phase. The product surface is frozen except for defect fixes and whatever an experiment needs; the next milestones are claims that can be checked, not features.
+
+| Track | Next milestone | Why it matters |
+| :--- | :--- | :--- |
+| **Cost boundary** | Map the incremental/rebuild cost ratio across change fraction × layout drift, and state where incremental loses | Exp 7A already shows a 1.6× loss on a heavily reflowed manual; the boundary, not the average, is the finding |
+| **Identity vs location** | Report reuse ratio and citation drift as a pair on a held-out split | The 96.44% drift figure is the thesis, and it needs a number that was never used for tuning |
+| **LivingDocBench** | Run the benchmark with DeltaRAG uninstalled, against at least two external systems | A benchmark that the reference implementation cannot tune against |
+| **Baselines** | Promote naive full rebuild and a hash/CDC incremental pipeline to first-class comparators | Comparing only expensive graph stacks overstates the contribution |
+| **Product** | Defect fixes, packaging, and the demo sandbox only | Features do not strengthen any claim above |
+
+Out of scope until one of these tracks produces a checkable result: new connectors, new authentication modes, additional deployment targets, and any retrieval feature that does not map to one of the tracks above.
+
+Every result — including the negative ones — is indexed in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), with the protocol, evidence files and stated limits behind each number.
 
 ---
 

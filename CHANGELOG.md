@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The public copy now leads with the maintenance problem instead of a feature stack. The repository description, all seven READMEs, the login showcase, the landing card and the collection overview say what the engine maintains and where it measurably falls short: the 89.52% TAT-DQA subset figure is replaced by the full-split 72.55% nDCG@5 with the page-Recall limit (78.3% against 88.3% for multi-vector MaxSim) stated next to it, the "0% stale ghosts" and "zero premature leakage" claims become statements about which partition an answer may read, and the overview stops reporting "zero LLM cost" as a metric. The login and registration copy describes maintaining your own document library instead of a multi-tenant workspace, and every README gains a roadmap that freezes the product surface until a claim can be checked.
+
 ### Added
 
 - MCP `list_collections` and `list_files` let an external client discover what it can read before it queries: the first returns the knowledge bases of the key's own workspace with document and chunk counters, the second returns one knowledge base's documents newest-first with the `external_id`, `lineage_id` and current version that the tree, diff and search tools accept. Both require `docs:read`, omit libraries a per-knowledge-base access grant hides, and never cross workspace boundaries. `limit`/`offset` page through large libraries.

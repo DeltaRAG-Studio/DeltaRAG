@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>Moteur RAG multimodal incrémental avec isolation bi-temporelle à trois partitions, RBAC multi-tenant &amp; intégration MCP</strong>
+  <strong>Un moteur de connaissance axé sur la maintenance, pour des documents qui ne cessent d'évoluer</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,17 @@
 </p>
 
 ---
-**DeltaRAG** est un moteur de recherche multimodal incrémental et un atelier conçu pour la production, dédié aux corpus documentaires visuellement riches et en évolution rapide (PDF, rapports financiers, spécifications techniques, politiques internes et manuels opérationnels). L'indexation utilise une analyse déterministe et la réutilisation incrémentale de fragments. DeltaRAG prend en charge l'isolation bitemporelle des versions et la recherche visuelle sans OCR. L'indexation fonctionne sans modèle génératif. Les services d'embedding hébergés peuvent être facturés.
+**DeltaRAG** est un moteur de connaissance qui place la maintenance au premier plan, conçu pour des documents qui ne cessent d'évoluer. Les piles de recherche habituelles dépensent du budget de modèle génératif à l'ingestion pour deviner l'usage futur du savoir, puis repaient à chaque révision d'une source. DeltaRAG garde l'ingestion déterministe et reporte la compréhension au moment de la requête : une modification locale ne retraite que les pages touchées, réutilise les vecteurs du texte inchangé et reconstruit les ancres de citation du contenu qui s'est déplacé.
+
+Il sépare délibérément trois choses, car une révision réelle les fait diverger :
+
+- **Identité du contenu** : ce que dit un passage. Le hachage BLAKE3 permet à un texte identique de réutiliser ses vecteurs d'une version à l'autre.
+- **Emplacement de la preuve** : où ce passage est cité. Dans une étude de révision de 2 551 pages, 96,44 % des fragments réutilisés (6 769 / 7 019) ont changé de page ou de section ; réutiliser le contenu sans déplacer les citations invaliderait silencieusement chaque référence.
+- **Temps de validité** : quand ce passage fait foi. Les partitions bi-temporelles écartent des réponses courantes le texte abrogé et celui qui n'est pas encore en vigueur.
+
+L'ingestion ne requiert aucun modèle génératif. Le reranking en requête est optionnel, et un modèle externe peut piloter la recherche via MCP. Les services hébergés d'embedding et de reranking peuvent rester facturés.
+
+**Périmètre.** Il s'agit d'une plateforme de recherche et d'une implémentation de référence, pas d'un produit d'entreprise généraliste. Elle est la plus forte là où un corpus est révisé en continu et où le coût de maintenance domine : normes techniques, réglementations, contrats, spécifications d'ingénierie, dépôts financiers. Elle ne cherche pas à gagner tous les benchmarks. Sur la partition complète ViDoRe TAT-DQA, la recherche par page à vecteur unique atteint 78,3 % de Page Recall@4 contre 88,3 % pour MaxSim multi-vecteurs ; les questions multi-sauts restent plus faibles que la pré-calcul par graphe ; et la maintenance incrémentale n'est pas toujours moins chère — sur un manuel de 696 pages fortement remis en page, elle a pris 1,6× plus de temps qu'une reconstruction complète. Ces limites sont mesurées et rapportées, pas dissimulées.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -296,6 +306,24 @@ uv run ruff check src/ tests/
 # Vérification de types et build de production frontend
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+---
+
+## Feuille de route
+
+DeltaRAG est en phase de consolidation. La surface produit est gelée, sauf corrections de défauts et ce dont une expérience a besoin ; les prochains jalons sont des affirmations vérifiables, pas des fonctionnalités.
+
+| Axe | Prochain jalon | Pourquoi c'est important |
+| :--- | :--- | :--- |
+| **Frontière de coût** | Cartographier le ratio coût incrémental/reconstruction selon la fraction modifiée × la dérive de mise en page, et indiquer où l'incrémental perd | Exp 7A montre déjà une perte de 1,6× sur un manuel fortement remis en page ; le résultat est la frontière, pas la moyenne |
+| **Identité vs emplacement** | Rapporter ensemble le taux de réutilisation et la dérive des citations sur une partition tenue à l'écart | La dérive de 96,44 % est la thèse, et elle exige un chiffre qui n'a jamais servi au réglage |
+| **LivingDocBench** | Exécuter le benchmark sans DeltaRAG installé, contre au moins deux systèmes externes | Un benchmark contre lequel l'implémentation de référence ne peut pas régler ses paramètres |
+| **Baselines** | Promouvoir la reconstruction complète naïve et un pipeline incrémental hachage/CDC au rang de comparateurs de premier plan | Ne comparer qu'à des piles de graphe coûteuses surestime la contribution |
+| **Produit** | Uniquement corrections de défauts, packaging et bac à sable de démonstration | Les fonctionnalités ne renforcent aucune des affirmations ci-dessus |
+
+Hors périmètre tant qu'un de ces axes n'a pas produit de résultat vérifiable : nouveaux connecteurs, nouveaux modes d'authentification, cibles de déploiement supplémentaires, et toute fonction de recherche qui ne se rattache à aucun de ces axes.
+
+Tous les résultats, y compris négatifs, sont indexés dans [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), avec le protocole, les fichiers de preuve et les limites de chaque chiffre.
 
 ---
 

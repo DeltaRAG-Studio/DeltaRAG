@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>Inkrementelle multimodale RAG-Engine mit bi-temporaler Drei-Partitionen-Isolation, mandantenfähigem RBAC &amp; MCP-Integration</strong>
+  <strong>Eine „Wartung zuerst“-Wissens-Engine für Dokumente, die sich ständig ändern</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,17 @@
 </p>
 
 ---
-**DeltaRAG** ist eine produktionsorientierte inkrementelle multimodale Retrieval-Engine samt Workbench für sich schnell ändernde, visuell komplexe Dokumentbestände (PDFs, Finanzberichte, technische Spezifikationen, Richtlinien und Runbooks). Die Indexierung nutzt deterministisches Parsing und inkrementelle Chunk-Wiederverwendung. DeltaRAG unterstützt bitemporale Versionsisolation und visuelle Suche ohne OCR. Die Indexierung kommt ohne generatives Modell aus. Gehostete Embedding-Dienste können Kosten verursachen.
+**DeltaRAG** ist eine Wissens-Engine, die die Wartung an die erste Stelle setzt – für Dokumente, die sich ständig ändern. Übliche Retrieval-Stacks geben beim Einlesen Budget für generative Modelle aus, um vorherzusehen, wie das Wissen später genutzt wird, und zahlen erneut, sobald eine Quelle überarbeitet wird. DeltaRAG hält das Einlesen deterministisch und verschiebt das Verstehen auf die Abfragezeit: Eine lokale Änderung verarbeitet nur die betroffenen Seiten neu, verwendet Vektoren für unveränderten Text weiter und baut Zitationsanker für Inhalte neu auf, die ihre Position gewechselt haben.
+
+Drei Dinge werden bewusst getrennt gehalten, weil sie bei einer echten Überarbeitung auseinanderfallen:
+
+- **Inhaltsidentität** – was eine Passage aussagt. BLAKE3-Hashing lässt identischen Text seine Vektoren über Versionen hinweg wiederverwenden.
+- **Evidenzposition** – wo diese Passage zitiert wird. In einer Überarbeitungsstudie über 2.551 Seiten wechselten 96,44 % der wiederverwendeten Chunks (6.769 / 7.019) Seite oder Abschnitt; Inhalte ohne Zitationsmigration wiederzuverwenden würde jeden Verweis still ungültig machen.
+- **Gültigkeitszeit** – wann die Passage maßgeblich ist. Bi-temporale Partitionen halten überholten und noch nicht wirksamen Text aus aktuellen Antworten heraus.
+
+Das Einlesen benötigt kein generatives Modell. Reranking zur Abfragezeit ist optional, und ein externes Modell kann das Retrieval über MCP steuern. Gehostete Embedding- und Reranking-Dienste können weiterhin berechnet werden.
+
+**Umfang.** Dies ist eine Forschungsplattform und Referenzimplementierung, kein universelles Unternehmensprodukt. Am stärksten ist sie dort, wo ein Korpus laufend überarbeitet wird und die Wartungskosten dominieren: technische Normen, Vorschriften, Verträge, technische Spezifikationen, Finanzberichte. Sie versucht nicht, jeden Benchmark zu gewinnen. Auf dem vollständigen ViDoRe TAT-DQA-Split erreicht seitenweises Single-Vector-Retrieval 78,3 % Page Recall@4 gegenüber 88,3 % für Multi-Vector-MaxSim; Multi-Hop-Fragen bleiben schwächer als Graph-Vorberechnung; und inkrementelle Wartung ist nicht immer günstiger – bei einem 696-seitigen Handbuch mit starkem Layout-Umbruch dauerte sie 1,6× länger als ein vollständiger Neuaufbau. Diese Grenzen werden gemessen und berichtet, nicht verborgen.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -296,6 +306,24 @@ uv run ruff check src/ tests/
 # Frontend-Typprüfung & Produktions-Build
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+---
+
+## Roadmap
+
+DeltaRAG befindet sich in einer Konsolidierungsphase. Die Produktoberfläche ist eingefroren, ausgenommen Fehlerbehebungen und was ein Experiment benötigt; die nächsten Meilensteine sind überprüfbare Aussagen, keine Features.
+
+| Spur | Nächster Meilenstein | Warum sie zählt |
+| :--- | :--- | :--- |
+| **Kostengrenze** | Das Verhältnis von inkrementellen zu Neuaufbau-Kosten über Änderungsanteil × Layout-Drift abbilden und benennen, wo inkrementell verliert | Exp 7A zeigt bereits einen 1,6×-Verlust bei einem stark umbrochenen Handbuch; die Grenze, nicht der Mittelwert, ist der Befund |
+| **Identität vs. Position** | Wiederverwendungsquote und Zitationsdrift gemeinsam auf einem Hold-out-Split berichten | Die 96,44 %-Drift ist die These und braucht eine Zahl, die nie zum Tuning diente |
+| **LivingDocBench** | Den Benchmark ohne installiertes DeltaRAG gegen mindestens zwei externe Systeme fahren | Ein Benchmark, gegen den die Referenzimplementierung nicht tunen kann |
+| **Baselines** | Naiven Voll-Neuaufbau und eine Hash/CDC-Inkrementalpipeline zu erstklassigen Vergleichen befördern | Nur teure Graph-Stacks zu vergleichen überzeichnet den Beitrag |
+| **Produkt** | Ausschließlich Fehlerbehebungen, Packaging und Demo-Sandbox | Features stärken keine der obigen Aussagen |
+
+Außerhalb des Umfangs, bis eine dieser Spuren ein überprüfbares Ergebnis liefert: neue Connectoren, neue Authentifizierungswege, weitere Deployment-Ziele und jede Retrieval-Funktion, die sich keiner Spur zuordnen lässt.
+
+Alle Ergebnisse – auch die negativen – sind in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md) indexiert, jeweils mit Protokoll, Evidenzdateien und den Grenzen der Aussage.
 
 ---
 

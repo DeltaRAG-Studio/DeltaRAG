@@ -130,7 +130,7 @@ flowchart LR
   - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
 - **多租户 RBAC、可选 PostgreSQL RLS 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、可选 19 张表 PostgreSQL 行级安全隔离（`DELTARAG_POSTGRES_RLS_ENABLED=true`，见[RLS 设计](docs/POSTGRES_RLS_DESIGN.md)）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
 - **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) 检查新版本。
-- **MCP 生态集成**：内置 8 个标准 MCP 工具（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
+- **MCP 生态集成**：内置 10 个标准 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
 
 ---
 

@@ -37,6 +37,10 @@ from deltarag.engine.search_evidence import (
 )
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.interfaces.catalog_listing import (
+    list_collection_files,
+    list_workspace_collections,
+)
 from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES, authorize_mcp_tool
 from deltarag.interfaces.mcp_routed_output import routed_tool_payload
 from deltarag.interfaces.request_tenant import scoped_mcp_call
@@ -66,7 +70,9 @@ mcp = _MCPServer(
     "DeltaRAG",
     instructions=(
         "DeltaRAG v0.2 is an LLM-free incremental multimodal RAG engine with three-partition "
-        "bi-temporal isolation (Active / Staged / History). Use `search_latest` for current "
+        "bi-temporal isolation (Active / Staged / History). Use `list_collections` and "
+        "`list_files` to discover which knowledge bases and documents a credential may read, "
+        "`search_latest` for current "
         "authoritative facts (0% stale/future contamination), `time_travel_search` for bi-temporal "
         "audits (`at_time` valid time x `as_known_at` tx time), `compare_versions` for zero-vector "
         "Merkle TOC + SPLIT/MERGE DAG diffs, and `browse_doc_tree` for structured TOC navigation."
@@ -556,6 +562,54 @@ async def browse_doc_tree(
         at_tx_time=as_known_at,
     )
     return json.dumps(tree_data, ensure_ascii=False, indent=2)
+
+
+@mcp.tool()
+@scoped_mcp_call
+async def list_collections(ctx: Context | None = None) -> str:
+    """List the knowledge bases this credential may read inside its own workspace.
+
+    Discovery only: returns names, descriptions and chunk/document counters. Pass a returned
+    `name` to `list_files` for its documents, or to any search tool as `collection`. Entries
+    hidden by a per-knowledge-base access grant are omitted, and other workspaces are never
+    listed.
+    """
+    svc = await _get_service()
+    access = await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["list_collections"][0],
+    )
+    listing = await list_workspace_collections(
+        svc, access["tenant_id"], access.get("key_actor") or access.get("user"),
+    )
+    return json.dumps(listing, ensure_ascii=False, indent=2)
+
+
+@mcp.tool()
+@scoped_mcp_call
+async def list_files(
+    collection: str = "default",
+    include_deleted: bool = False,
+    limit: int = 100,
+    offset: int = 0,
+    ctx: Context | None = None,
+) -> str:
+    """List the documents in one knowledge base, newest revision first.
+
+    Returns each document's `external_id`, `lineage_id`, `title` and current version, which are
+    the identifiers accepted by `browse_doc_tree`, `compare_versions` and the `lineage_ids`
+    filter of the search tools. `include_deleted` also returns archived documents. `total` is the
+    full count, so `limit`/`offset` can page through large libraries.
+    """
+    svc = await _get_service()
+    await authorize_mcp_tool(
+        svc, ctx.request_context.request if ctx else None,
+        MCP_TOOL_SCOPES["list_files"][0], [collection],
+    )
+    listing = await list_collection_files(
+        svc, collection, include_deleted=include_deleted, limit=limit, offset=offset,
+    )
+    return json.dumps(listing, ensure_ascii=False, indent=2)
 
 
 def main() -> None:

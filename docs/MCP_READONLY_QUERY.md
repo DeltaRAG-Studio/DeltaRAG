@@ -9,6 +9,8 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 
 | 工具 | 最小作用域 | 查询的内容 |
 | --- | --- | --- |
+| `list_collections` | `docs:read` | 当前工作区内该密钥可读的知识库及其文档/分片计数 |
+| `list_files` | `docs:read` | 指定知识库的文档列表（`external_id`、`lineage_id`、当前版本） |
 | `search_latest` | `search:read` | 当前生效的文本与视觉区域 |
 | `routed_search` | `search:read` | 混合检索及文档章节定位 |
 | `time_travel_search` | `time_travel:read` | `at_time` 指定的业务有效时间；可选 `as_known_at` 指定事务视角 |
@@ -17,6 +19,27 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 `ingest:write`、`docs:delete` 或 `docs:purge`。明文只显示一次，保存到客户端的密钥管理器。
 调用时附上 `Authorization: Bearer <WORKSPACE_API_KEY>`，并显式指定该工作区内的
 `collection`（或 `collections` 列表）。远程接入使用受信任的 HTTPS 地址。
+
+## 先发现，再检索
+
+外部客户端通常不需要预先知道知识库名称：`list_collections` 只返回该密钥所属工作区、
+且调用者有权读取的知识库，跨工作区或未获授权的库不会出现：
+
+```json
+{ "total": 1, "collections": [ { "name": "default", "document_count": 292, "active_chunks": 67099 } ] }
+```
+
+再把其中的 `name` 交给 `list_files`，即可拿到 `browse_doc_tree`、`compare_versions`
+和检索工具 `lineage_ids` 过滤器都接受的标识：
+
+```json
+{ "collection": "default", "total": 292, "returned": 100, "offset": 0,
+  "files": [ { "external_id": "policies/retention.md", "lineage_id": "lin_...", "current_version": 3 } ] }
+```
+
+`list_files` 按修订时间倒序返回，`total` 是完整条数，`limit`（默认 100，上限 1000）与
+`offset` 用于分页；`include_deleted=true` 会同时列出已归档文档。两个工具都只读，
+在在线演示模式下同样可用。
 
 Codex CLI 可复制 Studio「设置 → MCP」里的安装命令。命令使用当前 Studio 地址及
 `--bearer-token-env-var DELTARAG_API_KEY`。在启动 Codex 的环境中设置该变量，

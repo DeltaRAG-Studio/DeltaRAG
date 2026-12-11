@@ -110,7 +110,7 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
   - **Banco Diff (`/diff/:lineageId`)**: línea temporal interactiva de fragmentos con flujos delta animados, control deslizante y comparación visual lado a lado.
   - **Playground de recuperación (`/playground`)**: recuperación multicanal en vivo y desglose apilado de puntuación entre Vector de Texto, Multimodal Visual y BM25.
 - **RBAC multiinquilino y gestión de perfil**: aislamiento lógico de colecciones y conversaciones por espacio de trabajo, roles por espacio (`admin` / `member` / `viewer` / `pending`), rutas de configuración protegidas por rol, gestión directa de miembros y perfil personal (`/settings/profile`).
-- **Ecosistema MCP**: servidor MCP integrado con 8 herramientas (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) con configuración en un clic para **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** y **Codex CLI**, además de agregación de servidores MCP externos y Skills personalizados.
+- **Ecosistema MCP**: servidor MCP integrado con 10 herramientas (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) con configuración en un clic para **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** y **Codex CLI**, además de agregación de servidores MCP externos y Skills personalizados.
 
 ---
 

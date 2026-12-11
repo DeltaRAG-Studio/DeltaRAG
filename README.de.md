@@ -110,7 +110,7 @@ Bei einer künstlichen Revision eines Markdown-Dokuments aus 40 SciFact-Abstract
   - **Diff-Workbench (`/diff/:lineageId`)**: Interaktive Chunk-Zeitachse mit animierten Delta-Flüssen, Scrubber und Side-by-Side-Vergleich visueller Regionen.
   - **Retrieval Playground (`/playground`)**: Live-Mehrkanal-Recall und gestapelte Score-Aufschlüsselung über Text-Vektor, visuelles Multimodal-Embedding und BM25.
 - **Mandantenfähiges RBAC & Profilverwaltung**: Logische Workspace-Isolation für Collections und Chats, Workspace-spezifische Rollenüberschreibungen (`admin` / `member` / `viewer` / `pending`), rollengeschützte Einstellungsrouten, direkte Mitgliederverwaltung sowie Profil-/Avatar-/Passwortverwaltung (`/settings/profile`).
-- **MCP-Ökosystem**: Integrierter 8-Tool-MCP-Server (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) mit Ein-Klick-Setup für **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** und **Codex CLI** sowie Aggregation externer MCP-Server und benutzerdefinierter Skills.
+- **MCP-Ökosystem**: Integrierter 10-Tool-MCP-Server (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) mit Ein-Klick-Setup für **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** und **Codex CLI** sowie Aggregation externer MCP-Server und benutzerdefinierter Skills.
 
 ---
 

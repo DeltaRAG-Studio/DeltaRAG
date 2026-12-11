@@ -184,6 +184,8 @@ async def test_fastapi_rest_endpoints(tmp_path: Path):
             "compare_versions",
             "browse_doc_tree",
             "web_fetch",
+            "list_collections",
+            "list_files",
         }
 
     await svc.stop()

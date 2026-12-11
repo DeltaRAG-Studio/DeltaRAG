@@ -290,6 +290,7 @@ class RequestAccess:
                 "tenant_id": key["tenant_id"],
                 "actor": f"api_key:{key['prefix']}",
                 "user": None,
+                "key_actor": key_actor,
                 "scopes": list(key.get("scopes") or []),
                 "api_key_id": key["key_id"],
             }
@@ -322,6 +323,7 @@ class RequestAccess:
             "tenant_id": tenant_id,
             "actor": f"user:{(user or {}).get('user_id', 'anonymous')}",
             "user": user,
+            "key_actor": None,
             "scopes": [],
             "api_key_id": "",
         }

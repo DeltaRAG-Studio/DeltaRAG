@@ -19,6 +19,11 @@ from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mo
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.interfaces.catalog_listing import (
+    MAX_LISTING_LIMIT,
+    list_collection_files,
+    list_workspace_collections,
+)
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import RoutedSearchRequest, UpsertTextRequest
 from deltarag.interfaces.routers.benchmark import BenchmarkRequest, start_benchmark
@@ -33,6 +38,20 @@ from deltarag.models import RoutedSearchResponse
 from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES
 
 TOOL_CATALOG: list[dict[str, str]] = [
+    {
+        "name": "list_collections",
+        "method": "GET",
+        "path": "/api/v1/tools/collections",
+        "scope": "docs:read",
+        "description": "List the knowledge bases this credential may read in its workspace, with counters.",
+    },
+    {
+        "name": "list_files",
+        "method": "GET",
+        "path": "/api/v1/tools/files",
+        "scope": "docs:read",
+        "description": "List one knowledge base's documents newest-first, paged by limit and offset.",
+    },
     {
         "name": "search",
         "method": "POST",
@@ -165,6 +184,29 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             **result, "at_time": body.at_time.isoformat(),
             "as_known_at": body.at_tx_time.isoformat() if body.at_tx_time else None,
         }
+
+    @router.get("/api/v1/tools/collections")
+    async def tool_collections(request: Request) -> dict[str, Any]:
+        ctx = await access.authorize_programmatic(request, scope="docs:read")
+        return await list_workspace_collections(
+            svc, ctx["tenant_id"], ctx.get("key_actor") or ctx.get("user"),
+        )
+
+    @router.get("/api/v1/tools/files")
+    async def tool_files(
+        request: Request,
+        collection: str = Query(...),
+        include_deleted: bool = Query(default=False),
+        limit: int = Query(default=100, ge=1, le=MAX_LISTING_LIMIT),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        try:
+            return await list_collection_files(
+                svc, collection, include_deleted=include_deleted, limit=limit, offset=offset,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @router.get("/api/v1/tools/documents")
     async def tool_documents(

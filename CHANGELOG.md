@@ -5,6 +5,13 @@ All notable changes to **DeltaRAG** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- MCP `list_collections` and `list_files` let an external client discover what it can read before it queries: the first returns the knowledge bases of the key's own workspace with document and chunk counters, the second returns one knowledge base's documents newest-first with the `external_id`, `lineage_id` and current version that the tree, diff and search tools accept. Both require `docs:read`, omit libraries a per-knowledge-base access grant hides, and never cross workspace boundaries. `limit`/`offset` page through large libraries.
+- The same two listings are available over HTTP as `GET /api/v1/tools/collections` and `GET /api/v1/tools/files`, so platforms without an MCP client get the same discovery step. Both endpoints appear in the tool catalogue, in Studio's API examples, and in `docs/MCP_READONLY_QUERY.md`.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

@@ -108,7 +108,7 @@ flowchart LR
 - **原生多模態與多供應商**：支援**阿里百煉（DashScope）**、**本機 vLLM** 與 **OpenAI 相容介面**，可設定多組對話模型並加密儲存 API 金鑰。
 - **DeltaRAG Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
 - **多租戶 RBAC 與個人資料**：工作區級資料隔離、分區角色覆寫（`admin` / `member` / `viewer` / `pending`）、依角色控管設定頁子路由以及 `/settings/profile` 頭像/簡介/密碼管理。
-- **MCP 生態整合**：內建 8 項 MCP 工具（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
+- **MCP 生態整合**：內建 10 項 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
 
 ---
 

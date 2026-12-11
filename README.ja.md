@@ -108,7 +108,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 - **マルチモーダル＆マルチプロバイダー**：Alibaba Bailian (DashScope)、ローカル vLLM、OpenAI 互換 API に対応。複数チャットモデルの登録・切替と暗号化キー保存をサポート。
 - **DeltaRAG Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
 - **マルチテナント RBAC とプロフィール管理**：ワークスペース別データ隔離、ワークスペース単位のロール上書き、ロール別設定画面制御、および `/settings/profile`（アバター・自己紹介・パスワード変更）。
-- **MCP 連携**：8 種の標準 MCP ツール（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`）を **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
+- **MCP 連携**：10 種の標準 MCP ツール（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`）を **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
 
 ---
 

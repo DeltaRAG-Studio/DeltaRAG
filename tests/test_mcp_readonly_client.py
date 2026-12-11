@@ -161,7 +161,9 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
 
         current_key = await issue("Current queries", ["search:read"])
         history_key = await issue("Current and historical queries", ["search:read", "time_travel:read"])
+        docs_key = await issue("Catalogue reads", ["docs:read"])
         foreign_key = await issue("Second workspace queries", ["search:read"], workspace_id=other["tenant_id"])
+        foreign_docs_key = await issue("Second workspace catalogue", ["docs:read"], workspace_id=other["tenant_id"])
         foreign = {"query": "Jasmine checkpoint", "collection": foreign_collection}
         async with query_client(url, foreign_key["plaintext"]) as client:
             result = json.loads(tool_text(await client.call_tool("search_latest", foreign)))
@@ -182,11 +184,39 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
             return hit.get("page_num")
 
         async with query_client(url, current_key["plaintext"]) as client:
-            tools = (await client.list_tools()).tools
-            assert {"search_latest", "time_travel_search"} <= {tool.name for tool in tools}
+            tools = {tool.name for tool in (await client.list_tools()).tools}
+            assert {"search_latest", "time_travel_search", "list_collections", "list_files"} <= tools
             assert cite(await client.call_tool("search_latest", latest), 2, "SILVER") == 2
             denied = await client.call_tool("time_travel_search", {**past, "collection": "default"})
             assert tool_text(denied, denied=True)
+            for tool, args in (("list_collections", {}), ("list_files", {"collection": "default"})):
+                assert tool_text(await client.call_tool(tool, args), denied=True)
+
+        async with query_client(url, docs_key["plaintext"]) as client:
+            listed = json.loads(tool_text(await client.call_tool("list_collections", {})))
+            assert [col["name"] for col in listed["collections"]] == ["default"]
+            assert listed["collections"][0]["document_count"] >= 1
+            files = json.loads(tool_text(await client.call_tool("list_files", {})))
+            assert (files["collection"], files["total"], files["returned"]) == ("default", 1, 1)
+            assert [(row["external_id"], row["lineage_id"], row["current_version"]) for row in files["files"]] == [
+                ("handbook.pdf", new["lineage_id"], 2)
+            ]
+            paged = json.loads(
+                tool_text(await client.call_tool("list_files", {"limit": 1, "offset": 1}))
+            )
+            assert (paged["total"], paged["returned"], paged["files"]) == (1, 0, [])
+            missing = await client.call_tool("list_files", {"collection": "no-such-kb"})
+            assert tool_text(missing, denied=True)
+            foreign_files = await client.call_tool("list_files", {"collection": foreign_collection})
+            assert tool_text(foreign_files, denied=True)
+
+        async with query_client(url, foreign_docs_key["plaintext"]) as client:
+            listed = json.loads(tool_text(await client.call_tool("list_collections", {})))
+            assert [col["name"] for col in listed["collections"]] == [foreign_collection]
+            files = json.loads(tool_text(await client.call_tool("list_files", {"collection": foreign_collection})))
+            assert [row["external_id"] for row in files["files"]] == ["other-note.md"]
+            cross = await client.call_tool("list_files", {"collection": "default"})
+            assert tool_text(cross, denied=True)
 
         statuses = []
 

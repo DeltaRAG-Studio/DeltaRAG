@@ -110,7 +110,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
   - **Atelier Diff (`/diff/:lineageId`)** : chronologie interactive des fragments avec flux delta animés, curseur temporel et comparaison côte à côte des régions visuelles.
   - **Playground de recherche (`/playground`)** : rappel multi-canal en direct et décomposition empilée des scores entre Vecteur Texte, Multimodal Visuel et BM25.
 - **RBAC multi-tenant & gestion de profil** : isolation logique des collections et conversations par espace de travail, rôles spécifiques par espace (`admin` / `member` / `viewer` / `pending`), routes de paramètres protégées par rôle, gestion directe des membres et profil personnel (`/settings/profile`).
-- **Écosystème MCP** : serveur MCP intégré à 8 outils (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) avec configuration en un clic pour **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** et **Codex CLI**, plus agrégation de serveurs MCP externes et Skills personnalisés.
+- **Écosystème MCP** : serveur MCP intégré à 10 outils (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) avec configuration en un clic pour **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** et **Codex CLI**, plus agrégation de serveurs MCP externes et Skills personnalisés.
 
 ---
 

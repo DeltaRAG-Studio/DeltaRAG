@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
-import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -29,6 +29,7 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
+from deltarag.retrieval_budget import bounded_scan, check_query, postgres_lexical_query
 from deltarag.storage.base import (
     COLLECTION_WITHOUT_CHUNKS,
     StorageBackend,
@@ -2193,7 +2194,7 @@ class PostgresStorage(StorageBackend):
     ) -> list[tuple[ChunkRecord, float]]:
         # Search words as literals so field syntax, wildcards, and Boolean operators
         # from user input cannot change the Tantivy query grammar.
-        lexical_query = " OR ".join(f'"{token}"' for token in re.findall(r"[^\W_]+", query_text))
+        lexical_query = postgres_lexical_query(query_text)
         if not lexical_query:
             return []
         ts_now = _utc(as_of_valid or datetime.now(UTC))
@@ -2217,6 +2218,7 @@ class PostgresStorage(StorageBackend):
                 for r in await cur.fetchall()
             ]
 
+    @bounded_scan
     async def search_point_in_time(
         self,
         collection_id: str,
@@ -2231,6 +2233,7 @@ class PostgresStorage(StorageBackend):
         list[tuple[ChunkRecord, float]],
         list[tuple[ChunkRecord, float]],
     ]:
+        check_query(query_text)
         ts_v = ensure_utc(at_valid_time)
         ts_tx = ensure_utc(at_tx_time) if at_tx_time is not None else None
         vlit = vector_literal(query_vec)
@@ -2314,11 +2317,15 @@ class PostgresStorage(StorageBackend):
                     """,
                     params_union,
                 )
-                lex_rows = [self._row_to_chunk(r, status=r["status"]) for r in await l_cur.fetchall()]
-                lex_hits = _bm25_score_rows(
-                    query_text,
-                    [(c, f"{c.section_path} {c.text_content}") for c in lex_rows],
-                )[:top_k]
+                rows = await l_cur.fetchall()
+
+                def rank_rows():
+                    chunks = (self._row_to_chunk(row, status=row["status"]) for row in rows)
+                    return _bm25_score_rows(
+                        query_text, [(chunk, f"{chunk.section_path} {chunk.text_content}") for chunk in chunks],
+                    )[:top_k]
+
+                lex_hits = await asyncio.to_thread(rank_rows)
 
             return text_hits, vis_hits, lex_hits
 

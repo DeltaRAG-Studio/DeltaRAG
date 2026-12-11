@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 import json
 import math
-import re
 import time
 import uuid
+from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -29,6 +29,7 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
+from deltarag.retrieval_budget import LEXICAL_TOKEN, bounded_scan, check_query
 from deltarag.storage.base import (
     COLLECTION_WITHOUT_CHUNKS,
     StorageBackend,
@@ -44,7 +45,6 @@ from deltarag.storage.migrations import (
 )
 from deltarag.storage.visualization import CollectionVisualization, read_collection_visualization
 
-_TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 _INF_ISO = "9999-12-31T23:59:59+00:00"
 
 
@@ -100,22 +100,21 @@ def _bm25_score_rows(
     query_text: str, rows: list[tuple[ChunkRecord, str]]
 ) -> list[tuple[ChunkRecord, float]]:
     """Lightweight CJK + English BM25 scorer over candidate texts."""
-    q_terms = _TOKEN_RE.findall(query_text.lower())
-    if not q_terms or not rows:
+    check_query(query_text)
+    term_order = {term: i for i, term in enumerate(dict.fromkeys(LEXICAL_TOKEN.findall(query_text.lower())))}
+    if not term_order or not rows:
         return []
-    q_set = list(dict.fromkeys(q_terms))
 
-    docs_tokens: list[list[str]] = []
-    df: dict[str, int] = {t: 0 for t in q_set}
+    matching: list[tuple[ChunkRecord, int, Counter[str]]] = []
+    df: Counter[str] = Counter()
     total_len = 0
-    for _, text in rows:
-        toks = _TOKEN_RE.findall(text.lower())
-        docs_tokens.append(toks)
-        total_len += len(toks)
-        seen = set(toks)
-        for t in q_set:
-            if t in seen:
-                df[t] += 1
+    for chunk, text in rows:
+        tokens = LEXICAL_TOKEN.findall(text.lower())
+        total_len += len(tokens)
+        counts = Counter(term for term in tokens if term in term_order)
+        if counts:
+            df.update(counts.keys())
+            matching.append((chunk, len(tokens), counts))
 
     n_docs = len(rows)
     avgdl = max(1.0, total_len / n_docs)
@@ -123,20 +122,12 @@ def _bm25_score_rows(
     b = 0.75
 
     scored: list[tuple[ChunkRecord, float]] = []
-    for (chunk, _), toks in zip(rows, docs_tokens, strict=False):
-        if not toks:
-            continue
-        dl = len(toks)
-        tf_map: dict[str, int] = {}
-        for t in toks:
-            if t in df:
-                tf_map[t] = tf_map.get(t, 0) + 1
+    for chunk, dl, counts in matching:
         score = 0.0
-        for t in q_set:
-            tf = tf_map.get(t, 0)
-            if tf == 0:
-                continue
-            idf = math.log(1.0 + (n_docs - df[t] + 0.5) / (df[t] + 0.5))
+        # Preserve the original addition order and corpus-wide IDF.
+        for term in sorted(counts, key=term_order.__getitem__):
+            tf = counts[term]
+            idf = math.log(1.0 + (n_docs - df[term] + 0.5) / (df[term] + 0.5))
             score += idf * ((tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * dl / avgdl)))
         if score > 0.0:
             scored.append((chunk, round(score, 6)))
@@ -1960,6 +1951,7 @@ class SqliteStorage(StorageBackend):
         pairs = [(self._row_to_chunk(r, status="CURRENT"), r["embedding"]) for r in rows]
         return _cosine_search_rows(query_vec, pairs, top_k)
 
+    @bounded_scan
     async def bm25_search_active(
         self,
         collection_id: str,
@@ -1968,6 +1960,9 @@ class SqliteStorage(StorageBackend):
         *,
         as_of_valid: datetime | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
+        check_query(query_text)
+        if not query_text.strip():
+            return []
         ts_now = _to_iso(as_of_valid or datetime.now(UTC))
         cur = await self.conn.execute(
             """
@@ -1984,15 +1979,19 @@ class SqliteStorage(StorageBackend):
             (collection_id, ts_now, ts_now),
         )
         rows = await cur.fetchall()
-        pairs = [
-            (
-                self._row_to_chunk(r, status="CURRENT"),
-                f"{r['section_path'] or ''} {r['text_content'] or ''}",
-            )
-            for r in rows
-        ]
-        return _bm25_score_rows(query_text, pairs)[:top_k]
+        def rank_rows():
+            pairs = [
+                (
+                    self._row_to_chunk(row, status="CURRENT"),
+                    f"{row['section_path'] or ''} {row['text_content'] or ''}",
+                )
+                for row in rows
+            ]
+            return _bm25_score_rows(query_text, pairs)[:top_k]
 
+        return await asyncio.to_thread(rank_rows)
+
+    @bounded_scan
     async def search_point_in_time(
         self,
         collection_id: str,
@@ -2007,6 +2006,7 @@ class SqliteStorage(StorageBackend):
         list[tuple[ChunkRecord, float]],
         list[tuple[ChunkRecord, float]],
     ]:
+        check_query(query_text)
         ts_v = _to_iso(at_valid_time)
         ts_tx = _to_iso(at_tx_time) if at_tx_time is not None else None
 
@@ -2052,10 +2052,12 @@ class SqliteStorage(StorageBackend):
                         text_pairs.append((ch, r["embedding"]))
                 lex_pairs.append((ch, f"{r['section_path'] or ''} {r['text_content'] or ''}"))
 
-        return (
-            _cosine_search_rows(query_vec, text_pairs, top_k),
-            _cosine_search_rows(query_vec, vis_pairs, top_k),
-            _bm25_score_rows(query_text, lex_pairs)[:top_k],
+        return await asyncio.to_thread(
+            lambda: (
+                _cosine_search_rows(query_vec, text_pairs, top_k),
+                _cosine_search_rows(query_vec, vis_pairs, top_k),
+                _bm25_score_rows(query_text, lex_pairs)[:top_k],
+            )
         )
 
     async def get_active_toc_vectors(self, collection_id: str) -> list[TocNodeVector]:

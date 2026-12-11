@@ -13,6 +13,10 @@ from pydantic import BaseModel, Field, model_validator
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.models import FusionMode, SearchHealth, SearchLatencyMode, SearchTemporalMode
+from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES, check_query
+
+_MAX_TOOL_IMAGE_BASE64_CHARS = 14_000_000
+MAX_TOOL_SEARCH_JSON_BYTES = _MAX_TOOL_IMAGE_BASE64_CHARS + MAX_SEARCH_JSON_BYTES
 
 
 class ToolSearch(BaseModel):
@@ -28,7 +32,7 @@ class ToolSearch(BaseModel):
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     lineage_ids: list[str] | None = Field(default=None, max_length=200)
-    image_base64: str = Field(default="", max_length=14_000_000)
+    image_base64: str = Field(default="", max_length=_MAX_TOOL_IMAGE_BASE64_CHARS)
 
     @model_validator(mode="after")
     def validate_query(self) -> ToolSearch:
@@ -84,6 +88,7 @@ async def run_tool_search(
     for name in collections:
         await access.authorize_programmatic(request, scope=scope, collection=name)
 
+    check_query(body.query)
     try:
         image = base64.b64decode(body.image_base64, validate=True) if body.image_base64 else None
     except (ValueError, binascii.Error) as exc:

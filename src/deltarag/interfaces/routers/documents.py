@@ -3,11 +3,14 @@ from __future__ import annotations
 import asyncio
 import shutil
 import tempfile
+from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.routing import APIRoute
 
 from deltarag.connectors.importing.sources import attach_document_sources
 from deltarag.engine.demo_mode import reject_in_demo_mode
@@ -27,6 +30,8 @@ from deltarag.models import (
 )
 
 MAX_DOCUMENT_UPLOAD_BYTES = 100 * 1024 * 1024
+DOCUMENT_MULTIPART_OVERHEAD_BYTES = 256 * 1024
+MAX_CONCURRENT_DOCUMENT_UPLOADS = 4
 
 
 async def check_document_upload(file: UploadFile) -> None:
@@ -71,8 +76,53 @@ async def ingest_upload(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+def create_upload_router(
+    authorize: Callable[[Request], Awaitable[None]], *, text_fields: int,
+) -> APIRouter:
+    class AuthorizedUploadRoute(APIRoute):
+        def get_route_handler(self):
+            handle = super().get_route_handler()
+
+            async def upload(request: Request) -> Response:
+                await authorize(request)
+                async with _document_upload_slot():
+                    return await handle(request)
+
+            return upload
+
+    return APIRouter(
+        route_class=AuthorizedUploadRoute,
+        max_body_size=MAX_DOCUMENT_UPLOAD_BYTES + DOCUMENT_MULTIPART_OVERHEAD_BYTES,
+        form_limits={"max_files": 1, "max_fields": text_fields, "max_part_size": 16 * 1024},
+    )
+
+
+@asynccontextmanager
+async def _document_upload_slot():
+    loop = asyncio.get_running_loop()
+    slots = getattr(loop, "_deltarag_document_upload_slots", None)
+    if slots is None:
+        slots = asyncio.Semaphore(MAX_CONCURRENT_DOCUMENT_UPLOADS)
+        loop._deltarag_document_upload_slots = slots
+    if slots.locked():
+        raise HTTPException(
+            status_code=429, detail="Document upload capacity is busy. Retry shortly.",
+            headers={"Retry-After": "1"},
+        )
+    async with slots:
+        yield
+
+
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+
+    async def authorize_upload(request: Request) -> None:
+        reject_in_demo_mode(svc, "Document ingestion")
+        await access.assert_collection_access(
+            request, request.path_params["name"], required_permission="docs:write"
+        )
+
+    uploads = create_upload_router(authorize_upload, text_fields=5)
 
     @router.get("/api/v1/collections/{name}/documents", response_model=list[DocLineage])
     async def list_documents(
@@ -120,7 +170,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @router.post(
+    @uploads.post(
         "/api/v1/collections/{name}/documents/upsert-file", response_model=DiffReceipt | IngestJobRecord,
         responses={202: {"model": IngestJobRecord}},
     )
@@ -135,8 +185,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         valid_to: str | None = Form(default=None),
         async_embed: bool = Form(default=False),
     ) -> DiffReceipt | IngestJobRecord:
-        reject_in_demo_mode(svc, "Document ingestion")
-        await access.assert_collection_access(request, name, required_permission="docs:write")
         try:
             parsed_vf = datetime.fromisoformat(valid_from) if valid_from else None
             parsed_vt = datetime.fromisoformat(valid_to) if valid_to else None
@@ -153,7 +201,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             svc, name, file, external_id, title, parsed_vf, parsed_vt, async_embed,
         )
 
-    @router.post(
+    @uploads.post(
         "/api/v1/collections/{name}/documents/upsert-file-async",
         status_code=202, response_model=IngestJobRecord,
     )
@@ -167,8 +215,6 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         valid_to: datetime | None = Form(default=None),
         async_embed: bool = Form(default=True),
     ) -> IngestJobRecord:
-        reject_in_demo_mode(svc, "Asynchronous file ingestion")
-        await access.assert_collection_access(request, name, required_permission="docs:write")
         await check_document_upload(file)
         return await queue_upload(name, request, file, external_id, title, valid_from, valid_to, async_embed)
 
@@ -231,4 +277,5 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     router.include_router(connector_imports.create_router(svc, access))
+    router.include_router(uploads)
     return router

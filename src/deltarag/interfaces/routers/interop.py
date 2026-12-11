@@ -18,6 +18,7 @@ from deltarag.engine.interop import (
 )
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
+from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES, check_query
 
 
 class OkfImport(BaseModel):
@@ -91,6 +92,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     async def ask(request: Request, query: str, collection: str, site: str, mode: str, top_k: int):
         await access.authorize_programmatic(request, scope="search:read", collection=collection)
+        check_query(query)
         if not query.strip():
             raise HTTPException(status_code=400, detail="query is required.")
         hits = []
@@ -102,7 +104,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             base_url=str(request.base_url).rstrip("/"),
         )
 
-    @router.post("/api/v1/interop/ask")
+    @router.post("/api/v1/interop/ask", max_body_size=MAX_SEARCH_JSON_BYTES)
     async def nlweb_ask(body: NlwebAsk, request: Request) -> dict[str, Any]:
         query = body.query if isinstance(body.query, str) else body.query.text
         mode = body.prefer.mode if body.prefer else body.mode
@@ -119,7 +121,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     ) -> dict[str, Any]:
         return await ask(request, query, collection, site, mode, top_k)
 
-    @router.post("/api/v1/interop/openai/vector_stores/{collection}/search")
+    @router.post(
+        "/api/v1/interop/openai/vector_stores/{collection}/search",
+        max_body_size=MAX_SEARCH_JSON_BYTES,
+    )
     async def openai_vector_store_search(
         collection: str, body: VectorStoreSearch, request: Request,
     ) -> dict[str, Any]:

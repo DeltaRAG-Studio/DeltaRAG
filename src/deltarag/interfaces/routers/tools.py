@@ -14,6 +14,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
+from deltarag.engine.api_keys import looks_like_api_key
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
@@ -21,9 +22,15 @@ from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.requests import RoutedSearchRequest, UpsertTextRequest
 from deltarag.interfaces.routers.benchmark import BenchmarkRequest, start_benchmark
-from deltarag.interfaces.routers.documents import ingest_upload
-from deltarag.interfaces.routers.tool_search import ToolSearch, ToolTimeTravel, run_tool_search
+from deltarag.interfaces.routers.documents import create_upload_router, ingest_upload
+from deltarag.interfaces.routers.tool_search import (
+    MAX_TOOL_SEARCH_JSON_BYTES,
+    ToolSearch,
+    ToolTimeTravel,
+    run_tool_search,
+)
 from deltarag.models import RoutedSearchResponse
+from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES
 
 TOOL_CATALOG: list[dict[str, str]] = [
     {
@@ -102,6 +109,18 @@ class FetchRequest(BaseModel):
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
 
+    async def authorize_upload(request: Request) -> None:
+        reject_in_demo_mode(svc, "Document ingestion")
+        token = access.extract_session_token(request)
+        # Collection write grants can be more specific than the session's workspace role.
+        # Check the selected collection again after the size-bounded parser returns it.
+        scope = "ingest:write" if token and looks_like_api_key(token) else None
+        ctx = await access.authorize_programmatic(request, scope=scope)
+        if not scope and await tool_scope_denied(svc, ctx["tenant_id"], "ingest:write"):
+            raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
+
+    uploads = create_upload_router(authorize_upload, text_fields=6)
+
     @router.get("/api/v1/tools")
     async def tool_catalog(request: Request) -> dict[str, Any]:
         ctx = await access.authorize_programmatic(request, scope=None)
@@ -121,11 +140,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             catalog.append({**tool, "allowed": allowed})
         return {"tools": catalog, "actor": ctx.get("actor", "")}
 
-    @router.post("/api/v1/tools/search")
+    @router.post("/api/v1/tools/search", max_body_size=MAX_TOOL_SEARCH_JSON_BYTES)
     async def tool_search(body: ToolSearch, request: Request) -> dict[str, Any]:
         return await run_tool_search(svc, access, request, body, scope="search:read")
 
-    @router.post("/api/v1/tools/routed-search", response_model=RoutedSearchResponse)
+    @router.post(
+        "/api/v1/tools/routed-search", response_model=RoutedSearchResponse,
+        max_body_size=MAX_SEARCH_JSON_BYTES,
+    )
     async def tool_routed_search(body: ToolRoutedSearch, request: Request) -> RoutedSearchResponse:
         enforce_demo_rate_limit(svc, request, bucket="search")
         await access.authorize_programmatic(request, scope="search:read", collection=body.collection)
@@ -136,7 +158,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    @router.post("/api/v1/tools/time-travel")
+    @router.post("/api/v1/tools/time-travel", max_body_size=MAX_TOOL_SEARCH_JSON_BYTES)
     async def tool_time_travel(body: ToolTimeTravel, request: Request) -> dict[str, Any]:
         result = await run_tool_search(svc, access, request, body, scope="time_travel:read")
         return {
@@ -211,7 +233,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         return receipt.model_dump(mode="json")
 
-    @router.post("/api/v1/tools/ingest-file")
+    @uploads.post("/api/v1/tools/ingest-file")
     async def tool_ingest_file(
         request: Request, collection: str = Form(...), file: UploadFile = File(...),
         external_id: str | None = Form(default=None), title: str | None = Form(default=None),
@@ -269,4 +291,5 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             "hint": "Poll the run endpoint until status is completed, then read result.metrics.",
         }
 
+    router.include_router(uploads)
     return router

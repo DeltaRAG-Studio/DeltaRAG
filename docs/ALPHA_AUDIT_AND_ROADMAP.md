@@ -131,6 +131,7 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] RAGFlow 1.0 核查公开增量重分块与内容哈希路径。材料未给出等价的文档双时态查询契约，本轮采用文献对照。见 [RAGFlow 增量边界](EXP_BASELINES_RAGFLOW_INCREMENTAL_2026-12-09.md)。
 - [x] 在同批五对 SEC 摘录上实跑 Graphiti OSS 0.29.2 + Kuzu 0.11.3，十次写入 196 请求，61,860 生成 token，公开牌价估算 ¥0.1598246。目标原值与修正值的事实边覆盖均为 0/5，因此无法判定时态正确性，`account_invoice_verified: false`。见 [Graphiti 基线](EXP_BASELINES_GRAPHITI_2026-12-09.md)。
 - [x] 在本地 MPS 上实跑官方 **ColQwen2 v1.0**（`colpali-engine 0.3.18`）对 Exp 3 冻结的 180 页 / 216 题做页级 MaxSim 检索。整库索引 `409.2 s`、`148.0 KB/页`，页级 Recall@4 总体 `81.10%`、nDCG@5 `67.70%`；文本搜图与图搜图分别高出 DeltaRAG 页臂 `12.5` 与 `16.0` pp，图文联合 RRF 低 `4.1` pp。同一协议续跑 **ViDoRe TAT-DQA 全量**（277 页 / 1,663 题）：索引 `879.3 s`、`192.7 KB/页`，Recall@4 `88.3%`、nDCG@5 `80.6%`，高出 DeltaRAG 精排臂 `10.0` 与 `8.0` pp，说明密集财报页上页级多向量仍是单向量页嵌入的上限参照。显式 eager 注意力在 MPS + FP16 下产出全 NaN，已改为 sdpa 并加入编码有限性校验。见 [ColQwen2 基线](EXP_BASELINES_COLPALI_2026-12-09.md)。
+- [x] 把 Exp 7A 的复用/漂移单一数字拆成逐族成本账：漂移率接近二值（三族重编号文档 `99.98%–100%`，保持原页码的勘误 `26.55%`），`96.44%` 的加权均值由 696 页手册贡献了 `82.09%` 的复用块；重定位 2,551 页共 `14.0 s`，而重读旧版 `+24.7 s`，Mock 嵌入下嵌入节省在墙钟上为 `−2.7 s`。由此得到解耦的成本表达式 `saved_items × c_embed − (relocate + Δparse)` 与 `3.3×–54.9×` 的打平倍数区间，把内容-引文解耦与成本边界接成同一条线。见 [Exp 9 设计](EXP9_CONTENT_CITATION_DECOUPLING_2026-12-12.md)。
 
 通过条件为现行和历史模式的目录、片段、引用版本严格一致，并能量化目录树相对无树基线的独立收益。
 

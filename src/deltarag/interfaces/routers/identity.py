@@ -19,24 +19,23 @@ from fastapi.routing import APIRoute
 
 from deltarag.access_moderation import AccessBlocked
 from deltarag.auth import SESSION_COOKIE_NAME
-from deltarag.engine.demo_mode import reject_in_demo_mode
+from deltarag.engine.demo_mode import client_ip_from_request, reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import (
+    IDENTITY_CONFIG_KEY,
     WEBAUTHN_CHALLENGE_KEY,
     apply_identity_update,
     authorize_url,
     exchange_oauth,
     load_identity,
+    load_identity_version,
     provider_ready,
     public_identity,
     public_providers,
-    read_state,
     render_invite_email,
     render_reset_email,
     render_verification_email,
-    save_identity,
     send_email,
-    sign_state,
 )
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.request_origin import resolve_request_origin
@@ -50,6 +49,19 @@ from deltarag.interfaces.requests import (
     VerifyEmailRequest,
 )
 from deltarag.mail_templates import render_smtp_test_email
+from deltarag.platform_oauth import (
+    OAUTH_EXCHANGE_SLOTS,
+    OAUTH_EXCHANGE_TIMEOUT_SECONDS,
+    OAUTH_FLOW_TTL_SECONDS,
+    digest,
+    exchange_custom_oauth,
+    new_oauth_state,
+    pkce_challenge,
+    provider_revision,
+    update_oauth_flow,
+    valid_browser_token,
+    validate_custom_destinations,
+)
 from deltarag.webauthn import (
     b64url_decode,
     b64url_encode,
@@ -94,6 +106,26 @@ def _cookie(response: RedirectResponse | Any, svc: DeltaRAGService, token: str, 
     )
 
 
+def _flow_cookie(provider: str, origin: str, svc: DeltaRAGService) -> tuple[str, bool]:
+    secure = urlsplit(origin).scheme == "https" or svc.cfg.server.resolved_cookie_secure()
+    return ("__Host-" if secure else "") + f"deltarag-oauth-{provider}", secure
+
+
+def _same_origin_navigation(request: Request, base: str) -> bool:
+    site = request.headers.get("sec-fetch-site")
+    if site is not None:
+        return site == "same-origin"
+    referrer = urlsplit(request.headers.get("origin") or request.headers.get("referer") or "")
+    origin = urlsplit(base)
+    return bool(referrer.netloc and (referrer.scheme, referrer.netloc) == (origin.scheme, origin.netloc))
+
+
+def _oauth_error(message: str) -> RedirectResponse:
+    return RedirectResponse(
+        url=f"/login?oauth_error={quote(message)}", status_code=302, headers={"Cache-Control": "no-store"},
+    )
+
+
 async def _update_challenge(
     svc: DeltaRAGService, challenge: str, replacement: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
@@ -131,6 +163,7 @@ class _PasskeyVerifyRoute(APIRoute):
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     router = APIRouter()
+    exchanges = asyncio.Semaphore(OAUTH_EXCHANGE_SLOTS)
     verify_router = APIRouter(route_class=_PasskeyVerifyRoute)
 
     @router.get("/api/v1/auth/providers")
@@ -157,9 +190,19 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def put_identity_config(req: IdentityConfigUpdate, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "Identity provider configuration")
         await access.require_settings_access(request)
-        current = await load_identity(svc.storage)
-        updated = apply_identity_update(current, req.model_dump())
-        await save_identity(svc.storage, updated)
+        current, version = await load_identity_version(svc.storage)
+        try:
+            updated = apply_identity_update(current, req.model_dump())
+            if "custom" in req.oauth:
+                old = {row["id"]: row for row in current["oauth"]["custom"]}
+                await asyncio.gather(*(
+                    validate_custom_destinations(item) for item in updated["oauth"]["custom"]
+                    if item["enabled"] and item != old.get(item["id"])
+                ))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not await svc.storage.compare_and_put_setting(IDENTITY_CONFIG_KEY, updated, version):
+            raise HTTPException(status_code=409, detail="Identity settings changed. Reload and try again.")
         return public_identity(updated, base_url=_origin(svc, request, updated))
 
     @router.post("/api/v1/identity/smtp/test")
@@ -225,9 +268,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
     @router.get("/api/v1/auth/oauth/{provider}/start")
     async def oauth_start(
-        provider: str,
-        request: Request,
-        mode: str = "login",
+        provider: str, request: Request, mode: str = "login",
     ) -> RedirectResponse:
         reject_in_demo_mode(svc, "OAuth sign-in")
         if not svc.cfg.server.is_loopback_bound() and not (
@@ -235,94 +276,137 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )["initialized"]:
             raise HTTPException(status_code=401, detail="Create the first administrator before using OAuth.")
         config = await load_identity(svc.storage)
-        if not config.get("state_secret"):
-            config = apply_identity_update(config, {})
-            await save_identity(svc.storage, config)
         try:
             item = provider_ready(config, provider)
-        except ValueError as exc:
-            target = "/settings/profile" if mode == "bind" else "/login"
-            return RedirectResponse(url=f"{target}?oauth_error={quote(str(exc))}", status_code=302)
-        bind_user = ""
-        if mode == "bind":
-            user = await svc.rbac.resolve_session(access.extract_session_token(request))
-            if not user:
-                return RedirectResponse(url="/login?oauth_error=Sign%20in%20before%20linking%20an%20account", status_code=302)
-            bind_user = user["user_id"]
-        base = _origin(svc, request, config)
-        redirect_uri = f"{base}/api/v1/auth/oauth/{provider}/callback"
-        extra: dict[str, str] = {}
-        if mode != "bind":
-            invite = (request.query_params.get("invite") or "").strip()
-            join = (request.query_params.get("join") or "").strip()
-            if invite:
-                extra["invite"] = invite[:180]
-            if join:
-                extra["join"] = join[:180]
-        state = sign_state(
-            config["state_secret"],
-            {
+            base = _origin(svc, request, config)
+            custom = provider.startswith("oc_")
+            origin = urlsplit(base)
+            if custom and origin.scheme != "https" and not (
+                origin.scheme == "http" and origin.hostname in {"localhost", "127.0.0.1", "::1"}
+            ):
+                raise ValueError("Custom OAuth requires an HTTPS public URL, except on loopback.")
+            cookie, secure = _flow_cookie(provider, base, svc)
+            browser = request.cookies.get(cookie, "")
+            if not valid_browser_token(browser):
+                browser = secrets.token_urlsafe(32)
+
+            state, source = new_oauth_state(client_ip_from_request(request, svc.cfg.server.trusted_proxy_ips))
+            flow = {
+                "source": source,
                 "provider": provider,
-                "mode": "bind" if mode == "bind" else "login",
-                "uid": bind_user,
-                "nonce": secrets.token_hex(8),
-                "exp": (datetime.now(UTC) + timedelta(minutes=10)).timestamp(),
-                **extra,
-            },
-        )
-        return RedirectResponse(
-            url=authorize_url(
-                provider=provider,
-                client_id=item["client_id"],
-                redirect_uri=redirect_uri,
-                state=state,
-                authorize_endpoint=str(item.get("authorize_url") or ""),
-                scopes=str(item.get("scopes") or ""),
-            ),
-            status_code=302,
-        )
+                "revision": provider_revision(item),
+                "browser": digest(browser),
+                "redirect_uri": f"{base}/api/v1/auth/oauth/{provider}/callback",
+                "expires": int(datetime.now(UTC).timestamp()) + OAUTH_FLOW_TTL_SECONDS,
+                "nonce": secrets.token_urlsafe(24) if custom and "openid" in item["scopes"].split() else "",
+                "verifier": secrets.token_urlsafe(32) if custom else "",
+                "bind_uid": "",
+                "bind_session": "",
+                "invite": "",
+                "join": "",
+            }
+            if mode == "bind":
+                if not _same_origin_navigation(request, base):
+                    raise PermissionError("Start account linking from Profile.")
+                session = access.extract_session_token(request) or ""
+                if custom:
+                    flow["bind_uid"] = await svc.rbac.recent_oauth_binding_user(session)
+                else:
+                    user = await svc.rbac.resolve_session(session)
+                    if not user:
+                        raise PermissionError("Sign in before linking an account.")
+                    flow["bind_uid"] = user["user_id"]
+                flow["bind_session"] = digest(session)
+            else:
+                flow["invite"] = (request.query_params.get("invite") or "").strip()[:180]
+                flow["join"] = (request.query_params.get("join") or "").strip()[:180]
+            if await update_oauth_flow(svc.storage, state, flow=flow) is None:
+                raise ValueError("OAuth sign-in is busy. Try again shortly.")
+            response = RedirectResponse(
+                url=authorize_url(
+                    provider=provider, client_id=item["client_id"], redirect_uri=flow["redirect_uri"],
+                    state=state, authorize_endpoint=str(item.get("authorize_url") or ""),
+                    scopes=str(item.get("scopes") or ""), nonce=flow["nonce"],
+                    code_challenge=pkce_challenge(flow["verifier"]) if custom else "",
+                ),
+                status_code=302,
+            )
+            response.set_cookie(
+                cookie, browser, max_age=OAUTH_FLOW_TTL_SECONDS, secure=secure,
+                httponly=True, samesite="lax", path="/",
+            )
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        except (ValueError, PermissionError) as exc:
+            return _oauth_error(str(exc))
 
     @router.get("/api/v1/auth/oauth/{provider}/callback")
     async def oauth_callback(
-        provider: str, request: Request, code: str = "", state: str = "", error: str = ""
+        provider: str, request: Request, code: str = "", state: str = "", error: str = "",
     ) -> RedirectResponse:
         reject_in_demo_mode(svc, "OAuth sign-in")
-        failure = "/login"
-        if error or not code or not state:
-            return RedirectResponse(
-                url=f"{failure}?oauth_error={quote(error or 'The identity provider did not complete sign-in.')}",
-                status_code=302,
-            )
+        if not re.fullmatch(r"[0-9a-f]{32}", state) or len(code) > 4096:
+            return _oauth_error("Start the sign-in again.")
         config = await load_identity(svc.storage)
         try:
-            payload = read_state(config.get("state_secret") or "", state)
-            if payload.get("provider") != provider:
-                raise ValueError("OAuth state does not match this provider.")
             item = provider_ready(config, provider)
             base = _origin(svc, request, config)
-            profile = await exchange_oauth(
-                provider=provider,
-                client_id=item["client_id"],
-                client_secret=item["client_secret"],
-                code=code,
-                redirect_uri=f"{base}/api/v1/auth/oauth/{provider}/callback",
-                token_url=str(item.get("token_url") or ""),
-                userinfo_url=str(item.get("userinfo_url") or ""),
-            )
+            cookie, _ = _flow_cookie(provider, base, svc)
+            browser = request.cookies.get(cookie, "")
+            if not valid_browser_token(browser):
+                raise ValueError("Start the sign-in again in the same browser.")
+            revision = provider_revision(item)
+            redirect_uri = f"{base}/api/v1/auth/oauth/{provider}/callback"
+            flow = await update_oauth_flow(svc.storage, state, binding={
+                "provider": provider, "browser": digest(browser), "revision": revision,
+                "redirect_uri": redirect_uri,
+            })
+            if flow is None:
+                raise ValueError("This sign-in has expired or was already used. Start again.")
+            if error or not code:
+                raise ValueError("The identity provider did not complete sign-in.")
+            custom = provider.startswith("oc_")
+            session = ""
+            if flow["bind_uid"]:
+                session = access.extract_session_token(request) or ""
+                user = await svc.rbac.resolve_session(session)
+                if (
+                    digest(session) != flow["bind_session"]
+                    or not user or user["user_id"] != flow["bind_uid"]
+                ):
+                    raise PermissionError("Your session changed. Start account linking again.")
+                if custom:
+                    await svc.rbac.recent_oauth_binding_user(session)
+            if exchanges.locked():
+                raise ValueError("OAuth sign-in is busy. Start again shortly.")
+            async with exchanges, asyncio.timeout(OAUTH_EXCHANGE_TIMEOUT_SECONDS):
+                if custom:
+                    profile = await exchange_custom_oauth(
+                        item, code=code, redirect_uri=redirect_uri, nonce=flow["nonce"],
+                        verifier=flow["verifier"],
+                    )
+                else:
+                    profile = await exchange_oauth(
+                        provider=provider, client_id=item["client_id"], client_secret=item["client_secret"],
+                        code=code, redirect_uri=redirect_uri,
+                    )
+            if provider_revision(provider_ready(await load_identity(svc.storage), provider)) != revision:
+                raise ValueError("The provider configuration changed. Start the sign-in again.")
             _user, token = await svc.rbac.complete_oauth(
-                provider=provider,
-                subject=profile["subject"],
-                email=profile["email"],
-                username=profile["username"],
-                avatar_url=profile.get("avatar_url") or "",
-                bind_user_id=str(payload.get("uid") or "") or None,
-                invite_token=str(payload.get("invite") or ""),
-                join_token=str(payload.get("join") or ""),
+                provider=provider, subject=profile["subject"], email=profile["email"],
+                username=profile["username"], avatar_url=profile.get("avatar_url") or "",
+                bind_user_id=flow["bind_uid"] or None, bind_session_token=session,
+                custom_email_verified=profile.get("email_verified") is True,
+                invite_token=flow["invite"], join_token=flow["join"],
             )
+        except (ValueError, PermissionError) as exc:
+            return _oauth_error(str(exc))
         except Exception as exc:
-            return RedirectResponse(url=f"/login?oauth_error={quote(str(exc))}", status_code=302)
-        destination = "/settings/profile?linked=" + provider if payload.get("mode") == "bind" else "/overview"
+            logging.getLogger(__name__).warning("OAuth sign-in failed (%s)", type(exc).__name__)
+            return _oauth_error("The identity provider sign-in did not complete. Start again.")
+        destination = "/settings/profile?linked=" + provider if flow["bind_uid"] else "/overview"
         response = RedirectResponse(url=destination, status_code=302)
+        response.headers["Cache-Control"] = "no-store"
         _cookie(response, svc, token)
         return response
 

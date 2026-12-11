@@ -36,7 +36,11 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.ingest_jobs import (
+    TOC_CHUNK_DEPENDENCIES_RESOLVED,
+    IngestCommit,
+    IngestJobStore,
+)
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import (
     SQLITE_BASE_SCHEMA,
@@ -3106,10 +3110,10 @@ class SqliteStorage(StorageBackend):
         lease_token = str(uuid.uuid4())
         async with self._write_lock:
             params: list[Any] = [embedding_spec, job_kind, now_iso, now_iso]
-            extra_sql = ""
+            extra_sql = TOC_CHUNK_DEPENDENCIES_RESOLVED if job_kind == "toc" else ""
             if chunk_ids:
                 placeholders = ",".join("?" for _ in chunk_ids)
-                extra_sql = f" AND chunk_id IN ({placeholders})"
+                extra_sql += f" AND chunk_id IN ({placeholders})"
                 params.extend(chunk_ids)
             if dimensions is not None:
                 extra_sql += " AND c.embedding_dim = ?"

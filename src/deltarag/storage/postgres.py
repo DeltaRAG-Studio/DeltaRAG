@@ -36,7 +36,11 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.ingest_jobs import (
+    TOC_CHUNK_DEPENDENCIES_RESOLVED,
+    IngestCommit,
+    IngestJobStore,
+)
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import POSTGRES_BASE_SCHEMA, run_schema_migrations
 from deltarag.storage.postgres_rls import (
@@ -3416,9 +3420,9 @@ class PostgresStorage(StorageBackend):
         lease_token = str(uuid.uuid4())
         async with self.acquire_connection() as conn, conn.transaction():
             params: list[Any] = [embedding_spec, job_kind, now, now]
-            extra_sql = ""
+            extra_sql = TOC_CHUNK_DEPENDENCIES_RESOLVED if job_kind == "toc" else ""
             if chunk_ids:
-                extra_sql = " AND chunk_id = ANY(%s::text[])"
+                extra_sql += " AND chunk_id = ANY(%s::text[])"
                 params.append(chunk_ids)
             if dimensions is not None:
                 extra_sql += " AND c.embedding_dim = %s"

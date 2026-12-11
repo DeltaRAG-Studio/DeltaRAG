@@ -788,27 +788,6 @@ class DeltaDiffEngine:
             )
         for tjob in toc_jobs:
             with tenant_scope(tjob["usage_tenant_id"] or "default"):
-                open_chunks = await self.storage.count_open_chunk_jobs(
-                    tjob["lineage_id"], tjob["version"]
-                )
-                # A concurrently running micro-batch may still hold its lease; wait briefly
-                # so immediate callers (and tests) observe a fully backfilled TOC.
-                for _ in range(4):
-                    if open_chunks == 0:
-                        break
-                    await asyncio.sleep(0.05)
-                    open_chunks = await self.storage.count_open_chunk_jobs(
-                        tjob["lineage_id"], tjob["version"]
-                    )
-                if open_chunks > 0:
-                    await self.storage.fail_embedding_job(
-                        tjob["job_id"],
-                        tjob["lease_token"],
-                        error="Waiting for pending chunk embeddings.",
-                        next_retry_at=datetime.now(UTC) + timedelta(seconds=0.25),
-                        permanent=False,
-                    )
-                    continue
                 try:
                     doc_ver = await self.storage.get_version(tjob["lineage_id"], tjob["version"])
                     if not doc_ver or not doc_ver.toc_tree:

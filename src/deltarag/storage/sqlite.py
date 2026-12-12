@@ -30,13 +30,13 @@ from deltarag.models import (
     TocNodeVector,
 )
 from deltarag.retrieval_budget import LEXICAL_TOKEN, bounded_scan, check_query
+from deltarag.storage import chat_previews
 from deltarag.storage.base import (
     COLLECTION_WITHOUT_CHUNKS,
     StorageBackend,
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import (
@@ -177,7 +177,7 @@ class SqliteStorage(StorageBackend):
         self._conn: aiosqlite.Connection | None = None
         self._write_lock = asyncio.Lock()
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=False)
-        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=False)
+        self.chat_previews = chat_previews.ChatPreviewStore(self._ingest_connection, postgres=False)
 
     @property
     def conn(self) -> aiosqlite.Connection:

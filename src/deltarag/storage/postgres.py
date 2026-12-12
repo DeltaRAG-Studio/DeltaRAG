@@ -30,13 +30,13 @@ from deltarag.models import (
     TocNodeVector,
 )
 from deltarag.retrieval_budget import bounded_scan, check_query, postgres_lexical_query
+from deltarag.storage import chat_previews
 from deltarag.storage.base import (
     COLLECTION_WITHOUT_CHUNKS,
     StorageBackend,
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import POSTGRES_BASE_SCHEMA, run_schema_migrations
@@ -100,7 +100,7 @@ class PostgresStorage(StorageBackend):
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
-        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=True)
+        self.chat_previews = chat_previews.ChatPreviewStore(self._ingest_connection, postgres=True)
 
     @property
     def pool(self) -> AsyncConnectionPool:

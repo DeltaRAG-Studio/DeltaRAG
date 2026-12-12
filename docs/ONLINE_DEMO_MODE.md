@@ -86,7 +86,33 @@ DELTARAG_COOKIE_SECURE=true \
   docker compose -f docker-compose.demo.yml --profile nginx up -d --build
 ```
 
-### 4. 定时快照重置（Cron）
+### 4. 演示入口 + Full 企业栈共存（`--demo-full`）
+
+`--demo` 是单容器 Lite + Mock 的零成本沙箱。若生产侧需要 PostgreSQL/ParadeDB、Qdrant、RustFS 与 Redis，同时又要保留免注册演示入口，使用 `--demo-full`：
+
+```bash
+./scripts/deploy.sh --demo-full
+# 等价：docker compose -f docker-compose.demo-full.yml up -d --build
+```
+
+两种实例的分工：
+
+| | 生产实例 | 演示沙箱 |
+| :--- | :--- | :--- |
+| 存储 | PostgreSQL/ParadeDB | 独立 SQLite（`/app/data/demo-sandbox`） |
+| 向量 | Qdrant | embedded |
+| 对象存储 | RustFS（S3） | local |
+| 缓存 | Redis | memory |
+| 模型 | 部署配置的真实模型 | 强制 mock（`enforce_demo_config`） |
+| 定时重置 | 不受影响 | 仅沙箱目录 |
+
+生产实例在 `create_app()` 中以 `demo.enabled = False` 构造，因此**不会**被 `enforce_demo_config()` 锁定；沙箱目录必须与生产 CAS 目录分离，否则 `sandbox_config()` 会直接抛出 `ValueError` 拒绝启动。
+
+主密钥按后端分别解析：生产（postgres）使用 `cas_dir` 的父目录 `/app/data/.master.key`，沙箱（sqlite）使用自身目录下的 `.master.key`，两者互不覆盖。
+
+演示模式仍禁止 vLLM 与 Ollama（`--demo-full --vllm` 或 `--ollama` 会以退出码 2 拒绝）。
+
+### 5. 定时快照重置（Cron）
 
 演示 Compose 配置将既有的 `./data/demo` 继续用作沙箱，将生产账号和数据存放在 `./data/demo-production`。快照重置脚本只操作沙箱目录。直接使用环境变量启动时，沙箱默认使用生产 SQLite 路径旁的 `demo-sandbox` 子目录。从旧版独立演示迁移时，可用 `DELTARAG_DEMO_SANDBOX_DIR` 指向原演示目录，并为生产库配置不同的路径。
 
@@ -108,6 +134,7 @@ chmod +x scripts/demo_reset.sh
 | :--- | :--- | :--- |
 | `DELTARAG_DEMO_MODE` | `false` | 设为 `true` 在常规登录页开启演示入口 |
 | `DELTARAG_DEMO_SANDBOX_DIR` | 生产 SQLite 路径旁的 `demo-sandbox` | 演示数据库和文件的独立目录 |
+| `DELTARAG_DEMO_FULL_DATA_DIR` | `./data/demo-full` | `--demo-full` 部署的数据目录（生产库 + `demo-sandbox/`） |
 | `DELTARAG_DEMO_PRODUCTION_DATA_DIR` | `./data/demo-production` | 演示 Compose 部署中的生产数据目录 |
 | `DELTARAG_DEMO_WORKSPACE_NAME` | `DeltaRAG Live Demo` | 演示工作区名称 |
 | `DELTARAG_DEMO_RESET_INTERVAL_HOURS` | `6` | 前端提示条显示的定时重置周期（小时） |

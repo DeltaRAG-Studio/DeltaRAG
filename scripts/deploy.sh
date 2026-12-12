@@ -4,6 +4,7 @@
 #   curl -fsSL .../deploy.sh | sh          # not supported: the repo must be checked out
 #   ./scripts/deploy.sh                     # lightweight: API + Studio only, SQLite
 #   ./scripts/deploy.sh --demo              # online demo sandbox: Lite + Mock, zero API cost
+#   ./scripts/deploy.sh --demo-full         # online demo entry on the Full enterprise stack
 #   ./scripts/deploy.sh --demo --proxy nginx
 #   ./scripts/deploy.sh --full              # enterprise stack: PostgreSQL, Qdrant, RustFS, Redis
 #   ./scripts/deploy.sh --upgrade           # upgrade in place to latest GHCR image
@@ -57,6 +58,7 @@ DeltaRAG launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
 
   --lite                 only DeltaRAG itself: API + Studio, SQLite, local blobs (default)
   --demo                 online demo sandbox: Lite + Mock models, preloaded KBs, zero API cost
+  --demo-full            online demo entry on the Full stack: production on PostgreSQL/Qdrant/RustFS/Redis, sandbox on SQLite + Mock
   --proxy <name>         start a reverse proxy in Lite, Full or Demo: caddy | nginx
   --domain <host>        public hostname for Caddy automatic HTTPS
   --full                 enterprise stack: PostgreSQL/ParadeDB + Qdrant + RustFS + Redis
@@ -95,6 +97,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --lite) MODE="lite" ;;
     --demo) MODE="demo" ;;
+    --demo-full) MODE="demo-full" ;;
     --proxy) shift; PROXY="${1:?--proxy needs caddy or nginx}" ;;
     --domain) shift; DOMAIN="${1:?--domain needs a hostname}" ;;
     --full) MODE="full" ;;
@@ -180,6 +183,9 @@ if [ "$MODE" = "lite" ]; then
 elif [ "$MODE" = "demo" ]; then
   COMPOSE_FILE="docker-compose.demo.yml"
   DATA_DIR="${DATA_DIR:-${DELTARAG_DEMO_DATA_DIR:-./data/demo}}"
+elif [ "$MODE" = "demo-full" ]; then
+  COMPOSE_FILE="docker-compose.demo-full.yml"
+  DATA_DIR="${DATA_DIR:-${DELTARAG_DEMO_FULL_DATA_DIR:-./data/demo-full}}"
 else
   COMPOSE_FILE="docker-compose.yml"
   DATA_DIR="${DATA_DIR:-./data}"
@@ -276,13 +282,19 @@ if [ -n "$COMPONENTS" ]; then
   export DELTARAG_TRANSITION_STORAGE DELTARAG_VECTOR_BACKEND DELTARAG_OBJECT_STORE DELTARAG_CACHE_BACKEND
 elif [ "$MODE" = "full" ]; then
   SERVICES=" paradedb qdrant rustfs redis"
+elif [ "$MODE" = "demo-full" ]; then
+  # docker-compose.demo-full.yml already declares every backing service without
+  # a profile gate, so the start action only has to bring them up in order.
+  SERVICES=" paradedb qdrant rustfs redis"
 fi
 if [ "$USE_DOCLING" -ne 1 ]; then
   unset DELTARAG_DOCLING_SERVE_URL
 fi
-if [ "$MODE" = demo ] && { [ -n "$PROFILE" ] || [ "$OLLAMA" -eq 1 ]; }; then
-  echo "Demo mode uses mock models and cannot start vLLM or Ollama." >&2
-  exit 2
+if [ "$MODE" = demo ] || [ "$MODE" = demo-full ]; then
+  if [ -n "$PROFILE" ] || [ "$OLLAMA" -eq 1 ]; then
+    echo "Demo mode uses mock models and cannot start vLLM or Ollama." >&2
+    exit 2
+  fi
 fi
 if [ "$PROFILE" = vllm ]; then
   if [ "$MODE" = lite ]; then
@@ -1089,6 +1101,9 @@ case "$ACTION" in
     if [ "$MODE" = demo ]; then
       echo "Online Demo Mode enabled (zero-cost mock models, preloaded multi-version libraries, 1-click viewer entry)."
       echo "Capture a clean snapshot for scheduled resets with: DELTARAG_APP_PORT=$PORT ./scripts/demo_reset.sh --snapshot"
+    elif [ "$MODE" = demo-full ]; then
+      echo "Online Demo Mode enabled on the Full stack (production on PostgreSQL/Qdrant/RustFS/Redis, sandbox on SQLite + Mock)."
+      echo "Reset only the sandbox with: DELTARAG_DEMO_SANDBOX_DIR=$DATA_DIR_ABS/demo-sandbox ./scripts/demo_reset.sh --reset"
     elif [ -s "$DEPLOY_ENV" ]; then
       echo "For first-run registration, find DELTARAG_BOOTSTRAP_TOKEN in $DEPLOY_ENV."
     elif [ -s "$DATA_DIR/.bootstrap-token" ]; then

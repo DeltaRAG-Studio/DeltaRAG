@@ -629,3 +629,73 @@ def test_demo_mode_rate_limit_enforced(tmp_path: Path) -> None:
         limited = client.post("/api/v1/auth/demo-login")
         assert limited.status_code == 429
         assert "Retry-After" in limited.headers
+
+
+def test_demo_full_plan_keeps_enterprise_services() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    res = subprocess.run(
+        ["sh", "scripts/deploy.sh", "--demo-full", "--plan"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "mode=demo-full" in res.stdout
+    assert "data=./data/demo-full" in res.stdout
+    # The demo entry must not cost the production stack its backing services.
+    for service in ("paradedb", "qdrant", "rustfs", "redis"):
+        assert service in res.stdout
+
+
+def test_demo_full_rejects_vllm_and_ollama() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    for flag in ("--vllm", "--ollama"):
+        res = subprocess.run(
+            ["sh", "scripts/deploy.sh", "--demo-full", flag, "--plan"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 2
+        assert "Demo mode uses mock models" in res.stderr
+
+
+def test_demo_full_compose_separates_sandbox_from_production_storage() -> None:
+    """The sandbox must never share storage with the PostgreSQL production side."""
+    repo_root = Path(__file__).resolve().parents[1]
+    compose = (repo_root / "docker-compose.demo-full.yml").read_text(encoding="utf-8")
+
+    assert "DELTARAG_STORAGE_BACKEND: postgres" in compose
+    assert "DELTARAG_DEMO_MODE" in compose
+    sandbox_dir = "/app/data/demo-sandbox"
+    assert f"DELTARAG_DEMO_SANDBOX_DIR: {sandbox_dir}" in compose
+    # Production CAS must stay outside the sandbox so sandbox_config() accepts it.
+    assert "DELTARAG_CAS_DIR: /app/data/blobs" in compose
+    assert "/app/data/demo-sandbox/blobs" not in compose
+
+
+def test_sandbox_config_keeps_production_backend_on_postgres(tmp_path: Path) -> None:
+    """Production stays on PostgreSQL while the sandbox falls back to SQLite."""
+    from deltarag.interfaces.demo_dispatch import sandbox_config
+
+    cfg = DeltaRAGConfig(
+        storage=StorageConfig(
+            backend="postgres",
+            postgres_dsn="postgresql://deltarag:deltarag@paradedb:5432/deltarag",
+            sqlite_path=str(tmp_path / "deltarag.db"),
+            cas_dir=str(tmp_path / "blobs"),
+        ),
+        demo=DemoConfig(enabled=True, sandbox_dir=str(tmp_path / "demo-sandbox")),
+    )
+
+    sandbox = sandbox_config(cfg)
+
+    assert cfg.storage.backend == "postgres"
+    assert sandbox.storage.backend == "sqlite"
+    assert sandbox.storage.sqlite_path == str(tmp_path / "demo-sandbox" / "deltarag.db")
+    assert sandbox.storage.cas_dir == str(tmp_path / "demo-sandbox" / "blobs")
+    # Production master key resolves next to the CAS dir, sandbox next to its own db.
+    assert Path(cfg.storage.cas_dir).parent / ".master.key" != (
+        Path(sandbox.storage.sqlite_path).parent / ".master.key"
+    )

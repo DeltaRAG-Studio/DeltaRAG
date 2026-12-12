@@ -1,0 +1,207 @@
+# Online Demo Mode on top of the Full enterprise stack.
+#
+# Production accounts use PostgreSQL/ParadeDB, Qdrant, RustFS and Redis. The demo
+# sandbox stays on its own SQLite database with mock models, so a visitor can try
+# the product without touching production data or spending upstream API budget.
+#
+#   ./scripts/deploy.sh --demo-full
+#
+# Equivalent Compose invocation:
+#   docker compose -f docker-compose.demo-full.yml up -d --build
+#
+# The sandbox directory must stay outside the production CAS directory;
+# `sandbox_config()` refuses to start when the two overlap.
+name: deltarag-demo-full
+
+services:
+  app:
+    build:
+      context: .
+      target: ${DELTARAG_BUILD_TARGET:-runtime}
+    image: ${DELTARAG_IMAGE:-deltarag-demo-full:local}
+    restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      paradedb:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+        required: false
+      rustfs:
+        condition: service_started
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+      docling:
+        condition: service_healthy
+        required: false
+    environment:
+      DELTARAG_HOST: 0.0.0.0
+      DELTARAG_PORT: 8000
+      DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}
+      DELTARAG_WEB_FETCH_DOH_URL: ${DELTARAG_WEB_FETCH_DOH_URL:-}
+
+      # Production storage: the enterprise stack.
+      DELTARAG_STORAGE_BACKEND: postgres
+      DELTARAG_POSTGRES_DSN: "${DELTARAG_POSTGRES_DSN:-postgresql://${POSTGRES_USER:-deltarag}:${POSTGRES_PASSWORD:-deltarag}@paradedb:5432/${POSTGRES_DB:-deltarag}}"
+      DELTARAG_POSTGRES_RLS_ENABLED: "${DELTARAG_POSTGRES_RLS_ENABLED:-false}"
+      DELTARAG_POSTGRES_RLS_ROLE: "${DELTARAG_POSTGRES_RLS_ROLE:-}"
+      DELTARAG_CACHE_BACKEND: ${DELTARAG_CACHE_BACKEND:-redis}
+      DELTARAG_REDIS_URL: ${DELTARAG_REDIS_URL:-redis://redis:6379/0}
+      DELTARAG_REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      DELTARAG_VECTOR_BACKEND: ${DELTARAG_VECTOR_BACKEND:-qdrant}
+      DELTARAG_QDRANT_URL: http://qdrant:6333
+      DELTARAG_OBJECT_STORE: ${DELTARAG_OBJECT_STORE:-rustfs_s3}
+      DELTARAG_S3_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-deltarag}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
+      # postgres resolves the master key next to the CAS directory, so the
+      # production key stays at /app/data/.master.key while the sandbox keeps
+      # its own under the sandbox directory.
+      DELTARAG_CAS_DIR: /app/data/blobs
+
+      # Demo entry: the sandbox runs on a separate SQLite database.
+      DELTARAG_DEMO_MODE: "true"
+      DELTARAG_DEMO_SANDBOX_DIR: /app/data/demo-sandbox
+      DELTARAG_DEMO_WORKSPACE_NAME: ${DELTARAG_DEMO_WORKSPACE_NAME:-DeltaRAG Live Demo}
+      DELTARAG_DEMO_RESET_INTERVAL_HOURS: ${DELTARAG_DEMO_RESET_INTERVAL_HOURS:-6}
+      DELTARAG_DEMO_RATE_LIMIT_RPM: ${DELTARAG_DEMO_RATE_LIMIT_RPM:-60}
+      DELTARAG_DEMO_SEED_50PAGE_PDF: ${DELTARAG_DEMO_SEED_50PAGE_PDF:-true}
+      DELTARAG_DEMO_SEED_PUBLIC_SAMPLES: ${DELTARAG_DEMO_SEED_PUBLIC_SAMPLES:-true}
+      DELTARAG_DEMO_SEED_BENCHMARK: ${DELTARAG_DEMO_SEED_BENCHMARK:-true}
+
+      DELTARAG_MASTER_KEY: ${DELTARAG_MASTER_KEY:-}
+      DELTARAG_ADMIN_TOKEN: ${DELTARAG_ADMIN_TOKEN:-}
+      DELTARAG_BOOTSTRAP_TOKEN: ${DELTARAG_BOOTSTRAP_TOKEN:-}
+      DELTARAG_COOKIE_SECURE: ${DELTARAG_COOKIE_SECURE:-false}
+      DELTARAG_TRUSTED_PROXY_IPS: ${DELTARAG_TRUSTED_PROXY_IPS:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      EXA_API_KEY: ${EXA_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
+      JINA_API_KEY: ${JINA_API_KEY:-}
+      DELTARAG_DOCLING_SERVE_URL: ${DELTARAG_DOCLING_SERVE_URL:-}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$${DELTARAG_BOOTSTRAP_TOKEN}" ]; then
+          token_path=/app/data/.bootstrap-token
+          if [ ! -s "$$token_path" ]; then
+            umask 077
+            python -c 'import secrets; print(secrets.token_urlsafe(32))' > "$$token_path"
+          fi
+          export DELTARAG_BOOTSTRAP_TOKEN="$$(cat "$$token_path")"
+        fi
+        exec deltarag-api
+    ports:
+      - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-18080}:8000"
+    volumes:
+      - "${DELTARAG_DATA_DIR:-./data/demo-full}:/app/data"
+    mem_limit: ${DELTARAG_DEMO_FULL_MEM_LIMIT:-4096m}
+    cpus: ${DELTARAG_DEMO_FULL_CPUS:-4.0}
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request, json; d = json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/auth/status')); assert d['demo']['enabled'] is True",
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 8
+      start_period: 30s
+
+  # PostgreSQL + ParadeDB (pgvector + BM25) — primary relational + lexical + vector store
+  paradedb:
+    image: paradedb/paradedb@sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-deltarag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deltarag}
+      POSTGRES_DB: ${POSTGRES_DB:-deltarag}
+    ports:
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - paradedb_data:/var/lib/postgresql
+      - ./sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # RustFS — S3-compatible object store for CAS visual blobs & uploads
+  rustfs:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-deltarag}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-deltaragsecret}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${RUSTFS_PORT:-19000}:9000"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${RUSTFS_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - rustfs_data:/data
+
+  # Qdrant — distributed vector search with bi-temporal & tenant payload filtering
+  qdrant:
+    image: qdrant/qdrant@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    restart: unless-stopped
+    ports:
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${QDRANT_PORT:-16333}:6333"
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${QDRANT_GRPC_PORT:-16334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  # Redis 7 — distributed cache and background LLM stream pub/sub bus
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        set -- redis-server --appendonly yes
+        if [ -n "$${REDIS_PASSWORD}" ]; then set -- "$$@" --requirepass "$$REDIS_PASSWORD"; fi
+        exec "$$@"
+    ports:
+      - "${DELTARAG_INTERNAL_BIND_HOST:-127.0.0.1}:${REDIS_PORT:-16379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Official Docling Serve sidecar. Opt in with the `docling` profile.
+  docling:
+    image: ghcr.io/docling-project/docling-serve:v1.41.0
+    profiles: ["docling"]
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_LOAD_MODELS_AT_BOOT: "false"
+      DOCLING_SERVE_MAX_SYNC_WAIT: "600"
+      DOCLING_SERVE_ENABLE_CALLBACKS: "false"
+      DOCLING_SERVE_ENABLE_UI: "false"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health')"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  paradedb_data:
+  rustfs_data:
+  qdrant_data:
+  redis_data:

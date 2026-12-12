@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 from fastapi import HTTPException, Request
 
@@ -20,6 +21,8 @@ MCP_TOOL_SCOPES = {
     "time_travel_search": ("time_travel:read",),
     "compare_versions": ("docs:read",),
     "browse_doc_tree": ("tree:read",),
+    "list_collections": ("docs:read",),
+    "list_files": ("docs:read",),
 }
 
 
@@ -30,7 +33,12 @@ async def authorize_mcp_tool(
     collections: list[str] | None = None,
     *,
     host_file: bool = False,
-) -> None:
+) -> dict[str, Any]:
+    """Authorize one MCP tool call and return the resolved workspace scope.
+
+    The returned mapping carries `tenant_id` plus the acting user (or API key owner)
+    so callers can scope listing tools that have no collection argument.
+    """
     token = ""
     remote = request is not None
     if request is not None:
@@ -43,7 +51,10 @@ async def authorize_mcp_tool(
             status = await service.rbac.get_status()
             if not status["initialized"]:
                 bind_request_tenant("default")
-                return
+                return {
+                    "tenant_id": "default", "actor": "local", "user": None,
+                    "key_actor": None, "scopes": [], "api_key_id": "",
+                }
 
     if not looks_like_api_key(token):
         raise HTTPException(status_code=401, detail="A workspace API key is required for MCP tools.")
@@ -55,5 +66,7 @@ async def authorize_mcp_tool(
     if request is None:
         request = Request({"type": "http", "headers": [(b"authorization", f"Bearer {token}".encode())]})
     access = RequestAccess(service)
+    resolved: dict[str, Any] = {}
     for name in dict.fromkeys(collections or [None]):
-        await access.authorize_programmatic(request, scope=scope, collection=name)
+        resolved = await access.authorize_programmatic(request, scope=scope, collection=name)
+    return resolved

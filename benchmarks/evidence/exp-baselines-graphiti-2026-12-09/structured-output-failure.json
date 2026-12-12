@@ -1,0 +1,3579 @@
+{
+  "mode": "execute",
+  "pairs": [
+    {
+      "doc_id": "edgar-jynt-fy2024",
+      "fact": {
+        "label": "Prepaid expenses and other current assets at December 31, 2024",
+        "previous": "1,729,079",
+        "restated": "$ 1,787,994"
+      },
+      "phases": [
+        {
+          "phase": "original",
+          "excerpt": {
+            "text": "Restricted cash 945,081 1,060,683\nAccounts receivable, net 2,586,381 2,580,589\nDeferred franchise and regional development costs, current portion 1,055,582 1,047,430\nPrepaid expenses and other current assets 1,729,079 1,844,340\nDiscontinued operations current assets ($ 1.1 million attributable to VIEs as of December 31, 2024)\n40,827,044 19,648,887\nTotal current assets 72,194,522 44,335,538",
+            "paragraph_index": 915,
+            "sha256": "a19467bb153190d1e216093569c277b7bcbd5e1fd7748b73346e3c6820406583",
+            "acceptance_utc": "2025-03-14T00:07:44.000Z"
+          },
+          "llm_prompt_tokens": 4125,
+          "llm_completion_tokens": 224,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0100742,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 2976.973,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "wall_s": 3.1210136669687927,
+          "requests": 5
+        },
+        {
+          "phase": "amendment",
+          "excerpt": {
+            "text": "Adjustments\nAs Restated\nCurrent assets:\nPrepaid expenses and other current assets $ 1,729,079 $ 58,915 $ 1,787,994\nDiscontinued operations current assets ($ 1.1 million attributable to VIEs)\n40,827,044 2,324,011 43,151,055\nTotal current assets 72,194,522 2,382,926 74,577,448",
+            "paragraph_index": 1367,
+            "sha256": "292c7b1743107b329a94d2f7d0414f323d3f8afca5c77bc194173561b262bdcf",
+            "acceptance_utc": "2025-08-12T00:08:31.000Z"
+          },
+          "llm_prompt_tokens": 3377,
+          "llm_completion_tokens": 174,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0081782,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 3995.214,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            44,
+            45,
+            46,
+            47
+          ],
+          "wall_s": 4.028681209078059,
+          "requests": 4
+        }
+      ],
+      "valid_time": "2024-12-31 00:00:00+00:00",
+      "observed_transaction_cutoffs": [
+        "2026-12-09 09:31:44.863121+00:00",
+        "2026-12-09 09:31:49.409222+00:00"
+      ],
+      "edges": [],
+      "historical_edge_ids": [],
+      "current_edge_ids": [],
+      "original_at_ingestion": false,
+      "historical_original": false,
+      "historical_future": false,
+      "current_amendment": false,
+      "current_original_only": false
+    },
+    {
+      "doc_id": "edgar-azek-fy2023",
+      "fact": {
+        "label": "Cost of sales for the year ended September 30, 2023",
+        "previous": "$932.7 million",
+        "restated": "$940.0 million"
+      },
+      "phases": [
+        {
+          "phase": "original",
+          "excerpt": {
+            "text": "41\nthe first part of the fiscal year to better calibrate channel inventory to historical average levels as discussed above. Net sales for the year ended September 30, 2023 increased for our Residential segment by 4.6% and decreased for our Commercial segment by 21.1%, in each case as compared to the prior year. Within our Commercial segment, net sales for the year ended September 30, 2023 decreased for Vycom by 29.4% and decreased for Scranton Products by 9.4% in each case as compared to the prior year.\nCost of Sales\nCost of sales for the year ended September 30, 2023 decreased by $13.6 million, or 1.4%, to $932.7 million from $946.3 million for the year ended September 30, 2022, primarily due to decreased costs on lower sales volumes and lower raw material costs driven by certain commodity deflation, partially offset by underutilization of manufacturing capacity.\nGross Profit\nGross profit for the year ended September 30, 2023 increased by $28.3 million, or 6.9%, to $437.7 million from $409.3 million for the year ended September 30, 2022. Gross margin increased to 31.9% for the year ended September 30, 2023 compared to 30.2% for the year ended September 30, 2022. The increase in gross profit was driven by positive pricing and lower raw material costs.\nSelling, General and Administrative Expenses",
+            "paragraph_index": 940,
+            "sha256": "d0ba54cee77de01a04f3c44ebbd749639dcb0cc044acaa042287d2e87db141e6",
+            "acceptance_utc": "2023-11-29T17:17:41.000Z"
+          },
+          "llm_prompt_tokens": 3701,
+          "llm_completion_tokens": 332,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0105396,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 6626.334,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "wall_s": 6.814710249891505,
+          "requests": 16
+        },
+        {
+          "phase": "amendment",
+          "excerpt": {
+            "text": "Net Sales\nNet sales for the year ended September 30, 2023 increased by $14.7 million, or 1.1%, to $1,370.3 million from $1,355.6 million for the year ended September 30, 2022. The increase was primarily due to positive pricing and a $37.3 million net sales contribution from recent acquisitions, partially offset by an approximately 5.3% decline in volume as a result of the channel inventory reductions in the first part of the fiscal year to better calibrate channel inventory to historical average levels as discussed above. Net sales for the year ended September 30, 2023 increased for our Residential segment by 4.6% and decreased for our Commercial segment by 21.1%, in each case as compared to the prior year. Within our Commercial segment, net sales for the year ended September 30, 2023 decreased for Vycom by 29.4% and decreased for Scranton Products by 9.4% in each case as compared to the prior year.\nCost of Sales (As Restated)\nCost of sales for the year ended September 30, 2023 decreased by $16.9 million, or 1.8%, to $940.0 million from $956.9 million for the year ended September 30, 2022, primarily due to decreased costs on lower sales volumes and lower raw material costs driven by certain commodity deflation, partially offset by underutilization of manufacturing capacity.\nGross Profit (As Restated)\nGross profit for the year ended September 30, 2023 increased by $31.6 million, or 7.9%, to $430.3 million from $398.7 million for the year ended September 30, 2022. Gross margin increased to 31.4% for the year ended September 30, 2023 compared to 29.4% for the year ended September 30, 2022. The increase in gross profit was driven by positive pricing and lower raw material costs.\nSelling, General and Administrative Expenses",
+            "paragraph_index": 567,
+            "sha256": "e9dd1c96f1acc812d6fe61ba7c6712e2b5c84746bd498f38ec92f8710dcc194d",
+            "acceptance_utc": "2024-06-14T11:51:19.000Z"
+          },
+          "llm_prompt_tokens": 6086,
+          "llm_completion_tokens": 364,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0155551,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 7167.648,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            76,
+            75,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "wall_s": 6.612256999826059,
+          "requests": 18
+        }
+      ],
+      "valid_time": "2023-09-30 00:00:00+00:00",
+      "observed_transaction_cutoffs": [
+        "2026-12-09 09:31:56.773037+00:00",
+        "2026-12-09 09:32:04.490428+00:00"
+      ],
+      "edges": [
+        {
+          "uuid": "3fa48398-0b28-4f6b-a495-b173625bb619",
+          "group_id": "",
+          "source_node_uuid": "ff7af904-3929-45ba-b6f8-76558453fd8b",
+          "target_node_uuid": "7c5186d7-4e7f-4271-9de2-fa18caeb1196",
+          "created_at": "2026-12-09 09:31:54.133020",
+          "name": "HAS_SEGMENT",
+          "fact": "Scranton Products is part of AZEK Co Inc.'s Commercial segment, and Scranton Products' net sales for the year ended September 30, 2023 decreased by 9.4% compared to the prior year.",
+          "episodes": [
+            "4d9443b3-0a03-41d2-8f90-80782232ba0a",
+            "a28f17d8-5192-4c66-b71c-0a23b8ba698f"
+          ],
+          "expired_at": null,
+          "valid_at": "2023-09-30 00:00:00",
+          "invalid_at": null,
+          "reference_time": null,
+          "attributes": {}
+        },
+        {
+          "uuid": "2201f328-c969-4a47-94e4-8ca682b27568",
+          "group_id": "",
+          "source_node_uuid": "ff7af904-3929-45ba-b6f8-76558453fd8b",
+          "target_node_uuid": "f5f4ef01-9723-46d7-8ea8-b134c831a14b",
+          "created_at": "2026-12-09 09:31:54.132642",
+          "name": "HAS_SEGMENT",
+          "fact": "Vycom is part of AZEK Co Inc.'s Commercial segment, and Vycom's net sales for the year ended September 30, 2023 decreased by 29.4% compared to the prior year.",
+          "episodes": [
+            "4d9443b3-0a03-41d2-8f90-80782232ba0a",
+            "a28f17d8-5192-4c66-b71c-0a23b8ba698f"
+          ],
+          "expired_at": null,
+          "valid_at": "2023-09-30 00:00:00",
+          "invalid_at": null,
+          "reference_time": null,
+          "attributes": {}
+        }
+      ],
+      "historical_edge_ids": [
+        "3fa48398-0b28-4f6b-a495-b173625bb619",
+        "2201f328-c969-4a47-94e4-8ca682b27568"
+      ],
+      "current_edge_ids": [
+        "3fa48398-0b28-4f6b-a495-b173625bb619",
+        "2201f328-c969-4a47-94e4-8ca682b27568"
+      ],
+      "original_at_ingestion": false,
+      "historical_original": false,
+      "historical_future": false,
+      "current_amendment": false,
+      "current_original_only": false
+    },
+    {
+      "doc_id": "edgar-alur-fy2024",
+      "fact": {
+        "label": "Net loss for the year ended December 31, 2024",
+        "previous": "$26.1 million",
+        "restated": "$7.2 million (as restated)"
+      },
+      "phases": [
+        {
+          "phase": "original",
+          "excerpt": {
+            "text": "30,398\nNet Cash Used in Operating Activities\nYears Ended December 31, 2024 and 2023\nDuring the year ended December 31, 2024, operating activities used $42.3 million of cash, resulting from a net loss of $26.1 million and non-cash income of $17.8 million, partially offset by net cash provided by changes in our operating assets and liabilities of $1.6 million.\nNon-cash income consisted of $22.9 million of income related to the change in fair value of our earn-out liabilities, $17.0 million of mark to market adjustments related to our warrant liabilities, $8.7 million of income related to the change in fair value of our convertible debt, $3.1 million of interest paid on debt recorded at fair value, and $1.9 million of income related to the\n90\nchange in fair value of our term loan derivative liability. This non-cash income was partially offset by a $14.3 million loss on the change in fair value of our Revenue Interest Financing and PIPE Conversion Option, an $8.7 million loss on the extinguishment of our Fortress Term Loan, $3.1 million of stock-based compensation expense, a $2.2 million provision for inventory, $1.5 million of non-cash interest expense, $1.4 million of debt issuance costs associated with debt at fair value, a $1.4 million provision for uncollectible accounts, $1.0 million of depreciation and amortization expense, $0.9 million of issuance costs associated with warrants recorded at fair value, and $0.8 million of non-cash lease expense.",
+            "paragraph_index": 1542,
+            "sha256": "229621a3562f9cebbece6ad66e58b28c79582aa4d6d7f01c387af51f3958096b",
+            "acceptance_utc": "2025-03-27T20:08:52.000Z"
+          },
+          "llm_prompt_tokens": 3775,
+          "llm_completion_tokens": 491,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0121262,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 7521.271,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "wall_s": 7.686515582958236,
+          "requests": 22
+        },
+        {
+          "phase": "amendment",
+          "excerpt": {
+            "text": "note functionality to keep track of patient encounters, and clinic-wide metrics that provide a snapshot of the clinic’s overall performance.\nIn addition to its use by Allurion Balloon patients, we believe the VCS can potentially be a platform for optimal long-term follow up after other medical and surgical weight loss interventions in the future. We have incorporated a Treatment Tracking and Clinic-Led Onboarding feature into the VCS that enables seamless onboarding and management of patients undergoing one or multiple weight loss treatments, including gastric balloons such as the Allurion Balloon, surgery, or medication, and in April 2024, launched the VCS in the United States for patients utilizing other weight loss treatments, including anti-obesity medications and bariatric surgery.\nOur Allurion Program products are currently sold in Europe, the Middle East, Africa, Latin America, Canada and the Asia-Pacific region. AllurionMeds is currently only available in the United States.\nSince our inception, we have incurred significant operating losses. Our ability to generate revenue and achieve cost improvements sufficient to achieve profitability will depend on the successful further development and commercialization of our products and receipt and maintenance of regulatory approvals. We generated revenue of $32.1 million and $53.5 million for the years ended December 31, 2024 and 2023, respectively, and incurred net losses of $7.2 million (as restated) and $82.8 million (as restated) for those same periods, respectively. We expect to continue to incur net losses for the foreseeable future as we focus on obtaining regulatory approvals for our products in new markets, refining our sales and marketing strategies, and continuing research and development efforts to further enhance our existing products. Further, following the closing of the Business Combination, we have incurred, and expect to continue to incur, additional costs associated with operating as a public company. As a result, we will need additional funding for expenses related to our operating activities, including selling, marketing, general and administrative, and research and development expenses.\nBecause of the numerous risks and uncertainties associated with obtaining and maintaining regulatory approval, market acceptance of our products, product development and enhancement, and commercialization, we are unable to accurately predict the timing or amount of increased expenses or when, or if, we will be able to achieve or maintain profitability. Until such time, if ever, as we can generate substantial revenue sufficient to achieve profitability, we expect to finance our operations through a combination of equity offerings and debt financings. We may be unable to raise additional funds or enter into such other agreements or arrangements when needed on favorable terms, or at all. If we are unable to raise capital or enter into such agreements as, and when, needed, we may have to significantly delay, scale back or discontinue the further development and commercialization efforts of one or more of our products, or may be forced to reduce or terminate our operations. See the subsections titled — “ Liquidity and Capital Resources ” below.\nRecent Developments\nReverse Stock Split",
+            "paragraph_index": 1274,
+            "sha256": "fc2a72f52857561e4edeead592ab92088fad0520c9f3370d2485f63d845085f3",
+            "acceptance_utc": "2025-08-19T20:30:58.000Z"
+          },
+          "llm_prompt_tokens": 15565,
+          "llm_completion_tokens": 1978,
+          "simulated_prompt_tokens": 0,
+          "simulated_completion_tokens": 0,
+          "estimated_cny": 0.0484289,
+          "request_cache_hits": 0,
+          "provider_latency_ms": 28925.731,
+          "cached_provider_latency_ms": 0,
+          "request_sequences": [
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            171,
+            167,
+            166,
+            168,
+            177,
+            169,
+            173,
+            165,
+            176
+          ],
+          "wall_s": 22.102763375034556,
+          "requests": 70
+        }
+      ]
+    }
+  ],
+  "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "rates": {
+    "deepseek-v4.1-flash-1017": [
+      2.0,
+      8.0
+    ],
+    "qwen3-vl-embedding": [
+      1.8,
+      0.0
+    ]
+  },
+  "text_embed_cny_per_million": 0.7,
+  "account_invoice_verified": false,
+  "versions": {
+    "graphiti-core": "0.29.2",
+    "kuzu": "0.11.3",
+    "openai": "3.66.0",
+    "httpx": "0.29.0"
+  },
+  "embedding_endpoint": "https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding",
+  "provider_requests": [
+    {
+      "sequence": 39,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-jynt-fy2024:original",
+      "request_key": "6c2e6cfc36c2182a451577abcb81d5a2dc43e8c7e25a422eb6068b3e8a8cb497",
+      "cache_hit": false,
+      "reserved_cny": 0.144502,
+      "state": "metered",
+      "prompt_tokens": 1304,
+      "completion_tokens": 35,
+      "latency_ms": 707.789,
+      "status": 200,
+      "estimated_cny": 0.002888,
+      "provider_request_id": "chatcmpl-cf20f837-0a8d-90df-ac01-1951669c7187",
+      "usage": {
+        "prompt_tokens": 1304,
+        "total_tokens": 1339,
+        "completion_tokens": 35,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280,
+          "image_tokens": 0,
+          "text_tokens": 1304
+        },
+        "completion_tokens_details": {
+          "text_tokens": 35
+        }
+      },
+      "held_cny": 0.002888
+    },
+    {
+      "sequence": 40,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-jynt-fy2024:original",
+      "request_key": "82142ba2b34f83b9f3d5a0292f29fe05c13955285f54af0d9ff8b7d7b2e5dcdb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 184.189,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "a87c22af-3f57-95a8-a62c-8b40ad3cd823",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 41,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-jynt-fy2024:original",
+      "request_key": "93550abfc077534f4797bfa95d807862c203ca1f50a07e8cb062b38b32c511ca",
+      "cache_hit": false,
+      "reserved_cny": 0.149588,
+      "state": "metered",
+      "prompt_tokens": 1966,
+      "completion_tokens": 6,
+      "latency_ms": 699.637,
+      "status": 200,
+      "estimated_cny": 0.00398,
+      "provider_request_id": "chatcmpl-d0f331f3-3e45-9a62-9195-39954d683c71",
+      "usage": {
+        "prompt_tokens": 1966,
+        "total_tokens": 1972,
+        "completion_tokens": 6,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 1966
+        },
+        "completion_tokens_details": {
+          "text_tokens": 6
+        }
+      },
+      "held_cny": 0.00398
+    },
+    {
+      "sequence": 42,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-jynt-fy2024:original",
+      "request_key": "a18c3a47576777e0887c32e7cd3097f5f50504aaf605c623d78012855e1ed901",
+      "cache_hit": false,
+      "reserved_cny": 0.141098,
+      "state": "metered",
+      "prompt_tokens": 855,
+      "completion_tokens": 183,
+      "latency_ms": 1204.076,
+      "status": 200,
+      "estimated_cny": 0.003174,
+      "provider_request_id": "chatcmpl-7f9fc858-7004-994a-92a4-78143fc33297",
+      "usage": {
+        "prompt_tokens": 855,
+        "total_tokens": 1038,
+        "completion_tokens": 183,
+        "prompt_tokens_details": {
+          "cached_tokens": 384,
+          "image_tokens": 0,
+          "text_tokens": 855
+        },
+        "completion_tokens_details": {
+          "text_tokens": 183
+        }
+      },
+      "held_cny": 0.003174
+    },
+    {
+      "sequence": 43,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-jynt-fy2024:original",
+      "request_key": "82142ba2b34f83b9f3d5a0292f29fe05c13955285f54af0d9ff8b7d7b2e5dcdb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 181.282,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "4a8d71ba-d8cf-9efe-b8af-c585dbc3ff6e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 44,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-jynt-fy2024:amendment",
+      "request_key": "5e39aea5d5dd180197bf4825c175a3685818ff7211814702ddf853bf9852b283",
+      "cache_hit": false,
+      "reserved_cny": 0.144272,
+      "state": "metered",
+      "prompt_tokens": 1271,
+      "completion_tokens": 35,
+      "latency_ms": 2026.415,
+      "status": 200,
+      "estimated_cny": 0.002822,
+      "provider_request_id": "chatcmpl-2f75d4b2-31c7-94e3-9121-7f829a3690fa",
+      "usage": {
+        "prompt_tokens": 1271,
+        "total_tokens": 1306,
+        "completion_tokens": 35,
+        "prompt_tokens_details": {
+          "cached_tokens": 1152,
+          "image_tokens": 0,
+          "text_tokens": 1271
+        },
+        "completion_tokens_details": {
+          "text_tokens": 35
+        }
+      },
+      "held_cny": 0.002822
+    },
+    {
+      "sequence": 45,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-jynt-fy2024:amendment",
+      "request_key": "82142ba2b34f83b9f3d5a0292f29fe05c13955285f54af0d9ff8b7d7b2e5dcdb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 215.149,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "f1e3e016-b56b-9945-971e-a9a9f49f6e27",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 46,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-jynt-fy2024:amendment",
+      "request_key": "5c24f2425669e0cf580fcb6fd7825a142792225c1a97c03d3bdfdfb2931d1cdd",
+      "cache_hit": false,
+      "reserved_cny": 0.15044,
+      "state": "metered",
+      "prompt_tokens": 2106,
+      "completion_tokens": 139,
+      "latency_ms": 1574.31,
+      "status": 200,
+      "estimated_cny": 0.005324,
+      "provider_request_id": "chatcmpl-486693c0-6208-987a-81f5-1d469b407a8c",
+      "usage": {
+        "prompt_tokens": 2106,
+        "total_tokens": 2245,
+        "completion_tokens": 139,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024,
+          "image_tokens": 0,
+          "text_tokens": 2106
+        },
+        "completion_tokens_details": {
+          "text_tokens": 139
+        }
+      },
+      "held_cny": 0.005324
+    },
+    {
+      "sequence": 47,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-jynt-fy2024:amendment",
+      "request_key": "82142ba2b34f83b9f3d5a0292f29fe05c13955285f54af0d9ff8b7d7b2e5dcdb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 179.34,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "36fd3003-54cd-9beb-98be-3c3539f303d9",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 48,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "f2a1bdf1b72b797827b5bf03bb1df79dfcb9fe11358ff95eee2f39156802595d",
+      "cache_hit": false,
+      "reserved_cny": 0.146354,
+      "state": "metered",
+      "prompt_tokens": 1503,
+      "completion_tokens": 88,
+      "latency_ms": 1140.195,
+      "status": 200,
+      "estimated_cny": 0.00371,
+      "provider_request_id": "chatcmpl-51517beb-4dae-97da-8f40-aea7132be08d",
+      "usage": {
+        "prompt_tokens": 1503,
+        "total_tokens": 1591,
+        "completion_tokens": 88,
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "image_tokens": 0,
+          "text_tokens": 1503
+        },
+        "completion_tokens_details": {
+          "text_tokens": 88
+        }
+      },
+      "held_cny": 0.00371
+    },
+    {
+      "sequence": 49,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "2175e2808405189c6a19a4d2f5e50957197ec0224573b2b942409c829907e404",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 196.447,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "e7705ce7-bfbf-9a3a-8ea8-44ade2658b01",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 50,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "db957e461cbac862e63fb0f800aee9ea789599305a8e6f2bc364b8a3c1b6b33d",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 209.529,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "b8cfb5e5-428a-9975-aa2b-e353a00a7913",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 51,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "7e05363d4c635445fa1196e4ee1b2a6284a9d107b286eea4eecb550c8a8fc9bd",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 198.666,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "027a09ba-5308-955a-bcad-9a8937f1c000",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 52,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "6f35f6e3832954fa6a5320ba587f0f8247b051976a35c46dad4e1902184d4928",
+      "cache_hit": false,
+      "reserved_cny": 0.151688,
+      "state": "metered",
+      "prompt_tokens": 2198,
+      "completion_tokens": 244,
+      "latency_ms": 2383.832,
+      "status": 200,
+      "estimated_cny": 0.006348,
+      "provider_request_id": "chatcmpl-5736cfa0-72b8-9505-9b76-20d2cc63939b",
+      "usage": {
+        "prompt_tokens": 2198,
+        "total_tokens": 2442,
+        "completion_tokens": 244,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 2198
+        },
+        "completion_tokens_details": {
+          "text_tokens": 244
+        }
+      },
+      "held_cny": 0.006348
+    },
+    {
+      "sequence": 53,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "b90548b99303f92b90233cad911344de0452c967a7e62d70d1c92e3052b13d23",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 307.458,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "fb219d13-8452-9683-81a2-00503ee2c376",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 54,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "1097967ad402241333648773e3684312af1d1a33f26e4f04a6533dc380ab1308",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 69,
+      "completion_tokens": 0,
+      "latency_ms": 210.003,
+      "status": 200,
+      "estimated_cny": 4.8299999999999995e-05,
+      "provider_request_id": "b807c8b8-89e4-9092-a4a8-d8af4226608c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      },
+      "held_cny": 4.83e-05
+    },
+    {
+      "sequence": 55,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "b90548b99303f92b90233cad911344de0452c967a7e62d70d1c92e3052b13d23",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 166.745,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "47903c62-4908-9ab6-a599-c401dc9e87be",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 56,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "1097967ad402241333648773e3684312af1d1a33f26e4f04a6533dc380ab1308",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 69,
+      "completion_tokens": 0,
+      "latency_ms": 253.088,
+      "status": 200,
+      "estimated_cny": 4.8299999999999995e-05,
+      "provider_request_id": "3f33bc61-e823-9b2a-a3c2-82ab30fa015c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      },
+      "held_cny": 4.83e-05
+    },
+    {
+      "sequence": 57,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "b90548b99303f92b90233cad911344de0452c967a7e62d70d1c92e3052b13d23",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 168.513,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "5bcc0f10-7c5b-95bd-841d-fbe64dfdf1f5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 58,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "1097967ad402241333648773e3684312af1d1a33f26e4f04a6533dc380ab1308",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 69,
+      "completion_tokens": 0,
+      "latency_ms": 211.631,
+      "status": 200,
+      "estimated_cny": 4.8299999999999995e-05,
+      "provider_request_id": "c8238636-23c7-9a8d-9667-b453bede5180",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      },
+      "held_cny": 4.83e-05
+    },
+    {
+      "sequence": 59,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "b90548b99303f92b90233cad911344de0452c967a7e62d70d1c92e3052b13d23",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 177.73,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "4bbf31e5-3183-98e8-8af7-ff351e4de628",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 60,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "1097967ad402241333648773e3684312af1d1a33f26e4f04a6533dc380ab1308",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 69,
+      "completion_tokens": 0,
+      "latency_ms": 244.52,
+      "status": 200,
+      "estimated_cny": 4.8299999999999995e-05,
+      "provider_request_id": "dff6f52a-a6e8-9987-99df-b493aebeadb3",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      },
+      "held_cny": 4.83e-05
+    },
+    {
+      "sequence": 61,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "2175e2808405189c6a19a4d2f5e50957197ec0224573b2b942409c829907e404",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 314.357,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "a44d9631-1762-9b9c-9d40-b245db985aab",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 62,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "db957e461cbac862e63fb0f800aee9ea789599305a8e6f2bc364b8a3c1b6b33d",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 167.812,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "d8201470-5af3-9238-96d5-e874737b659b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 63,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:original",
+      "request_key": "7e05363d4c635445fa1196e4ee1b2a6284a9d107b286eea4eecb550c8a8fc9bd",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 275.808,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "8a426f2d-9b60-997f-b2d7-1654a9f0f776",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 64,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "1d62f926e57c3e5f13acdfc6afd51241e2125fc7b5d627ee00d571aa0bd9ed5e",
+      "cache_hit": false,
+      "reserved_cny": 0.147222,
+      "state": "metered",
+      "prompt_tokens": 1612,
+      "completion_tokens": 88,
+      "latency_ms": 917.631,
+      "status": 200,
+      "estimated_cny": 0.003928,
+      "provider_request_id": "chatcmpl-6c0aa001-115d-9524-8831-21f9069976a4",
+      "usage": {
+        "prompt_tokens": 1612,
+        "total_tokens": 1700,
+        "completion_tokens": 88,
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "image_tokens": 0,
+          "text_tokens": 1612
+        },
+        "completion_tokens_details": {
+          "text_tokens": 88
+        }
+      },
+      "held_cny": 0.003928
+    },
+    {
+      "sequence": 65,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "2175e2808405189c6a19a4d2f5e50957197ec0224573b2b942409c829907e404",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 152.073,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "a5bfbdb8-7e31-956f-9ed0-ec8ce1c91ad0",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 66,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "db957e461cbac862e63fb0f800aee9ea789599305a8e6f2bc364b8a3c1b6b33d",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 208.796,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "11d4f376-5d52-99aa-8515-e72c5cffdbcf",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 67,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "7e05363d4c635445fa1196e4ee1b2a6284a9d107b286eea4eecb550c8a8fc9bd",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 167.146,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "0a7c1fe9-216c-9cd7-a984-6f5b424fd106",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 68,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "80ff3437f4c3f8fec0ac97adf745dd1df6e50600d2267d949abe70c0c0ce5c4c",
+      "cache_hit": false,
+      "reserved_cny": 0.15549,
+      "state": "metered",
+      "prompt_tokens": 2682,
+      "completion_tokens": 238,
+      "latency_ms": 1758.829,
+      "status": 200,
+      "estimated_cny": 0.007268,
+      "provider_request_id": "chatcmpl-7144dd4e-4696-90e3-a2c3-1539749ddfc6",
+      "usage": {
+        "prompt_tokens": 2682,
+        "total_tokens": 2920,
+        "completion_tokens": 238,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 2682
+        },
+        "completion_tokens_details": {
+          "text_tokens": 238
+        }
+      },
+      "held_cny": 0.007268
+    },
+    {
+      "sequence": 69,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "53a9a58ece620cc0fe6c015693e991c4cfa692918d227a5f1960774858dc9c92",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 201.197,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "93b8e02f-3e73-9200-b391-80d449eba0f6",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 70,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "4bbd2c4fa8ad515ede7cfe90cbae00b003f6a8204c8774dc7a7d70b25190a9cc",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 189.695,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "0c463ef1-5eea-970e-849f-08074f562d92",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 71,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "53a9a58ece620cc0fe6c015693e991c4cfa692918d227a5f1960774858dc9c92",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 259.854,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "ac155bd5-1b89-936e-aec0-521223feb52d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 72,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "4bbd2c4fa8ad515ede7cfe90cbae00b003f6a8204c8774dc7a7d70b25190a9cc",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 163.622,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "a0af3526-9c19-9263-b919-59262f7bba1f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 73,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "53a9a58ece620cc0fe6c015693e991c4cfa692918d227a5f1960774858dc9c92",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 163.674,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "d964cb2f-2980-9db8-a6ce-079b3e020547",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 74,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "4bbd2c4fa8ad515ede7cfe90cbae00b003f6a8204c8774dc7a7d70b25190a9cc",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 66,
+      "completion_tokens": 0,
+      "latency_ms": 190.844,
+      "status": 200,
+      "estimated_cny": 4.62e-05,
+      "provider_request_id": "27b843b1-eccd-9a61-8cd2-86e44f23643d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 66,
+        "total_tokens": 66
+      },
+      "held_cny": 4.62e-05
+    },
+    {
+      "sequence": 75,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "c322bf338ac3c50874a57c89a460a4d8d5807f25bb95b9c28cf0b5da1d3b5735",
+      "cache_hit": false,
+      "reserved_cny": 0.140788,
+      "state": "metered",
+      "prompt_tokens": 895,
+      "completion_tokens": 19,
+      "latency_ms": 1183.402,
+      "status": 200,
+      "estimated_cny": 0.001942,
+      "provider_request_id": "chatcmpl-38adb7a1-34e8-9697-9c81-351589d1c353",
+      "usage": {
+        "prompt_tokens": 895,
+        "total_tokens": 914,
+        "completion_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 895
+        },
+        "completion_tokens_details": {
+          "text_tokens": 19
+        }
+      },
+      "held_cny": 0.001942
+    },
+    {
+      "sequence": 76,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "b1916a1cf4a8ed9eb5dfe38cc00c37d1da68635b394acf8a1001f1e6317ad462",
+      "cache_hit": false,
+      "reserved_cny": 0.14081,
+      "state": "metered",
+      "prompt_tokens": 897,
+      "completion_tokens": 19,
+      "latency_ms": 705.832,
+      "status": 200,
+      "estimated_cny": 0.001946,
+      "provider_request_id": "chatcmpl-a16fac22-de90-9654-bda7-968dee1d157b",
+      "usage": {
+        "prompt_tokens": 897,
+        "total_tokens": 916,
+        "completion_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 897
+        },
+        "completion_tokens_details": {
+          "text_tokens": 19
+        }
+      },
+      "held_cny": 0.001946
+    },
+    {
+      "sequence": 77,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "b90548b99303f92b90233cad911344de0452c967a7e62d70d1c92e3052b13d23",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 169.563,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "0b0fdc12-95d4-9bea-99e6-7352a4374af5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 78,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "1097967ad402241333648773e3684312af1d1a33f26e4f04a6533dc380ab1308",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 69,
+      "completion_tokens": 0,
+      "latency_ms": 202.011,
+      "status": 200,
+      "estimated_cny": 4.8299999999999995e-05,
+      "provider_request_id": "69ad8d0a-d1b0-9952-9df1-5fa6419a0748",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 69,
+        "total_tokens": 69
+      },
+      "held_cny": 4.83e-05
+    },
+    {
+      "sequence": 79,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "2175e2808405189c6a19a4d2f5e50957197ec0224573b2b942409c829907e404",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 170.364,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "a71a42a4-a314-9529-a6ea-f1845bee4337",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 80,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "db957e461cbac862e63fb0f800aee9ea789599305a8e6f2bc364b8a3c1b6b33d",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 172.707,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "ca3c15dd-65c1-9d49-b2bd-b98d688cf5c9",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 81,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-azek-fy2023:amendment",
+      "request_key": "7e05363d4c635445fa1196e4ee1b2a6284a9d107b286eea4eecb550c8a8fc9bd",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 190.408,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "49b72ffb-1fec-91fc-aa8f-4c96ac7aeda2",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 82,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "26c785bec04ea838a4c886fdf36d38fa02042acfcf2399b46b4424b29e3c93be",
+      "cache_hit": false,
+      "reserved_cny": 0.146696,
+      "state": "metered",
+      "prompt_tokens": 1530,
+      "completion_tokens": 118,
+      "latency_ms": 2229.4,
+      "status": 200,
+      "estimated_cny": 0.004004,
+      "provider_request_id": "chatcmpl-f2b37f47-ca81-91fd-b7cb-907b1732c1e6",
+      "usage": {
+        "prompt_tokens": 1530,
+        "total_tokens": 1648,
+        "completion_tokens": 118,
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "image_tokens": 0,
+          "text_tokens": 1530
+        },
+        "completion_tokens_details": {
+          "text_tokens": 118
+        }
+      },
+      "held_cny": 0.004004
+    },
+    {
+      "sequence": 83,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "af571ea2f72e14bd1793ff963ddfb7aa825719a9aeb69e1fb8b9d8d3fca69b9e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 27,
+      "completion_tokens": 0,
+      "latency_ms": 171.742,
+      "status": 200,
+      "estimated_cny": 1.89e-05,
+      "provider_request_id": "fdc5dc31-b931-9a08-9faa-3103136c976f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 27,
+        "total_tokens": 27
+      },
+      "held_cny": 1.89e-05
+    },
+    {
+      "sequence": 84,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "bc3f3d8496bd8b885cc5e3f16d71d90406180e082006fd5ce7cf56054651e4ae",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 24,
+      "completion_tokens": 0,
+      "latency_ms": 230.846,
+      "status": 200,
+      "estimated_cny": 1.68e-05,
+      "provider_request_id": "13531594-bdbf-93aa-8053-ac32e89a17d8",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 24,
+        "total_tokens": 24
+      },
+      "held_cny": 1.68e-05
+    },
+    {
+      "sequence": 85,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "7f843056b6450c2dfd93ae41ea26c49f61d6a445bbc26a0a39ef18873646c79e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 156.225,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "175445f6-f26d-9af4-8e43-df6f08c6d473",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 86,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "b9664d3f793faa6146fc060747fb5dc472e37f469b1a68706e50bce14a581145",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 236.994,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "66969090-d15d-9c60-9e76-ef4bd5834b68",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 87,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "59f0704f8409c0aa401e8f7e7ff9a65914e3e0bd47bed6df8f1c9efc3893ae7d",
+      "cache_hit": false,
+      "reserved_cny": 0.152248,
+      "state": "metered",
+      "prompt_tokens": 2245,
+      "completion_tokens": 373,
+      "latency_ms": 1636.364,
+      "status": 200,
+      "estimated_cny": 0.007474,
+      "provider_request_id": "chatcmpl-e46a9aca-e92f-9122-969a-23e34121a5f9",
+      "usage": {
+        "prompt_tokens": 2245,
+        "total_tokens": 2618,
+        "completion_tokens": 373,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 2245
+        },
+        "completion_tokens_details": {
+          "text_tokens": 373
+        }
+      },
+      "held_cny": 0.007474
+    },
+    {
+      "sequence": 88,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "0913a7226bfc00b0034048505a17af67852a1c0a4a174ad81b956c7b177d94e5",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 59,
+      "completion_tokens": 0,
+      "latency_ms": 166.943,
+      "status": 200,
+      "estimated_cny": 4.1299999999999994e-05,
+      "provider_request_id": "9617813b-df81-9e81-8210-e2a20309b97f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 59,
+        "total_tokens": 59
+      },
+      "held_cny": 4.13e-05
+    },
+    {
+      "sequence": 89,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "11e1d7fcb7521a0eb43f8983473baaaeec707126645f780924ea6c414b19394f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 156.032,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "2b54205c-8591-92a1-9b15-df50ec21eb52",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 90,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "3047ba670014a61f6f64533e9d86d383e3152b44399cafd270b42279a0708e4b",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 276.215,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "64066f7e-d9bb-9f73-8f31-c7363e615004",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 91,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "0913a7226bfc00b0034048505a17af67852a1c0a4a174ad81b956c7b177d94e5",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 59,
+      "completion_tokens": 0,
+      "latency_ms": 173.391,
+      "status": 200,
+      "estimated_cny": 4.1299999999999994e-05,
+      "provider_request_id": "f7e9185f-2a19-9221-9fce-d28807c3faaf",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 59,
+        "total_tokens": 59
+      },
+      "held_cny": 4.13e-05
+    },
+    {
+      "sequence": 92,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "11e1d7fcb7521a0eb43f8983473baaaeec707126645f780924ea6c414b19394f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 189.569,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "b90cae38-eb5f-9f83-bf3a-e6dd1426ed7b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 93,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "3047ba670014a61f6f64533e9d86d383e3152b44399cafd270b42279a0708e4b",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 177.257,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "0f94c447-3078-9254-8427-825d1e24fc57",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 94,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "0913a7226bfc00b0034048505a17af67852a1c0a4a174ad81b956c7b177d94e5",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 59,
+      "completion_tokens": 0,
+      "latency_ms": 182.705,
+      "status": 200,
+      "estimated_cny": 4.1299999999999994e-05,
+      "provider_request_id": "b5911886-7409-9045-a7d2-3f1402139371",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 59,
+        "total_tokens": 59
+      },
+      "held_cny": 4.13e-05
+    },
+    {
+      "sequence": 95,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "11e1d7fcb7521a0eb43f8983473baaaeec707126645f780924ea6c414b19394f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 174.987,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "6b162951-7e46-99a0-a866-93103e5244e0",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 96,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "3047ba670014a61f6f64533e9d86d383e3152b44399cafd270b42279a0708e4b",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 169.831,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "46ec9986-0dac-9385-936d-fa123b42f4cd",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 97,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "0913a7226bfc00b0034048505a17af67852a1c0a4a174ad81b956c7b177d94e5",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 59,
+      "completion_tokens": 0,
+      "latency_ms": 176.449,
+      "status": 200,
+      "estimated_cny": 4.1299999999999994e-05,
+      "provider_request_id": "b7e081f0-3c8f-9725-88b9-27ec9db9b6cb",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 59,
+        "total_tokens": 59
+      },
+      "held_cny": 4.13e-05
+    },
+    {
+      "sequence": 98,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "11e1d7fcb7521a0eb43f8983473baaaeec707126645f780924ea6c414b19394f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 186.418,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "14d489b9-5eaa-909c-afcc-a5edaa92ef37",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 99,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "3047ba670014a61f6f64533e9d86d383e3152b44399cafd270b42279a0708e4b",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 62,
+      "completion_tokens": 0,
+      "latency_ms": 182.393,
+      "status": 200,
+      "estimated_cny": 4.34e-05,
+      "provider_request_id": "373f90bd-8b12-98c0-9509-287b4d5cb0c1",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 62,
+        "total_tokens": 62
+      },
+      "held_cny": 4.34e-05
+    },
+    {
+      "sequence": 100,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "af571ea2f72e14bd1793ff963ddfb7aa825719a9aeb69e1fb8b9d8d3fca69b9e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 27,
+      "completion_tokens": 0,
+      "latency_ms": 159.532,
+      "status": 200,
+      "estimated_cny": 1.89e-05,
+      "provider_request_id": "775e621b-87da-9402-b296-9f692bd22bb1",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 27,
+        "total_tokens": 27
+      },
+      "held_cny": 1.89e-05
+    },
+    {
+      "sequence": 101,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "bc3f3d8496bd8b885cc5e3f16d71d90406180e082006fd5ce7cf56054651e4ae",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 24,
+      "completion_tokens": 0,
+      "latency_ms": 166.619,
+      "status": 200,
+      "estimated_cny": 1.68e-05,
+      "provider_request_id": "e8af0e35-a740-9f58-a3c3-4481bd414e08",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 24,
+        "total_tokens": 24
+      },
+      "held_cny": 1.68e-05
+    },
+    {
+      "sequence": 102,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "7f843056b6450c2dfd93ae41ea26c49f61d6a445bbc26a0a39ef18873646c79e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 176.564,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "2796d3de-a9ac-9505-91e5-5e1b5f94e67a",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 103,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:original",
+      "request_key": "b9664d3f793faa6146fc060747fb5dc472e37f469b1a68706e50bce14a581145",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 144.795,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "54a1e2f4-9514-9c84-b98e-9761aaf38b87",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 104,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "60b0900907668fc93ff844e7100ba0b4d4a7722e82d54d322da425cda8748315",
+      "cache_hit": false,
+      "reserved_cny": 0.150354,
+      "state": "metered",
+      "prompt_tokens": 1792,
+      "completion_tokens": 402,
+      "latency_ms": 2100.707,
+      "status": 200,
+      "estimated_cny": 0.0068,
+      "provider_request_id": "chatcmpl-7b4d2526-223c-9779-b228-7168729519b1",
+      "usage": {
+        "prompt_tokens": 1792,
+        "total_tokens": 2194,
+        "completion_tokens": 402,
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "image_tokens": 0,
+          "text_tokens": 1792
+        },
+        "completion_tokens_details": {
+          "text_tokens": 402
+        }
+      },
+      "held_cny": 0.0068
+    },
+    {
+      "sequence": 105,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "af571ea2f72e14bd1793ff963ddfb7aa825719a9aeb69e1fb8b9d8d3fca69b9e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 27,
+      "completion_tokens": 0,
+      "latency_ms": 205.282,
+      "status": 200,
+      "estimated_cny": 1.89e-05,
+      "provider_request_id": "56de75a9-9c8d-9c92-bcff-002fb3f59550",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 27,
+        "total_tokens": 27
+      },
+      "held_cny": 1.89e-05
+    },
+    {
+      "sequence": 106,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "74da1f822af4b61edb1a035d9caddb365663e5fcc5e64d3db38d6221793b7c5c",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 160.721,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "5ddb6a30-318f-9a7b-9db6-908c3403b76f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 107,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "61e2ad222a9f0c5a2948d0e4996fbe88f9e3b15ea4dfebe7fb8ce6cca6a03723",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 173.876,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "4593c4a8-21dc-90cf-a1c8-651f05e99f03",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 108,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "035ff71e8e75358ef7f530a3c3a5ea5fc67c0d3832f8aad87c1cd2ed810dd640",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 24,
+      "completion_tokens": 0,
+      "latency_ms": 187.45,
+      "status": 200,
+      "estimated_cny": 1.68e-05,
+      "provider_request_id": "9ccb8575-b4f6-97bf-bed2-69f85d2c406d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 24,
+        "total_tokens": 24
+      },
+      "held_cny": 1.68e-05
+    },
+    {
+      "sequence": 109,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "7e94183a0d6a0a09429b75dfe4c0271c9fe738314f89491c3c9f352cb9a122b4",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 25,
+      "completion_tokens": 0,
+      "latency_ms": 164.787,
+      "status": 200,
+      "estimated_cny": 1.75e-05,
+      "provider_request_id": "2aff53f6-3a2d-9bf2-9bf7-1450c2571c2c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 25,
+        "total_tokens": 25
+      },
+      "held_cny": 1.75e-05
+    },
+    {
+      "sequence": 110,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "2e25d4ce86271fdc9de29ea22ab4da8ecffbad36ce4368a23fcf4ea6cb94b07a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 21,
+      "completion_tokens": 0,
+      "latency_ms": 169.646,
+      "status": 200,
+      "estimated_cny": 1.47e-05,
+      "provider_request_id": "3e478d3b-5a0d-9b4b-aa5f-0542375f7a9b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 21,
+        "total_tokens": 21
+      },
+      "held_cny": 1.47e-05
+    },
+    {
+      "sequence": 111,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "be9838b73e35e1cb9b04435fe2ffc46f05177f2dbef726b413e6129a64a4d58f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 186.166,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "9c7f91cf-0e2a-98b6-b6e4-89579c3b7d00",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 112,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "ef0fdd8a7ee957ce7ec34bb3bf4dae8002e1c440bf2a2b9d1bba79edfd256fd8",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 21,
+      "completion_tokens": 0,
+      "latency_ms": 154.244,
+      "status": 200,
+      "estimated_cny": 1.47e-05,
+      "provider_request_id": "5516cee8-4379-949a-b7c0-7c2d1c5c8a2d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 21,
+        "total_tokens": 21
+      },
+      "held_cny": 1.47e-05
+    },
+    {
+      "sequence": 113,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "585de3100a49ebb0a5b8fbb49f08094c8dfebe57cac458f66e5272604b7a163a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 176.411,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "47fb2d56-8ab4-91c5-8b70-73b3f060bbf7",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 114,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "77aa1817d2de03cfe8f396eb078fac528bd6e457e25c36420ee9d6224feb1fc6",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 21,
+      "completion_tokens": 0,
+      "latency_ms": 194.911,
+      "status": 200,
+      "estimated_cny": 1.47e-05,
+      "provider_request_id": "cbdb63a6-4f6f-9656-8914-5d07e8dd1de0",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 21,
+        "total_tokens": 21
+      },
+      "held_cny": 1.47e-05
+    },
+    {
+      "sequence": 115,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "8280d59c2c10dd94ac08d2ab35781942ed1e556953c2395623f6a95ef39a72ab",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 188.107,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "b2a13360-e492-9b41-814c-69f99a5cca75",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 116,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "e4cbe06b43fc4b4402ff27bce2384ad3314b70a880f2f1b0f1b5d606f09682f3",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 171.011,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "00649999-f43c-9905-a66a-a06fdb9e2061",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 117,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "ac3348767ad4e3788a1eb5e63bab887ce8152c49fe4804327bc713e7237d7fbc",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 29,
+      "completion_tokens": 0,
+      "latency_ms": 162.979,
+      "status": 200,
+      "estimated_cny": 2.03e-05,
+      "provider_request_id": "6521e7c6-9b25-9d75-ac82-310f183d7729",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 29,
+        "total_tokens": 29
+      },
+      "held_cny": 2.03e-05
+    },
+    {
+      "sequence": 118,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "9e09174e265ea75193a59df3861c9eda67a055730a094b276b4d60c8544f244c",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 22,
+      "completion_tokens": 0,
+      "latency_ms": 241.335,
+      "status": 200,
+      "estimated_cny": 1.5399999999999998e-05,
+      "provider_request_id": "8202a55f-128d-90ca-a292-a7650eb6bfd8",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 22,
+        "total_tokens": 22
+      },
+      "held_cny": 1.54e-05
+    },
+    {
+      "sequence": 119,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "854c0e6d0235600177ccc750bd1f33459128906f3b42e80b80cde418451220af",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 23,
+      "completion_tokens": 0,
+      "latency_ms": 270.971,
+      "status": 200,
+      "estimated_cny": 1.61e-05,
+      "provider_request_id": "379d56cb-2c24-9812-8191-c4dc60b3d64b",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 23,
+        "total_tokens": 23
+      },
+      "held_cny": 1.61e-05
+    },
+    {
+      "sequence": 120,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "45f7316e8bc78ea0543a0375fb20edf2ef4fc34662684aa5e96683b6bf4f2c3f",
+      "cache_hit": false,
+      "reserved_cny": 0.152012,
+      "state": "metered",
+      "prompt_tokens": 2066,
+      "completion_tokens": 85,
+      "latency_ms": 1534.28,
+      "status": 200,
+      "estimated_cny": 0.004812,
+      "provider_request_id": "chatcmpl-c11857aa-62d9-94be-b512-6b121bc81a82",
+      "usage": {
+        "prompt_tokens": 2066,
+        "total_tokens": 2151,
+        "completion_tokens": 85,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 2066
+        },
+        "completion_tokens_details": {
+          "text_tokens": 85
+        }
+      },
+      "held_cny": 0.004812
+    },
+    {
+      "sequence": 121,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "fe42a7b83fd5ceb944d7382bc0c4026720448f2522a90a9d9f8ac4b034846ce2",
+      "cache_hit": false,
+      "reserved_cny": 0.160574,
+      "state": "metered",
+      "prompt_tokens": 3080,
+      "completion_tokens": 1158,
+      "latency_ms": 5536.615,
+      "status": 200,
+      "estimated_cny": 0.015424,
+      "provider_request_id": "chatcmpl-a4d91b96-1c9c-941b-9932-50769c0707c2",
+      "usage": {
+        "prompt_tokens": 3080,
+        "total_tokens": 4238,
+        "completion_tokens": 1158,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 3080
+        },
+        "completion_tokens_details": {
+          "text_tokens": 1158
+        }
+      },
+      "held_cny": 0.015424
+    },
+    {
+      "sequence": 122,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "61470942321c10b43caa8da53645c234cf26ea5d8e810358a177abc6bb3af53a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 225.201,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "7d6b7f16-feed-9817-a27b-a4982c95b81e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 123,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "cf03ba3cef7f405d8fe6448c3e8eff4c098c6cfb73ed475d4e4b34cb99acc3be",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 162.165,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "356ff990-6ffa-9fc1-9d90-76eca1687f00",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 124,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "a31290ef7095f4b2d492a468fc1ff18152eb48d47fa2f663f68b26ab927f728a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 56,
+      "completion_tokens": 0,
+      "latency_ms": 201.796,
+      "status": 200,
+      "estimated_cny": 3.92e-05,
+      "provider_request_id": "66074df2-ffe8-983b-b30d-717d3af0acf5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 56,
+        "total_tokens": 56
+      },
+      "held_cny": 3.92e-05
+    },
+    {
+      "sequence": 125,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "58d0e38d1d28789ededccf3c217140c5440c071829d73b6d4d73fa161a86b611",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 166.014,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "5f2df225-11ad-9433-9a53-550b32f64913",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 126,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "41daeb77a42afb5335180ef814bb191dc6823edf2099b881c1b32da0d486be2e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 218.832,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "310e7447-ede2-9f87-bc05-d64ebbf12589",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 127,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "442fc253ec0fd7fd29b8126d0994551517ad63688450b192f9956a0ae84323b3",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 170.181,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "c29115c0-f9eb-9290-a7ce-532074064b94",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 128,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "fcc40566f801db72ac82e9f3524735f1fd44b87859389194ebeb65e8e24dcc84",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 32,
+      "completion_tokens": 0,
+      "latency_ms": 211.327,
+      "status": 200,
+      "estimated_cny": 2.24e-05,
+      "provider_request_id": "5ab65b0f-d546-9a88-8e12-29fc1f5ee6ad",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      },
+      "held_cny": 2.24e-05
+    },
+    {
+      "sequence": 129,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "550ce2d3ca9b9a92ffa9935b59a7796b9303f4d9563e20a2ac79af36ba2051d9",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 174.853,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "d022055c-60eb-97ad-a6df-9ed6a7b82c00",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 130,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "5929e7cbc0b50e46b72c42840a08dea2249750663f60ff6916b044db392aab93",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 188.722,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "e7d17b80-b3d8-90c0-8d00-9461a02d007e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 131,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "34f9b42084afac581bc0b7704c76059fb30c9f157e75ecdcc78cc8c686074fc4",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 176.863,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "67694e69-52ae-9551-b903-f89751715444",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 132,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "d7d86f7ef6ad4f428b6d8bcaeef8618e54c523b3d2619085f87a0de43cfec00e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 52,
+      "completion_tokens": 0,
+      "latency_ms": 182.289,
+      "status": 200,
+      "estimated_cny": 3.64e-05,
+      "provider_request_id": "1f392798-f3ce-9329-a3f2-3453c0151c47",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 52,
+        "total_tokens": 52
+      },
+      "held_cny": 3.64e-05
+    },
+    {
+      "sequence": 133,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "2c18ccc07e31f0886b96936f75821c586f4849035248c18434759d1cc3991d0f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 44,
+      "completion_tokens": 0,
+      "latency_ms": 184.937,
+      "status": 200,
+      "estimated_cny": 3.0799999999999996e-05,
+      "provider_request_id": "78c2ec8f-2c80-975c-bc88-8d32fe142d63",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 44,
+        "total_tokens": 44
+      },
+      "held_cny": 3.08e-05
+    },
+    {
+      "sequence": 134,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "1f4a632d0a8a52a74836818411c7b91edd584d2855d42bd79184e69248190bfb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 54,
+      "completion_tokens": 0,
+      "latency_ms": 160.211,
+      "status": 200,
+      "estimated_cny": 3.78e-05,
+      "provider_request_id": "b6d1e6f5-0d0f-9c31-a177-5d06c512211e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 54,
+        "total_tokens": 54
+      },
+      "held_cny": 3.78e-05
+    },
+    {
+      "sequence": 135,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "6e49a61b77e828672a6c7b0384e3954a1923521375d84380fc90881a29e5f59f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 53,
+      "completion_tokens": 0,
+      "latency_ms": 182.927,
+      "status": 200,
+      "estimated_cny": 3.7099999999999994e-05,
+      "provider_request_id": "2523898d-0209-9395-a9ed-e238daa2edbf",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 53,
+        "total_tokens": 53
+      },
+      "held_cny": 3.71e-05
+    },
+    {
+      "sequence": 136,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "61470942321c10b43caa8da53645c234cf26ea5d8e810358a177abc6bb3af53a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 194.82,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "0ab9cdeb-2094-9a4a-b8da-6fa1353a8144",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 137,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "cf03ba3cef7f405d8fe6448c3e8eff4c098c6cfb73ed475d4e4b34cb99acc3be",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 188.432,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "02e5efed-0828-9ad3-bdfd-7ff943dae296",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 138,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "a31290ef7095f4b2d492a468fc1ff18152eb48d47fa2f663f68b26ab927f728a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 56,
+      "completion_tokens": 0,
+      "latency_ms": 184.369,
+      "status": 200,
+      "estimated_cny": 3.92e-05,
+      "provider_request_id": "dfc368da-2ceb-9653-b0ae-4f1ba62409b0",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 56,
+        "total_tokens": 56
+      },
+      "held_cny": 3.92e-05
+    },
+    {
+      "sequence": 139,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "58d0e38d1d28789ededccf3c217140c5440c071829d73b6d4d73fa161a86b611",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 171.787,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "d730dd8a-61f3-9aa6-a024-6c09bff72039",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 140,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "41daeb77a42afb5335180ef814bb191dc6823edf2099b881c1b32da0d486be2e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 175.088,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "7b771ddd-1ae0-9f87-99e8-7c2307133ea2",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 141,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "442fc253ec0fd7fd29b8126d0994551517ad63688450b192f9956a0ae84323b3",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 172.245,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "9a25c09c-7b85-946a-bf2a-729b73a89c25",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 142,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "fcc40566f801db72ac82e9f3524735f1fd44b87859389194ebeb65e8e24dcc84",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 32,
+      "completion_tokens": 0,
+      "latency_ms": 194.414,
+      "status": 200,
+      "estimated_cny": 2.24e-05,
+      "provider_request_id": "aec7765b-4fd6-90a5-9401-b5d84c2e5618",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      },
+      "held_cny": 2.24e-05
+    },
+    {
+      "sequence": 143,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "550ce2d3ca9b9a92ffa9935b59a7796b9303f4d9563e20a2ac79af36ba2051d9",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 185.39,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "625e4330-3402-9fef-9230-798d98ac4bb5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 144,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "5929e7cbc0b50e46b72c42840a08dea2249750663f60ff6916b044db392aab93",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 158.953,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "a34f4195-03ce-9ad2-9f6b-246c30c9e56a",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 145,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "34f9b42084afac581bc0b7704c76059fb30c9f157e75ecdcc78cc8c686074fc4",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 176.716,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "751911f9-9f7d-9eb2-849f-ab5cc79bd4f5",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 146,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "d7d86f7ef6ad4f428b6d8bcaeef8618e54c523b3d2619085f87a0de43cfec00e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 52,
+      "completion_tokens": 0,
+      "latency_ms": 157.568,
+      "status": 200,
+      "estimated_cny": 3.64e-05,
+      "provider_request_id": "bc330bf2-e3f2-9054-a2c9-866b8fb1c363",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 52,
+        "total_tokens": 52
+      },
+      "held_cny": 3.64e-05
+    },
+    {
+      "sequence": 147,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "2c18ccc07e31f0886b96936f75821c586f4849035248c18434759d1cc3991d0f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 44,
+      "completion_tokens": 0,
+      "latency_ms": 170.797,
+      "status": 200,
+      "estimated_cny": 3.0799999999999996e-05,
+      "provider_request_id": "ae262de1-1bd5-9e20-9c30-4470385ff9da",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 44,
+        "total_tokens": 44
+      },
+      "held_cny": 3.08e-05
+    },
+    {
+      "sequence": 148,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "1f4a632d0a8a52a74836818411c7b91edd584d2855d42bd79184e69248190bfb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 54,
+      "completion_tokens": 0,
+      "latency_ms": 179.366,
+      "status": 200,
+      "estimated_cny": 3.78e-05,
+      "provider_request_id": "7a539d72-ee78-9d8f-861c-aa5a9c5ad3fb",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 54,
+        "total_tokens": 54
+      },
+      "held_cny": 3.78e-05
+    },
+    {
+      "sequence": 149,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "6e49a61b77e828672a6c7b0384e3954a1923521375d84380fc90881a29e5f59f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 53,
+      "completion_tokens": 0,
+      "latency_ms": 198.262,
+      "status": 200,
+      "estimated_cny": 3.7099999999999994e-05,
+      "provider_request_id": "0dd8994a-b0aa-9d3d-bd5d-9851169fbfbf",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 53,
+        "total_tokens": 53
+      },
+      "held_cny": 3.71e-05
+    },
+    {
+      "sequence": 150,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "61470942321c10b43caa8da53645c234cf26ea5d8e810358a177abc6bb3af53a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 979.403,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "9c739d03-c50d-903c-a532-a556cba1c1c0",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 151,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "cf03ba3cef7f405d8fe6448c3e8eff4c098c6cfb73ed475d4e4b34cb99acc3be",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 68,
+      "completion_tokens": 0,
+      "latency_ms": 204.24,
+      "status": 200,
+      "estimated_cny": 4.759999999999999e-05,
+      "provider_request_id": "3f5bb10c-d86d-980b-9184-9474f1b5ea2f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 68,
+        "total_tokens": 68
+      },
+      "held_cny": 4.76e-05
+    },
+    {
+      "sequence": 152,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "a31290ef7095f4b2d492a468fc1ff18152eb48d47fa2f663f68b26ab927f728a",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 56,
+      "completion_tokens": 0,
+      "latency_ms": 183.343,
+      "status": 200,
+      "estimated_cny": 3.92e-05,
+      "provider_request_id": "5dc537f7-b572-9c98-9743-6e3e67e3340e",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 56,
+        "total_tokens": 56
+      },
+      "held_cny": 3.92e-05
+    },
+    {
+      "sequence": 153,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "58d0e38d1d28789ededccf3c217140c5440c071829d73b6d4d73fa161a86b611",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 176.907,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "f9ae862a-f5cf-9efd-b721-e4648cc6668c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 154,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "41daeb77a42afb5335180ef814bb191dc6823edf2099b881c1b32da0d486be2e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 33,
+      "completion_tokens": 0,
+      "latency_ms": 245.791,
+      "status": 200,
+      "estimated_cny": 2.31e-05,
+      "provider_request_id": "c0782aba-b2c3-9ce0-862c-ed08b285d402",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 33,
+        "total_tokens": 33
+      },
+      "held_cny": 2.31e-05
+    },
+    {
+      "sequence": 155,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "442fc253ec0fd7fd29b8126d0994551517ad63688450b192f9956a0ae84323b3",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 238.421,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "6ab5bdd7-ebb5-9723-a3e5-a56c0539763f",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 156,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "fcc40566f801db72ac82e9f3524735f1fd44b87859389194ebeb65e8e24dcc84",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 32,
+      "completion_tokens": 0,
+      "latency_ms": 184.568,
+      "status": 200,
+      "estimated_cny": 2.24e-05,
+      "provider_request_id": "12f0b956-796d-9dde-9b67-2bfb98e9e6fd",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 32,
+        "total_tokens": 32
+      },
+      "held_cny": 2.24e-05
+    },
+    {
+      "sequence": 157,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "550ce2d3ca9b9a92ffa9935b59a7796b9303f4d9563e20a2ac79af36ba2051d9",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 31,
+      "completion_tokens": 0,
+      "latency_ms": 169.022,
+      "status": 200,
+      "estimated_cny": 2.17e-05,
+      "provider_request_id": "21a1e1f1-b5ce-9fd9-b87d-54e4dce136e4",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 31,
+        "total_tokens": 31
+      },
+      "held_cny": 2.17e-05
+    },
+    {
+      "sequence": 158,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "5929e7cbc0b50e46b72c42840a08dea2249750663f60ff6916b044db392aab93",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 157.655,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "b88d565e-dc4b-9462-a4ec-270b5b4eb155",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 159,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "34f9b42084afac581bc0b7704c76059fb30c9f157e75ecdcc78cc8c686074fc4",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 34,
+      "completion_tokens": 0,
+      "latency_ms": 178.145,
+      "status": 200,
+      "estimated_cny": 2.3799999999999996e-05,
+      "provider_request_id": "4ea12389-89c4-98b4-9802-d8878b8a0b8d",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 34,
+        "total_tokens": 34
+      },
+      "held_cny": 2.38e-05
+    },
+    {
+      "sequence": 160,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "d7d86f7ef6ad4f428b6d8bcaeef8618e54c523b3d2619085f87a0de43cfec00e",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 52,
+      "completion_tokens": 0,
+      "latency_ms": 151.497,
+      "status": 200,
+      "estimated_cny": 3.64e-05,
+      "provider_request_id": "f3b31e18-c662-98d5-a5dd-3b493c5610e8",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 52,
+        "total_tokens": 52
+      },
+      "held_cny": 3.64e-05
+    },
+    {
+      "sequence": 161,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "2c18ccc07e31f0886b96936f75821c586f4849035248c18434759d1cc3991d0f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 44,
+      "completion_tokens": 0,
+      "latency_ms": 178.75,
+      "status": 200,
+      "estimated_cny": 3.0799999999999996e-05,
+      "provider_request_id": "b022c0d2-d854-9f81-80d3-456a8a53212c",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 44,
+        "total_tokens": 44
+      },
+      "held_cny": 3.08e-05
+    },
+    {
+      "sequence": 162,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "1f4a632d0a8a52a74836818411c7b91edd584d2855d42bd79184e69248190bfb",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 54,
+      "completion_tokens": 0,
+      "latency_ms": 199.536,
+      "status": 200,
+      "estimated_cny": 3.78e-05,
+      "provider_request_id": "c2b8d9db-329b-922b-9dc8-71854e48f0f8",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 54,
+        "total_tokens": 54
+      },
+      "held_cny": 3.78e-05
+    },
+    {
+      "sequence": 163,
+      "model": "qwen3-vl-embedding",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "6e49a61b77e828672a6c7b0384e3954a1923521375d84380fc90881a29e5f59f",
+      "cache_hit": false,
+      "reserved_cny": 0.0576,
+      "state": "metered",
+      "prompt_tokens": 53,
+      "completion_tokens": 0,
+      "latency_ms": 172.338,
+      "status": 200,
+      "estimated_cny": 3.7099999999999994e-05,
+      "provider_request_id": "bf104c44-e1dd-9b11-adcd-9ff12dc2f84a",
+      "usage": {
+        "image_tokens": 0,
+        "input_tokens": 53,
+        "total_tokens": 53
+      },
+      "held_cny": 3.71e-05
+    },
+    {
+      "sequence": 164,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "5267d2a8ff37648b0aa36bacef0a776490d7986f064e0ca497a532e13711c7ba",
+      "cache_hit": false,
+      "reserved_cny": 0.140862,
+      "state": "metered",
+      "prompt_tokens": 898,
+      "completion_tokens": 17,
+      "latency_ms": 532.13,
+      "status": 200,
+      "estimated_cny": 0.001932,
+      "provider_request_id": "chatcmpl-4dd561c5-9e3f-9b0c-9e69-03e5d38215ef",
+      "usage": {
+        "prompt_tokens": 898,
+        "total_tokens": 915,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 898
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001932
+    },
+    {
+      "sequence": 165,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "37a2de567f88c993c43da09bddf3bf3d165f024c54828127bfb6fb923595fb6e",
+      "cache_hit": false,
+      "reserved_cny": 0.141306,
+      "state": "metered",
+      "prompt_tokens": 932,
+      "completion_tokens": 17,
+      "latency_ms": 1028.845,
+      "status": 200,
+      "estimated_cny": 0.002,
+      "provider_request_id": "chatcmpl-2afafcbd-be1d-9c9a-9168-0320338c570d",
+      "usage": {
+        "prompt_tokens": 932,
+        "total_tokens": 949,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 932
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.002
+    },
+    {
+      "sequence": 166,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "f15d1ca0f8f194cbe3bd40ecc3245385a3d3fcb501f5a5bb4eb889239a7e3b70",
+      "cache_hit": false,
+      "reserved_cny": 0.141106,
+      "state": "metered",
+      "prompt_tokens": 919,
+      "completion_tokens": 17,
+      "latency_ms": 734.052,
+      "status": 200,
+      "estimated_cny": 0.001974,
+      "provider_request_id": "chatcmpl-130061de-e959-9048-b7c8-627128437740",
+      "usage": {
+        "prompt_tokens": 919,
+        "total_tokens": 936,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 919
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001974
+    },
+    {
+      "sequence": 167,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "7d7a41f4e5c6426cdbb6dc1c72dfdf251f6a913ddc6d82d99ae1f96a7b65c638",
+      "cache_hit": false,
+      "reserved_cny": 0.140882,
+      "state": "metered",
+      "prompt_tokens": 896,
+      "completion_tokens": 17,
+      "latency_ms": 725.643,
+      "status": 200,
+      "estimated_cny": 0.001928,
+      "provider_request_id": "chatcmpl-6aaaccfe-f1eb-9865-9de5-6a698093c258",
+      "usage": {
+        "prompt_tokens": 896,
+        "total_tokens": 913,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 896
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001928
+    },
+    {
+      "sequence": 168,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "56568b5aef89d86aa7ee63f4db8b286708ef7ad2f8c5adef8f97655b7eeda758",
+      "cache_hit": false,
+      "reserved_cny": 0.1409,
+      "state": "metered",
+      "prompt_tokens": 898,
+      "completion_tokens": 17,
+      "latency_ms": 853.391,
+      "status": 200,
+      "estimated_cny": 0.001932,
+      "provider_request_id": "chatcmpl-244c60d1-98cd-90ec-ac45-080d23f8d143",
+      "usage": {
+        "prompt_tokens": 898,
+        "total_tokens": 915,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 898
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001932
+    },
+    {
+      "sequence": 169,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "8b31536932a324dfa557ce8c5a121f9b54edfb62a77d0b9cfeec53798a24cd78",
+      "cache_hit": false,
+      "reserved_cny": 0.140882,
+      "state": "metered",
+      "prompt_tokens": 896,
+      "completion_tokens": 17,
+      "latency_ms": 859.215,
+      "status": 200,
+      "estimated_cny": 0.001928,
+      "provider_request_id": "chatcmpl-52f8b75c-a6f9-9d05-89cf-ed8e442c5436",
+      "usage": {
+        "prompt_tokens": 896,
+        "total_tokens": 913,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 896
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001928
+    },
+    {
+      "sequence": 170,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "66fef2d2bbde8c77fe7c7274073ad2677156099af51d029539e2f1801c74ff92",
+      "cache_hit": false,
+      "reserved_cny": 0.140896,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 1244.622,
+      "held_cny": 0.140896
+    },
+    {
+      "sequence": 171,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "27f0203063e2b2c4daa3134564ee2f9c3c8bfa52e4cf5466c4c6d9368d8a431c",
+      "cache_hit": false,
+      "reserved_cny": 0.140882,
+      "state": "metered",
+      "prompt_tokens": 896,
+      "completion_tokens": 17,
+      "latency_ms": 655.941,
+      "status": 200,
+      "estimated_cny": 0.001928,
+      "provider_request_id": "chatcmpl-7d69b852-7258-9265-818b-ada2890db335",
+      "usage": {
+        "prompt_tokens": 896,
+        "total_tokens": 913,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 896
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001928
+    },
+    {
+      "sequence": 172,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "59b5de07a1c6fba84f905c50885a2987dedc7ef7aa852c58ac0319b4432677e3",
+      "cache_hit": false,
+      "reserved_cny": 0.140916,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 1244.887,
+      "held_cny": 0.140916
+    },
+    {
+      "sequence": 173,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "b62e7d4d1e47b1e890f5acb745702842d29f86b4f9805e3bd45cf2bc59c70d1e",
+      "cache_hit": false,
+      "reserved_cny": 0.13703,
+      "state": "metered",
+      "prompt_tokens": 457,
+      "completion_tokens": 55,
+      "latency_ms": 961.749,
+      "status": 200,
+      "estimated_cny": 0.001354,
+      "provider_request_id": "chatcmpl-f20ce9ac-8509-9509-aea8-5b2eb4f1a306",
+      "usage": {
+        "prompt_tokens": 457,
+        "total_tokens": 512,
+        "completion_tokens": 55,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 457
+        },
+        "completion_tokens_details": {
+          "text_tokens": 55
+        }
+      },
+      "held_cny": 0.001354
+    },
+    {
+      "sequence": 174,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "132186d3c13657d65af5a30b5be2bc6a48b602f713eecfe6832cd6ca2790e99e",
+      "cache_hit": false,
+      "reserved_cny": 0.141064,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 1242.359,
+      "held_cny": 0.141064
+    },
+    {
+      "sequence": 175,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "17a8c43b62379a91bf218ea45e625efdcedff429597fcc98fde4ab995f661fbe",
+      "cache_hit": false,
+      "reserved_cny": 0.14098,
+      "state": "reserved",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": null,
+      "held_cny": 0.14098
+    },
+    {
+      "sequence": 176,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "fb54ba5a917540ef049efa56659fd34ddbcf2339d18c9dc6d741c2825d4508d0",
+      "cache_hit": false,
+      "reserved_cny": 0.141076,
+      "state": "metered",
+      "prompt_tokens": 917,
+      "completion_tokens": 142,
+      "latency_ms": 1213.506,
+      "status": 200,
+      "estimated_cny": 0.00297,
+      "provider_request_id": "chatcmpl-15938709-e9ef-9f12-926d-4ee168612530",
+      "usage": {
+        "prompt_tokens": 917,
+        "total_tokens": 1059,
+        "completion_tokens": 142,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 917
+        },
+        "completion_tokens_details": {
+          "text_tokens": 142
+        }
+      },
+      "held_cny": 0.00297
+    },
+    {
+      "sequence": 177,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "be88e5b29054b98185614bff016196df68061db6ff57babab2182f0746d1a890",
+      "cache_hit": false,
+      "reserved_cny": 0.141148,
+      "state": "metered",
+      "prompt_tokens": 918,
+      "completion_tokens": 17,
+      "latency_ms": 847.619,
+      "status": 200,
+      "estimated_cny": 0.001972,
+      "provider_request_id": "chatcmpl-2231c8dd-3112-96f3-9055-d1e33e8421d9",
+      "usage": {
+        "prompt_tokens": 918,
+        "total_tokens": 935,
+        "completion_tokens": 17,
+        "prompt_tokens_details": {
+          "cached_tokens": 256,
+          "image_tokens": 0,
+          "text_tokens": 918
+        },
+        "completion_tokens_details": {
+          "text_tokens": 17
+        }
+      },
+      "held_cny": 0.001972
+    },
+    {
+      "sequence": 178,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "d2bc7d09c9f39815eb2a5b319cc90c85e4ffa80487aeef1e4283f9a5c5df8771",
+      "cache_hit": false,
+      "reserved_cny": 0.136996,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 694.607,
+      "held_cny": 0.136996
+    },
+    {
+      "sequence": 179,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "a6fd2c7528c8c41c8ba538fa0968ec00f89675e4ecac519887f4ee9294c8e9e2",
+      "cache_hit": false,
+      "reserved_cny": 0.137016,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 586.071,
+      "held_cny": 0.137016
+    },
+    {
+      "sequence": 180,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "030e63716122c361fc28ff235eba56c88dfd91e2c108535c68dadca2ffeb1c05",
+      "cache_hit": false,
+      "reserved_cny": 0.137016,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 515.262,
+      "held_cny": 0.137016
+    },
+    {
+      "sequence": 181,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "6ee1e4a6b129446ad8092d70f0d99971bda11fc566160cdbd3d2a38345b7c4df",
+      "cache_hit": false,
+      "reserved_cny": 0.137034,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 384.499,
+      "held_cny": 0.137034
+    },
+    {
+      "sequence": 182,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "401695abaea16679866742aa3679ecb9fb5ca6c38bf9dbd3c3bd41a2e5e5bf82",
+      "cache_hit": false,
+      "reserved_cny": 0.137282,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 383.979,
+      "held_cny": 0.137282
+    },
+    {
+      "sequence": 183,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "046b2c01f0d7d9eb21eb37ba8a2bfc9e59b0e9584fc327525293e451a86318b1",
+      "cache_hit": false,
+      "reserved_cny": 0.137016,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 383.636,
+      "held_cny": 0.137016
+    },
+    {
+      "sequence": 184,
+      "model": "deepseek-v4.1-flash-1017",
+      "scope": "edgar-alur-fy2024:amendment",
+      "request_key": "6cea97b49a8e811e356f8b10f205b3ac01eb088683c0c406195164d5c5edf75d",
+      "cache_hit": false,
+      "reserved_cny": 0.13744,
+      "state": "unconfirmed",
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "latency_ms": 211.447,
+      "held_cny": 0.13744
+    }
+  ],
+  "estimated_cny": 0.1049022,
+  "cumulative_estimated_cny": 0.1605934,
+  "cumulative_held_cny": 1.6842494,
+  "status": "blocked",
+  "error_type": "ValidationError",
+  "error": "2 validation errors for EdgeDuplicate\nduplicate_facts\n  Field required [type=missing, input_value={'properties': {'duplicat...cate', 'type': 'object'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncontradicted_facts\n  Field required [type=missing, input_value={'properties': {'duplicat...cate', 'type': 'object'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+}

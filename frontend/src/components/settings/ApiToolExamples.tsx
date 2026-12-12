@@ -25,6 +25,8 @@ export function ApiToolExamples() {
   const docParams = new URLSearchParams({ collection, external_id: "handbook.md" });
   const endpoints = [
     { method: "GET", path: "/api/v1/tools", scope: "" },
+    { method: "GET", path: "/api/v1/tools/collections", scope: "docs:read" },
+    { method: "GET", path: `/api/v1/tools/files?${params}`, scope: "docs:read" },
     { method: "POST", path: "/api/v1/tools/search", scope: "search:read", body: { collection, query: "rollback drill", top_k: 5 } },
     { method: "POST", path: "/api/v1/tools/time-travel", scope: "time_travel:read", body: { collection, query: "pricing", at_time: "2025-06-01T00:00:00Z" } },
     { method: "GET", path: `/api/v1/tools/documents?${params}`, scope: "docs:read" },

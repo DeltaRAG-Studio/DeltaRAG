@@ -64,6 +64,8 @@ DeltaRAG 的四条技术主线共同服务于上述目标：一次文档增删�
 - [x] 将异步文件解析移到持久化 `ingest_jobs` worker，单独统计事务可见与向量就绪的 P50 / P95、重解析页数、实际嵌入条目数与暂未就绪时长。SQLite 已验证关键词先可见、向量后就绪、进程强杀后恢复及 50 页 PDF 局部修订跳过 48 页。
 - [x] 用千／万级背景语料与并发负载，在真实 PostgreSQL 上测固定修订延迟与并发读写吞吐（`0 → 10,000` 背景文档页级增量 P50 稳定 `243.8–257.7 ms`，10K 并发读写 `4.86 ops/s`、`0` 错误/`0` 幽灵）。见 [Exp 6 消融与高 Churn 压测报告](EXP6_ABLATION_AND_CHURN_2026-12-06.md)。
 
+- [x] Exp 2 新增真实写进程 SIGKILL 计时，SQLite 与 PostgreSQL 双后端各九轮三类检查点。SQLite 八路客户端 READY P50 `2.076 s`、P95 `2.282 s`，759 个已确认背景版本均可读，强杀后需暂停负载再恢复；PostgreSQL 18.7 在同一租约下 P50 `2.103 s`、P95 `2.300 s`，623 个已确认背景版本均可读，八个客户端在恢复窗口内**持续读写不停机**。两后端均 0 重复谱系、0 幽灵召回、0 未来泄漏。见 [Exp 2 故障恢复](EXP2_PG_FAULT_RECOVERY_2026-12-09.md)。
+
 异步上传使用 `POST /api/v1/collections/{name}/documents/upsert-file-async`，返回 202 和作业回执。`GET /api/v1/collections/{name}/ingest-jobs` 返回列表与集合级统计，`GET /api/v1/collections/{name}/ingest-jobs/{job_id}` 返回单条回执。原件存于 CAS 旁的私有暂存目录，成功提交或处理失败后清理，异常退出遗留的文件达到 24 小时且作业已离开队列后由 worker 回收。多个 PostgreSQL worker 共享暂存卷，正常运行时通过数据库租约续期，超期作业由启动和周期巡检恢复。
 
 `committed_at` 与文档修订同一事务落库，`vector_ready_at` 记录切片和 TOC 回填全部完成的时点。新修订无待嵌入项目且全部向量就绪时，这两个时点相同。`embedded_items` 计入成功回填的实际模型输入，包括 TOC 锚点。两套后端契约回归已接入企业栈 CI。
@@ -124,7 +126,12 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 完成 **Exp 5 真实长文档修订集上与 PageIndex（无向量 LLM 树推理）及 Flat Hybrid RAG 正面同跑**（5 对公开 PDF / 441 页 / 72 题 × 6 路臂 + `N = 1 → 50` 多文档规模扩展，10,000 次配对 Bootstrap）：DeltaRAG `deltarag_toc_hybrid` 较无树基线显著提升 MRR@5 **`+3.67pp [+0.26, +7.54]`**（历史 PIT 首位章节命中 `33.3% → 58.3%`），全程 **0 LLM Token**、`0.0%` 幽灵召回（混版 PageIndex 幽灵 `20.0%` / 串版 `8.3%`），查询费用在 5 篇库便宜 **26.1×**、在 50 篇库便宜 **93.9×**（`¥0.56` vs `¥52.34 / 1k` 题）；同时诚实记录 PageIndex 在小规模纯目录推理上的精度优势（`93.85%` Section Hit@5）及 DeltaRAG `blended` 优于纯 `auto` 深钻回退、结构化 `tree_diff` 查询路由待接入的改进方向。见 [Exp 5 评测报告](EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)。
 - [x] 用官方 **LightRAG 1.5.8** 在同一 5 对 / 441 页上走 v1 → 官方删除 → v2。成功路径入库 LLM 目录价 **¥13.06**（660 次），删除 **¥0.20**；FIPS 205 关系向量一次 HTTP 500 后重跑，已花费的 **¥1.98** 另计。删除后 10 个 v1 锚点在答案和检索上下文中均为 0。双时态 12 题与差分 7 题记为不适用，不打 0 分。LLM 总账 **¥18.28** 完整；恢复进程的嵌入 **¥1.60** 不含第一次进程，合计 ¥21.84 因此低于实际花费。见 [LightRAG 改版成本](EXP_BASELINES_LIGHTRAG_2026-12-09.md)。
 - [x] 用官方 **PageIndex 0.8.8** 本地模式索引同一 10 份 PDF 并回答冻结的 72 题。两版索引 LLM 目录价 **¥1.37**（348 次，192 秒）。60 道主问 **¥4.23**，10 道混版加问 **¥0.91**，进程总账 **¥6.50**。只给 v2 时冻结 v1 锚点 **0/10**，两版同时可见时 **2/10**。单文档、多文档和 v2 幽灵题的页引用命中 **49/53**；官方大纲标题上的节命中是 **22/53**，与 Exp 5 自写适配器的 Section Hit@5 不是同一指标。双时态 12 题记为不适用。见 [官方 PageIndex](EXP_BASELINES_PAGEINDEX_2026-12-09.md)。
-- [x] LivingDocBench v2 收下 5 对 10-K / 10-K/A。修正案文本标明财务重述，且各有一个原 10-K 可见文本中没有的数字。时钟是 EDGAR 接受时刻（UTC），不是 PDF ModDate。`formal_truth` 为 false，没有双人盲标。v1 目录未改。见 [SEC 重述批次](LIVINGDOCBENCH_V2_SEC_2026-12-09.md)。
+- [x] LivingDocBench v2 SEC 五对 10-K / 10-K/A 已完成双时态实测。按财报日和 EDGAR 接受时刻回查，5/5 看见原值、0/5 提前看见修正值，修正后 5/5 可见且 0 个失效 v1 块留在当前视图。三臂切片签名一致，入库生成 token 为 0。`formal_truth: false`，双人盲标待补。见 [SEC 重述批次](LIVINGDOCBENCH_V2_SEC_2026-12-09.md)。
+- [x] Exp 8B 整棵书签骨架终排在 65 道非差分题上将 Section Hit@5 从 `56.92%` 提到 `89.23%`，Page Recall@5 为 `72.31%`，差分为 `5/7`。单文档 `N=1` 修复弃权，10/10 有引用。与 PageIndex 的章节配对差 −4.62 pp，95% CI [−12.31, +3.08]。见 [Exp 8B](EXP8B_HYBRID_V2_2026-12-09.md)。
+- [x] RAGFlow 1.0 核查公开增量重分块与内容哈希路径。材料未给出等价的文档双时态查询契约，本轮采用文献对照。见 [RAGFlow 增量边界](EXP_BASELINES_RAGFLOW_INCREMENTAL_2026-12-09.md)。
+- [x] 在同批五对 SEC 摘录上实跑 Graphiti OSS 0.29.2 + Kuzu 0.11.3，十次写入 196 请求，61,860 生成 token，公开牌价估算 ¥0.1598246。目标原值与修正值的事实边覆盖均为 0/5，因此无法判定时态正确性，`account_invoice_verified: false`。见 [Graphiti 基线](EXP_BASELINES_GRAPHITI_2026-12-09.md)。
+- [x] 在本地 MPS 上实跑官方 **ColQwen2 v1.0**（`colpali-engine 0.3.18`）对 Exp 3 冻结的 180 页 / 216 题做页级 MaxSim 检索。整库索引 `409.2 s`、`148.0 KB/页`，页级 Recall@4 总体 `81.10%`、nDCG@5 `67.70%`；文本搜图与图搜图分别高出 DeltaRAG 页臂 `12.5` 与 `16.0` pp，图文联合 RRF 低 `4.1` pp。同一协议续跑 **ViDoRe TAT-DQA 全量**（277 页 / 1,663 题）：索引 `879.3 s`、`192.7 KB/页`，Recall@4 `88.3%`、nDCG@5 `80.6%`，高出 DeltaRAG 精排臂 `10.0` 与 `8.0` pp，说明密集财报页上页级多向量仍是单向量页嵌入的上限参照。显式 eager 注意力在 MPS + FP16 下产出全 NaN，已改为 sdpa 并加入编码有限性校验。见 [ColQwen2 基线](EXP_BASELINES_COLPALI_2026-12-09.md)。
+- [x] 把 Exp 7A 的复用/漂移单一数字拆成逐族成本账：漂移率接近二值（三族重编号文档 `99.98%–100%`，保持原页码的勘误 `26.55%`），`96.44%` 的加权均值由 696 页手册贡献了 `82.09%` 的复用块；重定位 2,551 页共 `14.0 s`，而重读旧版 `+24.7 s`，Mock 嵌入下嵌入节省在墙钟上为 `−2.7 s`。由此得到解耦的成本表达式 `saved_items × c_embed − (relocate + Δparse)` 与 `3.3×–54.9×` 的打平倍数区间，把内容-引文解耦与成本边界接成同一条线。见 [Exp 9 设计](EXP9_CONTENT_CITATION_DECOUPLING_2026-12-12.md)。
 
 通过条件为现行和历史模式的目录、片段、引用版本严格一致，并能量化目录树相对无树基线的独立收益。
 

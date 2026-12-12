@@ -1,0 +1,18 @@
+{
+  "algorithm": "SHA-256",
+  "files": {
+    "dry-run.json": "539d13e51efd0014941835d57fc1413aab38043fdb04968028b61b18e19fa0d7",
+    "execute.json": "3ecee53f42df783f20e7e41253fcc43f1baa136daa06489a789b7bc99948fbf9",
+    "kuzu-missing-fts.json": "6c40933541a45fb696b5d27ad64367550ca3c6f8122a4fef2a824829399a5076",
+    "kuzu-original-missing-fts.json": "ad4aadd317b9b7b154bba658dbc8bc4b3aee554bf63f5b31c3dbf5215d42d217",
+    "probe.json": "ab98259d0156f0795645377c3da57cbe6798e142ebe9c80732e157fccffc7750",
+    "structured-output-failure.json": "c5d75bad6ec5f48a1c79a8d9f2398097cd294ad87cec8cdba7ea3e3be4410cb5"
+  },
+  "sources": {
+    "benchmarks/run_graphiti_baseline.py": "fbd2dca4a28d3ec1032df12099119e2a403ef83c9b27521f815240e6efc57169",
+    "benchmarks/sec_filing_text.py": "e7f66be229996b20fe1436d494c3dc3b21bcf44b2f043a9504e7118f3c4afc6f",
+    "benchmarks/run_lightrag_dry.py": "7cc35fc39a0fc3c08576163e297a70746251bd5ced09c39f9e90f748f0dd3614",
+    "benchmarks/exp5_meter.py": "806ab6b2258ca811e9261275208d9bade17a3b1412c2cbe828ceab5b76d3fdbc",
+    "benchmarks/fixtures/livingdocbench-v2-sec-admitted-2026-12-09.json": "594ce0642ac9d3b3a9455c2334adc5b96512be1280eeb02d66f5218bc1d281ac"
+  }
+}

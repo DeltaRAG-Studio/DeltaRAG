@@ -1,0 +1,6 @@
+{
+  "attempt": "Keep background reads and writes active during SQLite recovery on separate service connections",
+  "observed_error": "sqlite3.OperationalError: database is locked",
+  "observed_at": "SQLite commit_delta BEGIN IMMEDIATE during superseding write",
+  "recovery_protocol_change": "Quiesce SQLite load after kill, drain outstanding requests, reopen the connection, and resume after READY. PostgreSQL mode keeps the load active."
+}

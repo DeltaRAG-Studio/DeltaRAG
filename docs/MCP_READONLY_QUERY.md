@@ -9,6 +9,8 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 
 | 工具 | 最小作用域 | 查询的内容 |
 | --- | --- | --- |
+| `list_collections` | `docs:read` | 当前工作区内该密钥可读的知识库及其文档/分片计数 |
+| `list_files` | `docs:read` | 指定知识库的文档列表（`external_id`、`lineage_id`、当前版本） |
 | `search_latest` | `search:read` | 当前生效的文本与视觉区域 |
 | `routed_search` | `search:read` | 混合检索及文档章节定位 |
 | `time_travel_search` | `time_travel:read` | `at_time` 指定的业务有效时间；可选 `as_known_at` 指定事务视角 |
@@ -17,6 +19,27 @@ DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工
 `ingest:write`、`docs:delete` 或 `docs:purge`。明文只显示一次，保存到客户端的密钥管理器。
 调用时附上 `Authorization: Bearer <WORKSPACE_API_KEY>`，并显式指定该工作区内的
 `collection`（或 `collections` 列表）。远程接入使用受信任的 HTTPS 地址。
+
+## 先发现，再检索
+
+外部客户端通常不需要预先知道知识库名称：`list_collections` 只返回该密钥所属工作区、
+且调用者有权读取的知识库，跨工作区或未获授权的库不会出现：
+
+```json
+{ "total": 1, "collections": [ { "name": "default", "document_count": 292, "active_chunks": 67099 } ] }
+```
+
+再把其中的 `name` 交给 `list_files`，即可拿到 `browse_doc_tree`、`compare_versions`
+和检索工具 `lineage_ids` 过滤器都接受的标识：
+
+```json
+{ "collection": "default", "total": 292, "returned": 100, "offset": 0,
+  "files": [ { "external_id": "policies/retention.md", "lineage_id": "lin_...", "current_version": 3 } ] }
+```
+
+`list_files` 按修订时间倒序返回，`total` 是完整条数，`limit`（默认 100，上限 1000）与
+`offset` 用于分页；`include_deleted=true` 会同时列出已归档文档。两个工具都只读，
+在在线演示模式下同样可用。
 
 Codex CLI 可复制 Studio「设置 → MCP」里的安装命令。命令使用当前 Studio 地址及
 `--bearer-token-env-var DELTARAG_API_KEY`。在启动 Codex 的环境中设置该变量，
@@ -96,6 +119,36 @@ arguments["query"] = "找出使用相同图表的文档"
 
 在 Studio 聊天输入框中可选取、粘贴或拖入文件。模型调用内置 `search_latest` 时，服务端直接传入本轮附件。
 可用 `use_attached_image` 和 `use_attached_files` 分别控制视觉及文档文本输入。
+
+## Codex CLI 带图查询
+
+Codex 的 `--image` 把图片附到提示中，不等于给已配置的 MCP 工具填入 `attachments`。
+如果要让工具实际用图搜索，可用本地 stdio 转发脚本。启动时由操作者指定一张本地图、
+目标知识库和可信的 Studio MCP 地址；模型只传查询文字及历史时间。脚本读取选定文件，
+调用已有的 Streamable HTTP 工具，不会把 Base64 放入模型的工具参数，也不向知识库入库。
+
+在仓库执行 `uv sync --locked` 安装依赖，从密钥管理器把具备 `search:read` 和
+`time_travel:read` 的工作区 Key 注入环境变量 `DELTARAG_API_KEY`。把示例中的绝对路径和
+URL 换成自己的值；两处图片路径选用同一张图。下面只为本次执行配置 MCP，不修改 Codex 的持久配置。
+
+```bash
+codex exec --ephemeral --sandbox read-only --image /absolute/path/chart.png \
+  -c 'mcp_servers.deltarag_image.command="/absolute/path/DeltaRAG/.venv/bin/python"' \
+  -c 'mcp_servers.deltarag_image.args=["/absolute/path/DeltaRAG/scripts/codex_mcp_image.py","--url","https://studio.example.test/mcp","--collection","default","--image","/absolute/path/chart.png"]' \
+  -c 'mcp_servers.deltarag_image.env_vars=["DELTARAG_API_KEY"]' \
+  -c 'mcp_servers.deltarag_image.tools.search_latest.approval_mode="approve"' \
+  -c 'mcp_servers.deltarag_image.tools.time_travel_search.approval_mode="approve"' \
+  -- '用 deltarag_image 先按图查询现行，再查询 2020-06-01T00:00:00Z 的历史。报告引用版本和页码。'
+```
+
+只想把图交给 DeltaRAG 而不附入模型提示时，省略最外层的 `--image`，保留脚本参数中的选图。
+转发只支持单图（至多 6 MiB），只暴露 `search_latest` 和 `time_travel_search`；选择其他图片时
+重新运行。查询 Key 仍是只读，回查证据页可使用具备该知识库阅读权限的 Studio 会话。
+
+维护者验证：`uv run pytest -q tests/test_mcp_multimodal_http.py tests/test_codex_mcp_image.py`。
+企业栈 CI 同时运行 SQLite 和真实 PostgreSQL。若要另测真实 Codex 客户端，设置
+`DELTARAG_TEST_CODEX_BIN` 为已登录的 Codex 二进制路径，再加 `-s -k real_codex_cli`；
+独立测试服务只处理合成图和两版测试 PDF，输出收到的图片哈希以及成功回查的版本和页码。
 
 ## Studio 接入外部 MCP
 

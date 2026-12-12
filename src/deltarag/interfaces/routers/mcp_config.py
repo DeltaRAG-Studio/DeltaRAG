@@ -171,6 +171,18 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             },
             "tools": [
                 {
+                    "name": "list_collections",
+                    "scopes": list(MCP_TOOL_SCOPES["list_collections"]),
+                    "description": "Discover the knowledge bases this credential may read in its workspace, with document and chunk counters.",
+                    "params": [],
+                },
+                {
+                    "name": "list_files",
+                    "scopes": list(MCP_TOOL_SCOPES["list_files"]),
+                    "description": "List a knowledge base's documents newest-first, returning the external_id / lineage_id / version identifiers used by tree, diff and search tools.",
+                    "params": ["collection", "include_deleted?", "limit?", "offset?"],
+                },
+                {
                     "name": "upsert_document",
                     "scopes": list(MCP_TOOL_SCOPES["upsert_document"]),
                     "description": "Incrementally ingest or update a document (BLAKE3 exact diff, SPLIT/MERGE DAG, optional future valid_from staging & LSM async embed).",

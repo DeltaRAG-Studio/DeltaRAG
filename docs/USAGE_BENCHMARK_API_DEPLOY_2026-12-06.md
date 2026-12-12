@@ -49,6 +49,8 @@ uv run python benchmarks/download_benchmarks.py
 | 接口 | 作用域 |
 | --- | --- |
 | `GET /api/v1/tools` | 任意有效密钥，可查看当前密钥能调用的工具 |
+| `GET /api/v1/tools/collections` | `docs:read`，列出当前工作区内该密钥可读的知识库 |
+| `GET /api/v1/tools/files` | `docs:read`，列出指定知识库的文档，支持 `limit` / `offset` 分页 |
 | `POST /api/v1/tools/search` | `search:read` |
 | `POST /api/v1/tools/time-travel` | `time_travel:read` |
 | `GET /api/v1/tools/documents`、`GET /api/v1/tools/compare-versions` | `docs:read` |

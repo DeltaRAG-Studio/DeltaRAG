@@ -1,0 +1,23 @@
+{
+  "deltarag_recall_at_4": {
+    "text": 0.8194444444444444,
+    "image": 0.6759259259259259,
+    "joint": 0.6944444444444444
+  },
+  "colqwen2": {
+    "text": {
+      "page_recall_at_4": 0.9444444444444444,
+      "ndcg_at_5": 0.7956409186787403
+    },
+    "image": {
+      "page_recall_at_4": 0.8356481481481481,
+      "ndcg_at_5": 0.6978492115970921
+    },
+    "joint": {
+      "page_recall_at_4": 0.6527777777777778,
+      "ndcg_at_5": 0.5373966970793301
+    }
+  },
+  "deltarag_ndcg_at_5": null,
+  "boundary": "DeltaRAG archived top four chunk hits, deduplicated by page; no fifth rank available. ColQwen2 ranks pages directly."
+}

@@ -86,6 +86,45 @@ async def test_scoped_api_keys_gate_tool_endpoints(tmp_path) -> None:
             )
             assert wildcard.status_code == 422
 
+            # Catalogue discovery is its own scope: search keys cannot enumerate the workspace.
+            reader = (
+                await admin.post(
+                    "/api/v1/api-keys", json={"name": "catalogue", "scopes": ["docs:read"]},
+                )
+            ).json()
+            reader_headers = {"Authorization": f"Bearer {reader['plaintext']}"}
+            collections = await admin.get("/api/v1/tools/collections", headers=reader_headers)
+            assert collections.status_code == 200, collections.text
+            assert [col["name"] for col in collections.json()["collections"]] == ["default"]
+            assert (
+                await admin.get("/api/v1/tools/collections", headers=headers)
+            ).status_code == 403
+            files = await admin.get(
+                "/api/v1/tools/files", headers=reader_headers, params={"collection": "default"},
+            )
+            assert files.status_code == 200, files.text
+            listing = files.json()
+            assert (listing["total"], listing["returned"]) == (1, 1)
+            assert [(row["external_id"], row["current_version"]) for row in listing["files"]] == [
+                ("guide.md", 1)
+            ]
+            assert (
+                await admin.get(
+                    "/api/v1/tools/files", headers=headers, params={"collection": "default"},
+                )
+            ).status_code == 403
+            assert (
+                await admin.get(
+                    "/api/v1/tools/files", headers=reader_headers, params={"collection": "made-up"},
+                )
+            ).status_code == 404
+            assert (
+                await admin.get(
+                    "/api/v1/tools/files", headers=reader_headers,
+                    params={"collection": "default", "limit": 0},
+                )
+            ).status_code == 422
+
             # Missing scope is a 403, not a silent downgrade.
             denied = await admin.post(
                 "/api/v1/tools/ingest-text",

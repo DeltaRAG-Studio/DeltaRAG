@@ -1,0 +1,25 @@
+{
+  "mode": "probe",
+  "pairs": [],
+  "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "rates": {
+    "deepseek-v4.1-flash-1017": [
+      2.0,
+      8.0
+    ],
+    "qwen3-vl-embedding": [
+      1.8,
+      0.0
+    ]
+  },
+  "text_embed_cny_per_million": 0.7,
+  "account_invoice_verified": false,
+  "versions": {
+    "graphiti-core": "0.29.2",
+    "kuzu": "0.11.3",
+    "openai": "3.66.0",
+    "httpx": "0.29.0"
+  },
+  "backend_initialized": true,
+  "status": "completed"
+}

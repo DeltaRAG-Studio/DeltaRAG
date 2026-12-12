@@ -11,7 +11,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>免 LLM 構圖的增量多模態 RAG 引擎：三分區雙時態隔離、多租戶 RBAC 與 MCP 生態整合</strong>
+  <strong>維護優先的知識引擎：為持續修訂的文件而設計</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,17 @@
 
 ---
 
-**DeltaRAG** 是專為高頻演進、圖文混排知識庫（PDF、財報、技術規範、合規政策與維運手冊）打造的增量多模態檢索引擎與工作台。 索引採用確定性解析與增量分塊複用，支援雙時態版本隔離及零 OCR 視覺檢索。索引無需呼叫生成式模型，託管嵌入服務仍可能收費。
+**DeltaRAG** 是一套為持續修訂文件而設計的「維護優先」知識引擎。主流檢索架構會在入庫階段先花生成式模型的預算，預判知識日後如何被使用，來源文件一改版就要再付一次；DeltaRAG 讓入庫維持確定性處理，把理解推遲到查詢時：單一區域修改只重算受影響的頁面，未變更的文字沿用既有向量，內容位置改變則只重建引文錨點。
+
+它刻意把三件事分開，因為真實修訂會讓它們彼此不一致：
+
+- **內容身分**：一段文字說了什麼。BLAKE3 內容雜湊讓完全相同的文字跨版本重用向量。
+- **證據位置**：這段文字被引用在何處。在 2,551 頁的真實修訂研究中，7,019 個重用區塊中有 6,769 個（96.44%）發生頁碼或章節漂移；只重用內容而不遷移引文，會無聲地讓每個引用失效。
+- **有效時間**：這段文字何時才是現行依據。雙時態分區把已廢止與尚未生效的內容擋在當前答案之外。
+
+入庫不需要生成式模型。查詢期重排序是可選項，外部模型也可以透過 MCP 驅動檢索。託管嵌入與重排序服務仍可能計費。
+
+**範圍。** 這是一套研究平台與參考實作，不是通用企業產品。它最強的地方是語料被持續修訂、維護成本占主導的場景：技術標準、法規、合約、工程規範、財報申報。它並不打算贏下每個排行榜：在 ViDoRe TAT-DQA 全量切分上，頁級單向量檢索的 Page Recall@4 為 78.3%，多向量 MaxSim 為 88.3%；多跳問題仍弱於圖預計算；增量維護也不總是更便宜——在一份版面大幅重排的 696 頁手冊上，它比全量重建慢 1.6 倍。這些邊界是被量測並如實報告的，而不是被藏起來。
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面圖" width="680" />
@@ -108,7 +118,7 @@ flowchart LR
 - **原生多模態與多供應商**：支援**阿里百煉（DashScope）**、**本機 vLLM** 與 **OpenAI 相容介面**，可設定多組對話模型並加密儲存 API 金鑰。
 - **DeltaRAG Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
 - **多租戶 RBAC 與個人資料**：工作區級資料隔離、分區角色覆寫（`admin` / `member` / `viewer` / `pending`）、依角色控管設定頁子路由以及 `/settings/profile` 頭像/簡介/密碼管理。
-- **MCP 生態整合**：內建 8 項 MCP 工具（`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
+- **MCP 生態整合**：內建 10 項 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
 
 ---
 
@@ -252,6 +262,24 @@ uv run pytest -q tests/
 uv run ruff check src/ tests/
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+---
+
+## 路線圖
+
+DeltaRAG 目前處於收斂階段。除缺陷修復與實驗所需之外，產品面凍結；接下來的里程碑是可被檢驗的結論，而不是功能。
+
+| 方向 | 下一個里程碑 | 為什麼重要 |
+| :--- | :--- | :--- |
+| **成本邊界** | 在「變更比例 × 版面漂移」上掃描增量/全量成本比，並指出增量失效的區間 | Exp 7A 已在版面大幅重排的手冊上出現 1.6 倍劣勢；結論是邊界而不是均值 |
+| **身分與位置** | 在從未用於調參的留出集上，同時報告重用率與引文漂移率 | 96.44% 的漂移率是核心命題，需要一個沒有參與調參的數字 |
+| **LivingDocBench** | 在未安裝 DeltaRAG 的環境下，至少評測兩個外部系統 | 參考實作無法針對自己的考卷調參 |
+| **基線** | 把樸素全量重建與雜湊/CDC 增量管線提升為正式對照 | 只跟昂貴的圖方案比較，會高估貢獻 |
+| **產品** | 只做缺陷修復、打包與示範沙箱 | 新功能不會加強上面任何一條 |
+
+在上述任一方向產出可檢驗結果之前，以下內容不在範圍內：新連接器、新認證方式、更多部署目標，以及任何無法對應到上述方向之一的檢索功能。
+
+所有結果（包括負面結果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，並附協定、證據檔案與每個數字的適用邊界。
 
 ---
 

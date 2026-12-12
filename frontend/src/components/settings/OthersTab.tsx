@@ -3,7 +3,7 @@ import { Loader2, Lock, Mail, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
-import type { IdentityConfig } from "@/api/types";
+import type { CustomOauthProvider, IdentityConfig } from "@/api/types";
 import { OfficialMark } from "@/components/auth/OfficialMarks";
 import { ConnectorSettings } from "@/components/connectors/ConnectorSettings";
 import { SettingsSaveBar } from "@/components/settings/SettingsSaveBar";
@@ -44,6 +44,10 @@ type CustomDraft = {
   authorize_url: string;
   token_url: string;
   userinfo_url: string;
+  issuer: string;
+  jwks_url: string;
+  token_auth_method: CustomOauthProvider["token_auth_method"];
+  configuration_error: string;
   scopes: string;
   icon_url: string;
 };
@@ -76,6 +80,10 @@ function fromServer(config: IdentityConfig): Draft {
       authorize_url: item.authorize_url,
       token_url: item.token_url,
       userinfo_url: item.userinfo_url,
+      issuer: item.issuer,
+      jwks_url: item.jwks_url,
+      token_auth_method: item.token_auth_method,
+      configuration_error: item.configuration_error,
       scopes: item.scopes || "openid email profile",
       icon_url: item.icon_url,
     })),
@@ -121,6 +129,9 @@ export function OthersTab() {
             authorize_url: item.authorize_url,
             token_url: item.token_url,
             userinfo_url: item.userinfo_url,
+            issuer: item.scopes.split(/\s+/).includes("openid") ? item.issuer : "",
+            jwks_url: item.scopes.split(/\s+/).includes("openid") ? item.jwks_url : "",
+            token_auth_method: item.token_auth_method,
             scopes: item.scopes,
             icon_url: item.icon_url,
           })),
@@ -409,6 +420,28 @@ export function OthersTab() {
               <Field label={t("others.userinfoUrl")}>
                 <Input value={item.userinfo_url} onChange={(e) => updateCustom(index, { userinfo_url: e.target.value })} />
               </Field>
+              {item.scopes.split(/\s+/).includes("openid") && (
+                <>
+                  <Field label={t("others.oidcIssuer")}>
+                    <Input value={item.issuer} onChange={(e) => updateCustom(index, { issuer: e.target.value })} />
+                  </Field>
+                  <Field label={t("others.oidcJwksUrl")}>
+                    <Input value={item.jwks_url} onChange={(e) => updateCustom(index, { jwks_url: e.target.value })} />
+                  </Field>
+                </>
+              )}
+              <Field label={t("others.tokenAuthMethod")}>
+                <OptionSelect
+                  value={item.token_auth_method}
+                  onValueChange={(token_auth_method) => updateCustom(index, {
+                    token_auth_method: token_auth_method as CustomOauthProvider["token_auth_method"],
+                  })}
+                  options={[
+                    { value: "client_secret_post", label: "client_secret_post" },
+                    { value: "client_secret_basic", label: "client_secret_basic" },
+                  ]}
+                />
+              </Field>
               <Field label={t("others.iconUrl")}>
                 <Input value={item.icon_url} onChange={(e) => updateCustom(index, { icon_url: e.target.value })} />
               </Field>
@@ -436,6 +469,9 @@ export function OthersTab() {
                 }}
               />
             </label>
+            {item.configuration_error && (
+              <p role="status" className="text-xs text-fg-secondary">{item.configuration_error}</p>
+            )}
             {item.id && (
               <p className="break-all font-mono text-[11px] text-fg-muted">
                 {t("others.callback")}: {data?.oauth.custom.find((row) => row.id === item.id)?.callback_url}
@@ -460,6 +496,10 @@ export function OthersTab() {
                   authorize_url: "",
                   token_url: "",
                   userinfo_url: "",
+                  issuer: "",
+                  jwks_url: "",
+                  token_auth_method: "client_secret_post",
+                  configuration_error: "",
                   scopes: "openid email profile",
                   icon_url: "",
                 },

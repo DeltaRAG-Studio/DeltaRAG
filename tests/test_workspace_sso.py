@@ -14,6 +14,8 @@ import pytest
 import test_mcp_readonly_client
 from cryptography.hazmat.primitives.asymmetric import rsa
 from test_mcp_readonly_client import studio_url
+from test_platform_oauth_hardening import TestIdentityProvider as PlatformIdp
+from test_platform_oauth_hardening import configure as configure_platform_oauth
 from test_usage_api_interop import _register_admin
 
 from deltarag import workspace_oidc as oidc
@@ -121,6 +123,8 @@ async def test_workspace_sso_optional_sign_in_is_scoped_and_requires_intent(quer
         httpx.AsyncClient(base_url=url, trust_env=False) as external,
     ):
         await _register_admin(owner)
+        login = await owner.post("/api/v1/auth/login", json={"email": "owner@example.com", "password": "password123"})
+        assert login.is_success
         native = (await owner.get("/api/v1/auth/status")).json()
         owner_id = native["current_user"]["user_id"]
         assert (await owner.put("/api/v1/identity/config", json={"public_base_url": url})).is_success
@@ -181,6 +185,16 @@ async def test_workspace_sso_optional_sign_in_is_scoped_and_requires_intent(quer
         assert (await external.get("/api/v1/me/settings/models")).status_code == 403
         assert (await external.get(f"/api/v1/me/workspaces/{tenant}/connectors")).status_code == 403
         assert (await external.post(path + "/bind", headers={"Origin": url})).status_code == 403
+
+        # Only the native password session can start linking a platform provider,
+        # even though both sessions refer to the same user.
+        platform_idp = PlatformIdp(monkeypatch)
+        platform = await configure_platform_oauth(owner)
+        await platform_idp.start(owner, platform["id"], binding=True)
+        denied = await external.get(
+            f"/api/v1/auth/oauth/{platform['id']}/start?mode=bind", headers={"Sec-Fetch-Site": "same-origin"},
+        )
+        assert denied.headers["location"].startswith("/login?oauth_error=")
         await external.post("/api/v1/auth/logout")
 
         # Same issuer, same subject, same verified email, but a different workspace.

@@ -161,7 +161,9 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
 
         current_key = await issue("Current queries", ["search:read"])
         history_key = await issue("Current and historical queries", ["search:read", "time_travel:read"])
+        docs_key = await issue("Catalogue reads", ["docs:read"])
         foreign_key = await issue("Second workspace queries", ["search:read"], workspace_id=other["tenant_id"])
+        foreign_docs_key = await issue("Second workspace catalogue", ["docs:read"], workspace_id=other["tenant_id"])
         foreign = {"query": "Jasmine checkpoint", "collection": foreign_collection}
         async with query_client(url, foreign_key["plaintext"]) as client:
             result = json.loads(tool_text(await client.call_tool("search_latest", foreign)))
@@ -182,11 +184,39 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
             return hit.get("page_num")
 
         async with query_client(url, current_key["plaintext"]) as client:
-            tools = (await client.list_tools()).tools
-            assert {"search_latest", "time_travel_search"} <= {tool.name for tool in tools}
+            tools = {tool.name for tool in (await client.list_tools()).tools}
+            assert {"search_latest", "time_travel_search", "list_collections", "list_files"} <= tools
             assert cite(await client.call_tool("search_latest", latest), 2, "SILVER") == 2
             denied = await client.call_tool("time_travel_search", {**past, "collection": "default"})
             assert tool_text(denied, denied=True)
+            for tool, args in (("list_collections", {}), ("list_files", {"collection": "default"})):
+                assert tool_text(await client.call_tool(tool, args), denied=True)
+
+        async with query_client(url, docs_key["plaintext"]) as client:
+            listed = json.loads(tool_text(await client.call_tool("list_collections", {})))
+            assert [col["name"] for col in listed["collections"]] == ["default"]
+            assert listed["collections"][0]["document_count"] >= 1
+            files = json.loads(tool_text(await client.call_tool("list_files", {})))
+            assert (files["collection"], files["total"], files["returned"]) == ("default", 1, 1)
+            assert [(row["external_id"], row["lineage_id"], row["current_version"]) for row in files["files"]] == [
+                ("handbook.pdf", new["lineage_id"], 2)
+            ]
+            paged = json.loads(
+                tool_text(await client.call_tool("list_files", {"limit": 1, "offset": 1}))
+            )
+            assert (paged["total"], paged["returned"], paged["files"]) == (1, 0, [])
+            missing = await client.call_tool("list_files", {"collection": "no-such-kb"})
+            assert tool_text(missing, denied=True)
+            foreign_files = await client.call_tool("list_files", {"collection": foreign_collection})
+            assert tool_text(foreign_files, denied=True)
+
+        async with query_client(url, foreign_docs_key["plaintext"]) as client:
+            listed = json.loads(tool_text(await client.call_tool("list_collections", {})))
+            assert [col["name"] for col in listed["collections"]] == [foreign_collection]
+            files = json.loads(tool_text(await client.call_tool("list_files", {"collection": foreign_collection})))
+            assert [row["external_id"] for row in files["files"]] == ["other-note.md"]
+            cross = await client.call_tool("list_files", {"collection": "default"})
+            assert tool_text(cross, denied=True)
 
         statuses = []
 
@@ -225,3 +255,125 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
             assert statuses[before:] == [401]
 
         assert history_pages == [2, 2]
+
+
+async def test_request_budgets_over_http_and_mcp(query_config, monkeypatch):
+    from starlette import formparsers
+
+    from deltarag.engine.retrieval import TemporalRetrievalEngine
+    from deltarag.interfaces.routers import documents
+    from deltarag.retrieval_budget import MAX_QUERY_CHARS, MAX_QUERY_TERMS, MAX_SEARCH_JSON_BYTES
+
+    # Exercise all the same boundaries without a 100 MiB test fixture.
+    monkeypatch.setattr(documents, "MAX_DOCUMENT_UPLOAD_BYTES", 2048)
+    monkeypatch.setattr(documents, "DOCUMENT_MULTIPART_OVERHEAD_BYTES", 1024)
+
+    spools = []
+    create_spool = formparsers.SpooledTemporaryFile
+
+    def track_spool(*args, **kwargs):
+        kwargs["max_size"] = 64  # Force real spooling with a small stream.
+        file = create_spool(*args, **kwargs)
+        spools.append(file)
+        return file
+
+    monkeypatch.setattr(formparsers, "SpooledTemporaryFile", track_spool)
+    original_embed = TemporalRetrievalEngine._embed_query_safe
+    queries = []
+
+    async def count_embed(self, modal):
+        queries.append(modal.text)
+        return await original_embed(self, modal)
+
+    monkeypatch.setattr(TemporalRetrievalEngine, "_embed_query_safe", count_embed)
+
+    async with studio_url(query_config) as url, httpx.AsyncClient(base_url=url, trust_env=False) as rest:
+        register = await rest.post("/api/v1/auth/register", json={
+            "email": "owner@example.test", "username": "owner", "password": "local-test-password",
+        })
+        assert register.is_success, register.text
+        rest.headers["Authorization"] = f"Bearer {register.json()['token']}"
+        collection = "/api/v1/collections/default"
+        docs = f"{collection}/documents"
+        sync_url, async_url = f"{docs}/upsert-file", f"{docs}/upsert-file-async"
+
+        async with httpx.AsyncClient(base_url=url, trust_env=False) as anonymous:
+            denied = await anonymous.post(sync_url, files={"file": ("denied.txt", b"sample")})
+            assert denied.status_code in {401, 403}
+            assert not spools  # Permission checked before form parsing.
+
+        text = (b"Orchid warehouse manual. " * 100)[:2048]
+        accepted = await rest.post(sync_url, files={"file": ("manual.txt", text)})
+        assert accepted.status_code == 200, accepted.text
+        accepted_async = await rest.post(async_url, files={"file": ("queued.txt", text)})
+        assert accepted_async.status_code == 202, accepted_async.text
+        for endpoint in (sync_url, async_url, "/api/v1/tools/ingest-file"):
+            fields = {"collection": "default"} if endpoint.endswith("/tools/ingest-file") else None
+            exact_file_limit = await rest.post(endpoint, data=fields, files={"file": ("over.txt", text + b" ")})
+            assert exact_file_limit.status_code == 413
+
+            count_before = len(spools)
+            header_limit = await rest.post(endpoint, data=fields, files={"file": ("over.txt", text * 2)})
+            assert header_limit.status_code == 413
+            assert len(spools) == count_before
+
+            boundary = "deltarag-fixture"
+            start = (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="file"; filename="stream.txt"\r\n'
+                "Content-Type: text/plain\r\n\r\n"
+            ).encode()
+
+            async def multipart_stream(start=start, boundary=boundary, count=count_before):
+                yield start + text[:1024]
+                async with asyncio.timeout(3):
+                    while len(spools) == count or not spools[-1]._rolled:
+                        await asyncio.sleep(0.005)
+                yield text
+                yield b"end" + f"\r\n--{boundary}--\r\n".encode()
+
+            streamed = rest.build_request(
+                "POST", endpoint, content=multipart_stream(),
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            )
+            assert "content-length" not in streamed.headers
+            response = await rest.send(streamed)
+            assert response.status_code == 413, response.text
+            assert len(spools) == count_before + 1
+            assert spools[-1]._rolled and spools[-1].closed
+
+        assert all(file.closed for file in spools)
+        assert {row["external_id"] for row in (await rest.get(docs)).json()} <= {"manual.txt", "queued.txt"}
+
+        long_query = "a" * (MAX_QUERY_CHARS + 1)
+        assert (await rest.post(f"{collection}/search", json={"query": long_query})).status_code == 422
+        too_many = " ".join(f"q{idx}" for idx in range(MAX_QUERY_TERMS + 1))
+        for endpoint in ("search", "retrieve"):
+            assert (await rest.post(f"{collection}/{endpoint}", json={"query": too_many})).status_code == 422
+        assert (await rest.post(
+            f"{collection}/search-multimodal", files={"query": (None, too_many)},
+        )).status_code == 422
+        assert (await rest.post(
+            "/api/v1/interop/ask", json={"query": too_many},
+        )).status_code == 422
+        assert (await rest.post(
+            f"{collection}/search", json={"query": "a" * MAX_SEARCH_JSON_BYTES},
+        )).status_code == 413
+
+        key = await rest.post("/api/v1/workspaces/default/api-keys", json={
+            "name": "Query limit", "scopes": ["search:read", "time_travel:read"],
+        })
+        assert key.is_success, key.text
+        async with query_client(url, key.json()["plaintext"]) as client:
+            denied = await client.call_tool("search_latest", {"query": too_many, "collection": "default"})
+            assert "lexical terms" in tool_text(denied, denied=True)
+            denied = await client.call_tool("time_travel_search", {
+                "query": too_many, "collection": "default", "at_time": "2020-01-01T00:00:00Z",
+            })
+            assert "lexical terms" in tool_text(denied, denied=True)
+        assert queries == []  # Every rejection happened before the embedder.
+
+        ordinary = await rest.post(f"{collection}/search", json={"query": "Orchid warehouse"})
+        assert ordinary.status_code == 200, ordinary.text
+        assert any(hit["chunk"]["external_id"] == "manual.txt" for hit in ordinary.json()["hits"])
+        assert queries == ["Orchid warehouse"]

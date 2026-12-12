@@ -1526,6 +1526,10 @@ export interface CustomOauthProvider {
   authorize_url: string;
   token_url: string;
   userinfo_url: string;
+  issuer: string;
+  jwks_url: string;
+  token_auth_method: "client_secret_post" | "client_secret_basic";
+  configuration_error: string;
   scopes: string;
   icon_url: string;
   callback_url: string;
@@ -1596,6 +1600,9 @@ export interface IdentityConfigUpdate {
       authorize_url?: string;
       token_url?: string;
       userinfo_url?: string;
+      issuer?: string;
+      jwks_url?: string;
+      token_auth_method?: "client_secret_post" | "client_secret_basic";
       scopes?: string;
       icon_url?: string;
     }[];

@@ -145,7 +145,22 @@ async def test_mcp_tools_end_to_end(tmp_path: Path):
         assert tree["version"] == 2
         assert len(tree["toc_tree"]) >= 1
 
-        # 6. delete_document
+        # 6. list_collections + list_files discover what the other tools accept
+        listed = json.loads(await mcp_server.list_collections())
+        assert [col["name"] for col in listed["collections"]] == ["default"]
+        assert listed["collections"][0]["document_count"] == 1
+        files = json.loads(await mcp_server.list_files())
+        assert (files["collection"], files["total"], files["returned"]) == ("default", 1, 1)
+        doc = files["files"][0]
+        assert (doc["external_id"], doc["lineage_id"], doc["current_version"]) == (
+            "api/auth.md", r2["lineage_id"], 2,
+        )
+        paged = json.loads(await mcp_server.list_files(limit=1, offset=1))
+        assert (paged["total"], paged["returned"], paged["files"]) == (1, 0, [])
+        with pytest.raises(KeyError):
+            await mcp_server.list_files(collection="made-up")
+
+        # 7. delete_document
         d_res = json.loads(
             await mcp_server.delete_document(external_id="api/auth.md", collection="default")
         )

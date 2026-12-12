@@ -1,7 +1,7 @@
 <h1 align="center">DeltaRAG</h1>
 
 <p align="center">
-  <strong>Motor RAG multimodal incremental con aislamiento bitemporal de tres particiones, RBAC multiinquilino e integración MCP</strong>
+  <strong>Un motor de conocimiento con el mantenimiento como prioridad, para documentos que no dejan de cambiar</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,17 @@
 </p>
 
 ---
-**DeltaRAG** es un motor de recuperación multimodal incremental y banco de trabajo orientado a producción, diseñado para corpus documentales visualmente complejos y en rápida evolución (PDFs, informes financieros, especificaciones técnicas, políticas y manuales operativos). La indexación emplea análisis determinista y reutilización incremental de fragmentos. DeltaRAG admite aislamiento bitemporal de versiones y búsqueda visual sin OCR. La indexación puede ejecutarse sin un modelo generativo. Los servicios alojados de embeddings pueden generar costes.
+**DeltaRAG** es un motor de conocimiento que pone el mantenimiento en primer lugar, pensado para documentos que no dejan de cambiar. Los stacks de recuperación habituales gastan presupuesto de modelos generativos al ingerir, adivinando cómo se usará el conocimiento, y vuelven a pagar cada vez que se revisa una fuente. DeltaRAG mantiene la ingesta determinista y aplaza la comprensión al momento de la consulta: una edición local solo reprocesa las páginas afectadas, reutiliza los vectores del texto que no cambió y reconstruye los anclajes de cita del contenido que se movió.
+
+Separa deliberadamente tres cosas, porque una revisión real las hace discrepar:
+
+- **Identidad del contenido**: qué dice un pasaje. El hashing BLAKE3 permite que un texto idéntico reutilice sus vectores entre versiones.
+- **Ubicación de la evidencia**: dónde se cita ese pasaje. En un estudio de revisión de 2.551 páginas, el 96,44 % de los fragmentos reutilizados (6.769 / 7.019) cambió de página o sección; reutilizar contenido sin reubicar las citas invalidaría silenciosamente cada referencia.
+- **Tiempo de validez**: cuándo el pasaje es la fuente vigente. Las particiones bitemporales mantienen fuera de las respuestas actuales el texto derogado y el que aún no entra en vigor.
+
+La ingesta no necesita un modelo generativo. El reordenamiento en consulta es opcional, y un modelo externo puede dirigir la recuperación vía MCP. Los servicios alojados de embeddings y reordenamiento pueden seguir facturándose.
+
+**Alcance.** Esta es una plataforma de investigación y una implementación de referencia, no un producto empresarial de propósito general. Es más fuerte donde el corpus se revisa de forma continua y el coste de mantenimiento domina: normas técnicas, regulaciones, contratos, especificaciones de ingeniería y presentaciones financieras. No pretende ganar todos los benchmarks. En la partición completa de ViDoRe TAT-DQA, la recuperación de página con un solo vector alcanza 78,3 % de Page Recall@4 frente a 88,3 % de MaxSim multi-vector; las preguntas multi-salto siguen siendo más débiles que la precomputación en grafo; y el mantenimiento incremental no siempre es más barato: en un manual de 696 páginas con gran reflujo de maquetación tardó 1,6× más que una reconstrucción completa. Esos límites se miden y se reportan, no se ocultan.
 
 <p align="center">
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
@@ -110,7 +120,7 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
   - **Banco Diff (`/diff/:lineageId`)**: línea temporal interactiva de fragmentos con flujos delta animados, control deslizante y comparación visual lado a lado.
   - **Playground de recuperación (`/playground`)**: recuperación multicanal en vivo y desglose apilado de puntuación entre Vector de Texto, Multimodal Visual y BM25.
 - **RBAC multiinquilino y gestión de perfil**: aislamiento lógico de colecciones y conversaciones por espacio de trabajo, roles por espacio (`admin` / `member` / `viewer` / `pending`), rutas de configuración protegidas por rol, gestión directa de miembros y perfil personal (`/settings/profile`).
-- **Ecosistema MCP**: servidor MCP integrado con 8 herramientas (`search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) con configuración en un clic para **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** y **Codex CLI**, además de agregación de servidores MCP externos y Skills personalizados.
+- **Ecosistema MCP**: servidor MCP integrado con 10 herramientas (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) con configuración en un clic para **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf** y **Codex CLI**, además de agregación de servidores MCP externos y Skills personalizados.
 
 ---
 
@@ -296,6 +306,24 @@ uv run ruff check src/ tests/
 # Comprobación de tipos y compilación de producción del frontend
 pnpm --dir frontend typecheck && pnpm --dir frontend build
 ```
+
+---
+
+## Hoja de ruta
+
+DeltaRAG está en una fase de consolidación. La superficie de producto está congelada salvo correcciones de defectos y lo que necesite un experimento; los próximos hitos son afirmaciones verificables, no funcionalidades.
+
+| Línea | Próximo hito | Por qué importa |
+| :--- | :--- | :--- |
+| **Frontera de coste** | Mapear la relación de coste incremental/reconstrucción sobre fracción de cambio × deriva de maquetación, y señalar dónde pierde lo incremental | Exp 7A ya muestra una pérdida de 1,6× en un manual con gran reflujo; el hallazgo es la frontera, no la media |
+| **Identidad vs ubicación** | Reportar juntos la tasa de reutilización y la deriva de citas en una partición reservada | El 96,44 % de deriva es la tesis y necesita un número que nunca se usó para ajustar |
+| **LivingDocBench** | Ejecutar el benchmark sin DeltaRAG instalado, contra al menos dos sistemas externos | Un benchmark contra el que la implementación de referencia no puede ajustarse |
+| **Baselines** | Elevar la reconstrucción completa ingenua y un pipeline incremental hash/CDC a comparadores de primer nivel | Comparar solo con stacks de grafo costosos exagera la contribución |
+| **Producto** | Solo correcciones, empaquetado y el sandbox de demostración | Las funcionalidades no refuerzan ninguna de las afirmaciones anteriores |
+
+Fuera de alcance hasta que alguna de estas líneas produzca un resultado verificable: nuevos conectores, nuevos modos de autenticación, destinos de despliegue adicionales y cualquier función de recuperación que no corresponda a una de las líneas anteriores.
+
+Todos los resultados, incluidos los negativos, están indexados en [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), con el protocolo, los archivos de evidencia y los límites de cada cifra.
 
 ---
 

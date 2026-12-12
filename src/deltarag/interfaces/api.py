@@ -52,6 +52,7 @@ from deltarag.interfaces.routers import (
     workspace_sso,
 )
 from deltarag.models import ConcurrencyConflictError
+from deltarag.retrieval_budget import QueryBudgetError, SearchBusyError
 
 
 def resolve_studio_dist() -> Path | None:
@@ -93,6 +94,14 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
     @app.exception_handler(ChatTurnInProgress)
     async def chat_conflict(_request: Request, exc: ChatTurnInProgress):
         return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(QueryBudgetError)
+    async def invalid_search_query(_request: Request, exc: QueryBudgetError):
+        return JSONResponse({"detail": str(exc)}, status_code=422)
+
+    @app.exception_handler(SearchBusyError)
+    async def search_busy(_request: Request, exc: SearchBusyError):
+        return JSONResponse({"detail": str(exc)}, status_code=429, headers={"Retry-After": "1"})
 
     @app.exception_handler(ConcurrencyConflictError)
     async def ingest_conflict(_request: Request, _exc: ConcurrencyConflictError):

@@ -27,6 +27,7 @@ import type {
   JoinLinkPreview,
   PeopleDirectory,
   PublicProfile,
+  PlatformConfigImportPlan,
   ImChannel,
   ImChannelUpsert,
   InfrastructureItem,
@@ -52,6 +53,7 @@ import type {
   PasskeyVerifyPayload,
   RecentCommitItem,
   SampleDatasetInfo,
+  FusionMode,
   SearchLatencyMode,
   SearchResponse,
   SearchTemporalMode,
@@ -159,6 +161,16 @@ function workspaceApiKeysPath(workspaceId: string) {
 
 export const api = {
   // System
+  exportPlatformConfig: () =>
+    request<{ exported_at: string }>("/api/v1/system/settings/export", { cache: "no-store" }),
+
+  importPlatformConfig: (snapshot: Record<string, unknown>, revision?: string) =>
+    request<PlatformConfigImportPlan>("/api/v1/system/settings/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ snapshot, revision }),
+    }),
+
   getHealth: (probe = false) =>
     request<SystemHealth>(`/api/v1/system/health?probe=${probe ? "true" : "false"}`),
 
@@ -1176,6 +1188,31 @@ export const api = {
     ),
 
   // Search
+  retrieve: (
+    collection: string,
+    params: {
+      query: string;
+      temporal_mode: SearchTemporalMode;
+      latency_mode: SearchLatencyMode;
+      fusion_mode: FusionMode;
+      tree_boost_enabled: boolean;
+      at_time: string | null;
+      at_tx_time: string | null;
+      top_k: number;
+      lineage_id?: string;
+      outline_rerank?: boolean;
+    },
+  ) => request<{
+    search: SearchResponse | null;
+    section_changes?: SearchResponse["section_changes"];
+    outline_rerank?: SearchResponse["outline_rerank"];
+    latency_ms: number;
+  }>(`/api/v1/collections/${encodeURIComponent(collection)}/retrieve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  }),
+
   search: (
     collection: string,
     params: {
@@ -1224,7 +1261,7 @@ export const api = {
           latency_mode: params.latency_mode,
           fusion_mode: params.fusion_mode ?? "potas",
           tree_boost_enabled: params.tree_boost_enabled ?? true,
-          historical_tree_boost: params.historical_tree_boost ?? false,
+          historical_tree_boost: params.historical_tree_boost,
           at_time: params.at_time ?? null,
           at_tx_time: params.at_tx_time ?? null,
           top_k: params.top_k ?? 5,

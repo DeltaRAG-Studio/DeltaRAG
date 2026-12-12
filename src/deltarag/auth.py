@@ -80,6 +80,7 @@ _AVATAR_PALETTE = [
 
 RBAC_STATE_KEY = "rbac_multitenant_state"
 SESSION_COOKIE_NAME = "deltarag_session"
+DEMO_SESSION_PREFIX = "demo."
 
 
 def hash_password(password: str) -> str:
@@ -605,6 +606,17 @@ class RBACManager:
 
         return await self._mutate(update)
 
+    async def revoke_demo_sessions(self) -> None:
+        """Invalidate viewer sessions left in a former standalone demo database."""
+        def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
+            sessions = state.get("sessions") or {}
+            retained = {digest: session for digest, session in sessions.items() if not session.get("is_demo")}
+            if len(retained) != len(sessions):
+                state["sessions"] = retained
+                commit()
+
+        await self._mutate(update)
+
     async def issue_demo_session(
         self,
         viewer_email: str = "demo@deltarag.local",
@@ -646,7 +658,7 @@ class RBACManager:
                 for digest, _ in demo_digests[:excess]:
                     sessions.pop(digest, None)
 
-            raw_token = secrets.token_urlsafe(32)
+            raw_token = DEMO_SESSION_PREFIX + secrets.token_urlsafe(32)
             sessions[_token_digest(raw_token)] = {
                 "user_id": viewer["user_id"],
                 "tenant_id": "default",

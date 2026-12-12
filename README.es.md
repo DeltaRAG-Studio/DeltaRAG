@@ -129,7 +129,7 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
 ### Arrancar en esta máquina
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -184,7 +184,7 @@ En modo Full, añade `docling` a los componentes para arrancar el sidecar oficia
 
 ### Modo Demo en Línea (costo API cero, sandbox en 1 clic)
 
-Inicia un entorno público de solo lectura con Lite + modelos multimodales Mock (`DELTARAG_DEMO_MODE=true`), precargado con un PDF de 50 páginas en 5 versiones, diffs de SLA/privacidad, gráficos financieros con publicación programada e informe BEIR. Los visitantes acceden en 1 clic como `Viewer` sin registro, manteniendo bloqueados los ajustes globales, MCP `stdio`, `web_fetch` y el registro abierto.
+Con `DELTARAG_DEMO_MODE=true`, la página de acceso muestra **Demo** como pestaña inicial junto a las opciones para iniciar sesión y registrarse. Un clic abre el entorno de solo lectura con almacenamiento independiente, modelos simulados y datos de ejemplo. Las cuentas normales mantienen los datos, los modelos y la política de registro del despliegue.
 
 ```sh
 ./scripts/deploy.sh --demo
@@ -195,34 +195,25 @@ Inicia un entorno público de solo lectura con Lite + modelos multimodales Mock 
 Usa `./scripts/demo_reset.sh --snapshot` y `--reset` para reinicios periódicos mediante instantáneas. [Guía del modo demo](docs/ONLINE_DEMO_MODE.md)
 
 
-Las versiones recientes (v0.2.5–v0.2.8) incorporan ajustes de tres ámbitos, modo demo en línea, estimación de costos multidivisa (`/usage`), visualizador SSE (`/benchmark`), búsqueda enrutada `routed_search`, cola asíncrona `ingest_jobs`, PostgreSQL RLS opcional (19 tablas), Jina AI y Bailian China/Internacional, Studio en 6 idiomas con esqueletos de carga y visualización de base de datos, RBAC con bloqueo optimista CAS, migraciones versionadas y opciones en **Configuración → Lab** (desactivadas por defecto). Evaluaciones dinámicas: [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentación de despliegue y API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Las versiones recientes (v0.2.5–v0.2.8) incorporan ajustes de tres ámbitos, modo demo en línea, estimación de costos multidivisa (`/usage`), visualizador SSE (`/benchmark`), búsqueda enrutada `routed_search`, cola asíncrona `ingest_jobs`, PostgreSQL RLS opcional (19 tablas), Jina AI y Bailian China/Internacional, Studio en 6 idiomas con esqueletos de carga y visualización de base de datos, RBAC con bloqueo optimista CAS, migraciones versionadas y opciones en **Configuración → Lab**. Evaluaciones dinámicas: [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentación de despliegue y API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Desarrollo local (sin Docker)
 
 Usa SQLite (BM25 + escaneo vectorial en proceso) + CAS local + embedder mock de forma predeterminada para explorar de inmediato sin servicios externos; luego cambia a Bailian / vLLM / OpenAI directamente en **Configuración → Modelos**.
 
+Con `uv`, Node.js, `pnpm` y `curl`, inicia ambos servidores de desarrollo desde la raíz del proyecto en macOS, Linux o WSL.
+
 ```bash
-# 1. Instalar dependencias del backend (Python 3.12 mediante uv)
-uv sync --python 3.12 --extra dev
-
-# Opcional: habilitar el parser completo IBM Docling (PDF/DOCX/PPTX) y el controlador PostgreSQL
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. Iniciar el backend FastAPI con recarga en caliente
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. Instalar e iniciar la interfaz Studio React + Vite
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
 
-Abre `http://localhost:5173`, crea la cuenta inicial de administrador e importa los seis conjuntos públicos desde **Conjuntos de datos de ejemplo**: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA y NIST FIPS 203. Prepáralos con `uv run python benchmarks/prepare_studio_samples.py`.
+Abre `http://127.0.0.1:5173/login`, crea la cuenta inicial de administrador e importa los seis conjuntos públicos desde **Conjuntos de datos de ejemplo**: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA y NIST FIPS 203. Prepáralos con `uv run python benchmarks/prepare_studio_samples.py`.
 
 ### 2. Stack de producción (Docker Compose)
 
 El servicio `app` construye Studio y lo sirve en el mismo origen que FastAPI. La pila predeterminada es ParadeDB. El perfil `enterprise` añade Qdrant, Redis y RustFS. No arranques otro `deltarag-api` mientras Compose ya sirve la API.
 
-En v0.3.1 el bloqueo de escritura del mismo documento es local al proceso. Un despliegue PostgreSQL debe usar un worker de API y una sola réplica; el bloqueo distribuido queda para v0.4.0. La importación de GitHub está disponible de forma general. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark y Confluence Cloud son Beta: respuestas de hasta 8 MB, sondeo cada 5 minutos y, si se borra el origen, se conserva la copia importada y su historial. WeChat iLink es Preview. La opción MinerU delega en Docling o PyMuPDF.
+En v0.3.2 el bloqueo de escritura del mismo documento es local al proceso. Un despliegue PostgreSQL debe usar un worker de API y una sola réplica; el bloqueo distribuido queda para v0.4.0. La importación de GitHub está disponible de forma general. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark y Confluence Cloud son Beta: respuestas de hasta 8 MB, sondeo cada 5 minutos y, si se borra el origen, se conserva la copia importada y su historial. WeChat iLink es Preview. La opción MinerU delega en Docling o PyMuPDF.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -268,6 +259,10 @@ DeltaRAG carga `deltarag.yaml` (si existe) y admite anulaciones cifradas gestion
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Claves opcionales de búsqueda web para el Chat IA, incluida DeepSeek Search |
 
 Consulta [deltarag.example.yaml](deltarag.example.yaml) para el esquema completo.
+
+### Instantáneas de la configuración de la plataforma
+
+Los administradores de plataforma con sesión iniciada pueden exportar la configuración actual como JSON desde **Configuración → Acerca de**. La instantánea omite las credenciales y los datos de los espacios de trabajo. Antes de confirmar la importación se muestran los valores anteriores y nuevos. Se pueden importar los ajustes de Lab, búsqueda y análisis de documentos, junto con algunos parámetros de modelos ya configurados. La vista previa enumera los recursos y los ajustes de despliegue e identidad que requieren configuración manual. Se conservan las credenciales del destino.
 
 ---
 

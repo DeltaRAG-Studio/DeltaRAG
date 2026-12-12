@@ -18,6 +18,7 @@ CONTRASTS = (
     ("deltarag_routed_auto", PAGEINDEX),
     ("deltarag_toc_hybrid", "flat_hybrid"),
 )
+INTENT_CONTRAST = ("deltarag_intent_routing", "deltarag_routed_auto")
 QUALITY = (
     "section_hit_at_1", "section_hit_at_5", "page_recall_at_5", "mrr_at_5",
     "ghost_recall_rate", "pit_exact_citation_accuracy", "cross_version_diff_f1",
@@ -156,7 +157,8 @@ def summarize(rows: list[dict], ingestions: list[dict]) -> dict[str, Any]:
             ),
         }
     contrasts = {}
-    for arm, other in CONTRASTS:
+    contrasts_to_run = (*CONTRASTS, INTENT_CONTRAST) if INTENT_CONTRAST[0] in main else CONTRASTS
+    for arm, other in contrasts_to_run:
         metrics = {}
         for metric in QUALITY:
             pairs = []

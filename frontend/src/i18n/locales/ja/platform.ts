@@ -37,7 +37,7 @@ export const jaPlatform = {
   "lab.rrfVisualReserveHint": "出典: 実験 6B の 2.5 万件テキスト希釈研究 · 影響するのは RRF かつ再ランクなしの経路のみ",
   "lab.loginPrismTitle": "ログイン画面全体の ASCII レインボープリズム",
   "lab.loginPrismDesc": "有効にすると、直線の 7 色 ASCII レインボーが仕切りを越えてログイン欄へ屈折し、認証カードが徐々に現れます。オフにすると、従来の二列レイアウトに戻ります。",
-  "lab.loginPrismHint": "範囲: プラットフォーム全体の /login ページ（バックエンドのデータベースに保存。プラットフォーム管理者のみ。既定はオフ）。",
+  "lab.loginPrismHint": "範囲: プラットフォーム全体の /login ページ（バックエンドのデータベースに保存。プラットフォーム管理者のみ。既定はオン）。",
   "lab.enabledToast": "実験的な設定を有効にしました",
   "lab.disabledToast": "実験的な設定を無効にし、従来のスタイルに戻しました",
   "update.availableTitle": "{version} での更新",

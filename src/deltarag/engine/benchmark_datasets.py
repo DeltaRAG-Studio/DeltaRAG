@@ -155,15 +155,15 @@ def list_datasets() -> list[dict[str, Any]]:
     datasets: list[dict[str, Any]] = [
         {
             "id": "deltarag_core",
-            "label": "DeltaRAG Core",
-            "label_zh": "DeltaRAG 内置样例",
+            "label": "DeltaRAG Core smoke test",
+            "label_zh": "DeltaRAG 内置冒烟测试",
             "description": (
-                "Ten hand-written documents and twelve queries covering product, ops, finance "
-                "and security. Full runs compare with LlamaIndex and Haystack lexical baselines."
+                "Ten hand-written documents and twelve single-target queries for checking the "
+                "retrieval pipeline. The lexical baselines apply only to this fixture."
             ),
             "description_zh": (
-                "十篇自建文档与十二条查询，覆盖产品、运维、财务与安全。"
-                "全量运行可以与 LlamaIndex 和 Haystack 的词法检索对比。"
+                "十篇自建文档与十二条单目标查询，用于检索链路检查。"
+                "词法检索基线的适用范围仅限本样例。"
             ),
             "documents": len(CORE_DOCS),
             "queries": len(CORE_QUERIES),

@@ -35,6 +35,22 @@ _STRUCTURAL = re.compile(
     re.IGNORECASE,
 )
 _TOKEN = re.compile(r"[\u4e00-\u9fff]|[a-z0-9]+")
+_SECTION_LABEL = r"\d+(?:\.\d+)*(?![a-zA-Z0-9_]|\.\d)"
+_SECTION_REFERENCE = re.compile(
+    rf"\b(?:section|chapter|clause)\s+({_SECTION_LABEL})|§\s*({_SECTION_LABEL})"
+    rf"|第\s*({_SECTION_LABEL})\s*[章节条款]", re.IGNORECASE,
+)
+_HEADING_NUMBER = re.compile(rf"^(?:第\s*)?({_SECTION_LABEL})")
+_LOCATE_PREFIX = re.compile(
+    r"^(?:(?:find|locate|show|open|go to)\s+(?:me\s+)?|(?:查找|定位|打开|查看)\s*)",
+    re.IGNORECASE,
+)
+_OUTLINE_QUESTION = re.compile(
+    r"^which\s+(?:[\w-]+\s+){0,3}(?:subsection|section|chapter|appendix|clause)\b"
+    r"|^where\b.*\b(?:look up|find|discuss(?:es)?|describe(?:s)?|explain(?:s)?)\b"
+    r"|(?:哪[个一]?[章节条款]|哪一节|哪个附录)",
+    re.IGNORECASE,
+)
 _OUTLINE_MIN = 3
 _Outline = tuple[str, int, str, list[TocNode]]
 
@@ -43,6 +59,38 @@ def _nodes(tree: list[TocNode]) -> Iterator[TocNode]:
     for node in tree:
         yield node
         yield from _nodes(node.children)
+
+
+def _query_intent(query: str, tree: list[TocNode]) -> tuple[str, str]:
+    """Only steer away from body search when the visible outline supports the cue."""
+    label = " ".join(query.casefold().strip().rstrip("?.。？！").split())
+    target = _LOCATE_PREFIX.sub("", label)
+    paths = [
+        node.section_path for node in _nodes(tree)
+        if target in {" ".join(value.casefold().split()) for value in (node.title, node.section_path)}
+    ]
+    if len(paths) == 1:
+        return "structure", paths[0]
+
+    refs = list(_SECTION_REFERENCE.finditer(target))
+    if len(refs) != 1:
+        return ("mixed", "") if refs or _OUTLINE_QUESTION.search(target) else ("content", "")
+    ref = refs[0]
+    number = next(value for value in ref.groups() if value is not None)
+    paths = [
+        node.section_path for node in _nodes(tree)
+        if (match := _HEADING_NUMBER.match(node.title.strip())) and match[1] == number
+    ]
+    if len(paths) != 1:
+        return "mixed", ""
+    tail = target[ref.end():].strip(" :-–—")
+    title = paths[0].rsplit(" > ", 1)[-1].casefold()
+    heading_text = _HEADING_NUMBER.sub("", title, count=1).strip(" .:-–—")
+    if title.startswith("第"):
+        heading_text = re.sub(r"^[章节条款]+\s*", "", heading_text)
+    if ref.start() == 0 and (not tail or tail == heading_text):
+        return "structure", paths[0]
+    return "mixed", paths[0]
 
 
 def _in_branch(path: str, root: str) -> bool:
@@ -236,9 +284,17 @@ async def routed_search(
         outline, chunks = await _one_outline(storage, single, valid, tx)
     node_count = sum(1 for _ in _nodes(outline[3])) if outline else 0
     reason = "explicit_mode"
+    intent = None
+    intent_path = ""
     if mode == "auto":
         if req.section_path.strip():
             mode, reason = "tree_drilldown", "section_path"
+        elif req.intent_routing and outline and req.query.strip() and not image_bytes:
+            intent, intent_path = _query_intent(req.query, outline[3])
+            if intent_path and not any(_in_branch(chunk.section_path, intent_path) for chunk in chunks):
+                intent, intent_path = "content", ""
+            mode = {"structure": "tree_drilldown", "content": "corpus_hybrid", "mixed": "blended"}[intent]
+            reason = f"intent_{intent}"
         elif node_count >= _OUTLINE_MIN:
             mode, reason = "blended", "single_long_document"
         else:
@@ -260,15 +316,17 @@ async def routed_search(
             temporal_mode="point_in_time" if historical else req.temporal_mode,
             at_time=valid if historical else None, at_tx_time=tx if historical else None,
             latency_mode=req.latency_mode, fusion_mode=req.fusion_mode or default_fusion,
-            top_k=req.top_k, lineage_ids=ids or None, tree_boost_enabled=req.tree_boost_enabled,
-            historical_tree_boost=req.historical_tree_boost,
+            top_k=req.top_k, lineage_ids=ids or None, tree_boost_enabled=req.tree_boost_enabled and intent is None,
+            historical_tree_boost=req.historical_tree_boost and intent is None,
         )
         search_ms = (time.perf_counter() - stage) * 1000
     scoped = [outline] if outline else []
     counts: Counter[str] = Counter()
     if mode in {"tree_drilldown", "blended"}:
         stage = time.perf_counter()
-        hit_paths = Counter((hit.chunk.lineage_id, hit.chunk.section_path) for hit in search.hits) if search else Counter()
+        hit_paths = Counter(
+            (hit.chunk.lineage_id, hit.chunk.section_path) for hit in search.hits
+        ) if search and intent is None else Counter()
         counts = Counter(hit.chunk.lineage_id for hit in search.hits) if search else Counter()
         if not single and (search is None or counts):
             catalog = await storage.list_visible_outlines(col.collection_id, valid, tx)
@@ -280,17 +338,19 @@ async def routed_search(
                 leader = counts.most_common(1)[0][0]
                 concentrated = counts[leader] * 2 >= sum(counts.values())
                 scoped = [row for row in scoped if concentrated and row[0] == leader]
-        if scoped and use_toc_vector and search is None and req.query and not req.section_path.strip():
+        section_path = req.section_path.strip() or intent_path
+        if scoped and use_toc_vector and search is None and req.query and not section_path:
             vector, _, _ = await engine._embed_query_safe(ModalInput(text=req.query))
         priors = {}
-        if scoped and use_toc_vector and vector and len(vector) == col.embedding_dim:
+        if scoped and use_toc_vector and vector and len(vector) == col.embedding_dim and not intent_path:
             vectors = await storage.get_toc_vectors_for_versions(
                 col.collection_id, {(row[0], row[1]) for row in scoped}
             )
             priors = score_toc_soft_scoping(vector, vectors)
         drilldown = await _drilldown(
-            storage, scoped, req, valid, tx, {single.lineage_id: chunks} if single else {},
-            priors, hit_paths, single=single is not None,
+            storage, scoped, req.model_copy(update={"section_path": intent_path}) if intent_path else req,
+            valid, tx, {single.lineage_id: chunks} if single else {},
+            priors, hit_paths, single=single is not None and intent is None,
         )
         drill_ms = (time.perf_counter() - stage) * 1000
     return RoutedSearchResponse(
@@ -301,6 +361,7 @@ async def routed_search(
             "section_path": req.section_path.strip(), "historical": historical,
             "valid_time": valid.isoformat(), "tx_time": tx.isoformat(),
             "hybrid_hit_counts": dict(counts), "outline_candidates": len(scoped),
+            **({"query_intent": intent, "intent_section_path": intent_path} if intent else {}),
         },
         search=search, drilldown=drilldown,
         drilldown_status="ok" if drilldown else (

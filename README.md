@@ -144,14 +144,14 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 
 ---
 
-Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted provider key pools, Online Demo Mode (`DELTARAG_DEMO_MODE=true`), multi-currency `/usage` cost estimation, live SSE `/benchmark` pipeline visualization, unified `routed_search`, durable async `ingest_jobs`, optional PostgreSQL RLS, Jina AI & Bailian China/International support, 6-language Studio UI (`zh-CN`, `zh-TW`, `en`, `de`, `fr`, `es`), Skeleton UI, dual-mode Database Visualization, bundled static/dynamic sample packs, CAS-backed RBAC with versioned schema migrations, and opt-in **Settings → Lab** toggles (all off by default).
+Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted provider key pools, Online Demo Mode (`DELTARAG_DEMO_MODE=true`), multi-currency `/usage` cost estimation, live SSE `/benchmark` pipeline visualization, unified `routed_search`, durable async `ingest_jobs`, optional PostgreSQL RLS, Jina AI & Bailian China/International support, 6-language Studio UI (`zh-CN`, `zh-TW`, `en`, `de`, `fr`, `es`), Skeleton UI, dual-mode Database Visualization, bundled static/dynamic sample packs, CAS-backed RBAC with versioned schema migrations, and **Settings → Lab** toggles.
 
 ## Quick Start
 
 ### Start on this machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -232,7 +232,7 @@ Auto-update adapts automatically to the host OS — **macOS** (`launchd` LaunchA
 
 ### Online Demo Mode (zero API cost, 1-click viewer sandbox)
 
-Launch a public-safe read-only sandbox powered by Lite + Mock multimodal models (`DELTARAG_DEMO_MODE=true`). Startup automatically seeds a 50-page 5-revision PDF, SLA/Privacy multi-version diffs, financial charts with scheduled future guidance, a showcase chat, and a BEIR benchmark report; visitors enter in 1 click without registration, while global settings, `stdio` MCP, `web_fetch`, and open signup stay locked.
+Set `DELTARAG_DEMO_MODE=true` to add a **Demo** tab alongside **Sign in** and **Sign up**. The Demo tab is selected by default and opens a read-only sandbox in one click. The sandbox uses its own SQLite database, file storage, and mock models. It comes with a 50-page PDF in five revisions, SLA and privacy-policy diffs, financial charts, a showcase chat, and a benchmark report. Normal accounts use the deployment's own data, models, and signup policy.
 
 ```sh
 # Local demo preview (http://127.0.0.1:18080)
@@ -252,30 +252,21 @@ Capture a golden snapshot and schedule periodic resets with `./scripts/demo_rese
 
 ### 1. Local Development (Zero-Docker)
 
-Defaults to embedded SQLite (in-process BM25 + vector scan) + local CAS + mock embedder so you can explore immediately without external services, then switch to Bailian / Jina AI / vLLM / Ollama / OpenAI-compatible providers directly in **Settings → Models**. The default Docker image uses PyMuPDF. For Docling layout parsing, select the [Full deployment sidecar](#upgrade-auto-update-or-extend-a-deployment) or install the local `--extra docling`. MinerU 2.7.6 is currently evaluated via standalone benchmark adapters and is not yet wired natively in production.
+From the repository root on macOS, Linux, or WSL, with `uv`, Node.js, `pnpm`, and `curl` installed:
 
 ```bash
-# 1. Install backend dependencies (Python 3.12 via uv)
-uv sync --python 3.12 --extra dev
-
-# Optional: enable IBM Docling full PDF/DOCX/PPTX parser & PostgreSQL driver
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. Start FastAPI backend with hot reload
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. Install & start React + Vite Studio UI
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
 
-Open `http://localhost:5173`, create the initial platform admin account, and click **Sample Datasets** on the Overview page to import the six public samples: BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA, and NIST FIPS 203.
+Open [Studio](http://127.0.0.1:5173/login) when the script reports readiness. **Demo** opens the preloaded sandbox. **Sign up** creates the first administrator in the development database. The script installs dependencies from the lockfiles, starts FastAPI on port `8000` and Vite on port `5173` with hot reload, and stops both on Ctrl+C. It stores account and sandbox data under `data/dev/`. Use `DELTARAG_DEMO_MODE=false ./scripts/dev.sh` to preview a standard login page or `./scripts/dev.sh --help` for port and data-directory overrides.
 
-Prepare the public Studio samples with `uv run python benchmarks/prepare_studio_samples.py`. [Sample protocol](docs/STUDIO_SAMPLE_DATASETS.md)
+The local stack uses SQLite, local CAS, and mock embeddings by default. Models can be configured in **Settings → Models**. Install `--extra docling` for local Docling layout parsing or use the [Full deployment sidecar](#upgrade-auto-update-or-extend-a-deployment).
+
+From **Sample Datasets** on the Overview page, normal accounts can import BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA, and NIST FIPS 203. To prepare them ahead of time, run `uv run python benchmarks/prepare_studio_samples.py`. [Sample protocol](docs/STUDIO_SAMPLE_DATASETS.md)
 
 ### 2. Production Stack (Docker Compose)
 
-**Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`). Lite SQLite mode should run a single API writer per database file. In v0.3.1 the same-document write lock is process-local, so a Full PostgreSQL deployment should also run one API worker and one replica. Distributed locking is planned for v0.4.0. Schema evolution is tracked in `schema_migrations`.
+**Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`). Lite SQLite mode should run a single API writer per database file. In v0.3.2 the same-document write lock is process-local, so a Full PostgreSQL deployment should also run one API worker and one replica. Distributed locking is planned for v0.4.0. Schema evolution is tracked in `schema_migrations`.
 
 GitHub document import is generally available. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud are Beta: responses are capped at 8 MB, polling defaults to five minutes, and deleting a source file keeps the imported copy and its history. WeChat iLink is Preview until a real-account round trip is recorded. The MinerU option delegates production parsing to Docling or PyMuPDF; native MinerU is for standalone benchmarks. See [Document connectors](docs/CONNECTORS.md).
 
@@ -366,6 +357,10 @@ DeltaRAG loads `deltarag.yaml` (if present) and supports UI-managed encrypted ov
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Optional live web search keys for AI Chat, including DeepSeek Search |
 
 See [deltarag.example.yaml](deltarag.example.yaml) for the complete schema.
+
+### Platform configuration snapshots
+
+Sign in as a platform administrator and open **Settings → About** to export the current platform configuration as JSON. The snapshot omits credentials and workspace data. To import a snapshot, review the old and new values and confirm the changes. Import supports Lab, retrieval engine and parser settings, plus selected parameters for models already configured on the destination. The preview lists deployment, identity, and platform resource settings that require manual setup. Destination credentials are preserved.
 
 ---
 

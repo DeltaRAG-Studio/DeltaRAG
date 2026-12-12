@@ -39,7 +39,9 @@ class AppealContactBody(BaseModel):
     user_id: str | None = None
 
 
-def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+def create_router(
+    svc: DeltaRAGService, access: RequestAccess, *, demo: DeltaRAGService | None = None
+) -> APIRouter:
     router = APIRouter()
     login_limiter = LoginRateLimiter()
 
@@ -76,8 +78,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get("/api/v1/auth/status")
     async def auth_status(request: Request) -> dict[str, Any]:
         status = await svc.rbac.get_status(access.extract_session_token(request))
-        status["demo_mode"] = svc.cfg.demo.enabled
-        status["demo"] = demo_status_payload(svc)
+        status["demo_mode"] = bool(status["session_is_demo"])
+        status["demo"] = demo_status_payload(demo or svc)
         status["login_prism_stage"] = bool(svc.cfg.lab.login_prism_stage)
         return status
 

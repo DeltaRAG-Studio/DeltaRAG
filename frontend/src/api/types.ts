@@ -600,6 +600,20 @@ export interface SearchResponse {
   hits: SearchHit[];
   timings: SearchTimings;
   section_changes?: DocumentSectionChanges | null;
+  outline_rerank?: OutlineRerankResult | null;
+}
+
+export interface OutlineRerankResult {
+  status: "ok" | "no_candidates" | "unavailable" | "budget_exceeded" | "failed";
+  citations: {
+    lineage_id: string;
+    external_id: string;
+    version: number;
+    section_path: string;
+    title: string;
+    page_num: number;
+    chunk_id: string;
+  }[];
 }
 
 export interface SectionChange {
@@ -1660,4 +1674,11 @@ export interface ProviderKeyView extends Omit<ProviderKeyInput, "key"> {
   id: string;
   masked_key: string;
   cooldown_seconds: number;
+}
+
+export interface PlatformConfigImportPlan {
+  changes: { path: string; before: unknown; after: unknown }[];
+  skipped: string[];
+  revision: string;
+  applied: boolean;
 }

@@ -66,8 +66,9 @@ def estimate_many(texts: list[str] | None) -> int:
 class UsageRecorder:
     """Write-side helper shared by chat, retrieval, ingestion and the editor."""
 
-    def __init__(self, storage: StorageBackend) -> None:
+    def __init__(self, storage: StorageBackend, *, offline: bool = False) -> None:
         self.storage = storage
+        self.offline = offline
 
     async def record(
         self,
@@ -125,8 +126,8 @@ class UsageRecorder:
         since = (midnight - timedelta(days=days - 1)).isoformat()
         rows = await self.storage.usage_rows(tenant_id, since=since, user_id=user_id)
 
-        cat = catalog_service()
-        fx = fx_service()
+        cat = catalog_service(offline=self.offline)
+        fx = fx_service(offline=self.offline)
         if refresh_pricing:
             await fx.refresh(force=True)
             entries, catalog_source = cat.cached_entries()

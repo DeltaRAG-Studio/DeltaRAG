@@ -86,6 +86,75 @@ def test_demo_login_disabled_when_demo_mode_off(tmp_path: Path) -> None:
         assert resp.status_code == 404
 
 
+def test_demo_and_production_share_entrypoint_with_isolated_sessions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cfg = _make_demo_config(tmp_path, seed_50p=False)
+    cfg.demo.seed_benchmark = False
+    cfg.server.host = "0.0.0.0"
+    cfg.server.cookie_secure = False
+    config_path = tmp_path / "coexistence.yaml"
+    config_path.write_text(cfg.model_dump_json(), encoding="utf-8")
+    monkeypatch.setenv("DELTARAG_CONFIG", str(config_path))
+    monkeypatch.setenv("DELTARAG_DEMO_MODE", "true")
+    monkeypatch.setenv("DELTARAG_BOOTSTRAP_TOKEN", "production-bootstrap")
+    app = create_app()
+
+    with TestClient(app) as client:
+        status = client.get("/api/v1/auth/status").json()
+        assert status["demo"]["enabled"] is True
+        assert status["demo_mode"] is False
+        assert status["initialized"] is False
+        assert client.get("/api/v1/auth/providers").json()["passkey"] is True
+
+        credentials = {"email": "owner@example.com", "password": "production-password"}
+        new_user = {**credentials, "username": "Owner"}
+        assert client.post("/api/v1/auth/register", json=new_user).status_code == 401
+        registered = client.post(
+            "/api/v1/auth/register", json=new_user,
+            headers={"X-DeltaRAG-Bootstrap-Token": "production-bootstrap"},
+        )
+        assert registered.status_code == 200, registered.text
+        production_headers = {"Authorization": f"Bearer {registered.json()['token']}"}
+        assert client.post("/api/v1/collections", json={"name": "production-only"}).status_code == 200
+
+        demo_login = client.post("/api/v1/auth/demo-login")
+        assert demo_login.status_code == 200, demo_login.text
+        demo_token = demo_login.json()["token"]
+        status = client.get("/api/v1/auth/status").json()
+        assert status["demo_mode"] is True
+        assert status["current_user"]["role"] == "viewer"
+        assert client.get("/api/v1/auth/providers").json()["passkey"] is False
+        collections = client.get("/api/v1/collections").json()
+        assert "finance-reports" in {item["name"] for item in collections}
+        assert "production-only" not in {item["name"] for item in collections}
+        assert client.post("/api/v1/collections", json={"name": "demo-write"}).status_code == 403
+        assert client.post("/api/v1/auth/register", json=new_user).status_code == 403
+
+        collections = client.get("/api/v1/collections", headers=production_headers).json()
+        assert "production-only" in {item["name"] for item in collections}
+        assert "finance-reports" not in {item["name"] for item in collections}
+
+        assert client.post("/api/v1/auth/logout").status_code == 200
+        client.cookies.set("deltarag_session", demo_token)
+        status = client.get("/api/v1/auth/status").json()
+        assert status["initialized"] is True
+        assert status["demo_mode"] is False
+        assert status["current_user"] is None
+        assert client.get("/api/v1/collections").status_code == 401
+        assert client.post("/api/v1/auth/login", json=credentials).status_code == 200
+        status = client.get("/api/v1/auth/status").json()
+        assert status["demo_mode"] is False
+        assert status["current_user"]["role"] == "admin"
+        assert client.post("/api/v1/auth/logout").status_code == 200
+        signup = client.post(
+            "/api/v1/auth/register",
+            json={"email": "member@example.com", "username": "Member", "password": "signup-password"},
+        )
+        assert signup.status_code == 200, signup.text
+        assert signup.json()["user"]["role"] == "member"
+
+
 def test_demo_bootstrap_seeding_and_viewer_experience(tmp_path: Path) -> None:
     cfg = _make_demo_config(tmp_path, seed_50p=True)
     app = create_app(DeltaRAGService(cfg))
@@ -98,7 +167,7 @@ def test_demo_bootstrap_seeding_and_viewer_experience(tmp_path: Path) -> None:
 
         status = client.get("/api/v1/auth/status").json()
         assert status["initialized"] is True
-        assert status["demo_mode"] is True
+        assert status["demo_mode"] is False
         assert status["allow_open_signup"] is False
         assert status["current_user"] is None
 

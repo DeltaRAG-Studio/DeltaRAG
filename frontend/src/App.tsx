@@ -178,6 +178,11 @@ export function App() {
           refreshing = false;
         });
     });
+    return useAuthStore.subscribe((state, previous) => {
+      if (state.currentUser?.user_id !== previous.currentUser?.user_id || state.demoMode !== previous.demoMode) {
+        queryClient.clear();
+      }
+    });
   }, []);
 
   return (

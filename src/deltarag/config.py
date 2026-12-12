@@ -400,6 +400,7 @@ class ServerConfig(BaseModel):
 
 class DemoConfig(BaseModel):
     enabled: bool = False
+    sandbox_dir: str = ""
     workspace_name: str = "DeltaRAG Live Demo"
     viewer_email: str = "demo@deltarag.local"
     viewer_name: str = "Demo Visitor"
@@ -419,7 +420,7 @@ class LabConfig(BaseModel):
     async_ingest_pipeline: bool = Field(default=False, strict=True)
     tree_diff_change_routing: bool = Field(default=True, strict=True)
     rrf_visual_slot_reservation_no_rerank: bool = Field(default=True, strict=True)
-    login_prism_stage: bool = Field(default=False, strict=True)
+    login_prism_stage: bool = Field(default=True, strict=True)
 
 
 class DeltaRAGConfig(BaseModel):
@@ -446,8 +447,7 @@ def enforce_demo_config(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
     if not cfg.demo.enabled:
         return cfg
 
-    # Product defaults stay in force: the three graduated retrieval flags are on,
-    # and async ingest stays off so upsert-file still returns a synchronous receipt.
+    # The sandbox uses product defaults for retrieval and the sign-in style.
     cfg.lab = LabConfig()
     cfg.models.embedding = EmbeddingModelConfig(
         provider="mock",
@@ -586,6 +586,8 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
 
     if (v := os.getenv("DELTARAG_DEMO_MODE")) is not None and v.strip() != "":
         cfg.demo.enabled = _env_truthy(v)
+    if v := os.getenv("DELTARAG_DEMO_SANDBOX_DIR"):
+        cfg.demo.sandbox_dir = v
     if v := os.getenv("DELTARAG_DEMO_WORKSPACE_NAME"):
         cfg.demo.workspace_name = v.strip()[:60] or cfg.demo.workspace_name
     if v := os.getenv("DELTARAG_DEMO_RESET_INTERVAL_HOURS"):
@@ -602,7 +604,9 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
     return cfg
 
 
-def load_config(config_path: str | Path | None = None) -> DeltaRAGConfig:
+def load_config(
+    config_path: str | Path | None = None, *, apply_demo_lockdown: bool = True
+) -> DeltaRAGConfig:
     """Load DeltaRAGConfig from YAML file if present, with env overrides.
 
     If `deltarag.yaml` exists, loads it; otherwise defaults to SQLite + mock/env-driven
@@ -632,4 +636,4 @@ def load_config(config_path: str | Path | None = None) -> DeltaRAGConfig:
 
     cfg = _apply_env_overrides(cfg)
     cfg.storage.default_embedding_dim = cfg.models.embedding.dimensions
-    return enforce_demo_config(cfg)
+    return enforce_demo_config(cfg) if apply_demo_lockdown else cfg

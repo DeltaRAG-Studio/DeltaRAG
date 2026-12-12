@@ -1,15 +1,36 @@
-import { ArrowUpRight, ChevronDown, Clock, GitBranch, Layers, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Clock, Download, GitBranch, Layers, Loader2, ShieldCheck } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Collapsible } from "@/components/ui/primitives";
+import { toast } from "sonner";
+import { api } from "@/api/client";
+import { Badge, Button, Collapsible } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 import { AboutAvailableRelease } from "./AboutAvailableRelease";
 import { OpenSourceCredits } from "./OpenSourceCredits";
 import { AboutOverview } from "./AboutOverview";
+import { PlatformConfigImport } from "./PlatformConfigImport";
 import { GITHUB_REPO_URL, releaseNotesFor } from "./aboutContent";
 
 export function AboutTab() {
   const { locale, t } = useI18n();
+  const canExport = useAuthStore((state) => state.currentUser?.role === "admin" && !state.demoMode);
+  const exportConfig = useMutation({
+    mutationFn: api.exportPlatformConfig,
+    onSuccess(snapshot) {
+      const file = new Blob([JSON.stringify(snapshot, null, 2) + "\n"], { type: "application/json" });
+      const href = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = `deltarag-platform-config-${snapshot.exported_at.slice(0, 10)}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const notes = releaseNotesFor(locale);
   const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>(
     () => Object.fromEntries(notes.map((release) => [release.version, release.tag === "Current"])),
@@ -26,6 +47,23 @@ export function AboutTab() {
     <div className="min-w-0 space-y-6 pb-6">
       <AboutOverview />
       <AboutAvailableRelease />
+      {canExport && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-card p-4">
+          <div className="min-w-0 space-y-1">
+            <h3 className="text-sm font-semibold text-fg">{t("about.configExportTitle")}</h3>
+            <p className="text-xs text-fg-muted">{t("about.configExportDescription")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <PlatformConfigImport />
+            <Button variant="secondary" size="sm" disabled={exportConfig.isPending} onClick={() => exportConfig.mutate()}>
+              {exportConfig.isPending
+                ? <Loader2 className="size-4 animate-spin" />
+                : <Download className="size-4" />}
+              {t("about.configExportAction")}
+            </Button>
+          </div>
+        </section>
+      )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
         {features.map(({ icon: Icon, title, description }) => (
           <div key={title} className="min-w-0 rounded-xl border border-hairline bg-card p-4">

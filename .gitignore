@@ -20,6 +20,7 @@ data/.master.key
 data/blobs/*
 !data/blobs/.gitkeep
 data/lite/
+data/dev/
 data/*.db
 data/*.db-wal
 data/*.db-shm

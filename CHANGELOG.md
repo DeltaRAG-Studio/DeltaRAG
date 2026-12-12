@@ -7,18 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Signed-in platform administrators can export the current platform configuration as JSON from **Settings → About**. Imports show old and new values before confirmation and apply supported Lab, retrieval engine, parser, and existing model settings. Destination credentials are preserved. Deployment, identity, and platform resource settings are listed for manual setup.
+- Studio can show structured section changes between the current visible revision and its predecessor for a selected document in the search playground’s **Timeline** mode. The result includes the revision pair, section paths, and available page numbers.
+- Added opt-in chapter reranking to Studio and routed REST and MCP retrieval (`outline_rerank: true`). The model selects visible outline nodes from up to two documents, and the index supplies versioned citation pages. Chapter citations appear alongside the original body results.
+- `./scripts/dev.sh` starts the FastAPI API and Vite Studio with hot reload, using separate local storage for accounts and the demo sandbox. Demo is enabled by default for local preview.
+
 ### Changed
 
-- The public copy now leads with the maintenance problem instead of a feature stack. The repository description, all seven READMEs, the login showcase, the landing card and the collection overview say what the engine maintains and where it measurably falls short: the 89.52% TAT-DQA subset figure is replaced by the full-split 72.55% nDCG@5 with the page-Recall limit (78.3% against 88.3% for multi-vector MaxSim) stated next to it, the "0% stale ghosts" and "zero premature leakage" claims become statements about which partition an answer may read, and the overview stops reporting "zero LLM cost" as a metric. The login and registration copy describes maintaining your own document library instead of a multi-tenant workspace, and every README gains a roadmap that freezes the product surface until a claim can be checked.
+- The prism sign-in style is enabled by default. Platform administrators can still switch to the classic layout in Lab, and saved preferences are respected.
+- Enabling Online Demo Mode adds a default-selected **Demo** tab to the sign-in page alongside **Sign in** and **Sign up**. Visitors can enter a read-only sandbox in one click. Regular accounts keep their existing signup policy, data, and model configuration. Demo snapshots and resets apply only to sandbox data.
+
+### Fixed
+
+- Studio text search now inherits the platform Lab default for historical outline weighting. Explicit per-query overrides are still honored.
+
+## [0.3.2] - 2026-12-12
 
 ### Added
 
-- MCP `list_collections` and `list_files` let an external client discover what it can read before it queries: the first returns the knowledge bases of the key's own workspace with document and chunk counters, the second returns one knowledge base's documents newest-first with the `external_id`, `lineage_id` and current version that the tree, diff and search tools accept. Both require `docs:read`, omit libraries a per-knowledge-base access grant hides, and never cross workspace boundaries. `limit`/`offset` page through large libraries.
-- The same two listings are available over HTTP as `GET /api/v1/tools/collections` and `GET /api/v1/tools/files`, so platforms without an MCP client get the same discovery step. Both endpoints appear in the tool catalogue, in Studio's API examples, and in `docs/MCP_READONLY_QUERY.md`.
-- Exp 2 now covers PostgreSQL as well as SQLite. Nine writer-`SIGKILL` rounds per backend over three persistence checkpoints give a P50 of 2.103 s and a P95 of 2.300 s on PostgreSQL 18.7 under the same 2 s test lease, with the eight-client load kept online through recovery instead of being paused. 623 acknowledged background versions stayed readable, and no round produced a ghost, a future leak, a duplicate lineage or a lost acknowledged version. The report and figure show both backends side by side, and the PostgreSQL arm runs as a regression test in the enterprise CI job.
-- The ColPali baseline is now a real measurement instead of a dry run. Official `ColQwen2 v1.0` indexed the frozen Exp 3 corpus (180 pages, 216 queries) in 409.2 s on local MPS and reached 81.10% page Recall@4 with 67.70% nDCG@5, beating DeltaRAG's page arm by 12.5 and 16.0 points on text-to-page and image-to-page while losing 4.1 points on the joint RRF arm. Recording the real run surfaced one defect worth keeping: eager attention produces all-NaN embeddings in float16 on MPS, so the runner uses sdpa and asserts finiteness after every encode.
-- The same protocol now runs the full ViDoRe TAT-DQA split, so the baseline covers dense financial pages and not just the Exp 3 PDFs. ColQwen2 indexed 277 pages in 879.3 s at 192.7 KB per page and reached 88.3% page Recall@4 with 80.6% nDCG@5 over 1,663 queries. DeltaRAG's archived arms score 63.6%/55.5% without rerank and 78.3%/72.6% with it under the same metric function, which reproduces the 55.51% and 72.55% figures already published in the full-retrieval report and puts ColQwen2 10.0 and 8.0 points ahead of the reranked arm. `benchmarks/tatdqa_comparison.py` does the scoring without plotting, so the comparison is a unit test rather than a manual check.
-- A citation-budget analysis splits Exp 7A's single reuse/drift headline into per-family terms, because the experiment that follows depends on the difference. Drift is near-binary rather than proportional: three renumbered families sit at 99.98%–100% while the corrigendum that kept its pagination lands at 26.55%, and one 696-page manual supplies 82% of the reused chunks behind the 96.44% aggregate. Relocating citations costs 14.0 s across 2,551 pages, but re-reading the previous edition costs 24.7 s more than a rebuild, and at mock embedding prices the saving does not appear in wall time at all (-2.7 s). Break-even sits at 3.3×–54.9× the measured mock cost per embedding item, which ties content-citation decoupling to the cost boundary instead of leaving it as a quality argument. `docs/EXP9_CONTENT_CITATION_DECOUPLING_2026-12-12.md` states the eight mutation types, five representation arms, four falsifiable hypotheses and their decision rules.
+- MCP `list_collections` and `list_files` let clients discover readable knowledge bases and documents, including stable document identifiers and current versions. REST exposes the same discovery through `GET /api/v1/tools/collections` and `GET /api/v1/tools/files`. Both surfaces require `docs:read` and apply workspace and knowledge-base access controls.
+- `intent_routing: true` enables experimental routing for automatic text retrieval scoped to a single document. Exact section references use the visible outline, content questions use hybrid retrieval, and mixed questions can return both. The Exp 5 runner compares opt-in routing with the default on paired queries and records routes, citation recall, section hits, and latency. See the [benchmark runner](https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.3.2/benchmarks/README.md#查询意图分路实验).
+- Added a reproducible Codex MCP image-query check covering page citations for current and historical document versions.
+
+### Changed
+
+- The Documents atlas gives the canvas the dialog's available space. It moves filters into a compact toolbar and opens details only when a chunk is selected. Mouse and trackpad controls support orbit, pan, cursor-centered zoom, and view presets. Filtering preserves the plot's coordinate scale.
+- Studio opens the benchmark page on research evidence. The retrieval tab labels the 10-document, 12-query built-in dataset as a smoke test and displays the actual scores, ideal-ranking count, and mock embedding status.
+- The READMEs and Studio lead with the document maintenance problem and state the evaluated limits of retrieval and version isolation. The overview cover drops its tagline badge. The roadmap prioritizes update-cost boundaries, citation identity, held-out evaluation, and external baselines.
+
+### Security
+
+- Platform custom OAuth and OpenID Connect (OIDC) use validated public HTTPS endpoints, PKCE, and explicit account linking. OIDC providers also require the issuer and signing keys. **Before upgrading, keep a working password or passkey sign-in.** Administrators must review and re-save existing custom providers, and users must explicitly re-link. See the [upgrade instructions](https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.3.2/docs/PLATFORM_CUSTOM_OAUTH.md#upgrading-an-existing-custom-provider).
+- REST and MCP now bound search input and concurrency before embedding or corpus scans. File ingest enforces the 100 MiB file limit during multipart reception, including requests without `Content-Length`. See [request budgets](https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.3.2/docs/REQUEST_BUDGETS.md).
+
+### Research
+
+- Exp 9 reports five representation arms, eight mutation types, and separate labels for representation invalidation, semantic impact, and citation drift. Fixed-weight fusion of separate content and context embeddings missed the preregistered page-recall noninferiority margin in all four document families. Renaming headings allowed reuse of body vectors, while term redefinitions exposed a dependency-invalidation gap. The report includes per-family costs, timing repeats, and the weight sweep. The four families were used during development. See [Exp 9](https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.3.2/docs/EXP9_CONTENT_CITATION_DECOUPLING_2026-12-12.md).
+- ColQwen2 v1.0 reached 81.10% page Recall@4 on the frozen Exp 3 corpus. On the full ViDoRe TAT-DQA split (277 pages, 1,663 queries), it reached 88.3% page Recall@4 and 80.6% nDCG@5, versus 78.3% and 72.55% for the reranked DeltaRAG arm. The comparison uses a shared scoring protocol and the pages the baseline encoded.
+- Exp 2 adds PostgreSQL fault recovery under concurrent load. Across nine writer termination rounds, PostgreSQL recovered in 2.103 s median and 2.300 s P95 under the two-second test lease. All 623 acknowledged background versions remained readable. The release also archives the Graphiti baseline runs and their execution limitations.
 
 ## [0.3.1] - 2026-12-09
 
@@ -453,7 +481,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.0...v0.3.1
 [0.2.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.2...v0.2.3

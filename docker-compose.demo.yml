@@ -23,18 +23,20 @@ services:
       DELTARAG_HOST: 0.0.0.0
       DELTARAG_PORT: 8000
       DELTARAG_DEMO_MODE: "true"
+      DELTARAG_DEMO_SANDBOX_DIR: /app/data
       DELTARAG_DEMO_WORKSPACE_NAME: ${DELTARAG_DEMO_WORKSPACE_NAME:-DeltaRAG Live Demo}
       DELTARAG_DEMO_RESET_INTERVAL_HOURS: ${DELTARAG_DEMO_RESET_INTERVAL_HOURS:-6}
       DELTARAG_DEMO_RATE_LIMIT_RPM: ${DELTARAG_DEMO_RATE_LIMIT_RPM:-60}
       DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}
       DELTARAG_STORAGE_BACKEND: sqlite
-      DELTARAG_SQLITE_PATH: /app/data/deltarag.db
-      DELTARAG_CAS_DIR: /app/data/blobs
+      DELTARAG_SQLITE_PATH: /app/production/deltarag.db
+      DELTARAG_CAS_DIR: /app/production/blobs
       DELTARAG_VECTOR_BACKEND: embedded
       DELTARAG_OBJECT_STORE: local
       DELTARAG_CACHE_BACKEND: memory
-      DELTARAG_EMBED_PROVIDER: mock
-      DELTARAG_RERANK_PROVIDER: mock
+      DELTARAG_EMBED_PROVIDER: ${DELTARAG_EMBED_PROVIDER:-mock}
+      DELTARAG_RERANK_PROVIDER: ${DELTARAG_RERANK_PROVIDER:-mock}
+      DELTARAG_BOOTSTRAP_TOKEN: ${DELTARAG_BOOTSTRAP_TOKEN:-}
       DELTARAG_COOKIE_SECURE: ${DELTARAG_COOKIE_SECURE:-false}
       DELTARAG_TRUSTED_PROXY_IPS: ${DELTARAG_TRUSTED_PROXY_IPS:-}
       JINA_API_KEY: ${JINA_API_KEY:-}
@@ -43,6 +45,7 @@ services:
       - "${DELTARAG_APP_BIND_HOST:-127.0.0.1}:${DELTARAG_APP_PORT:-18080}:8000"
     volumes:
       - "${DELTARAG_DEMO_DATA_DIR:-${DELTARAG_DATA_DIR:-./data/demo}}:/app/data"
+      - "${DELTARAG_DEMO_PRODUCTION_DATA_DIR:-./data/demo-production}:/app/production"
     mem_limit: ${DELTARAG_DEMO_MEM_LIMIT:-1536m}
     cpus: ${DELTARAG_DEMO_CPUS:-2.0}
     security_opt:
@@ -53,7 +56,7 @@ services:
           "CMD",
           "python",
           "-c",
-          "import urllib.request, json; d = json.loads(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health').read()); assert d.get('status') == 'ok' and d.get('demo_mode') is True",
+          "import urllib.request, json; d = json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/auth/status')); assert d['demo']['enabled'] is True",
         ]
       interval: 10s
       timeout: 4s

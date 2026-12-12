@@ -216,6 +216,8 @@ export function SearchPlaygroundPage() {
   const [latencyMode, setLatencyMode] = useState<SearchLatencyMode>("accurate");
   const [fusionMode, setFusionMode] = useState<FusionMode>("potas");
   const [treeBoost, setTreeBoost] = useState(true);
+  const [outlineRerank, setOutlineRerank] = useState(false);
+  const [diffDocument, setDiffDocument] = useState("");
   const [atTime, setAtTime] = useState("");
   const [atTxTime, setAtTxTime] = useState("");
   const [topK, setTopK] = useState(5);
@@ -229,9 +231,16 @@ export function SearchPlaygroundPage() {
     queryKey: ["commits", activeCollection],
     queryFn: () => api.listCommits(activeCollection, 12),
   });
+  const { data: documents = [] } = useQuery({
+    queryKey: ["search-diff-documents", activeCollection],
+    queryFn: () => api.listDocuments(activeCollection, false),
+    enabled: temporalMode === "timeline_diff",
+  });
+  const selectedDiffDocument = documents.find((doc) => doc.lineage_id === diffDocument && doc.current_version > 1);
+  const canSearch = Boolean(query.trim() || queryImage || (temporalMode === "timeline_diff" && selectedDiffDocument));
 
   const searchMutation = useMutation({
-    mutationFn: (override?: {
+    mutationFn: async (override?: {
       query?: string;
       temporal_mode?: SearchTemporalMode;
       at_time?: string | null;
@@ -239,7 +248,7 @@ export function SearchPlaygroundPage() {
       const q = override?.query ?? query;
       const mode = override?.temporal_mode ?? temporalMode;
       const pit = override?.at_time !== undefined ? override.at_time : atTime;
-      return api.search(activeCollection, {
+      const request = {
         query: q,
         temporal_mode: mode,
         latency_mode: latencyMode,
@@ -248,8 +257,31 @@ export function SearchPlaygroundPage() {
         at_time: mode === "point_in_time" && pit ? pit : null,
         at_tx_time: mode === "point_in_time" && atTxTime ? atTxTime : null,
         top_k: topK,
-        image: queryImage,
-      });
+      };
+      const diff = mode === "timeline_diff" && selectedDiffDocument;
+      if (!queryImage && (diff || (outlineRerank && mode !== "timeline_diff"))) {
+        const routed = await api.retrieve(activeCollection, {
+          ...request,
+          lineage_id: diff ? selectedDiffDocument.lineage_id : undefined,
+          outline_rerank: !diff && outlineRerank,
+        });
+        const search: SearchResponse = routed.search ?? {
+          collection: activeCollection,
+          query: q,
+          temporal_mode: mode,
+          latency_mode: latencyMode,
+          at_time: request.at_time,
+          hits: [],
+          timings: { embed_ms: 0, recall_ms: 0, rerank_ms: 0, total_ms: routed.latency_ms },
+        };
+        return {
+          ...search,
+          timings: { ...search.timings, total_ms: routed.latency_ms },
+          section_changes: routed.section_changes ?? search.section_changes,
+          outline_rerank: routed.outline_rerank,
+        };
+      }
+      return api.search(activeCollection, { ...request, image: queryImage });
     },
     onSuccess: (res) => setResult(res),
     onError: (err: Error) => toast.error(err.message),
@@ -258,6 +290,7 @@ export function SearchPlaygroundPage() {
   // Clear stale search results when switching knowledge base
   useEffect(() => {
     setResult(null);
+    setDiffDocument("");
   }, [activeCollection]);
 
   // Ensure blob preview URL is revoked on unmount or replacement
@@ -312,7 +345,7 @@ export function SearchPlaygroundPage() {
           className="flex items-center gap-1.5 sm:gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (query.trim() || queryImage) searchMutation.mutate(undefined);
+            if (canSearch) searchMutation.mutate(undefined);
           }}
         >
           <div className="relative min-w-0 flex-1">
@@ -352,7 +385,7 @@ export function SearchPlaygroundPage() {
             type="submit"
             variant="primary"
             size="lg"
-            disabled={(!query.trim() && !queryImage) || searchMutation.isPending}
+            disabled={!canSearch || searchMutation.isPending}
             className="px-3 sm:px-4 shrink-0"
           >
             {searchMutation.isPending ? (
@@ -444,6 +477,12 @@ export function SearchPlaygroundPage() {
               />
               <span>{t("search.tocBoost")}</span>
             </label>
+            {temporalMode !== "timeline_diff" && !queryImage && (
+              <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary">
+                <Switch size="sm" checked={outlineRerank} onChange={(e) => setOutlineRerank(e.target.checked)} />
+                <span>{t("search.outlineRerank")}</span>
+              </label>
+            )}
 
             <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-[11px]">
               <button
@@ -480,6 +519,24 @@ export function SearchPlaygroundPage() {
             </label>
           </div>
         </div>
+
+        {temporalMode === "timeline_diff" && !queryImage && (
+          <label className="flex flex-wrap items-center gap-2 text-xs text-fg-secondary">
+            {t("search.diffDocument")}
+            <OptionSelect
+              className="w-full sm:w-72"
+              size="sm"
+              value={selectedDiffDocument?.lineage_id ?? "all"}
+              onValueChange={(value) => setDiffDocument(value === "all" ? "" : value)}
+              options={[
+                { value: "all", label: t("search.diffAllDocuments") },
+                ...documents.filter((doc) => doc.current_version > 1).map((doc) => ({
+                  value: doc.lineage_id, label: doc.title || doc.external_id,
+                })),
+              ]}
+            />
+          </label>
+        )}
 
         {/* Point-in-Time Snapshot Picker */}
         {temporalMode === "point_in_time" && (
@@ -593,20 +650,49 @@ export function SearchPlaygroundPage() {
             </div>
           </div>
 
-          {result.section_changes && result.section_changes.changes.length > 0 && (
+          {result.section_changes && (
             <Card className="space-y-2 p-3">
-              <p className="text-xs font-medium text-fg">{t("search.sectionChanges")}</p>
+              <p className="text-xs font-medium text-fg">
+                {t("search.sectionChanges")} · v{result.section_changes.version_a} → v{result.section_changes.version_b}
+              </p>
+              {result.section_changes.changes.length === 0 && <p className="text-xs text-fg-muted">{t("search.noSectionChanges")}</p>}
               <ul className="space-y-1">
                 {result.section_changes.changes.slice(0, 8).map((change) => (
                   <li key={`${change.change_type}-${change.section_path}`} className="text-[11px] text-fg-secondary">
-                    <span className="font-mono uppercase">{change.change_type}</span> {change.section_path}
+                    <span className="font-mono uppercase">{change.change_type}</span>{" "}
+                    {change.previous_section_path && `${change.previous_section_path} → `}{change.section_path}
+                    {(change.page_a != null || change.page_b != null) && (
+                      <span className="ml-1 font-mono text-fg-muted">p. {change.page_a ?? "—"} → {change.page_b ?? "—"}</span>
+                    )}
                   </li>
                 ))}
               </ul>
             </Card>
           )}
 
-          {result.hits.length === 0 ? (
+          {result.outline_rerank && (
+            <Card className="space-y-2 p-3">
+              <p className="text-xs font-medium text-fg">{t("search.outlineRerank")}</p>
+              {result.outline_rerank.citations.length ? (
+                <ul className="space-y-1">
+                  {result.outline_rerank.citations.map((citation) => (
+                    <li key={`${citation.lineage_id}-${citation.version}-${citation.section_path}`}>
+                      <button type="button" className="text-left text-xs text-fg-secondary hover:underline" onClick={() =>
+                        setPreviewTarget({
+                          collection: result.collection, lineageId: citation.lineage_id, version: citation.version,
+                          sectionPath: citation.section_path, title: citation.title,
+                        })
+                      }>
+                        {citation.section_path} · v{citation.version} · p. {citation.page_num}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-xs text-fg-muted">{t(`search.outlineStatus_${result.outline_rerank.status}`)}</p>}
+            </Card>
+          )}
+
+          {result.hits.length === 0 && !result.section_changes ? (
             <Card className="py-10 text-center text-xs text-fg-muted">{t("search.empty")}</Card>
           ) : (
             <div className="space-y-3">

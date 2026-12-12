@@ -364,12 +364,16 @@ async def routed_search(
     top_k: int = 5,
     max_drilldown_sections: int = 2,
     max_section_chunks: int = 12,
+    intent_routing: bool = False,
+    outline_rerank: bool = False,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
 ) -> str:
     """Retrieve evidence via hybrid search, versioned outline drilldown, or both.
 
-    Auto blends long single-document queries and drills down only with a section selector.
+    Auto blends long single-document queries. Set intent_routing to try separate
+    body and outline routing for text queries with a single document selector.
+    Set outline_rerank for optional model-selected, source-verified chapter citations.
     Specify an exact section_path with a document selector to drill into that branch.
     at_time and at_tx_time select business time and recorded-as-of time respectively.
     Accepts text from attachments and one visual in hybrid or blended mode. Use search_latest
@@ -385,7 +389,9 @@ async def routed_search(
     if len(media.images) > 1:
         raise ValueError("Routed search accepts one visual. Use search_latest or time_travel_search for multiple visuals.")
     result = await svc.routed_search(collection_name=collection, image_bytes=media.images[0] if media.images else None, request=RoutedSearchRequest(
-        query=media.with_query(query), route_mode=route_mode, lineage_id=lineage_id, external_id=external_id,
+        query=media.with_query(query), route_mode=route_mode, intent_routing=intent_routing,
+        outline_rerank=outline_rerank,
+        lineage_id=lineage_id, external_id=external_id,
         lineage_ids=lineage_ids, section_path=section_path, temporal_mode=temporal_mode,
         latency_mode=latency_mode, fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
         historical_tree_boost=(

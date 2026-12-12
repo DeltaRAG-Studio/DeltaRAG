@@ -45,8 +45,12 @@ def _citation_inputs(case: dict) -> tuple[str, str | None]:
 
 
 class Experiment:
-    def __init__(self, meter: Meter, mode: str, sources: list[Source], *, lab_tree_diff: bool = False) -> None:
+    def __init__(
+        self, meter: Meter, mode: str, sources: list[Source], *,
+        lab_tree_diff: bool = False, intent_routing: bool = False,
+    ) -> None:
         self.lab_tree_diff = lab_tree_diff
+        self.intent_routing = intent_routing
         self.meter = meter
         self.mode = mode
         self.sources = {(r.doc_id, r.version): r for r in sources}
@@ -157,7 +161,7 @@ class Experiment:
             available = [visible]
         elif target is not None:
             available = [r for r in available if r.doc_id == target]
-        if arm in delta.ARMS:
+        if arm in delta.ARMS or arm == delta.INTENT_ARM:
             cites, detail = await delta.retrieve(
                 self.svc, collection, arm, text, self.meter, target=target, valid=valid, known=known,
             )
@@ -195,7 +199,7 @@ class Experiment:
         failed = {r["request_key"] for r in scope.requests} - {
             r["request_key"] for r in scope.requests if r["state"] == "metered"
         }
-        if failed and arm in delta.ARMS:
+        if failed and (arm in delta.ARMS or arm == delta.INTENT_ARM):
             raise RuntimeError(f"Unreconciled retrieval HTTP failure in {scope_name}")
         stats = scope.stats()
         row = {
@@ -219,7 +223,11 @@ class Experiment:
                 await self._delta_ingest(source, COLLECTION, "main")
                 await self._tree_ingest(source, "main")
             for i, case in enumerate(cases):
-                arms = PRIMARY_ARMS[i % len(PRIMARY_ARMS):] + PRIMARY_ARMS[:i % len(PRIMARY_ARMS)]
+                arms = PRIMARY_ARMS
+                if self.intent_routing and case["category"] != "cross_version_diff":
+                    arms = (*arms, delta.INTENT_ARM)
+                offset = i % len(arms)
+                arms = arms[offset:] + arms[:offset]
                 if case["category"] in {"anti_ghost_trap", "bitemporal_pit"}:
                     arms = (*arms, MIXED)
                 if self.lab_tree_diff and case["category"] == "cross_version_diff":

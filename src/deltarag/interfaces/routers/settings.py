@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
+from deltarag.engine.config_export import platform_config_snapshot
+from deltarag.engine.config_import import MAX_IMPORT_BYTES, StaleConfigImport
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.engine.usage import bind_usage_actor
@@ -19,7 +24,14 @@ from deltarag.models import (
 from deltarag.storage.tenant_context import tenant_scope
 
 
-def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
+class PlatformConfigImportRequest(BaseModel):
+    snapshot: dict[str, Any]
+    revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+def create_router(
+    svc: DeltaRAGService, access: RequestAccess, *, demo: DeltaRAGService | None = None,
+) -> APIRouter:
     router = APIRouter()
 
     async def warning_tenant_id(request: Request) -> str | None:
@@ -29,6 +41,34 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             if status.get("current_user") and (tenant := status.get("active_tenant")):
                 return str(tenant["tenant_id"])
         return None
+
+    @router.get("/api/v1/system/settings/export", response_class=JSONResponse)
+    async def export_system_settings(
+        status: dict[str, Any] = Depends(access.require_platform_admin_session),
+    ) -> JSONResponse:
+        reject_in_demo_mode(svc, "Platform configuration export")
+        snapshot = await platform_config_snapshot(svc, status, demo=demo.cfg.demo if demo else None)
+        date = snapshot["exported_at"][:10]
+        return JSONResponse(snapshot, headers={
+            "Content-Disposition": f'attachment; filename="deltarag-platform-config-{date}.json"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        })
+
+    @router.post(
+        "/api/v1/system/settings/import",
+        max_body_size=MAX_IMPORT_BYTES,
+        dependencies=[Depends(access.require_platform_admin_session)],
+    )
+    async def import_system_settings(req: PlatformConfigImportRequest) -> JSONResponse:
+        reject_in_demo_mode(svc, "Platform configuration import")
+        try:
+            result = await svc.import_platform_config(req.snapshot, revision=req.revision)
+        except StaleConfigImport as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @router.get(
         "/api/v1/system/settings",

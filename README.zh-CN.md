@@ -144,14 +144,14 @@ flowchart LR
 
 ---
 
-近期版本（`v0.2.5–v0.2.8`）新增三级作用域设置、加密凭据池轮询、零费用在线演示模式（`DELTARAG_DEMO_MODE=true`）、多币种 `/usage` 费用估算、`/benchmark` 实时 SSE 反黑盒流水线、统一路由检索 `routed_search`、持久化异步解析队列 `ingest_jobs`、可选 PostgreSQL RLS、Jina AI 与百炼大陆/海外双区适配、6 语种界面与全站骨架屏、双视图数据库可视化、开箱即用内置静态/动态示例集、RBAC CAS 乐观锁与版本化数据库迁移，以及 **设置 → 实验性功能**（默认全部关闭）。
+近期版本（`v0.2.5–v0.2.8`）新增三级作用域设置、加密凭据池轮询、零费用在线演示模式（`DELTARAG_DEMO_MODE=true`）、多币种 `/usage` 费用估算、`/benchmark` 实时 SSE 反黑盒流水线、统一路由检索 `routed_search`、持久化异步解析队列 `ingest_jobs`、可选 PostgreSQL RLS、Jina AI 与百炼大陆/海外双区适配、6 语种界面与全站骨架屏、双视图数据库可视化、开箱即用内置静态/动态示例集、RBAC CAS 乐观锁与版本化数据库迁移，以及 **设置 → 实验性功能**。
 
 ## 快速开始
 
 ### 在本机直接启动
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -200,26 +200,17 @@ Caddy 需通过公网 DNS 解析，并可从公网访问 TCP 80 和 443 端口�
 
 ### 本地开发（无需 Docker）
 
-默认内置 SQLite（进程内 BM25 + 向量扫描）+ 本地 CAS + 模拟向量适配器，无需任何外部依赖即可启动体验；随后可直接在 **设置 → 模型服务** 切换为百炼 / Jina AI / vLLM / Ollama / OpenAI 兼容模型。默认 Docker 镜像使用 PyMuPDF。Docling 版面解析可通过 [Full 部署 sidecar](#快速升级自动更新与-lite-转-full)或本地 `--extra docling` 启用。MinerU 2.7.6 目前仅用于独立基准适配，尚未接入生产解析入口。
+在 macOS、Linux 或 WSL 上安装 `uv`、Node.js、`pnpm` 和 `curl` 后，从仓库根目录运行：
 
 ```bash
-# 1. 安装后端依赖（Python 3.12 + uv）
-uv sync --python 3.12 --extra dev
-
-# 可选：启用 IBM Docling 完整 PDF/DOCX/PPTX 版面解析与 PostgreSQL 驱动
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. 以热重载模式启动 FastAPI 后端
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. 安装并启动 React + Vite 前端工作台
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
 
-打开 `http://localhost:5173`，注册首个平台管理员账号后，可在概览页点击**示例数据集**导入 6 组公开样本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 与 NIST FIPS 203。
+脚本提示就绪后打开[登录页](http://127.0.0.1:5173/login)。点击**演示**下的入口可体验预置沙箱，切换到**注册**可以创建开发环境的首个平台管理员。脚本根据锁文件安装依赖，以热重载方式启动 FastAPI 后端（`8000`）和 Vite 前端（`5173`），按 Ctrl+C 一并停止。开发账号和沙箱数据存放在 `data/dev/` 下。运行 `DELTARAG_DEMO_MODE=false ./scripts/dev.sh` 可预览普通登录页，运行 `./scripts/dev.sh --help` 可查看端口和数据目录配置。
 
-运行 `uv run python benchmarks/prepare_studio_samples.py` 准备 Studio 公开示例。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
+开发环境默认使用 SQLite、本地 CAS（内容寻址存储）和模拟向量模型，可在**设置 → 模型服务**中配置模型。需要 Docling 版面解析时，可安装本地 `--extra docling`，或使用 [Full 部署的 Docling 服务](#快速升级自动更新与-lite-转-full)。
+
+正常账号可在概览页的**示例数据集**中导入 BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 与 NIST FIPS 203。运行 `uv run python benchmarks/prepare_studio_samples.py` 可提前准备样本。见 [示例数据与评测方法](docs/STUDIO_SAMPLE_DATASETS.md)。
 
 ### 快速升级、自动更新与 Lite 转 Full
 
@@ -253,7 +244,7 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 
 ### 线上演示模式（零 API 费用，一键免注册体验）
 
-基于单容器 Lite + Mock 多模态模型启动公网只读体验沙箱（`DELTARAG_DEMO_MODE=true`）：启动自动预置 50 页五版 PDF、SLA/隐私条款多版本 Diff、财报图表与预约生效指引、示范对话及内置 BEIR 评测报告；访客在登录页一键直入只读 `Viewer`，同时锁定全局模型配置、外部 `stdio` MCP、`web_fetch` 与自由注册。
+设置 `DELTARAG_DEMO_MODE=true` 后，登录页保留**登录**和**注册**，并默认选中**演示**。点击进入即可免注册访问只读沙箱，体验 50 页五版 PDF、SLA 与隐私条款的版本变化、财报图表、示范对话和评测报告。沙箱使用独立的 SQLite 数据库、文件存储和 Mock（模拟）多模态模型。正常账号继续使用部署配置中的数据、模型和注册策略。
 
 ```sh
 # 本地或服务器单容器演示预览（http://127.0.0.1:18080）
@@ -276,7 +267,7 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 
 `app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。默认宿主机端口已避开常见端口冲突：Studio `:18080`、ParadeDB `:15432`、Qdrant `:16333`/`:16334`、Redis `:16379`、RustFS `:19000`/`:19001`、vLLM `:18001`–`:18003`、Ollama `:21434`。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
-v0.3.1 的同文档写锁在进程内。PostgreSQL 企业栈请以单个 API worker、单个副本运行；多副本分布式锁排在 v0.4.0。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
+v0.3.2 的同文档写锁在进程内。PostgreSQL 企业栈请以单个 API worker、单个副本运行；多副本分布式锁排在 v0.4.0。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
 
 ```bash
 # 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。
@@ -341,6 +332,10 @@ DeltaRAG 自动加载 `deltarag.yaml`（如存在）并叠加界面保存的加�
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | 可选联网搜索密钥，供 AI 对话使用，包含 DeepSeek Search |
 
 完整配置示例见 [deltarag.example.yaml](deltarag.example.yaml)。
+
+### 平台配置快照
+
+以平台管理员身份登录，在 **设置 → 关于** 可导出当前平台配置的 JSON 快照。快照省略凭据和工作区数据。导入时先预览新旧值，再确认应用。支持导入实验性功能、检索引擎、解析器设置，以及目标平台已配置模型的部分参数。部署、身份认证和平台资源设置会列入手动处理清单。导入会保留目标平台的凭据。
 
 ---
 

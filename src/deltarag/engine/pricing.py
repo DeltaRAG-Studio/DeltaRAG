@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -27,9 +26,6 @@ from deltarag.models import ModelCatalogEntry
 
 logger = logging.getLogger(__name__)
 
-
-def _is_demo_mode() -> bool:
-    return os.getenv("DELTARAG_DEMO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
 
 OPEN_ER_API_URL = "https://open.er-api.com/v6/latest/USD"
 FRANKFURTER_API_URL = "https://api.frankfurter.app/latest?from=USD"
@@ -295,7 +291,8 @@ class CatalogPriceIndex:
 class FxRateService:
     """In-memory cached USD -> mainstream currency FX rate provider."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, offline: bool = False) -> None:
+        self._offline = offline
         self._rates: dict[str, float] = dict(DEFAULT_FX_RATES)
         self._source: str = "builtin"
         self._updated_at: datetime | None = None
@@ -317,7 +314,7 @@ class FxRateService:
         return datetime.now(UTC) - self._updated_at < FX_CACHE_TTL
 
     def trigger_background_refresh(self) -> None:
-        if _is_demo_mode() or self._is_fresh():
+        if self._offline or self._is_fresh():
             return
         if (
             self._last_attempt is not None
@@ -333,7 +330,7 @@ class FxRateService:
             return
 
     async def refresh(self, *, force: bool = False) -> dict[str, Any]:
-        if _is_demo_mode():
+        if self._offline:
             return self.snapshot()
         async with self._lock:
             if not force and self._is_fresh():
@@ -376,7 +373,8 @@ class FxRateService:
 
 
 _FX_SERVICE = FxRateService()
+_OFFLINE_FX_SERVICE = FxRateService(offline=True)
 
 
-def fx_service() -> FxRateService:
-    return _FX_SERVICE
+def fx_service(*, offline: bool = False) -> FxRateService:
+    return _OFFLINE_FX_SERVICE if offline else _FX_SERVICE

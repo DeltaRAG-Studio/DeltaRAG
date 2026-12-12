@@ -11,10 +11,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import Route
 
 from deltarag import __version__
-from deltarag.config import load_config
+from deltarag.config import DeltaRAGConfig, load_config
 from deltarag.engine.chat_engine import ChatTurnInProgress
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.container_startup import configure_container_startup
+from deltarag.interfaces.demo_dispatch import DemoSessionDispatch, sandbox_config
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.ingest_limit import IngestJsonLimit
 from deltarag.interfaces.mcp_http_transport import McpHttpEndpoint
@@ -69,8 +70,28 @@ def resolve_studio_dist() -> Path | None:
     return None
 
 
-def create_app(service: DeltaRAGService | None = None) -> FastAPI:
-    svc = service or DeltaRAGService(load_config())
+def create_app(
+    service: DeltaRAGService | None = None, *, config: DeltaRAGConfig | None = None
+) -> FastAPI:
+    if service is not None:
+        return _create_service_app(service)
+
+    cfg = config if config is not None else load_config(apply_demo_lockdown=False)
+    if not cfg.demo.enabled:
+        return _create_service_app(DeltaRAGService(cfg))
+
+    demo_service = DeltaRAGService(sandbox_config(cfg))
+    production = cfg.model_copy(deep=True)
+    production.demo.enabled = False
+    sandbox = _create_service_app(demo_service)
+    app = _create_service_app(DeltaRAGService(production), sandbox=sandbox, demo=demo_service)
+    app.add_middleware(DemoSessionDispatch, sandbox=sandbox, access=RequestAccess(demo_service))
+    return app
+
+
+def _create_service_app(
+    svc: DeltaRAGService, *, sandbox: FastAPI | None = None, demo: DeltaRAGService | None = None
+) -> FastAPI:
     mcp_http = McpHttpEndpoint(svc)
 
     @asynccontextmanager
@@ -126,11 +147,11 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
 
     app.include_router(create_terms_router(access))
     app.include_router(system.create_router(svc, access))
-    app.include_router(auth.create_router(svc, access))
+    app.include_router(auth.create_router(svc, access, demo=demo))
     app.include_router(identity.create_router(svc, access))
     app.include_router(im.create_router(svc, access))
     app.include_router(team.create_router(svc, access))
-    app.include_router(settings.create_router(svc, access))
+    app.include_router(settings.create_router(svc, access, demo=demo))
     app.include_router(provider_keys.create_router(svc, access))
     app.include_router(external_mcp.create_router(svc, access))
     app.include_router(skills.create_router(svc, access))
@@ -191,6 +212,15 @@ def create_app(service: DeltaRAGService | None = None) -> FastAPI:
                 headers=exc.headers,
             )
 
+    if sandbox is not None:
+        production_lifespan = app.router.lifespan_context
+
+        @asynccontextmanager
+        async def combined_lifespan(root: FastAPI):
+            async with sandbox.router.lifespan_context(sandbox), production_lifespan(root) as state:
+                yield state
+
+        app.router.lifespan_context = combined_lifespan
     return app
 
 
@@ -198,10 +228,10 @@ app = create_app()
 
 
 def main() -> None:
-    cfg = load_config()
+    cfg = load_config(apply_demo_lockdown=False)
     configure_container_startup(cfg)
     uvicorn.run(
-        create_app(DeltaRAGService(cfg)),
+        create_app(config=cfg),
         host=cfg.server.host,
         port=cfg.server.port,
         reload=False,

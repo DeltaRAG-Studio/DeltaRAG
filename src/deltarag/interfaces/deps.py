@@ -63,6 +63,15 @@ class RequestAccess:
     async def require_platform_admin(self, request: Request) -> None:
         await self._require_platform_access(request, allow_local_setup=False)
 
+    async def require_platform_admin_session(self, request: Request) -> dict[str, Any]:
+        status = await self.service.rbac.get_status(self.extract_session_token(request))
+        if not (user := status.get("current_user")):
+            raise HTTPException(status_code=401, detail="A platform administrator session is required.")
+        self._raise_user_block(status)
+        if user["role"] != "admin" or status.get("session_is_demo"):
+            raise HTTPException(status_code=403, detail="Platform admin role required.")
+        return status
+
     def valid_admin_token(self, request: Request) -> bool:
         admin_token = self.service.cfg.server.resolved_admin_token()
         supplied = request.headers.get("X-DeltaRAG-Admin-Token", "").strip()

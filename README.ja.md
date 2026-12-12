@@ -127,7 +127,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 ### このマシンで直接起動
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -186,7 +186,7 @@ sh scripts/deploy.sh --auto-update-disable
 
 ### オンラインデモモード（API コストゼロ・ワンクリック体験）
 
-Lite + Mock マルチモーダルモデルによる公開向け読み取り専用サンドボックス（`DELTARAG_DEMO_MODE=true`）を起動します。50 ページ 5 版 PDF、SLA/プライバシー改訂履歴、財務チャート・予約有効化ガイド、BEIR ベンチマーク結果を自動プリロードし、ログイン画面から登録不要のワンクリックで `Viewer` 体験が可能です（グローバル設定・外部 `stdio` MCP・`web_fetch`・自由登録はロックされます）。
+`DELTARAG_DEMO_MODE=true` にすると、ログイン画面にログインと新規登録に加えて **デモ** タブが表示され、既定で選択されます。ワンクリックで、独立したストレージ、模擬モデル、サンプルデータを備えた読み取り専用の環境に入れます。通常のアカウントには、デプロイ先のデータ、モデル、登録ポリシーが適用されます。
 
 ```sh
 ./scripts/deploy.sh --demo
@@ -197,25 +197,19 @@ Lite + Mock マルチモーダルモデルによる公開向け読み取り専�
 定期リセットには `./scripts/demo_reset.sh --snapshot` / `--reset` を使用できます。[オンラインデモモード詳細](docs/ONLINE_DEMO_MODE.md)
 
 
-最近のリリース（v0.2.5–v0.2.8）では、3階層スコープ設定、オンラインデモモード、多通貨 `/usage` コスト見積り、`/benchmark` ライブ SSE パイプライン可視化、統合ルーティング検索 `routed_search`、永続非同期解析 `ingest_jobs`、オプションの PostgreSQL RLS（19 テーブル）、Jina AI・百煉（中国本土/海外）対応、6 言語 UI・スケルトン UI・DB 可視化、RBAC CAS 楽観ロックとスキーママイグレーション、デフォルト無効の「設定 → Lab」実験フラグを追加しました。動的ドキュメント評価は [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)・[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)・[Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md) を参照してください。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+最近のリリース（v0.2.5–v0.2.8）では、3階層スコープ設定、オンラインデモモード、多通貨 `/usage` コスト見積り、`/benchmark` ライブ SSE パイプライン可視化、統合ルーティング検索 `routed_search`、永続非同期解析 `ingest_jobs`、オプションの PostgreSQL RLS（19 テーブル）、Jina AI・百煉（中国本土/海外）対応、6 言語 UI・スケルトン UI・DB 可視化、RBAC CAS 楽観ロックとスキーママイグレーション、「設定 → Lab」の実験フラグを追加しました。動的ドキュメント評価は [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)・[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md)・[Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md) を参照してください。 [デプロイと API の詳細](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+
+macOS、Linux、WSL では、`uv`、Node.js、`pnpm`、`curl` をインストールし、リポジトリのルートで次のコマンドを実行します。
 
 ```bash
-# 1. バックエンド依存関係をインストール (Python 3.12 + uv)
-uv sync --python 3.12 --extra dev
-# オプション: Docling フル解析 & PostgreSQL ドライバ
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. FastAPI バックエンドをホットリロード起動
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. React + Vite フロントエンドを起動
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
+
+起動後は `http://127.0.0.1:5173/login` を開きます。Ctrl+C で両方のサーバーを停止できます。
 
 本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
-v0.3.1 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
+v0.3.2 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -244,6 +238,12 @@ uv run deltarag-mcp
 # Streamable HTTP の場合
 uv run deltarag-mcp --transport streamable-http --port 8001
 ```
+
+---
+
+## プラットフォーム設定のスナップショット
+
+プラットフォーム管理者でログインし、**設定 → この製品について** から現在の設定を JSON でエクスポートできます。認証情報とワークスペースのデータは含まれません。インポート時は新旧の値を確認し、承認後に変更を適用します。Lab、検索、パーサーの設定と、移行先で設定済みのモデルの一部のパラメーターに対応しています。手動で設定する必要があるデプロイ、認証、プラットフォームリソースの項目はプレビューに表示されます。移行先の認証情報は保持されます。
 
 ---
 

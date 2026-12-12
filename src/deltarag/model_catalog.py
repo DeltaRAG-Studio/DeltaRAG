@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -28,9 +27,6 @@ from deltarag.models import ModelCatalogEntry, ModelCatalogResponse
 
 logger = logging.getLogger(__name__)
 
-
-def _is_demo_mode() -> bool:
-    return os.getenv("DELTARAG_DEMO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
 
 MODELS_DEV_URL = "https://models.dev/api.json"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
@@ -793,7 +789,8 @@ def _matches(entry: ModelCatalogEntry, query: str, role: str, provider: str) -> 
 class ModelCatalogService:
     """Process-wide catalog cache with background-safe refresh."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, offline: bool = False) -> None:
+        self._offline = offline
         self._entries: list[ModelCatalogEntry] = []
         self._fetched_at: datetime | None = None
         self._sources: list[str] = []
@@ -810,7 +807,7 @@ class ModelCatalogService:
 
     def trigger_background_refresh(self) -> None:
         """Warm remote catalog pricing in the background without blocking latency-sensitive endpoints."""
-        if _is_demo_mode():
+        if self._offline:
             return
         fresh = (
             self._fetched_at is not None
@@ -828,7 +825,7 @@ class ModelCatalogService:
             return
 
     async def _fetch_remote(self) -> tuple[list[ModelCatalogEntry], list[str], str]:
-        if _is_demo_mode():
+        if self._offline:
             return [], [], "demo_mode"
         entries: list[ModelCatalogEntry] = []
         sources: list[str] = []
@@ -898,7 +895,8 @@ class ModelCatalogService:
 
 
 _CATALOG = ModelCatalogService()
+_OFFLINE_CATALOG = ModelCatalogService(offline=True)
 
 
-def catalog_service() -> ModelCatalogService:
-    return _CATALOG
+def catalog_service(*, offline: bool = False) -> ModelCatalogService:
+    return _OFFLINE_CATALOG if offline else _CATALOG

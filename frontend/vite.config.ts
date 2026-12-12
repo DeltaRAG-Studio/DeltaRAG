@@ -27,6 +27,8 @@ function stampServiceWorkerPlugin(): Plugin {
   };
 }
 
+const apiTarget = `http://127.0.0.1:${process.env.DELTARAG_PORT || "8000"}`;
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), stampServiceWorkerPlugin()],
   resolve: {
@@ -62,11 +64,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8000",
+        target: apiTarget,
         changeOrigin: true,
       },
       "/blobs": {
-        target: "http://127.0.0.1:8000",
+        target: apiTarget,
         changeOrigin: true,
       },
     },

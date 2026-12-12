@@ -3,6 +3,8 @@ import { api } from "@/api/client";
 import type { AuthStatusResponse, DemoStatusInfo, TenantView, UserView } from "@/api/types";
 import { readAccessBlock, type AccessBlock } from "@/components/access/accessBlock";
 
+export const DEFAULT_LOGIN_PRISM_STAGE = true;
+
 interface AuthState {
   loaded: boolean;
   initialized: boolean;
@@ -36,7 +38,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   demoMode: false,
   demoInfo: null,
-  loginPrismStage: false,
+  loginPrismStage: DEFAULT_LOGIN_PRISM_STAGE,
   allowOpenSignup: true,
   defaultSignupRole: "member",
   minPasswordLength: 6,
@@ -58,9 +60,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         loaded: true,
         initialized: st.initialized,
-        demoMode: Boolean(st.demo_mode || st.demo?.enabled),
+        demoMode: Boolean(st.demo_mode),
         demoInfo: st.demo ?? null,
-        loginPrismStage: Boolean(st.login_prism_stage),
+        loginPrismStage: st.login_prism_stage ?? DEFAULT_LOGIN_PRISM_STAGE,
         allowOpenSignup: st.allow_open_signup,
         defaultSignupRole: st.default_signup_role,
         minPasswordLength: st.min_password_length ?? 6,

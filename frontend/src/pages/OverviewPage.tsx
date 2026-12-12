@@ -11,7 +11,6 @@ import {
   MessageSquare,
   RefreshCw,
   Search,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -315,10 +314,6 @@ export function OverviewPage() {
         />
         <div className="grid grid-cols-1 items-center gap-2 sm:gap-4 md:grid-cols-[1.15fr_1fr]">
           <div className="relative z-10 space-y-2.5 sm:space-y-3 p-4 sm:p-7">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-fg-secondary shadow-2xs dark:border-white/15 dark:bg-white/8 dark:text-neutral-200">
-              <Sparkles className="h-3 w-3 text-delta-reused" />
-              <span>{t("overview.heroBadge")}</span>
-            </div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-fg dark:text-white">
               {t("overview.heroTitle")}
             </h1>

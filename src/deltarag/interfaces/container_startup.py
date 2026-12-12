@@ -24,7 +24,7 @@ def configure_container_startup(config: DeltaRAGConfig) -> None:
     if config.server.cookie_secure is None:
         config.server.cookie_secure = False
 
-    if config.demo.enabled or config.server.resolved_bootstrap_token():
+    if config.server.resolved_bootstrap_token():
         return
     token_path = Path(config.storage.sqlite_path).with_name(".bootstrap-token")
     token_path.parent.mkdir(parents=True, exist_ok=True)

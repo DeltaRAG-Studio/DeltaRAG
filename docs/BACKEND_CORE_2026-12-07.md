@@ -54,16 +54,17 @@ Full、Lite 和 Transition 注入 `host.docker.internal:host-gateway`。vLLM、O
 
 ## Lab
 
-`GET/PUT /api/v1/system/settings` 的 `lab` 对象保存于 `runtime_config`。各字段需要 JSON 布尔值，默认均为 `false`。PUT 支持局部更新，省略的字段保留已有值。写入沿用平台管理员权限和部署管理员令牌，初始化前的匿名本地请求也无法修改 Lab，Demo 锁定为全关。
+`GET/PUT /api/v1/system/settings` 的 `lab` 对象保存于 `runtime_config`。各字段需要 JSON 布尔值。PUT 支持局部更新，省略的字段保留已有值。写入沿用平台管理员权限和部署管理员令牌。演示沙箱使用下列默认值，访客无法修改。
 
 ```json
 {
   "lab": {
     "routed_retrieval_default": false,
-    "historical_tree_boost_default": false,
+    "historical_tree_boost_default": true,
     "async_ingest_pipeline": false,
-    "tree_diff_change_routing": false,
-    "rrf_visual_slot_reservation_no_rerank": false
+    "tree_diff_change_routing": true,
+    "rrf_visual_slot_reservation_no_rerank": true,
+    "login_prism_stage": true
   }
 }
 ```
@@ -75,6 +76,7 @@ Full、Lite 和 Transition 注入 `host.docker.internal:host-gateway`。vLLM、O
 | `async_ingest_pipeline` | 原 `upsert-file` 入口返回 HTTP 202 和 `IngestJobRecord`，轮询 `GET /api/v1/collections/{name}/ingest-jobs/{job_id}`。关闭时维持 HTTP 200 和 `DiffReceipt`，显式 `upsert-file-async` 始终使用队列。 |
 | `tree_diff_change_routing` | `POST /api/v1/collections/{name}/retrieve` 的单文档 `timeline_diff` 或 `version_a/version_b` 触发 `selected_mode: "tree_diff"`。提供查询词时用版本目录与分块做词法排序，输出至 `top_k`。无查询词时返回完整结构变更。已有版本对比结果及对话比较工具也附上结构化变更。 |
 | `rrf_visual_slot_reservation_no_rerank` | RRF 关闭精排时为有匹配信号的视觉候选预留最终名额。 |
+| `login_prism_stage` | 登录页使用全屏棱镜视觉。平台管理员可切回经典双栏。 |
 
 `section_changes` 包含 `lineage_id`、`external_id`、`version_a`、`version_b`、`total_changes`、`changes`。每项包含 `change_type`（`added/removed/moved/renamed/modified`）、`title`、`section_path`、可空 `previous_section_path/page_a/page_b` 及 `content_changed`。显式版本参数需要单文档选择器，时间戳约束请求可见的版本。系统默认的 `auto` 只有在显式提供章节路径时走纯目录检索，其余单篇长文档查询走 blended。
 

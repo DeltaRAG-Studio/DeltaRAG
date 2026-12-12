@@ -690,11 +690,15 @@ export function DocumentsPage() {
       </Card>
 
       <Dialog open={atlasOpen} onOpenChange={setAtlasOpen}>
-        <DialogContent className="max-h-[94dvh] max-w-[min(1440px,calc(100vw-1.5rem))] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent
+          aria-describedby={undefined}
+          className="flex h-[94dvh] max-h-none max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-hidden p-3 sm:p-4"
+        >
+          <DialogHeader className="shrink-0 pr-8">
             <DialogTitle>{t("viz.modeAtlas3d")}</DialogTitle>
           </DialogHeader>
           <DatabaseVisualization
+            key={activeCollection}
             collection={activeCollection}
             onOpenReader={(target) => {
               setAtlasOpen(false);

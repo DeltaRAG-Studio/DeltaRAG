@@ -174,7 +174,6 @@ export const jaShell = {
   "shell.userWorkspaceHint": "個人ワークスペース · クリックして設定を開く",
   "common.enabled": "有効",
   "common.disabled": "無効",
-  "overview.heroBadge": "保守優先 · 引用位置の保持",
   "overview.heroTitle": "コレクションの状態",
   "shell.workspaces": "ワークスペース",
   "shell.newWorkspace": "新規ワークスペース",

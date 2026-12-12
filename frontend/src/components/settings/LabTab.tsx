@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/primitives";
 import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { useI18n, type MessageKey } from "@/i18n";
-import { useAuthStore } from "@/stores/authStore";
+import { DEFAULT_LOGIN_PRISM_STAGE, useAuthStore } from "@/stores/authStore";
 
 const DEFAULT_LAB: LabSettingsView = {
   routed_retrieval_default: false,
@@ -14,7 +14,7 @@ const DEFAULT_LAB: LabSettingsView = {
   async_ingest_pipeline: false,
   tree_diff_change_routing: true,
   rrf_visual_slot_reservation_no_rerank: true,
-  login_prism_stage: false,
+  login_prism_stage: DEFAULT_LOGIN_PRISM_STAGE,
 };
 
 const GRADUATED_ON = new Set<keyof LabSettingsView>([
@@ -175,7 +175,7 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
                   {t("lab.scopePlatform")}
                 </Badge>
                 <Badge className="font-mono text-[10px]">
-                  {labState.login_prism_stage ? t("lab.badgeEnabled") : t("lab.badgeDefaultOff")}
+                  {labState.login_prism_stage ? t("lab.badgeDefaultOn") : t("lab.badgeOff")}
                 </Badge>
               </div>
               <p className="text-xs leading-relaxed text-fg-muted">{t("lab.loginPrismDesc")}</p>

@@ -28,6 +28,7 @@ ARMS = {
     "deltarag_routed_auto": ("auto", True),
     "deltarag_routed_blended": ("blended", True),
 }
+INTENT_ARM = "deltarag_intent_routing"
 CANDIDATES = 8
 TOP_K = 5
 NATIVE_ENDPOINT = "https://dashscope.aliyuncs.com/api/v1"
@@ -142,7 +143,7 @@ def _unique(citations: Iterable[dict]) -> list[dict]:
     rows = []
     seen = set()
     for cite in citations:
-        k = tuple(cite[f] for f in ("doc_id", "version", "page", "section"))
+        k = _citation_key(cite)
         if cite["page"] is not None and k not in seen:
             seen.add(k)
             rows.append(cite)
@@ -151,13 +152,31 @@ def _unique(citations: Iterable[dict]) -> list[dict]:
     return rows
 
 
+def _citation_key(cite: dict) -> tuple:
+    return tuple(cite[field] for field in ("doc_id", "version", "page", "section"))
+
+
+def _fuse_citations(hybrid: list[dict], drilldown: list[dict]) -> list[dict]:
+    candidates = {}
+    scores = {}
+    for channel in (hybrid, drilldown):
+        for rank, cite in enumerate(_unique(channel), start=1):
+            key = _citation_key(cite)
+            candidates.setdefault(key, cite)
+            scores[key] = scores.get(key, 0.0) + 1 / (60 + rank)
+    ranked = sorted(candidates, key=scores.__getitem__, reverse=True)
+    return [candidates[key] for key in ranked[:TOP_K]]
+
+
 async def retrieve(
     svc: DeltaRAGService, collection: str, arm: str, question: str, meter: Meter, *,
     target: str | None = None, valid: datetime | None = None, known: datetime | None = None,
 ) -> tuple[list[dict], dict]:
-    mode, boost = ARMS[arm]
+    experimental = arm == INTENT_ARM
+    mode, boost = ARMS["deltarag_routed_auto" if experimental else arm]
     request = RoutedSearchRequest(
         query=question, external_id=target, route_mode=mode, tree_boost_enabled=boost,
+        intent_routing=experimental,
         historical_tree_boost=boost, top_k=TOP_K, max_drilldown_sections=TOP_K,
         max_section_chunks=CANDIDATES, at_time=valid, at_tx_time=known,
         temporal_mode="point_in_time" if valid is not None or known is not None else "latest",
@@ -183,9 +202,14 @@ async def retrieve(
     ]
     # Round-robin across branches prevents an entire top five from coming from the first branch.
     drill = _unique(c for group in zip_longest(*branches) for c in group if c is not None)
-    combined = _unique(c for group in zip_longest(hybrid, drill) for c in group if c is not None)
+    intent = result.routing_signals.get("query_intent")
+    combined = (
+        _fuse_citations(hybrid, drill) if intent == "mixed"
+        else _unique(c for group in zip_longest(hybrid, drill) for c in group if c is not None)
+    )
     return combined, {
         "route": result.selected_mode, "routing_reason": result.routing_reason,
+        **({"query_intent": intent} if experimental else {}),
         "degradations": statuses, "engine_latency_ms": result.latency_ms,
     }
 

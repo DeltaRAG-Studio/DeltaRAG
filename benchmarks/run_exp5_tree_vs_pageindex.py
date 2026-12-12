@@ -126,6 +126,7 @@ def _cases(args: argparse.Namespace, queries: list[dict]) -> list[dict]:
 async def run(args: argparse.Namespace) -> str:
     _paths(args)
     lab_tree_diff = getattr(args, "lab_tree_diff", False)
+    intent_routing = getattr(args, "intent_routing", False)
     fixture = load_fixture(args.fixture)
     verified = verify_query_ground_truth(fixture, args.datasets)
     cases = _cases(args, fixture["queries"])
@@ -143,7 +144,7 @@ async def run(args: argparse.Namespace) -> str:
     implementation = sha256(b"".join(sha256(p.read_bytes()).digest() for p in study_files)).hexdigest()
     run_id = sha256(repr((
         PROTOCOL, implementation, args.mode, args.output_dir, fingerprint, [q["id"] for q in cases],
-        [q["id"] for q in sample], args.scaling_sizes, lab_tree_diff,
+        [q["id"] for q in sample], args.scaling_sizes, lab_tree_diff, intent_routing,
     )).encode()).hexdigest()
     manifest = {
         "protocol": PROTOCOL, "mode": args.mode, "run_id": run_id, "fixture_sha256": fingerprint,
@@ -170,6 +171,7 @@ async def run(args: argparse.Namespace) -> str:
         ),
         "offline_simulation": args.mode == "offline",
         "lab_tree_diff": lab_tree_diff,
+        "intent_routing": intent_routing,
         "scaling_corpus": (
             "Nested extracts from the five final PDFs overlap their source pages. "
             "At N=1 the corpus is target-conditioned and the retrieval request has no document selector."
@@ -193,7 +195,10 @@ async def _execute(args, fixture, cases, sample, manifest) -> str:
     ]
     cache = Cache(args.cache_db)
     meter = Meter(cache, manifest["run_id"], args.budget_cny)
-    experiment = Experiment(meter, args.mode, sources, lab_tree_diff=manifest["lab_tree_diff"])
+    experiment = Experiment(
+        meter, args.mode, sources, lab_tree_diff=manifest["lab_tree_diff"],
+        intent_routing=manifest["intent_routing"],
+    )
     status = "complete"
     try:
         _json(args.output_dir / "manifest.json", {**manifest, "status": "running"})
@@ -238,6 +243,7 @@ def main() -> None:
     parser.add_argument("--scaling-sizes", type=int, choices=SIZES, nargs="+", default=list(SIZES))
     parser.add_argument("--scaling-queries", type=int, default=10)
     parser.add_argument("--limit-per-category", type=int)
+    parser.add_argument("--intent-routing", action="store_true", help="Compare experimental query-intent routing.")
     args = parser.parse_args()
     args.scaling_sizes = sorted(set(args.scaling_sizes))
     if args.scaling_queries < 1 or (args.limit_per_category is not None and args.limit_per_category < 1):

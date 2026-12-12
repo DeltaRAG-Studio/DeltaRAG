@@ -526,6 +526,8 @@ class SearchResponse(BaseModel):
 class RoutedSearchRequest(BaseModel):
     query: str = ""
     route_mode: RetrievalRouteMode = "auto"
+    intent_routing: bool = False
+    outline_rerank: bool = False
     version_a: int | None = Field(default=None, ge=1)
     version_b: int | None = Field(default=None, ge=1)
     lineage_id: str | None = Field(default=None, min_length=1)
@@ -559,6 +561,22 @@ class TreeDrilldownSection(BaseModel):
     at_tx_time: datetime
 
 
+class OutlineCitation(BaseModel):
+    lineage_id: str
+    external_id: str
+    version: int
+    section_path: str
+    title: str
+    page_num: int
+    chunk_id: str
+    page_source: Literal["search_hit", "indexed_chunk"]
+
+
+class OutlineRerankResult(BaseModel):
+    status: Literal["ok", "no_candidates", "unavailable", "budget_exceeded", "failed"]
+    citations: list[OutlineCitation] = Field(default_factory=list)
+
+
 class RoutedSearchResponse(BaseModel):
     requested_mode: RetrievalRouteMode
     selected_mode: Literal["corpus_hybrid", "tree_drilldown", "blended", "tree_diff"]
@@ -572,6 +590,7 @@ class RoutedSearchResponse(BaseModel):
     drilldown_ms: float = 0.0
     latency_ms: float
     section_changes: DocumentSectionChanges | None = None
+    outline_rerank: OutlineRerankResult | None = None
 
 
 TocDiffStatus = Literal["unchanged", "added", "removed", "modified", "shifted"]

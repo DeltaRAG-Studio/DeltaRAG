@@ -9,9 +9,9 @@ import { BenchmarkCorpusSources } from "@/components/benchmark/BenchmarkCorpusSo
 import { ResearchPanel } from "@/components/benchmark/ResearchPanel";
 import { BenchmarkResults } from "@/components/benchmark/BenchmarkResults";
 import { RagPipelineVisualizer } from "@/components/benchmark/RagPipelineVisualizer";
-import { Badge, Button, Card, Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/primitives";
+import { Badge, Button, Card, Dialog, DialogContent, DialogHeader, DialogTitle, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives";
 import { useBenchmarkStream } from "@/hooks/useBenchmarkStream";
-import { useI18n } from "@/i18n";
+import { isZhLocale, useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -21,7 +21,7 @@ export function BenchmarkPage() {
   const tenantName = useAuthStore((state) => state.activeTenant?.name);
   const userId = useAuthStore((state) => state.currentUser?.user_id);
   return (
-    <WorkspaceBenchmark
+    <BenchmarkSections
       key={JSON.stringify([tenantId, userId])}
       tenantId={tenantId}
       tenantName={tenantName}
@@ -30,13 +30,42 @@ export function BenchmarkPage() {
   );
 }
 
-function WorkspaceBenchmark({
-  tenantId,
-  tenantName,
-  userId,
-}: {
+function BenchmarkSections({ tenantId, tenantName, userId }: {
   tenantId?: string;
   tenantName?: string;
+  userId?: string;
+}) {
+  const { t } = useI18n();
+  const demoMode = useAuthStore((state) => state.demoMode);
+
+  return (
+    <Tabs defaultValue="research" className="mx-auto w-full max-w-[1440px] space-y-4 px-3.5 py-4 sm:px-6 sm:py-5">
+      <header className="space-y-1 border-b border-hairline pb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-lg font-semibold tracking-tight text-fg sm:text-xl">{t("page.benchmark")}</h1>
+          {tenantName && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-sidebar px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
+              <Building2 className="h-3 w-3 text-fg-muted" />
+              {tenantName}
+            </span>
+          )}
+        </div>
+        <p className="text-xs leading-relaxed text-fg-muted">{t("benchmark.pageScope")}</p>
+      </header>
+      <TabsList aria-label={t("page.benchmark")}>
+        <TabsTrigger value="research">{t("benchmark.researchTab")}</TabsTrigger>
+        <TabsTrigger value="retrieval">{t("benchmark.retrievalTab")}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="research">
+        <ResearchPanel demo={demoMode} />
+      </TabsContent>
+      <WorkspaceBenchmark tenantId={tenantId} userId={userId} />
+    </Tabs>
+  );
+}
+
+function WorkspaceBenchmark({ tenantId, userId }: {
+  tenantId?: string;
   userId?: string;
 }) {
   const { t, locale } = useI18n();
@@ -129,26 +158,9 @@ function WorkspaceBenchmark({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
-      {/* Studio Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight text-fg sm:text-xl">
-              {t("page.benchmark")}
-            </h1>
-            {tenantName && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-sidebar px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
-                <Building2 className="h-3 w-3 text-fg-muted" />
-                <span>{tenantName}</span>
-              </span>
-            )}
-          </div>
-          <p className="max-w-2xl text-xs leading-relaxed text-fg-muted sm:text-[13px]">
-            {t("benchmark.subtitle")}
-          </p>
-        </div>
-
+    <TabsContent value="retrieval" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-xs leading-relaxed text-fg-muted">{t("benchmark.retrievalScope")}</p>
         <Button
           variant="primary"
           size="md"
@@ -211,8 +223,9 @@ function WorkspaceBenchmark({
           )}
           {(datasets.data?.datasets || []).map((row) => {
             const active = row.id === selected;
-            const label = locale === "zh" ? row.label_zh : row.label;
-            const description = locale === "zh" ? row.description_zh : row.description;
+            const smoke = row.id === "deltarag_core";
+            const label = smoke ? t("benchmark.smokeTitle") : isZhLocale(locale) ? row.label_zh : row.label;
+            const description = smoke ? t("benchmark.smokeHint") : isZhLocale(locale) ? row.description_zh : row.description;
             return (
               <button
                 key={row.id}
@@ -251,7 +264,9 @@ function WorkspaceBenchmark({
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   <Badge className="font-mono text-[10px]">{row.source}</Badge>
-                  {row.comparable ? (
+                  {smoke ? (
+                    <Badge className="text-[10px] text-fg-muted">{t("benchmark.smokeBadge")}</Badge>
+                  ) : row.comparable ? (
                     <Badge className="border-delta-reused/30 bg-delta-reused/10 text-[10px] text-delta-reused">
                       {t("benchmark.comparableBadge")}
                     </Badge>
@@ -334,7 +349,7 @@ function WorkspaceBenchmark({
           )}
         </div>
 
-        {dataset && dataset.baselines.length > 0 && (!selected.startsWith("beir_") || mode === "full") && (
+        {dataset && dataset.id !== "deltarag_core" && dataset.baselines.length > 0 && (!selected.startsWith("beir_") || mode === "full") && (
           <div className="mt-3.5 flex gap-2.5 rounded-xl border border-hairline bg-sidebar/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-fg-muted">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <div>
@@ -345,8 +360,6 @@ function WorkspaceBenchmark({
           </div>
         )}
       </Card>
-
-      <ResearchPanel demo={demoMode} />
 
       {run.data && (status === "queued" || status === "running" || Boolean(result)) && (
         <div className="flex justify-end">
@@ -384,6 +397,6 @@ function WorkspaceBenchmark({
           onInspectQuery={handleInspectQuery}
         />
       )}
-    </div>
+    </TabsContent>
   );
 }

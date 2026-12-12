@@ -127,7 +127,7 @@ flowchart LR
 ### 在本機直接啟動
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -186,7 +186,7 @@ sh scripts/deploy.sh --auto-update-disable
 
 ### 線上演示模式（零 API 費用，一鍵免註冊體驗）
 
-以 Lite + Mock 多模態模型啟動公網唯讀體驗沙箱（`DELTARAG_DEMO_MODE=true`），自動預置 50 頁五版 PDF、SLA/隱私條款多版本 Diff、財報圖表與預約生效指引及內建 BEIR 評測報告；訪客於登入頁一鍵進入唯讀 `Viewer`，並鎖定全域模型設定、外部 `stdio` MCP、`web_fetch` 與自由註冊。
+設定 `DELTARAG_DEMO_MODE=true` 後，登入頁保留**登入**與**註冊**，預設選取**演示**。按一下即可免註冊進入唯讀沙箱，使用獨立的儲存空間、Mock（模擬）模型與預置範例。一般帳號沿用部署的資料、模型和註冊政策。
 
 ```sh
 ./scripts/deploy.sh --demo
@@ -197,31 +197,23 @@ sh scripts/deploy.sh --auto-update-disable
 搭配 `./scripts/demo_reset.sh --snapshot` / `--reset` 可定期重置快照。[線上演示模式說明](docs/ONLINE_DEMO_MODE.md)
 
 
-近期版本（v0.2.5–v0.2.8）提供三級作用域設定、線上演示模式、多幣別 `/usage` 費用估算、`/benchmark` 即時 SSE 管線視覺化、統一路由檢索 `routed_search`、持久化非同步解析 `ingest_jobs`、可選 19 表 PostgreSQL RLS、Jina AI 與百煉大陸/海外雙區支援、6 語種介面與骨架屏、雙視圖資料庫視覺化、RBAC CAS 樂觀鎖與版本化遷移，以及預設關閉的「設定 → 實驗性功能」。完整動態評測（Exp 3 / Exp 5 / Exp 6 與 LivingDocBench）見 [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)、[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md) 與 [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+近期版本（v0.2.5–v0.2.8）提供三級作用域設定、線上演示模式、多幣別 `/usage` 費用估算、`/benchmark` 即時 SSE 管線視覺化、統一路由檢索 `routed_search`、持久化非同步解析 `ingest_jobs`、可選 19 表 PostgreSQL RLS、Jina AI 與百煉大陸/海外雙區支援、6 語種介面與骨架屏、雙視圖資料庫視覺化、RBAC CAS 樂觀鎖與版本化遷移，以及「設定 → 實驗性功能」。完整動態評測（Exp 3 / Exp 5 / Exp 6 與 LivingDocBench）見 [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md)、[Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md) 與 [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md)。 [部署與 API 文件](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. 本機零 Docker 啟動
 
+在 macOS、Linux 或 WSL 安裝 `uv`、Node.js、`pnpm` 和 `curl` 後，從儲存庫根目錄執行下列指令。
+
 ```bash
-# 1. 安裝後端相依套件（Python 3.12 + uv）
-uv sync --python 3.12 --extra dev
-# 選用：啟用 Docling 完整版面解析與 PostgreSQL 驅動
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. 以熱重載模式啟動 FastAPI 後端
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. 安裝並啟動 React + Vite 前端工作台
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
 
-開啟 `http://localhost:5173`，註冊首位平台管理員帳號後，可在概覽頁點擊**範例資料集**匯入 6 組公開樣本：BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 與 NIST FIPS 203。先執行 `uv run python benchmarks/prepare_studio_samples.py` 準備樣本。
+開啟 `http://127.0.0.1:5173/login` 可進入演示沙箱，或切換到註冊以建立首位開發環境管理員。按 Ctrl+C 一併停止兩個伺服器。概覽頁的**範例資料集**可匯入 BEIR SciFact、NFCorpus、FiQA-2018、HotpotQA、ViDoRe TAT-DQA 與 NIST FIPS 203。執行 `uv run python benchmarks/prepare_studio_samples.py` 可事先準備樣本。
 
 ### 2. 生產環境部署（Docker Compose）
 
 `app` 服務會建置 Studio，並與 FastAPI 同源提供。預設棧是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 與 RustFS。Compose 已提供 API 時，不要再另外執行 `deltarag-api`。
 
-v0.3.1 的同文件寫入鎖在行程內。PostgreSQL 企業棧請以單一 API worker、單一複本執行；多複本分散式鎖排在 v0.4.0。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
+v0.3.2 的同文件寫入鎖在行程內。PostgreSQL 企業棧請以單一 API worker、單一複本執行；多複本分散式鎖排在 v0.4.0。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -252,6 +244,12 @@ uv run deltarag-mcp
 # Streamable HTTP 傳輸
 uv run deltarag-mcp --transport streamable-http --port 8001
 ```
+
+---
+
+## 平台設定快照
+
+以平台管理員身分登入後，可在 **設定 → 關於** 將目前平台設定匯出為 JSON 快照。快照省略憑證與工作區資料。匯入時會先預覽新舊值，再確認套用。支援實驗性功能、檢索引擎、解析器，以及目標平台已設定模型的部分參數。部署、身分驗證與平台資源設定會列入手動處理清單，並保留目標平台的憑證。
 
 ---
 

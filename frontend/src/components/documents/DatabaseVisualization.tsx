@@ -3,14 +3,12 @@ import {
   BookOpen,
   Database,
   GitBranch,
-  Image as ImageIcon,
-  Info,
-  Layers,
   RotateCcw,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
 import type {
@@ -20,7 +18,9 @@ import type {
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { VisualizationSkeleton } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
-import { cn, formatDateTime, formatPercent } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
+
+import { useAtlasCamera } from "./useAtlasCamera";
 
 type PartitionFilter = "all" | "active" | "staged" | "history";
 type ModalityFilter = "all" | "text" | "visual_region";
@@ -59,46 +59,30 @@ function SpaceTimeAtlas3D({
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const projectedRef = useRef<ProjectedPoint[]>([]);
-  const dragRef = useRef<{ active: boolean; x: number; y: number; moved: number }>({
-    active: false,
-    x: 0,
-    y: 0,
-    moved: 0,
-  });
-
-  const [yaw, setYaw] = useState(-0.62);
-  const [pitch, setPitch] = useState(0.42);
-  const [zoom, setZoom] = useState(1.0);
   const [resizeTick, setResizeTick] = useState(0);
   const [hovered, setHovered] = useState<{ point: VisualizationChunkPoint; x: number; y: number } | null>(null);
+  const clearHover = useCallback(() => setHovered(null), []);
+  const controls = useAtlasCamera(canvasRef, clearHover);
+  const { yaw, pitch, zoom, x: panX, y: panY } = controls.camera;
+  const hoveredId = hovered?.point.chunk_id;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      setZoom((z) =>
-        Math.max(0.45, Math.min(2.8, Number((z - Math.sign(e.deltaY) * 0.08).toFixed(2)))),
-      );
-    };
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    const observer =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => setResizeTick((n) => n + 1))
-        : null;
-    observer?.observe(canvas);
-    return () => {
-      canvas.removeEventListener("wheel", onWheel);
-      observer?.disconnect();
-    };
-  }, []);
+    const observer = new ResizeObserver(() => {
+      clearHover();
+      setResizeTick((n) => n + 1);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [clearHover]);
 
   const normalizedCoords = useMemo(() => {
     const lineageOrder = new Map<string, number>();
     data.lineages.forEach((l, idx) => lineageOrder.set(l.lineage_id, idx));
     const totalLineages = Math.max(1, data.lineages.length);
 
-    const times = points.map((p) => {
+    const times = data.points.map((p) => {
       const ts = Date.parse(p.valid_from || p.tx_from);
       return Number.isFinite(ts) ? ts : p.version * 86400_000;
     });
@@ -106,12 +90,12 @@ function SpaceTimeAtlas3D({
     const maxT = times.length ? Math.max(...times) : 1;
     const spanT = Math.max(1, maxT - minT);
 
-    const maxVer = Math.max(1, ...points.map((p) => p.version));
-    const maxDepth = Math.max(1, ...points.map((p) => p.section_depth));
+    const maxVer = Math.max(1, ...data.points.map((p) => p.version));
+    const maxDepth = Math.max(1, ...data.points.map((p) => p.section_depth));
 
-    return points.map((p, i) => {
-      // X: Bi-temporal timeline (blend valid_from and version progression for clean spread)
-      const tNorm = spanT > 1 ? (times[i] - minT) / spanT : (p.version - 1) / Math.max(1, maxVer - 1 || 1);
+    return data.points.map((p, i) => {
+      // Use valid time for X, falling back to version order when all times coincide.
+      const tNorm = spanT > 1 ? (times[i] - minT) / spanT : maxVer > 1 ? (p.version - 1) / (maxVer - 1) : 0.5;
       const x = (tNorm * 2 - 1) * 1.15;
 
       // Y: Lineage lane + TOC section structural depth
@@ -126,7 +110,12 @@ function SpaceTimeAtlas3D({
 
       return { point: p, x, y, z };
     });
-  }, [data.lineages, points]);
+  }, [data.lineages, data.points]);
+
+  const visibleCoords = useMemo(() => {
+    const visible = new Set(points);
+    return normalizedCoords.filter(({ point }) => visible.has(point));
+  }, [normalizedCoords, points]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -135,19 +124,21 @@ function SpaceTimeAtlas3D({
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    const width = Math.max(320, Math.floor(rect.width));
-    const height = Math.max(340, Math.floor(rect.height));
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isDark = document.documentElement.classList.contains("dark");
     ctx.clearRect(0, 0, width, height);
 
-    const cx = width * 0.5;
-    const cy = height * 0.52;
-    const scale = Math.min(width, height) * 0.34 * zoom;
+    const cx = width / 2 + panX;
+    const cy = height / 2 + panY;
+    const scale = Math.min(Math.max(1, width - 48) / 3.45, Math.max(1, height - 90) / 2.85) * zoom;
 
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
@@ -251,7 +242,7 @@ function SpaceTimeAtlas3D({
 
     // Draw subtle evolution filaments connecting same-lineage consecutive versions
     const byLineage = new Map<string, Array<{ x: number; y: number; z: number; version: number }>>();
-    for (const item of normalizedCoords) {
+    for (const item of visibleCoords) {
       const list = byLineage.get(item.point.lineage_id) ?? [];
       list.push({ x: item.x, y: item.y, z: item.z, version: item.point.version });
       byLineage.set(item.point.lineage_id, list);
@@ -286,7 +277,7 @@ function SpaceTimeAtlas3D({
     ctx.restore();
 
     // Project and depth-sort chunk points
-    const projected: ProjectedPoint[] = normalizedCoords
+    const projected: ProjectedPoint[] = visibleCoords
       .map(({ point, x, y, z }) => {
         const p = project(x, y, z);
         const baseRadius = point.modality === "visual_region" ? 5.6 : 4.2;
@@ -306,7 +297,7 @@ function SpaceTimeAtlas3D({
     for (const item of projected) {
       const c = PARTITION_COLORS[item.point.partition];
       const isSelected = item.point.chunk_id === selectedPointId;
-      const isHovered = hovered?.point.chunk_id === item.point.chunk_id;
+      const isHovered = hoveredId === item.point.chunk_id;
 
       if (isSelected || isHovered || item.point.modality === "visual_region") {
         ctx.beginPath();
@@ -338,7 +329,7 @@ function SpaceTimeAtlas3D({
         ctx.stroke();
       }
     }
-  }, [normalizedCoords, yaw, pitch, zoom, resizeTick, selectedPointId, hovered, t]);
+  }, [visibleCoords, yaw, pitch, zoom, panX, panY, resizeTick, selectedPointId, hoveredId, t]);
 
   const hitTest = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -351,7 +342,7 @@ function SpaceTimeAtlas3D({
     for (let i = projectedRef.current.length - 1; i >= 0; i--) {
       const item = projectedRef.current[i];
       const dist = Math.hypot(item.sx - x, item.sy - y);
-      if (dist <= bestDist) {
+      if (dist < bestDist) {
         best = item;
         bestDist = dist;
       }
@@ -360,13 +351,13 @@ function SpaceTimeAtlas3D({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => { setYaw(-0.62); setPitch(0.42); setZoom(1.0); }}
+            onClick={() => controls.preset("iso")}
             className="h-7 px-2.5 text-[11px]"
           >
             {t("viz.presetIso")}
@@ -374,7 +365,7 @@ function SpaceTimeAtlas3D({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => { setYaw(0); setPitch(1.38); setZoom(1.05); }}
+            onClick={() => controls.preset("top")}
             className="h-7 px-2.5 text-[11px]"
           >
             {t("viz.presetTop")}
@@ -382,7 +373,7 @@ function SpaceTimeAtlas3D({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => { setYaw(0); setPitch(0.08); setZoom(1.05); }}
+            onClick={() => controls.preset("front")}
             className="h-7 px-2.5 text-[11px]"
           >
             {t("viz.presetFront")}
@@ -393,7 +384,7 @@ function SpaceTimeAtlas3D({
             variant="ghost"
             size="sm"
             aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.15).toFixed(2))))}
+            onClick={() => controls.zoomBy(1 / 1.2)}
             className="h-7 w-7 p-0"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -405,7 +396,7 @@ function SpaceTimeAtlas3D({
             variant="ghost"
             size="sm"
             aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(2.8, Number((z + 0.15).toFixed(2))))}
+            onClick={() => controls.zoomBy(1.2)}
             className="h-7 w-7 p-0"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -414,7 +405,7 @@ function SpaceTimeAtlas3D({
             variant="ghost"
             size="sm"
             aria-label="Reset camera"
-            onClick={() => { setYaw(-0.62); setPitch(0.42); setZoom(1.0); }}
+            onClick={() => controls.preset("iso")}
             className="h-7 w-7 p-0"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -422,49 +413,36 @@ function SpaceTimeAtlas3D({
         </div>
       </div>
 
-      <div className="relative h-[min(72vh,820px)] overflow-hidden rounded-xl border border-hairline bg-gradient-to-b from-sidebar/60 via-canvas to-sidebar/40">
+      <div className="relative min-h-24 flex-1 overflow-hidden rounded-xl border border-hairline bg-sidebar/45">
         <canvas
           ref={canvasRef}
-          className="block h-full w-full cursor-grab active:cursor-grabbing touch-none"
-          onDoubleClick={() => {
-            setYaw(-0.62);
-            setPitch(0.42);
-            setZoom(1);
-          }}
-          onPointerDown={(e) => {
-            dragRef.current = { active: true, x: e.clientX, y: e.clientY, moved: 0 };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            if (dragRef.current.active) {
-              const dx = e.clientX - dragRef.current.x;
-              const dy = e.clientY - dragRef.current.y;
-              dragRef.current.x = e.clientX;
-              dragRef.current.y = e.clientY;
-              dragRef.current.moved += Math.hypot(dx, dy);
-              setYaw((prev) => prev + dx * 0.008);
-              setPitch((prev) => Math.max(-1.35, Math.min(1.45, prev + dy * 0.007)));
-              setHovered(null);
-            } else {
-              setHovered(hitTest(e.clientX, e.clientY));
+          tabIndex={0}
+          aria-label={t("viz.modeAtlas3d")}
+          aria-describedby="atlas-controls"
+          className="absolute inset-0 block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          onContextMenu={(event) => event.preventDefault()}
+          onKeyDown={controls.keyDown}
+          onPointerDown={controls.pointerDown}
+          onPointerMove={(event) => {
+            if (!controls.pointerMove(event) && event.pointerType !== "touch") {
+              setHovered(hitTest(event.clientX, event.clientY));
             }
           }}
-          onPointerUp={(e) => {
-            const wasClick = dragRef.current.active && dragRef.current.moved < 5;
-            dragRef.current.active = false;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            }
-            if (wasClick) {
-              const hit = hitTest(e.clientX, e.clientY);
+          onPointerUp={(event) => {
+            if (controls.finishPointer(event)) {
+              const hit = hitTest(event.clientX, event.clientY);
               if (hit) onSelectPoint(hit.point);
             }
           }}
-          onPointerLeave={() => {
-            dragRef.current.active = false;
-            setHovered(null);
-          }}
+          onPointerCancel={controls.finishPointer}
+          onLostPointerCapture={controls.finishPointer}
+          onPointerLeave={clearHover}
         />
+        {points.length === 0 && (
+          <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-xs text-fg-muted">
+            {t("viz.noMatchingChunks")}
+          </p>
+        )}
 
         {/* Legend Overlay */}
         <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-card/85 px-2.5 py-1.5 text-[10.5px] text-fg-secondary backdrop-blur-sm">
@@ -491,17 +469,13 @@ function SpaceTimeAtlas3D({
           </span>
         </div>
 
-        <div className="pointer-events-none absolute right-3 top-3 rounded-md border border-hairline bg-card/80 px-2 py-1 text-[10px] text-fg-muted backdrop-blur-sm">
-          {t("viz.orbitHint")}
-        </div>
-
         {/* Hover Tooltip */}
         {hovered && (
           <div
-            className="pointer-events-none absolute z-20 w-64 rounded-xl border border-hairline-strong bg-card/95 p-3 shadow-lg backdrop-blur-md space-y-1"
+            className="pointer-events-none absolute z-20 hidden w-64 max-w-[calc(100%-1rem)] sm:block rounded-xl border border-hairline-strong bg-card/95 p-3 shadow-lg backdrop-blur-md space-y-1"
             style={{
-              left: Math.min(hovered.x + 14, (canvasRef.current?.clientWidth ?? 480) - 270),
-              top: Math.max(10, hovered.y - 12),
+              left: Math.max(8, Math.min(hovered.x + 14, (canvasRef.current?.clientWidth ?? 480) - 264)),
+              top: Math.max(8, Math.min(hovered.y - 12, (canvasRef.current?.clientHeight ?? 360) - 132)),
             }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -528,6 +502,11 @@ function SpaceTimeAtlas3D({
           </div>
         )}
       </div>
+      <p id="atlas-controls" className="text-[11px] leading-snug text-fg-muted">
+        <span className="hidden sm:inline">{t("viz.orbitHint")}</span>
+        <span className="sm:hidden">{t("viz.touchHelp")}</span>
+        <span className="sr-only"> {t("viz.keyboardHelp")}</span>
+      </p>
     </div>
   );
 }
@@ -550,21 +529,19 @@ export function DatabaseVisualization({
   const [partitionFilter, setPartitionFilter] = useState<PartitionFilter>("all");
   const [modalityFilter, setModalityFilter] = useState<ModalityFilter>("all");
   const [selectedLineageId, setSelectedLineageId] = useState<string | null>(null);
-  const [selectedPoint, setSelectedPoint] = useState<VisualizationChunkPoint | null>(null);
+  const [selectedPoint, setSelectedPoint] = useState<string | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["collection-visualize", collection],
     queryFn: () => api.visualizeCollection(collection, 450),
   });
 
-  const filteredPoints = useMemo(() => {
-    if (!data) return [];
-    return data.points.filter((p) => {
-      if (partitionFilter !== "all" && p.partition !== partitionFilter) return false;
-      if (modalityFilter !== "all" && p.modality !== modalityFilter) return false;
-      return true;
-    });
-  }, [data, partitionFilter, modalityFilter]);
+  const points = useMemo(() => (data?.points ?? []).filter((point) =>
+    (partitionFilter === "all" || point.partition === partitionFilter)
+      && (modalityFilter === "all" || point.modality === modalityFilter)
+      && (!selectedLineageId || point.lineage_id === selectedLineageId),
+  ), [data, partitionFilter, modalityFilter, selectedLineageId]);
+  const selectedChunk = points.find((point) => point.chunk_id === selectedPoint);
 
   if (isLoading) {
     return <VisualizationSkeleton />;
@@ -583,12 +560,6 @@ export function DatabaseVisualization({
     );
   }
 
-  const totalPartitionChunks = Math.max(
-    1,
-    data.collection.active_chunks + data.collection.staged_chunks + data.collection.history_chunks,
-  );
-  const totalModalityChunks = Math.max(1, data.summary.text_chunks + data.summary.visual_chunks);
-
   if (data.lineages.length === 0) {
     return (
       <Card className="p-10 text-center space-y-2">
@@ -599,276 +570,99 @@ export function DatabaseVisualization({
     );
   }
 
+  const selectClass = "h-8 min-w-0 rounded-md border border-hairline bg-card px-2 text-xs text-fg";
+
   return (
-    <div className="space-y-4">
-      {/* 1. Storage Topology KPI Strip */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-3.5 space-y-2">
-          <div className="flex items-center justify-between text-[11px] text-fg-muted">
-            <span>{t("viz.kpiPartitions")}</span>
-            <Layers className="h-3.5 w-3.5" />
-          </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-lg font-semibold text-delta-reused">
-              {data.collection.active_chunks}
-            </span>
-            <span className="text-[11px] text-fg-muted">
-              / {data.collection.staged_chunks} / {data.collection.history_chunks}
-            </span>
-          </div>
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="bg-delta-reused"
-              style={{ width: `${(data.collection.active_chunks / totalPartitionChunks) * 100}%` }}
-            />
-            <div
-              className="bg-delta-inserted"
-              style={{ width: `${(data.collection.staged_chunks / totalPartitionChunks) * 100}%` }}
-            />
-            <div
-              className="bg-delta-shifted"
-              style={{ width: `${(data.collection.history_chunks / totalPartitionChunks) * 100}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-fg-muted">
-            <span>{t("viz.partitionActive")}</span>
-            <span>{t("viz.partitionStaged")}</span>
-            <span>{t("viz.partitionHistory")}</span>
-          </div>
-        </Card>
-
-        <Card className="p-3.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-fg-muted">
-            <span>{t("viz.kpiLineages")}</span>
-            <GitBranch className="h-3.5 w-3.5" />
-          </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-lg font-semibold text-fg">{data.summary.total_lineages}</span>
-            <span className="text-[11px] text-fg-muted">
-              · {t("viz.versionsCount", { count: data.summary.total_versions })}
-            </span>
-          </div>
-          <p className="text-[11px] text-fg-muted">
-            {data.summary.avg_reuse_ratio !== null
-              ? t("viz.avgReuse", { pct: formatPercent(data.summary.avg_reuse_ratio) })
-              : t("viz.singleVersionOnly")}
-          </p>
-        </Card>
-
-        <Card className="p-3.5 space-y-2">
-          <div className="flex items-center justify-between text-[11px] text-fg-muted">
-            <span>{t("viz.kpiModality")}</span>
-            <ImageIcon className="h-3.5 w-3.5 text-delta-inserted" />
-          </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-lg font-semibold text-fg">{data.summary.text_chunks}</span>
-            <span className="text-[11px] text-fg-muted">{t("viz.modalityText")}</span>
-            <span className="text-sm font-semibold text-delta-inserted">
-              {data.summary.visual_chunks}
-            </span>
-            <span className="text-[11px] text-fg-muted">{t("viz.modalityVisual")}</span>
-          </div>
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="bg-fg/65"
-              style={{ width: `${(data.summary.text_chunks / totalModalityChunks) * 100}%` }}
-            />
-            <div
-              className="bg-delta-inserted"
-              style={{ width: `${(data.summary.visual_chunks / totalModalityChunks) * 100}%` }}
-            />
-          </div>
-        </Card>
-
-        <Card className="p-3.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-fg-muted">
-            <span>{t("viz.kpiStructure")}</span>
-            <Database className="h-3.5 w-3.5" />
-          </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-lg font-semibold text-fg">{data.summary.total_toc_nodes}</span>
-            <span className="text-[11px] text-fg-muted">{t("viz.tocNodes")}</span>
-          </div>
-          <p className="truncate font-mono text-[10.5px] text-fg-muted">
-            {data.collection.storage_backend} · {data.collection.embedding_dim}d · {data.collection.embed_model}
-          </p>
-        </Card>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label={t("viz.axisPartition")}
+          className={selectClass}
+          value={partitionFilter}
+          onChange={(event) => { setPartitionFilter(event.target.value as PartitionFilter); setSelectedPoint(null); }}
+        >
+          <option value="all">{t("viz.allPartitions")}</option>
+          <option value="active">{t("viz.partitionActive")}</option>
+          <option value="staged">{t("viz.partitionStaged")}</option>
+          <option value="history">{t("viz.partitionHistory")}</option>
+        </select>
+        <select
+          aria-label={t("viz.allModalities")}
+          className={selectClass}
+          value={modalityFilter}
+          onChange={(event) => { setModalityFilter(event.target.value as ModalityFilter); setSelectedPoint(null); }}
+        >
+          <option value="all">{t("viz.allModalities")}</option>
+          <option value="text">{t("viz.modalityText")}</option>
+          <option value="visual_region">{t("viz.modalityVisual")}</option>
+        </select>
+        <select
+          aria-label={t("viz.allDocuments")}
+          className={cn(selectClass, "max-w-full sm:max-w-64")}
+          value={selectedLineageId ?? ""}
+          onChange={(event) => { setSelectedLineageId(event.target.value || null); setSelectedPoint(null); }}
+        >
+          <option value="">{t("viz.allDocuments")}</option>
+          {data.lineages.map((lineage) => (
+            <option key={lineage.lineage_id} value={lineage.lineage_id}>{lineage.title}</option>
+          ))}
+        </select>
+        <span className="text-[11px] tabular-nums text-fg-muted sm:ml-auto">
+          {data.truncated
+            ? t("viz.filteredSample", { count: points.length, total: data.points.length })
+            : t("viz.visibleChunks", { count: points.length })}
+        </span>
       </div>
 
-      {/* 2. Mode & Filter Toolbar */}
-      <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Partition Filter */}
-            <div className="inline-flex rounded-full border border-hairline bg-sidebar/60 p-0.5 text-[11px]">
-              {(
-                [
-                  { id: "all", label: t("docs.filterAll") },
-                  { id: "active", label: t("viz.partitionActive") },
-                  { id: "staged", label: t("viz.partitionStaged") },
-                  { id: "history", label: t("viz.partitionHistory") },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setPartitionFilter(opt.id)}
-                  className={cn(
-                    "cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors",
-                    partitionFilter === opt.id
-                      ? "bg-card text-fg shadow-2xs"
-                      : "text-fg-muted hover:text-fg",
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
+        <SpaceTimeAtlas3D
+          data={data}
+          points={points}
+          selectedPointId={selectedChunk?.chunk_id ?? null}
+          onSelectPoint={(point) => setSelectedPoint(point.chunk_id)}
+        />
+        {selectedChunk && (
+          <aside className="max-h-[28dvh] space-y-3 overflow-auto rounded-xl border border-hairline bg-card p-3 lg:max-h-none lg:w-64 lg:shrink-0">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-sm font-semibold text-fg">{selectedChunk.doc_title}</h3>
+              <Button variant="ghost" size="sm" className="h-6 w-6 shrink-0 p-0" aria-label={t("viz.closeDetails")} onClick={() => setSelectedPoint(null)}>
+                <X className="h-3.5 w-3.5" />
+              </Button>
             </div>
-
-            {/* Modality Filter */}
-            <div className="inline-flex rounded-full border border-hairline bg-sidebar/60 p-0.5 text-[11px]">
-              {(
-                [
-                  { id: "all", label: t("docs.filterAll") },
-                  { id: "text", label: t("viz.modalityText") },
-                  { id: "visual_region", label: t("viz.modalityVisual") },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setModalityFilter(opt.id)}
-                  className={cn(
-                    "cursor-pointer rounded-full px-2.5 py-0.5 font-medium transition-colors",
-                    modalityFilter === opt.id
-                      ? "bg-card text-fg shadow-2xs"
-                      : "text-fg-muted hover:text-fg",
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-1">
+              <Badge>v{selectedChunk.version}</Badge>
+              <Badge>{t(selectedChunk.partition === "active" ? "viz.partitionActive" : selectedChunk.partition === "staged" ? "viz.partitionStaged" : "viz.partitionHistory")}</Badge>
+              <Badge>{t(selectedChunk.modality === "visual_region" ? "viz.modalityVisual" : "viz.modalityText")}</Badge>
+              {selectedChunk.page_num != null && <Badge>p.{selectedChunk.page_num}</Badge>}
             </div>
-          </div>
-        </div>
-
-        {/* Research Rationale Banner */}
-        <div className="flex items-start gap-2 rounded-lg border border-hairline bg-sidebar/50 px-3 py-2 text-[11.5px] text-fg-secondary">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-muted" />
-          <p className="leading-relaxed">
-            {t("viz.atlas3dDesc")}
-            {data.truncated && (
-              <span className="ml-1.5 font-mono text-[10.5px] text-fg-muted">
-                ({t("viz.sampledNotice", { count: data.points.length })})
-              </span>
-            )}
-          </p>
-        </div>
-
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <SpaceTimeAtlas3D
-              data={data}
-              points={
-                selectedLineageId
-                  ? filteredPoints.filter((point) => point.lineage_id === selectedLineageId)
-                  : filteredPoints
-              }
-              selectedPointId={selectedPoint?.chunk_id ?? null}
-              onSelectPoint={setSelectedPoint}
-            />
-            <div className="space-y-3 xl:max-h-[min(72vh,820px)] xl:overflow-y-auto">
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedLineageId(null)}
-                  className={cn(
-                    "w-full cursor-pointer rounded-lg border px-2.5 py-1.5 text-left text-xs",
-                    selectedLineageId === null
-                      ? "border-fg/30 bg-card text-fg"
-                      : "border-hairline text-fg-muted hover:text-fg",
-                  )}
-                >
-                  {t("docs.filterAll")}
-                </button>
-                {data.lineages.map((lineage) => (
-                  <button
-                    key={lineage.lineage_id}
-                    type="button"
-                    onClick={() => setSelectedLineageId(lineage.lineage_id)}
-                    className={cn(
-                      "w-full cursor-pointer rounded-lg border px-2.5 py-1.5 text-left",
-                      selectedLineageId === lineage.lineage_id
-                        ? "border-fg/30 bg-card"
-                        : "border-hairline hover:bg-sidebar/50",
-                    )}
-                  >
-                    <div className="truncate text-xs font-medium text-fg">{lineage.title}</div>
-                    <div className="font-mono text-[10px] text-fg-muted">
-                      v{lineage.current_version}
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-            {selectedPoint && (
-              <div className="rounded-xl border border-hairline-strong bg-sidebar/50 p-3.5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-fg">
-                      {selectedPoint.doc_title}
-                    </span>
-                    <Badge className="font-mono text-[10px]">v{selectedPoint.version}</Badge>
-                    <Badge className="font-mono text-[10px]">{selectedPoint.partition}</Badge>
-                    <Badge className="font-mono text-[10px]">{selectedPoint.modality}</Badge>
-                    {selectedPoint.page_num != null && (
-                      <span className="font-mono text-[11px] text-fg-muted">
-                        p.{selectedPoint.page_num}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() =>
-                        onOpenReader({
-                          collection,
-                          lineageId: selectedPoint.lineage_id,
-                          version: selectedPoint.version,
-                          title: selectedPoint.doc_title,
-                        })
-                      }
-                    >
-                      <BookOpen className="h-3 w-3" />
-                      {t("reader.open")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() => navigate(`/tree/${selectedPoint.lineage_id}`)}
-                    >
-                      <GitBranch className="h-3 w-3" />
-                      {t("docs.actionTree")}
-                    </Button>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10.5px] text-fg-muted">
-                  <span>{selectedPoint.section_path || t("viz.unsectioned")}</span>
-                  <span>valid_from: {formatDateTime(selectedPoint.valid_from)}</span>
-                  <span>embed: {selectedPoint.embed_status}</span>
-                </div>
-                {selectedPoint.text_preview && (
-                  <p className="text-xs leading-relaxed text-fg-secondary">
-                    {selectedPoint.text_preview}
-                  </p>
-                )}
-              </div>
-            )}
+            <p className="break-words text-xs text-fg-muted">{selectedChunk.section_path || t("viz.unsectioned")}</p>
+            <dl className="space-y-1 text-[11px] text-fg-muted">
+              <div><dt className="inline">{t("viz.validFrom")} </dt><dd className="inline">{formatDateTime(selectedChunk.valid_from)}</dd></div>
+              <div><dt className="inline">{t("viz.recordedFrom")} </dt><dd className="inline">{formatDateTime(selectedChunk.tx_from)}</dd></div>
+            </dl>
+            {selectedChunk.text_preview && <p className="break-words text-xs leading-relaxed text-fg-secondary">{selectedChunk.text_preview}</p>}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onOpenReader({
+                  collection,
+                  lineageId: selectedChunk.lineage_id,
+                  version: selectedChunk.version,
+                  title: selectedChunk.doc_title,
+                })}
+              >
+                <BookOpen className="h-3 w-3" />
+                {t("reader.open")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate(`/tree/${selectedChunk.lineage_id}`)}>
+                <GitBranch className="h-3 w-3" />
+                {t("docs.actionTree")}
+              </Button>
             </div>
-          </div>
-      </Card>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

@@ -17,7 +17,6 @@ from pathlib import Path
 import uvicorn
 
 from deltarag.config import load_config
-from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.api import create_app, resolve_studio_dist
 from deltarag.interfaces.container_startup import configure_container_startup
 
@@ -38,7 +37,7 @@ def prepare_local_environment() -> Path | None:
 
 def main() -> None:
     prepare_local_environment()
-    cfg = load_config()
+    cfg = load_config(apply_demo_lockdown=False)
     configure_container_startup(cfg)
     url = f"http://{cfg.server.host}:{cfg.server.port}"
     studio = resolve_studio_dist()
@@ -48,7 +47,7 @@ def main() -> None:
     else:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     uvicorn.run(
-        create_app(DeltaRAGService(cfg)),
+        create_app(config=cfg),
         host=cfg.server.host,
         port=cfg.server.port,
         reload=False,

@@ -50,7 +50,11 @@ from deltarag.engine.benchmark_datasets import list_datasets
 from deltarag.engine.change_retrieval import section_changes
 from deltarag.engine.chat_engine import ChatStreamBroker
 from deltarag.engine.chat_usage import record_chat_usage
-from deltarag.engine.demo_mode import DemoRateLimiter, bootstrap_demo_environment
+from deltarag.engine.demo_mode import (
+    DEMO_BOOTSTRAP_STATE_KEY,
+    DemoRateLimiter,
+    bootstrap_demo_environment,
+)
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.editor_assets import parse_inline_images
@@ -182,7 +186,7 @@ class DeltaRAGService:
         self.rbac = RBACManager(
             self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
         )
-        self.usage = UsageRecorder(self.storage)
+        self.usage = UsageRecorder(self.storage, offline=self.cfg.demo.enabled)
         self._benchmark_runner: Any | None = None
         self.event_bus: InMemoryEventBus = (
             RedisEventBus(self.cfg.storage.redis_url, prefix=self.cfg.storage.redis_prefix)
@@ -303,6 +307,8 @@ class DeltaRAGService:
             await self.storage.init()
             await self._load_persisted_settings()
             if not self.cfg.demo.enabled:
+                if await self.storage.get_setting(DEMO_BOOTSTRAP_STATE_KEY):
+                    await self.rbac.revoke_demo_sessions()
                 await self.rbac.backfill_home_workspaces()
             await self.provider_keys.refresh()
             with tenant_scope("default"):
@@ -921,6 +927,26 @@ class DeltaRAGService:
             updated_at=self._settings_updated_at,
             collection_warnings=warnings,
         )
+
+    async def import_platform_config(
+        self, snapshot: dict[str, Any], *, revision: str | None,
+    ) -> dict[str, Any]:
+        from deltarag.engine.config_import import StaleConfigImport, plan_config_import
+
+        async with self._settings_lock:
+            update, plan = plan_config_import(self.cfg, snapshot)
+            if revision is None:
+                return plan | {"applied": False}
+            if revision != plan["revision"]:
+                raise StaleConfigImport("Platform settings changed. Preview the import again.")
+            if plan["changes"]:
+                # Retain keys configured directly on the destination, including
+                # deployments that have not yet persisted an encrypted runtime key.
+                for role in ("embedding", "reranker", "llm", "web_search", "web_fetch"):
+                    if (entry := getattr(update, role)) is not None:
+                        entry.api_key = getattr(self.cfg.models, role).api_key
+                await self._update_settings(update, warning_tenant_id=None)
+            return plan | {"applied": bool(plan["changes"])}
 
     async def update_settings(
         self, req: SystemSettingsUpdateRequest, *, warning_tenant_id: str | None = None
@@ -1674,7 +1700,7 @@ class DeltaRAGService:
         refresh: bool = False,
     ) -> ModelCatalogResponse:
         """Browse the builtin + live model catalogue (models.dev / OpenRouter)."""
-        catalog = catalog_service()
+        catalog = catalog_service(offline=self.cfg.demo.enabled)
         response = await catalog.load(refresh=refresh)
         response.models = catalog.filter(
             response,
@@ -2701,12 +2727,19 @@ class DeltaRAGService:
         if "historical_tree_boost" not in request.model_fields_set:
             request = request.model_copy(update={"historical_tree_boost": self.cfg.lab.historical_tree_boost_default})
         with model_usage_scope(self.usage, col.tenant_id, col.name):
-            return await routed_search(
+            result = await routed_search(
                 self.storage, self.retrieval_for_collection(col), col,
                 request, self.cfg.engine.default_fusion_mode,
                 change_routing=self.cfg.lab.tree_diff_change_routing,
                 image_bytes=image_bytes,
             )
+            if request.outline_rerank:
+                from deltarag.engine.outline_rerank import rerank_outline
+
+                started = time.perf_counter()
+                result.outline_rerank = await rerank_outline(self, col, request, result, visual=bool(image_bytes))
+                result.latency_ms = round(result.latency_ms + (time.perf_counter() - started) * 1000, 2)
+            return result
 
     @limit_searches
     async def search(

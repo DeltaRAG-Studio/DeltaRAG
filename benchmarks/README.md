@@ -28,6 +28,18 @@ Studio 的 `/benchmark` 使用同一条产品检索链路，可运行内置文�
 - **视觉与多模态检索**：复杂图表/表格修订（含单数字变更与页码顺延压力测试）下的 `nDCG@5` 与 `Recall@10`。
 - **索引长周期稳定性**：高频删改下热表 HNSW 召回保持率与 Churn-Aware Compaction 收益。
 
+## 查询意图分路实验
+
+在检索请求中传入 `"intent_routing": true`，可对已限定到单篇文档的自动文本检索试用分路。精确章节定位使用可见目录，正文查询使用混合检索。混合问题会返回两路结果，评测脚本用倒数排名融合合并引文。原有自动路由作为配对对照，跨版本差分题沿用原实验路径。
+
+```bash
+uv run --no-sync python benchmarks/run_exp5_tree_vs_pageindex.py \
+  --mode offline --intent-routing --scaling-sizes 1 --scaling-queries 1 \
+  --output-dir "$(mktemp -d /tmp/deltarag-intent.XXXXXX)"
+```
+
+输出包含逐题所走路由、页级召回、章节命中及延迟。离线模式使用模拟模型，适合回归验证。检索质量结论需要真实模型和独立留出文档。
+
 ## BEIR 和 ViDoRe 检索基准
 
 同条件全量脚本在 SciFact 的 5,183 篇文档和 300 条查询、NFCorpus 的 3,633 篇文档和 323 条查询上运行 BM25、Dense、RRF、PoTAS 和 PoTAS + 精排。TAT-DQA 使用 277 页和 1,663 条查询，直接索引页图像，比较 PoTAS 有无视觉精排。每道题的两组 PoTAS 结果共享候选池。逐题排名和相关性标注用于配对 bootstrap。 [基准报告](BENCHMARK_REPORT.md)

@@ -1,6 +1,6 @@
 # DeltaRAG 线上演示模式（Online Demo Mode）
 
-基于单容器 **Lite（SQLite + 本地 CAS）+ Mock 多模态引擎** 的零费用公网体验沙箱，由 `DELTARAG_DEMO_MODE=true` 开关控制，供 GitHub 访客与顶会 Demo Paper 评审零注册、零 API 费用在线试用。
+设置 `DELTARAG_DEMO_MODE=true` 后，同一部署同时提供正常登录、注册和免注册演示。演示沙箱使用独立的 SQLite 数据库、本地 CAS（内容寻址存储）和 Mock（模拟）多模态引擎。正常账号继续使用部署配置中的数据库、模型和注册策略。
 
 ## 一、核心特性与预置演示内容
 
@@ -8,7 +8,7 @@
 
 1. **免注册一键体验**：
    - 自动初始化 RBAC，并创建只读访客账号 `demo@deltarag.local`（角色 `viewer`）与内部锁定管理员账号。
-   - 登录页（`/`、`/login`）展示「一键进入在线体验」入口，调用 `POST /api/v1/auth/demo-login` 发放受限只读会话 Cookie，直接进入 Studio。
+   - 登录页（`/`、`/login`）默认选中「演示」滑块，并保留「登录」和「注册」。点击「一键进入在线体验」会调用 `POST /api/v1/auth/demo-login` 获取只读访客会话并进入 Studio。退出演示后可切换到账号登录或注册。
    - 顶部提供演示模式提示条与快捷跳转入口（50 页 PDF 演进 / 双时态检索 / 目录图谱 / 评测报告 / 三维时空图谱 / 私有部署指南）。
 
 2. **自动预置多版本示例知识库**：
@@ -31,7 +31,7 @@
 
 ## 二、安全边界与零上游 API 费用硬约束
 
-启用 `DELTARAG_DEMO_MODE=true` 后，后端在配置加载、持久化配置读取及路由层多重加固：
+下列限制适用于演示沙箱。生产账号仍按平台权限操作。
 
 | 防护面 | 锁定策略 |
 | :--- | :--- |
@@ -39,6 +39,8 @@
 | **禁止主机/外部探测** | 强制关闭 `mcp_stdio_enabled`、`allow_local_provider_urls`，返回 `403` 禁用 `/api/v1/tools/web-fetch`、MCP `web_fetch`、外部 MCP 配置、模型连接测试、拉取上游模型列表、GitHub Skill 导入与 IM 通道。 |
 | **禁止自由注册与篡改** | 返回 `403` 禁用 `/api/v1/auth/register`、`/api/v1/auth/login-or-register`、个人资料/头像/密码修改、OAuth/Passkey/SMTP、全局设置写入、会话公开分享链接、文档写入、连接器配置/浏览/导入，以及 `/git/{collection}.git` 的克隆与推送。 |
 | **资源与频次上限** | 内置 `DemoRateLimiter` 按 IP 限流（登录、检索、对话、评测）；限制单条消息长度（默认 2000 字符）、对话轮次（30 轮）、禁止聊天上传文件、限制多模态检索图片 ≤ 2MB、评测仅允许运行内置 `deltarag_core`，并自动裁剪历史访客会话与过期 Session。 |
+
+接口 `GET /api/v1/auth/status` 中，`demo.enabled` 表示部署提供演示入口，`demo_mode` 表示当前会话是演示访客。
 
 ## 三、快速启动与公网部署
 
@@ -86,6 +88,10 @@ DELTARAG_COOKIE_SECURE=true \
 
 ### 4. 定时快照重置（Cron）
 
+演示 Compose 配置将既有的 `./data/demo` 继续用作沙箱，将生产账号和数据存放在 `./data/demo-production`。快照重置脚本只操作沙箱目录。直接使用环境变量启动时，沙箱默认使用生产 SQLite 路径旁的 `demo-sandbox` 子目录。从旧版独立演示迁移时，可用 `DELTARAG_DEMO_SANDBOX_DIR` 指向原演示目录，并为生产库配置不同的路径。
+
+首次注册生产管理员时，在「注册」选项卡填入 `DELTARAG_BOOTSTRAP_TOKEN`。若启动时未指定令牌，容器会生成一个，可从生产数据目录的 `.bootstrap-token` 文件读取。
+
 首次启动健康后抓取一份干净黄金快照，后续每 6 小时秒级原子恢复：
 
 ```bash
@@ -100,7 +106,9 @@ chmod +x scripts/demo_reset.sh
 
 | 环境变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
-| `DELTARAG_DEMO_MODE` | `false` | 设为 `true` 开启线上演示沙箱模式 |
+| `DELTARAG_DEMO_MODE` | `false` | 设为 `true` 在常规登录页开启演示入口 |
+| `DELTARAG_DEMO_SANDBOX_DIR` | 生产 SQLite 路径旁的 `demo-sandbox` | 演示数据库和文件的独立目录 |
+| `DELTARAG_DEMO_PRODUCTION_DATA_DIR` | `./data/demo-production` | 演示 Compose 部署中的生产数据目录 |
 | `DELTARAG_DEMO_WORKSPACE_NAME` | `DeltaRAG Live Demo` | 演示工作区名称 |
 | `DELTARAG_DEMO_RESET_INTERVAL_HOURS` | `6` | 前端提示条显示的定时重置周期（小时） |
 | `DELTARAG_DEMO_RATE_LIMIT_RPM` | `60` | 单 IP 每分钟请求限额（后端兜底限流） |

@@ -83,6 +83,37 @@ describe("login first screen", () => {
     expect(html).toContain("Username");
     expect(html).not.toContain("Sign in to DeltaRAG");
   });
+
+  it("defaults to the prism layout and can render the classic layout", () => {
+    useAuthStore.setState({ loaded: true, initialized: true, currentUser: null });
+    expect(renderLogin()).toContain("dark:bg-[#07080d]");
+    useAuthStore.setState({ loginPrismStage: false });
+    expect(renderLogin()).not.toContain("dark:bg-[#07080d]");
+  });
+
+  it("defaults to the demo tab and keeps production login and registration visible before setup", () => {
+    useAuthStore.setState({
+      loaded: true,
+      initialized: false,
+      demoMode: false,
+      demoInfo: {
+        enabled: true,
+        workspace_name: "DeltaRAG Live Demo",
+        reset_interval_hours: 6,
+        readonly: true,
+        max_chat_turns: 30,
+        max_chat_message_chars: 2000,
+        allowed_benchmark_datasets: ["deltarag_core"],
+      },
+    });
+    const html = renderLogin();
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).toMatch(/role="tab" aria-selected="true"[^>]*>Demo<\/button>/);
+    expect(html).toContain(">Sign in</button>");
+    expect(html).toContain(">Sign up</button>");
+    expect(html).toContain("Enter Live Demo");
+    expect(renderLogin("/login?oauth_error=access_denied")).toContain('type="email"');
+  });
 });
 
 describe("LoginSkeleton", () => {

@@ -32,6 +32,7 @@ export function BenchmarkResults({
   const { t } = useI18n();
   const [traceFilter, setTraceFilter] = useState<"all" | "perfect" | "partial" | "missed">("all");
   const [traceSearch, setTraceSearch] = useState("");
+  const smoke = result.dataset === "deltarag_core";
   const ndcgScore = result.metrics["ndcg@10"] ?? 0;
 
   const indexedTraces = useMemo(
@@ -115,8 +116,28 @@ export function BenchmarkResults({
 
   return (
     <div className="space-y-4">
-      {/* 4-Card KPI Summary */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {smoke && (
+        <Card className="space-y-3 rounded-xl border-hairline bg-card p-4">
+          <h2 className="text-sm font-semibold text-fg">{t("benchmark.smokeTitle")}</h2>
+          <p className="text-xs leading-relaxed text-fg-muted">{t("benchmark.smokeResultScope", {
+            perfect: result.per_query.filter((row) => row["ndcg@10"] === 1).length,
+            queries: result.queries,
+            docs: result.documents,
+          })}</p>
+          {config.embedding_provider === "mock" && (
+            <p className="text-xs text-fg-muted">{t("benchmark.smokeMock")}</p>
+          )}
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {kpis.map(({ label, value }) => (
+              <div key={label}>
+                <dt className="text-[11px] text-fg-muted">{label}</dt>
+                <dd className="font-mono text-sm tabular-nums text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+      {!smoke && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((card) => (
           <Card
             key={card.label}
@@ -147,7 +168,7 @@ export function BenchmarkResults({
             <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">{card.hint}</p>
           </Card>
         ))}
-      </div>
+      </div>}
 
       {/* Baseline Comparison */}
       <Card className="rounded-xl border-hairline bg-card p-4 sm:p-5">
@@ -155,7 +176,7 @@ export function BenchmarkResults({
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-fg-muted" />
             <h2 className="text-sm font-semibold tracking-tight text-fg">
-              {t("benchmark.comparisonTitle")}
+              {t(smoke ? "benchmark.smokeComparisonTitle" : "benchmark.comparisonTitle")}
             </h2>
           </div>
           <span className="font-mono text-[11px] text-fg-muted tabular-nums">

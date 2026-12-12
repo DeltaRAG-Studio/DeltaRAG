@@ -116,12 +116,15 @@ describe("auth session", () => {
     });
   });
 
-  it("hydrates platform-wide loginPrismStage from auth status (default false)", async () => {
-    vi.spyOn(api, "getAuthStatus").mockResolvedValueOnce({ ...session, login_prism_stage: true });
+  it("defaults to the prism stage and respects a platform opt-out", async () => {
+    vi.spyOn(api, "getAuthStatus")
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ ...session, login_prism_stage: false });
+    expect(useAuthStore.getState().loginPrismStage).toBe(true);
     await useAuthStore.getState().refresh();
     expect(useAuthStore.getState().loginPrismStage).toBe(true);
 
-    useAuthStore.getState().setLoginPrismStage(false);
+    await useAuthStore.getState().refresh();
     expect(useAuthStore.getState().loginPrismStage).toBe(false);
   });
 });

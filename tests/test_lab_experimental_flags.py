@@ -27,9 +27,9 @@ async def test_lab_settings_are_platform_only_persisted_partial_and_demo_locked(
     enabled = {key: True for key in LabConfig().model_dump()}
     try:
         async with _client(svc) as client, _client(svc) as anonymous:
-            assert LabConfig().login_prism_stage is False
+            assert LabConfig().login_prism_stage is True
             assert "lab" not in (await anonymous.get(settings)).json()
-            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is False
+            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is True
             assert (await client.put(settings, json={"lab": enabled})).status_code == 403
             await _register_admin(client)
             user, token = await svc.rbac.register(
@@ -42,31 +42,35 @@ async def test_lab_settings_are_platform_only_persisted_partial_and_demo_locked(
             assert (await client.get(settings)).json()["lab"] == LabConfig().model_dump()
             assert (await client.put(settings, json={"lab": {"async_ingest_pipeline": "true"}})).status_code == 422
             assert (await client.put(settings, json={"lab": {"login_prism_stage": 1}})).status_code == 422
-            prism = await client.put(settings, json={"lab": {"login_prism_stage": True}})
-            assert prism.json()["lab"] == LabConfig(login_prism_stage=True).model_dump()
+            prism = await client.put(settings, json={"lab": {"login_prism_stage": False}})
+            assert prism.json()["lab"] == LabConfig(login_prism_stage=False).model_dump()
             public = (await anonymous.get(auth_status)).json()
             assert public["current_user"] is None
-            assert public["login_prism_stage"] is True
+            assert public["login_prism_stage"] is False
             assert (await anonymous.get(settings)).status_code == 401
             assert (await client.put(settings, json={"lab": enabled})).json()["lab"] == enabled
             assert (await client.put(settings, json={"lab": {"async_ingest_pipeline": False}})).json()["lab"] == (
                 enabled | {"async_ingest_pipeline": False}
             )
+            overrides = {"async_ingest_pipeline": False, "login_prism_stage": False}
+            assert (await client.put(settings, json={"lab": {"login_prism_stage": False}})).json()["lab"] == (
+                enabled | overrides
+            )
             stored, _ = await svc.storage.get_setting("runtime_config")
-            assert stored["lab"] == enabled | {"async_ingest_pipeline": False}
+            assert stored["lab"] == enabled | overrides
             svc.cfg.demo.enabled = True
             enforce_demo_config(svc.cfg)
             assert (await client.put(settings, json={"lab": enabled})).status_code == 403
             assert (await client.get(settings)).json()["lab"] == LabConfig().model_dump()
-            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is False
+            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is True
     finally:
         await svc.stop()
     restarted = _make_service(tmp_path)
     await restarted.start()
     try:
-        assert restarted.cfg.lab.model_dump() == enabled | {"async_ingest_pipeline": False}
+        assert restarted.cfg.lab.model_dump() == enabled | overrides
         async with _client(restarted) as anonymous:
-            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is True
+            assert (await anonymous.get(auth_status)).json()["login_prism_stage"] is False
     finally:
         await restarted.stop()
 

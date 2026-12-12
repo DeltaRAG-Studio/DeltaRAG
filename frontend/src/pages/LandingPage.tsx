@@ -1,14 +1,13 @@
 import { RepositoryStarLink } from "@/components/ui/RepositoryStarLink";
 import {
   ArrowRight,
-  CheckCircle2,
+  Clock3,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Monitor,
   Moon,
-  Play,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -26,7 +25,6 @@ import { APP_VERSION } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
-import { Switch } from "@/components/ui/Switch";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -39,6 +37,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore, type ThemePreference } from "@/stores/workspaceStore";
 
 type AuthMode = "login" | "register";
+type AuthTab = "demo" | AuthMode;
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -47,7 +46,6 @@ export function LandingPage() {
   const {
     loaded,
     initialized,
-    demoMode,
     demoInfo,
     loginPrismStage: experimentalLoginPrism,
     allowOpenSignup,
@@ -99,6 +97,9 @@ export function LandingPage() {
     searchParams.get("join") ||
     new URLSearchParams(nextParam.includes("?") ? nextParam.slice(nextParam.indexOf("?") + 1) : "").get("join") ||
     "";
+  const [demoSelected, setDemoSelected] = useState(
+    () => !joinToken && !["invite", "verify", "oauth_error"].some((key) => searchParams.has(key)),
+  );
   const handledQuery = useRef("");
 
   // Experimental optical reveal: auth card materializes as the ASCII rainbow stream sweeps into the right panel
@@ -174,32 +175,36 @@ export function LandingPage() {
         .then((preview) => {
           setEmail(preview.email);
           setMode("register");
+          setDemoSelected(false);
         })
         .catch((err: Error) => toast.error(err.message));
     }
   }, [goNext, refresh, searchParams, t]);
 
-  // If workspace is not yet initialized, force admin bootstrap mode
-  const isBootstrap = loaded && !initialized && !demoMode;
-  const canRegister = !demoMode && (allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken));
-  // A demo deployment keeps the production shape: both tabs stay, and the demo entry is a switch on
-  // top of them rather than a replacement page. Registration is still closed server-side, so the
-  // register tab states that instead of hiding.
-  const showAuthTabs = canRegister || demoMode;
-  const effectiveMode: AuthMode = isBootstrap ? "register" : showAuthTabs ? mode : "login";
-  const isRegister = effectiveMode === "register";
-  // Bootstrap is the one case where registration must stay usable even though the open-signup flag
-  // is off: the first admin is created through the same form.
+  const demoAvailable = Boolean(demoInfo?.enabled);
+  const needsBootstrap = loaded && !initialized;
+  const canRegister = allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken);
+  const showAuthTabs = demoAvailable || (!needsBootstrap && canRegister);
+  const authTabs: AuthTab[] = demoAvailable ? ["demo", "login", "register"] : ["login", "register"];
+  const activeTab: AuthTab = needsBootstrap && !demoAvailable
+    ? "register"
+    : demoAvailable && demoSelected
+      ? "demo"
+      : showAuthTabs ? mode : "login";
+  const isRegister = activeTab === "register";
+  const isBootstrap = needsBootstrap && isRegister;
   const registerBlocked = isRegister && !canRegister && !isBootstrap;
 
-  const [demoEntry, setDemoEntry] = useState(true);
+  const selectTab = (tab: AuthTab) => {
+    setDemoSelected(tab === "demo");
+    if (tab !== "demo") setMode(tab);
+  };
 
   const handleEnterDemo = async () => {
     setDemoEntering(true);
     try {
       await enterDemo();
-      const status = await refresh();
-      if (readAccessBlock(status?.access_block)) return;
+      if (useAuthStore.getState().accessBlock) return;
       toast.success(t("demo.welcomeToast"));
       goNext();
     } catch (err) {
@@ -209,13 +214,6 @@ export function LandingPage() {
     } finally {
       setDemoEntering(false);
     }
-  };
-
-  const handleDemoToggle = (next: boolean) => {
-    setDemoEntry(next);
-    // Switching the demo entry back on is the shortcut into the sandbox; switching it off only
-    // reveals the production form below and never logs anybody out.
-    if (next) void handleEnterDemo();
   };
 
   if (!loaded) {
@@ -334,7 +332,7 @@ export function LandingPage() {
   ];
 
   const startOauth = (provider: string) => {
-    const params = new URLSearchParams({ mode: effectiveMode });
+    const params = new URLSearchParams({ mode: isRegister ? "register" : "login" });
     if (inviteToken) params.set("invite", inviteToken);
     if (joinToken) params.set("join", joinToken);
     const target = `/api/v1/auth/oauth/${encodeURIComponent(provider)}/start?${params.toString()}`;
@@ -383,7 +381,7 @@ export function LandingPage() {
     >
       <OfflineBanner />
 
-      {/* ==================== EXPERIMENTAL FULL-VIEWPORT OPTICAL STAGE (Lab toggle, default OFF) ==================== */}
+      {/* Full-viewport prism stage, controlled by the platform Lab setting. */}
       {experimentalLoginPrism && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
           {/* Left showcase tonal wash & subtle architectural grid */}
@@ -574,62 +572,6 @@ export function LandingPage() {
                   )}
 
                   <div className="relative z-10 space-y-5">
-                    {demoMode && (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-sidebar/60 px-3 py-2 dark:bg-white/[0.03]">
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg">
-                              <Sparkles className="h-3.5 w-3.5 text-delta-reused" />
-                              <span>{t("demo.toggleLabel")}</span>
-                            </div>
-                            <p className="text-[11px] leading-snug text-fg-muted">
-                              {t("demo.toggleHint")}
-                            </p>
-                          </div>
-                          {/* Defaults to on: a demo deployment opens on the sandbox, and switching it
-                              off leaves a plain production sign-in page rather than a different one. */}
-                          <Switch
-                            checked={demoEntry}
-                            aria-label={t("demo.toggleLabel")}
-                            onChange={(event) => handleDemoToggle(event.target.checked)}
-                          />
-                        </div>
-
-                        {demoEntry && (
-                          <div className="space-y-3 rounded-xl border border-delta-reused/30 bg-delta-reused/[0.06] p-3.5">
-                            <div className="inline-flex items-center gap-1.5 rounded-full border border-delta-reused/35 bg-delta-reused/10 px-2.5 py-0.5 text-[11px] font-medium text-delta-reused">
-                              <CheckCircle2 className="h-3 w-3" />
-                              <span>{t("demo.badge")}</span>
-                            </div>
-                            <p className="text-[12px] leading-relaxed text-fg-secondary">
-                              {t("demo.loginDesc")}
-                            </p>
-                            <Button
-                              type="button"
-                              variant="primary"
-                              size="lg"
-                              disabled={demoEntering}
-                              onClick={() => void handleEnterDemo()}
-                              className="h-10 w-full rounded-xl text-[13px] font-medium shadow-sm"
-                            >
-                              {demoEntering ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Play className="h-4 w-4 fill-current" />
-                              )}
-                              <span>{demoEntering ? t("demo.entering") : t("demo.enterBtn")}</span>
-                              {!demoEntering && <ArrowRight className="ml-0.5 h-4 w-4" />}
-                            </Button>
-                            <p className="text-center text-[11px] leading-relaxed text-fg-muted">
-                              {t("demo.resetNote", {
-                                hours: demoInfo?.reset_interval_hours ?? 6,
-                              })}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
                     <div
                       className={cn(
                         "space-y-2",
@@ -649,64 +591,104 @@ export function LandingPage() {
                       <h1 className="text-2xl font-semibold tracking-tight text-fg">
                         {isBootstrap
                           ? t("auth.bootstrapAdminTitle")
-                          : isRegister
-                            ? t("auth.registerTitle")
-                            : t("auth.loginTitle")}
+                          : activeTab === "demo"
+                            ? t("demo.loginTitle")
+                            : isRegister
+                              ? t("auth.registerTitle")
+                              : t("auth.loginTitle")}
                       </h1>
                       <p className="text-[13px] leading-relaxed text-fg-muted">
                         {isBootstrap
                           ? t("auth.bootstrapAdminDesc")
-                          : isRegister
-                            ? t("auth.registerDesc")
-                            : t("auth.loginDesc")}
+                          : activeTab === "demo"
+                            ? t("demo.loginDesc")
+                            : isRegister
+                              ? t("auth.registerDesc")
+                              : t("auth.loginDesc")}
                       </p>
                       {platformContactEmail ? <PublicPlatformContact email={platformContactEmail} /> : null}
                     </div>
 
-                    {/* Separate Login / Register Segmented Switcher with smooth sliding indicator */}
-                    {!isBootstrap && showAuthTabs && (
+                    {/* Login / Register, plus Demo when this deployment is one. The indicator
+                        slides over however many slots exist, so a demo deployment gets the same
+                        control rather than a second one above it. */}
+                    {showAuthTabs && (
                       <div
                         role="tablist"
                         className={cn(
-                          "relative grid grid-cols-2 rounded-xl border border-hairline bg-sidebar/80 p-1 transition-[opacity,transform] duration-700 delay-100 ease-out motion-reduce:transition-none dark:bg-white/[0.04]",
+                          "relative grid rounded-xl border border-hairline bg-sidebar/80 p-1 transition-[opacity,transform] duration-700 delay-100 ease-out motion-reduce:transition-none dark:bg-white/[0.04]",
+                          authTabs.length === 3 ? "grid-cols-3" : "grid-cols-2",
                           authRevealed ? "translate-y-0 opacity-100" : "lg:translate-y-1.5 lg:opacity-0",
                         )}
                       >
                         <span
                           aria-hidden="true"
-                          className={cn(
-                            "pointer-events-none absolute bottom-1 top-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border border-hairline/70 bg-card shadow-xs transition-transform duration-200 ease-out dark:border-white/[0.10] dark:bg-white/[0.10]",
-                            effectiveMode === "register" ? "translate-x-full" : "translate-x-0",
-                          )}
+                          className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-lg border border-hairline/70 bg-card shadow-xs transition-transform duration-200 ease-out dark:border-white/[0.10] dark:bg-white/[0.10]"
+                          style={{
+                            width: `calc(${100 / authTabs.length}% - 0.25rem)`,
+                            transform: `translateX(${authTabs.indexOf(activeTab) * 100}%)`,
+                          }}
                         />
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={effectiveMode === "login"}
-                          onClick={() => setMode("login")}
-                          className={cn(
-                            "relative z-10 h-8 cursor-pointer rounded-lg text-xs font-medium transition-colors",
-                            effectiveMode === "login" ? "text-fg" : "text-fg-muted hover:text-fg",
-                          )}
-                        >
-                          {t("auth.signIn")}
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={effectiveMode === "register"}
-                          onClick={() => setMode("register")}
-                          className={cn(
-                            "relative z-10 h-8 cursor-pointer rounded-lg text-xs font-medium transition-colors",
-                            effectiveMode === "register" ? "text-fg" : "text-fg-muted hover:text-fg",
-                          )}
-                        >
-                          {t("auth.signUp")}
-                        </button>
+                        {authTabs.map((tab) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === tab}
+                            disabled={submitting || demoEntering}
+                            onClick={() => selectTab(tab)}
+                            className={cn(
+                              "relative z-10 h-8 cursor-pointer rounded-lg text-xs font-medium transition-colors",
+                              activeTab === tab ? "text-fg" : "text-fg-muted hover:text-fg",
+                            )}
+                          >
+                            {tab === "demo"
+                              ? t("demo.toggleLabel")
+                              : tab === "register"
+                                ? t("auth.registerTab")
+                                : t("auth.signIn")}
+                          </button>
+                        ))}
                       </div>
                     )}
 
-                    {!registerBlocked && (
+                    {activeTab === "demo" && (
+                      <div className="overflow-hidden rounded-2xl border border-delta-reused/30 bg-delta-reused/[0.06] shadow-xs dark:bg-delta-reused/[0.08]">
+                        <div className="p-3 sm:p-4">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="lg"
+                            disabled={demoEntering}
+                            aria-busy={demoEntering}
+                            onClick={() => void handleEnterDemo()}
+                            className="group h-auto min-h-11 w-full justify-between gap-3 rounded-xl py-2.5 text-start whitespace-normal"
+                          >
+                            <span>{demoEntering ? t("demo.entering") : t("demo.enterBtn")}</span>
+                            {demoEntering ? (
+                              <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+                            ) : (
+                              <ArrowRight
+                                aria-hidden="true"
+                                className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                              />
+                            )}
+                          </Button>
+                        </div>
+                        <ul className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-delta-reused/15 bg-delta-reused/[0.025] px-4 py-2.5 text-xs leading-5 text-fg-muted sm:px-5">
+                          <li className="flex items-center gap-1.5">
+                            <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
+                            {t("demo.readOnly")}
+                          </li>
+                          <li className="flex items-center gap-1.5">
+                            <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
+                            {t("demo.resetNote", { hours: demoInfo?.reset_interval_hours ?? 6 })}
+                          </li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {activeTab !== "demo" && !registerBlocked && (
                     <form
                       onSubmit={handleSubmit}
                       className={cn(
@@ -885,7 +867,7 @@ export function LandingPage() {
                     </form>
                     )}
 
-                    {!isBootstrap && oauthChoices.length > 0 && (
+                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && oauthChoices.length > 0 && (
                       <div
                         className={cn(
                           "space-y-2.5 transition-[opacity,transform] duration-700 delay-200 ease-out motion-reduce:transition-none",
@@ -908,7 +890,7 @@ export function LandingPage() {
                               onClick={() => startOauth(item.id)}
                             />
                           ))}
-                          {!isRegister && (
+                          {!isRegister && providers.passkey && (
                             <AltSignIn
                               label={t("auth.passkey")}
                               mark="passkey"
@@ -955,9 +937,9 @@ export function LandingPage() {
                       </div>
                     )}
 
-                    {!isBootstrap && !canRegister && (!demoMode || isRegister) && (
+                    {!isBootstrap && !canRegister && (!demoAvailable || isRegister) && (
                       <p className="rounded-lg border border-hairline bg-sidebar/50 px-3 py-2 text-center text-[11.5px] text-fg-muted">
-                        {demoMode ? t("demo.registerClosed") : t("auth.inviteOnlyHint")}
+                        {t("auth.inviteOnlyHint")}
                       </p>
                     )}
                   </div>

@@ -105,6 +105,54 @@ async def test_routes_channels_scope_and_one_query_embedding(tmp_path, monkeypat
 
 
 @pytest.mark.asyncio
+async def test_experimental_intent_routing_preserves_snapshot_and_separates_channels(tmp_path):
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        now = datetime.now(UTC)
+        first = await seed(svc, marker="ORIGINAL", valid_from=now - timedelta(days=2))
+        await seed(svc, marker="FUTURE", target="Replacement", valid_from=now + timedelta(days=1))
+        options = {
+            "lineage_id": first.lineage_id, "intent_routing": True,
+            "at_time": now, "at_tx_time": first.committed_at,
+        }
+
+        async def run(query, **overrides):
+            return await svc.routed_search(collection_name="default", request=RoutedSearchRequest(
+                query=query, **{**options, **overrides},
+            ))
+
+        structure = await run("Show me Section 2.")
+        assert structure.selected_mode == "tree_drilldown" and structure.search is None
+        assert structure.drilldown[0].section_path.endswith("2 Keys")
+        assert structure.drilldown[0].version == first.version
+
+        content = await run("Rotate signing keys every sixty days")
+        assert content.selected_mode == "corpus_hybrid" and not content.drilldown
+        assert content.search.hits and not content.search.tree_boost_enabled
+
+        mixed = await run("How often does Section 2 require key rotation?")
+        assert mixed.selected_mode == "blended" and mixed.search.hits
+        assert mixed.drilldown[0].section_path == structure.drilldown[0].section_path
+        assert "hybrid_hit" not in mixed.drilldown[0].matched_by
+        assert mixed.search.snapshot_valid_time == mixed.drilldown[0].at_time == now
+        assert mixed.search.snapshot_tx_time == mixed.drilldown[0].at_tx_time == first.committed_at
+        assert {hit.chunk.version for hit in mixed.search.hits} == {first.version}
+
+        paraphrase = await run("Which subsection discusses signing keys?")
+        assert paraphrase.selected_mode == "blended" and paraphrase.search.hits
+        assert paraphrase.drilldown[0].section_path.endswith("2 Keys")
+        unknown = await run("Section 21")
+        assert unknown.search is not None
+        ordinary = await run("Section 2", intent_routing=False)
+        assert ordinary.selected_mode == "blended" and ordinary.routing_reason == "single_long_document"
+        unscoped = await run("Section 2", lineage_id=None)
+        assert unscoped.selected_mode == "corpus_hybrid" and unscoped.routing_reason == "corpus_scope"
+    finally:
+        await svc.stop()
+
+
+@pytest.mark.asyncio
 async def test_bitemporal_routing_matches_tree_and_search(storage_service):
     svc = storage_service
     now = datetime.now(UTC)
@@ -177,6 +225,8 @@ async def test_rest_scoped_tools_and_registered_mcp(tmp_path, monkeypatch):
             response = await client.post(retrieve, json=body)
             assert response.status_code == 200, response.text
             assert response.json()["drilldown"][0]["lineage_id"] == doc.lineage_id
+            experiment = await client.post(retrieve, json={**body, "intent_routing": True})
+            assert experiment.status_code == 200 and experiment.json()["selected_mode"] == "tree_drilldown"
             for selector in [
                 {"lineage_id": foreign.lineage_id},
                 {"lineage_ids": [doc.lineage_id, foreign.lineage_id]},
@@ -227,6 +277,12 @@ async def test_rest_scoped_tools_and_registered_mcp(tmp_path, monkeypatch):
             assert payload["routing"]["selected_mode"] == "blended"
             assert payload["retrieval_health"]["result_status"] == "ok"
             assert payload["results"] and payload["drilldown"]
+            experiment = await rpc("tools/call", {
+                "name": "routed_search",
+                "arguments": {**body, "intent_routing": True, "collection": "default"},
+            })
+            assert not experiment.get("isError"), experiment
+            assert json.loads(experiment["content"][0]["text"])["routing"]["selected_mode"] == "tree_drilldown"
             denied = await rpc("tools/call", {
                 "name": "routed_search",
                 "arguments": {"query": "orchid", "collection": "other"},

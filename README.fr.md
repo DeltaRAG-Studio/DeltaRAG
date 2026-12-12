@@ -129,7 +129,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
 ### Démarrer sur cette machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/latest/download/deltarag-0.3.1-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
 deltarag
 ```
 
@@ -184,7 +184,7 @@ En mode Full, ajoutez `docling` aux composants pour démarrer le sidecar officie
 
 ### Mode Démo en Ligne (coût API nul, bac à sable en 1 clic)
 
-Démarre un bac à sable public en lecture seule basé sur Lite + modèles multimodaux Mock (`DELTARAG_DEMO_MODE=true`), préchargé avec un PDF de 50 pages en 5 révisions, des diffs SLA/confidentialité, des graphiques financiers à activation planifiée et un rapport BEIR. Les visiteurs accèdent en 1 clic en tant que `Viewer` sans inscription, tandis que la configuration globale, le MCP `stdio`, `web_fetch` et l'inscription libre restent verrouillés.
+Avec `DELTARAG_DEMO_MODE=true`, l’onglet **Démo** est sélectionné par défaut à côté de la connexion et de l’inscription. Un clic ouvre le bac à sable en lecture seule avec son propre stockage, ses modèles simulés et ses données d’exemple. Les comptes ordinaires utilisent les données, les modèles et les règles d’inscription du déploiement.
 
 ```sh
 ./scripts/deploy.sh --demo
@@ -195,34 +195,25 @@ Démarre un bac à sable public en lecture seule basé sur Lite + modèles multi
 Capturez un instantané de référence et planifiez les réinitialisations avec `./scripts/demo_reset.sh --snapshot` et `--reset`. [Guide du mode démo](docs/ONLINE_DEMO_MODE.md)
 
 
-Les versions récentes (v0.2.5–v0.2.8) ajoutent les paramètres à trois portées, le mode démo en ligne, l’estimation multi-devises `/usage`, la visualisation SSE `/benchmark`, la recherche routée `routed_search`, la file asynchrone `ingest_jobs`, PostgreSQL RLS optionnel (19 tables), Jina AI & Bailian Chine/International, l’interface en 6 langues avec écrans squelettes et visualisation de base de données, le verrouillage optimiste CAS pour RBAC, les migrations versionnées et les options **Paramètres → Lab** (désactivées par défaut). Rapports d’évaluation dynamique : [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
+Les versions récentes (v0.2.5–v0.2.8) ajoutent les paramètres à trois portées, le mode démo en ligne, l’estimation multi-devises `/usage`, la visualisation SSE `/benchmark`, la recherche routée `routed_search`, la file asynchrone `ingest_jobs`, PostgreSQL RLS optionnel (19 tables), Jina AI & Bailian Chine/International, l’interface en 6 langues avec écrans squelettes et visualisation de base de données, le verrouillage optimiste CAS pour RBAC, les migrations versionnées et les options **Paramètres → Lab**. Rapports d’évaluation dynamique : [Exp 3](docs/MULTIMODAL_E2E_FORMAL_2026-12-06.md), [Exp 5](docs/EXP5_TREE_VS_PAGEINDEX_2026-12-07.md), [Exp 6](docs/EXP6_ABLATION_AND_CHURN_2026-12-06.md). [Documentation du déploiement et de l’API](docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)
 
 ### 1. Développement local (sans Docker)
 
 Utilise par défaut SQLite (BM25 + scan vectoriel en mémoire) + CAS local + embedder mock afin d'explorer immédiatement sans service externe, puis basculez vers Bailian / vLLM / OpenAI directement dans **Paramètres → Modèles**.
 
+Avec `uv`, Node.js, `pnpm` et `curl`, démarrez les deux serveurs de développement depuis la racine du projet sur macOS, Linux ou WSL.
+
 ```bash
-# 1. Installer les dépendances backend (Python 3.12 via uv)
-uv sync --python 3.12 --extra dev
-
-# Optionnel : activer le parseur complet IBM Docling (PDF/DOCX/PPTX) & le pilote PostgreSQL
-uv sync --python 3.12 --extra docling --extra postgres
-
-# 2. Démarrer le backend FastAPI avec rechargement à chaud
-uv run uvicorn deltarag.interfaces.api:app --reload --port 8000
-
-# 3. Installer & démarrer l'interface React + Vite Studio
-pnpm --dir frontend install
-pnpm --dir frontend dev
+./scripts/dev.sh
 ```
 
-Ouvrez `http://localhost:5173`, créez le compte administrateur initial, puis importez les six jeux publics depuis **Jeux de données d'exemple** : BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA et NIST FIPS 203. Préparez-les avec `uv run python benchmarks/prepare_studio_samples.py`.
+Ouvrez `http://127.0.0.1:5173/login`, créez le compte administrateur initial, puis importez les six jeux publics depuis **Jeux de données d'exemple** : BEIR SciFact, NFCorpus, FiQA-2018, HotpotQA, ViDoRe TAT-DQA et NIST FIPS 203. Préparez-les avec `uv run python benchmarks/prepare_studio_samples.py`.
 
 ### 2. Pile de production (Docker Compose)
 
 Le service `app` construit Studio et le sert sur la même origine que FastAPI. La pile par défaut est ParadeDB. Le profil `enterprise` ajoute Qdrant, Redis et RustFS. Ne lancez pas un second `deltarag-api` pendant que Compose sert déjà l'API.
 
-Dans la v0.3.1, le verrou d’écriture d’un même document est local au processus. Un déploiement PostgreSQL doit utiliser un worker API et un seul réplica ; le verrou distribué est prévu pour la v0.4.0. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. L’option MinerU délègue à Docling ou PyMuPDF.
+Dans la v0.3.2, le verrou d’écriture d’un même document est local au processus. Un déploiement PostgreSQL doit utiliser un worker API et un seul réplica ; le verrou distribué est prévu pour la v0.4.0. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. L’option MinerU délègue à Docling ou PyMuPDF.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -268,6 +259,10 @@ DeltaRAG charge `deltarag.yaml` (si présent) et prend en charge les surcharges 
 | `TAVILY_API_KEY` / `EXA_API_KEY` / `DEEPSEEK_API_KEY` | Clés optionnelles de recherche web pour le Chat IA, dont DeepSeek Search |
 
 Consultez [deltarag.example.yaml](deltarag.example.yaml) pour le schéma complet.
+
+### Instantanés de la configuration de la plateforme
+
+Après connexion, les administrateurs de plateforme peuvent exporter la configuration actuelle au format JSON dans **Paramètres → À propos**. L’instantané exclut les identifiants et les données des espaces de travail. Un aperçu affiche les anciennes et les nouvelles valeurs avant la confirmation. L’importation prend en charge les réglages du Lab, de la recherche et de l’analyse des documents, ainsi que certains paramètres des modèles déjà configurés. L’aperçu indique les ressources et les réglages de déploiement et d’identité à configurer manuellement. Les identifiants de la plateforme cible sont conservés.
 
 ---
 

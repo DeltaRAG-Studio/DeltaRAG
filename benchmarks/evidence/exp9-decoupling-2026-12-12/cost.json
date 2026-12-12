@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "experiment": "exp9-cost-model",
+  "status": "draft_only",
+  "formal_truth": false,
+  "model": {
+    "delta_time": "overhead - saved_items * (t_embed + t_call / batch)",
+    "delta_cost": "saved_tokens/1e6 * p - overhead_hours * r",
+    "break_even_price": "overhead_hours * r / (saved_tokens / 1e6)",
+    "t_embed_s_per_item": 0.016513827554887405,
+    "batch_size": 8,
+    "call_overhead_s": 0.15,
+    "cny_per_usd": 7.1
+  },
+  "families": [
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "saved_items": 103,
+      "tokens_per_item": 28.9,
+      "saved_tokens": 2982,
+      "relocation_ms": 269.4,
+      "overhead_s": 0.306,
+      "overhead_source": "median of order-randomised repeats",
+      "delta_time_s": -3.326,
+      "time_verdict": "incremental_faster",
+      "api_calls_saved": 13,
+      "break_even": {
+        "laptop-cpu": {
+          "usd_per_hour": 0.05,
+          "overhead_cost_usd": 4.25e-06,
+          "break_even_usd_per_million_tokens": 0.0014254318449374818
+        },
+        "cloud-vcpu": {
+          "usd_per_hour": 0.1,
+          "overhead_cost_usd": 8.5e-06,
+          "break_even_usd_per_million_tokens": 0.0028508636898749635
+        },
+        "gpu-endpoint": {
+          "usd_per_hour": 0.5,
+          "overhead_cost_usd": 4.25e-05,
+          "break_even_usd_per_million_tokens": 0.014254318449374817
+        }
+      },
+      "price_verdicts": [
+        {
+          "price": "openai-3-small",
+          "usd_per_million_tokens": 0.02,
+          "saved_usd": 5.963e-05,
+          "net_usd_by_rate": {
+            "laptop-cpu": 5.538e-05,
+            "cloud-vcpu": 5.113e-05,
+            "gpu-endpoint": 1.713e-05
+          }
+        },
+        {
+          "price": "openai-3-large",
+          "usd_per_million_tokens": 0.13,
+          "saved_usd": 0.0003876,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00038335,
+            "cloud-vcpu": 0.0003791,
+            "gpu-endpoint": 0.0003451
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v3",
+          "usd_per_million_tokens": 0.07042,
+          "saved_usd": 0.00020996,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00020571,
+            "cloud-vcpu": 0.00020146,
+            "gpu-endpoint": 0.00016746
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v4",
+          "usd_per_million_tokens": 0.08451,
+          "saved_usd": 0.00025197,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00024772,
+            "cloud-vcpu": 0.00024347,
+            "gpu-endpoint": 0.00020947
+          }
+        },
+        {
+          "price": "bge-m3-hosted",
+          "usd_per_million_tokens": 0.01,
+          "saved_usd": 2.982e-05,
+          "net_usd_by_rate": {
+            "laptop-cpu": 2.557e-05,
+            "cloud-vcpu": 2.132e-05,
+            "gpu-endpoint": -1.268e-05
+          }
+        }
+      ]
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "saved_items": 378,
+      "tokens_per_item": 28.3,
+      "saved_tokens": 10705,
+      "relocation_ms": 7668.0,
+      "overhead_s": 6.373,
+      "overhead_source": "median of order-randomised repeats",
+      "delta_time_s": -6.956,
+      "time_verdict": "incremental_faster",
+      "api_calls_saved": 47,
+      "break_even": {
+        "laptop-cpu": {
+          "usd_per_hour": 0.05,
+          "overhead_cost_usd": 8.852e-05,
+          "break_even_usd_per_million_tokens": 0.008269226081998008
+        },
+        "cloud-vcpu": {
+          "usd_per_hour": 0.1,
+          "overhead_cost_usd": 0.00017704,
+          "break_even_usd_per_million_tokens": 0.016538452163996017
+        },
+        "gpu-endpoint": {
+          "usd_per_hour": 0.5,
+          "overhead_cost_usd": 0.00088521,
+          "break_even_usd_per_million_tokens": 0.08269226081998009
+        }
+      },
+      "price_verdicts": [
+        {
+          "price": "openai-3-small",
+          "usd_per_million_tokens": 0.02,
+          "saved_usd": 0.0002141,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00012558,
+            "cloud-vcpu": 3.706e-05,
+            "gpu-endpoint": -0.00067111
+          }
+        },
+        {
+          "price": "openai-3-large",
+          "usd_per_million_tokens": 0.13,
+          "saved_usd": 0.00139163,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00130311,
+            "cloud-vcpu": 0.00121459,
+            "gpu-endpoint": 0.00050642
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v3",
+          "usd_per_million_tokens": 0.07042,
+          "saved_usd": 0.00075384,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00066531,
+            "cloud-vcpu": 0.00057679,
+            "gpu-endpoint": -0.00013137
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v4",
+          "usd_per_million_tokens": 0.08451,
+          "saved_usd": 0.00090467,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00081615,
+            "cloud-vcpu": 0.00072763,
+            "gpu-endpoint": 1.946e-05
+          }
+        },
+        {
+          "price": "bge-m3-hosted",
+          "usd_per_million_tokens": 0.01,
+          "saved_usd": 0.00010705,
+          "net_usd_by_rate": {
+            "laptop-cpu": 1.853e-05,
+            "cloud-vcpu": -6.999e-05,
+            "gpu-endpoint": -0.00077816
+          }
+        }
+      ]
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "saved_items": 3689,
+      "tokens_per_item": 25.2,
+      "saved_tokens": 92797,
+      "relocation_ms": 6027.8,
+      "overhead_s": 35.145,
+      "overhead_source": "median of order-randomised repeats",
+      "delta_time_s": -94.943,
+      "time_verdict": "incremental_faster",
+      "api_calls_saved": 461,
+      "break_even": {
+        "laptop-cpu": {
+          "usd_per_hour": 0.05,
+          "overhead_cost_usd": 0.00048813,
+          "break_even_usd_per_million_tokens": 0.005260197968103845
+        },
+        "cloud-vcpu": {
+          "usd_per_hour": 0.1,
+          "overhead_cost_usd": 0.00097626,
+          "break_even_usd_per_million_tokens": 0.01052039593620769
+        },
+        "gpu-endpoint": {
+          "usd_per_hour": 0.5,
+          "overhead_cost_usd": 0.00488132,
+          "break_even_usd_per_million_tokens": 0.052601979681038455
+        }
+      },
+      "price_verdicts": [
+        {
+          "price": "openai-3-small",
+          "usd_per_million_tokens": 0.02,
+          "saved_usd": 0.00185595,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00136781,
+            "cloud-vcpu": 0.00087968,
+            "gpu-endpoint": -0.00302537
+          }
+        },
+        {
+          "price": "openai-3-large",
+          "usd_per_million_tokens": 0.13,
+          "saved_usd": 0.01206364,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.01157551,
+            "cloud-vcpu": 0.01108738,
+            "gpu-endpoint": 0.00718232
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v3",
+          "usd_per_million_tokens": 0.07042,
+          "saved_usd": 0.00653478,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00604665,
+            "cloud-vcpu": 0.00555852,
+            "gpu-endpoint": 0.00165346
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v4",
+          "usd_per_million_tokens": 0.08451,
+          "saved_usd": 0.0078423,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00735416,
+            "cloud-vcpu": 0.00686603,
+            "gpu-endpoint": 0.00296098
+          }
+        },
+        {
+          "price": "bge-m3-hosted",
+          "usd_per_million_tokens": 0.01,
+          "saved_usd": 0.00092797,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00043984,
+            "cloud-vcpu": -4.829e-05,
+            "gpu-endpoint": -0.00395335
+          }
+        }
+      ]
+    },
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "saved_items": 330,
+      "tokens_per_item": 43.3,
+      "saved_tokens": 14284,
+      "relocation_ms": 2.6,
+      "overhead_s": -0.047,
+      "overhead_source": "median of order-randomised repeats",
+      "delta_time_s": -11.684,
+      "time_verdict": "incremental_faster",
+      "api_calls_saved": 41,
+      "break_even": {
+        "laptop-cpu": {
+          "usd_per_hour": 0.05,
+          "overhead_cost_usd": -6.5e-07,
+          "break_even_usd_per_million_tokens": -4.5700314571057455e-05
+        },
+        "cloud-vcpu": {
+          "usd_per_hour": 0.1,
+          "overhead_cost_usd": -1.31e-06,
+          "break_even_usd_per_million_tokens": -9.140062914211491e-05
+        },
+        "gpu-endpoint": {
+          "usd_per_hour": 0.5,
+          "overhead_cost_usd": -6.53e-06,
+          "break_even_usd_per_million_tokens": -0.0004570031457105745
+        }
+      },
+      "price_verdicts": [
+        {
+          "price": "openai-3-small",
+          "usd_per_million_tokens": 0.02,
+          "saved_usd": 0.00028568,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00028633,
+            "cloud-vcpu": 0.00028698,
+            "gpu-endpoint": 0.00029221
+          }
+        },
+        {
+          "price": "openai-3-large",
+          "usd_per_million_tokens": 0.13,
+          "saved_usd": 0.0018569,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00185756,
+            "cloud-vcpu": 0.00185821,
+            "gpu-endpoint": 0.00186343
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v3",
+          "usd_per_million_tokens": 0.07042,
+          "saved_usd": 0.00100587,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00100652,
+            "cloud-vcpu": 0.00100718,
+            "gpu-endpoint": 0.0010124
+          }
+        },
+        {
+          "price": "qwen-text-embedding-v4",
+          "usd_per_million_tokens": 0.08451,
+          "saved_usd": 0.00120713,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00120778,
+            "cloud-vcpu": 0.00120844,
+            "gpu-endpoint": 0.00121366
+          }
+        },
+        {
+          "price": "bge-m3-hosted",
+          "usd_per_million_tokens": 0.01,
+          "saved_usd": 0.00014284,
+          "net_usd_by_rate": {
+            "laptop-cpu": 0.00014349,
+            "cloud-vcpu": 0.00014414,
+            "gpu-endpoint": 0.00014937
+          }
+        }
+      ]
+    }
+  ],
+  "aggregate": {
+    "saved_items": 4500,
+    "saved_tokens": 120768,
+    "overhead_s": 41.777,
+    "delta_time_s": -32.535,
+    "break_even_usd_per_million_tokens": {
+      "laptop-cpu": 0.004804551794441501,
+      "cloud-vcpu": 0.009609103588883002,
+      "gpu-endpoint": 0.04804551794441501
+    },
+    "cheapest_published_price": 0.01,
+    "most_expensive_published_price": 0.13
+  },
+  "baseline_rate": 0.05,
+  "caveats": [
+    "Published prices are list prices per input token; batching discounts, retries, rate limits and storage are excluded.",
+    "Compute rates cover the machine, not engineering time, and a server that stays up for other work does not attribute its idle hours to this comparison.",
+    "Token counts come from the bge-m3 tokenizer on the parsed chunks, so a different vendor tokenizer will move saved_tokens by its own ratio."
+  ]
+}

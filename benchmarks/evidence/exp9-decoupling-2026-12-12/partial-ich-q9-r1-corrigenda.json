@@ -1,0 +1,1471 @@
+{
+  "family": "ich-q9-r1-corrigenda",
+  "title": "Quality Risk Management Q9(R1)",
+  "chunks": 348,
+  "pages": 29,
+  "queries": {
+    "structural": 14,
+    "content": 83
+  },
+  "arms": {
+    "A": {
+      "index_seconds": 8.93,
+      "vectors_embedded": 348,
+      "dimensions": 1024,
+      "bytes": 1425408,
+      "late_truncated_sections": 0
+    },
+    "B": {
+      "index_seconds": 9.46,
+      "vectors_embedded": 348,
+      "dimensions": 1024,
+      "bytes": 1425408,
+      "late_truncated_sections": 0
+    },
+    "C": {
+      "index_seconds": 3.87,
+      "vectors_embedded": 25,
+      "dimensions": 1024,
+      "bytes": 1425408,
+      "late_truncated_sections": 0
+    },
+    "D": {
+      "index_seconds": 2.0,
+      "vectors_embedded": 348,
+      "dimensions": 1024,
+      "bytes": 2850816,
+      "late_truncated_sections": 0
+    },
+    "E": {
+      "index_seconds": 0.0,
+      "vectors_embedded": 0,
+      "dimensions": 1024,
+      "bytes": 2850816,
+      "note": "shares D's vectors; adds query-time expansion only"
+    }
+  },
+  "quality": {
+    "A": {
+      "recall_at_4": 0.8452286545070049,
+      "chunk_recall_at_4": 0.7851829876305142,
+      "n": 97,
+      "query_ms": 0.07
+    },
+    "B": {
+      "recall_at_4": 0.9258524980174465,
+      "chunk_recall_at_4": 0.8010405994904992,
+      "n": 97,
+      "query_ms": 0.069
+    },
+    "C": {
+      "recall_at_4": 0.5059476605868358,
+      "chunk_recall_at_4": 0.12623962572323472,
+      "n": 97,
+      "query_ms": 0.069
+    },
+    "D": {
+      "recall_at_4": 0.8357123975680677,
+      "chunk_recall_at_4": 0.7246366473152055,
+      "n": 97,
+      "query_ms": 0.071
+    },
+    "E": {
+      "recall_at_4": 0.796193497224425,
+      "chunk_recall_at_4": 0.6587268125909378,
+      "n": 97,
+      "query_ms": 0.355
+    }
+  },
+  "quality_by_kind": {
+    "A": {
+      "structural": 0.1419,
+      "content": 0.9639
+    },
+    "B": {
+      "structural": 0.8434,
+      "content": 0.9398
+    },
+    "C": {
+      "structural": 0.6484,
+      "content": 0.4819
+    },
+    "D": {
+      "structural": 0.8617,
+      "content": 0.8313
+    },
+    "E": {
+      "structural": 0.9451,
+      "content": 0.7711
+    }
+  },
+  "h1_non_inferiority": {
+    "comparison": "D minus B (paired page Recall@4)",
+    "n": 97,
+    "mean_delta": -0.0901,
+    "ci95": [
+      -0.152,
+      -0.0342
+    ],
+    "non_inferior": false,
+    "margin": 0.05
+  },
+  "fusion_sweep": [
+    {
+      "weight": 0.25,
+      "recall_at_4": 0.8779,
+      "structural": 0.511,
+      "content": 0.9398,
+      "mean_delta_vs_b": -0.048,
+      "ci95": [
+        -0.1011,
+        0.0052
+      ],
+      "non_inferior": false
+    },
+    {
+      "weight": 0.5,
+      "recall_at_4": 0.8357,
+      "structural": 0.8617,
+      "content": 0.8313,
+      "mean_delta_vs_b": -0.0901,
+      "ci95": [
+        -0.1519,
+        -0.0326
+      ],
+      "non_inferior": false
+    },
+    {
+      "weight": 0.75,
+      "recall_at_4": 0.755,
+      "structural": 0.9451,
+      "content": 0.7229,
+      "mean_delta_vs_b": -0.1709,
+      "ci95": [
+        -0.2526,
+        -0.0928
+      ],
+      "non_inferior": false
+    },
+    {
+      "weight": 1.0,
+      "recall_at_4": 0.7042,
+      "structural": 0.9505,
+      "content": 0.6627,
+      "mean_delta_vs_b": -0.2216,
+      "ci95": [
+        -0.3144,
+        -0.134
+      ],
+      "non_inferior": false
+    },
+    {
+      "weight": 1.5,
+      "recall_at_4": 0.5805,
+      "structural": 0.9505,
+      "content": 0.5181,
+      "mean_delta_vs_b": -0.3454,
+      "ci95": [
+        -0.4433,
+        -0.2474
+      ],
+      "non_inferior": false
+    }
+  ],
+  "mutations": [
+    {
+      "kind": "heading_rename",
+      "description": "section '5.3 Managing and Minimizing Subjectivity' renamed to '5.3 Managing and Minimizing Subjectivity (revised scope)', body text unchanged",
+      "targets": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7"
+      ],
+      "gold_semantic": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7"
+      ],
+      "gold_citation": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7"
+      ],
+      "gold_representation": {
+        "A": [],
+        "B": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "C": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "D": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "E": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ]
+      },
+      "notes": {
+        "section": "5. RISK MANAGEMENT METHODOLOGY > 5.3 Managing and Minimizing Subjectivity",
+        "chunks": 18,
+        "content_hash_stable": true
+      },
+      "per_arm": {
+        "B": {
+          "kind": "heading_rename",
+          "semantic_gold": 18,
+          "representation_gold": 18,
+          "content_recomputed": 18,
+          "context_recomputed": 0,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.9206978588421887,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "heading_rename",
+          "semantic_gold": 18,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0,
+          "stale_reuse": 18,
+          "amplification": 0.0,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0755,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "heading_rename",
+          "semantic_gold": 18,
+          "representation_gold": 18,
+          "content_recomputed": 18,
+          "context_recomputed": 0,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 1,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 19.111,
+          "recall_at_4": 0.281786941580756,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6389,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "heading_rename",
+          "semantic_gold": 18,
+          "representation_gold": 18,
+          "content_recomputed": 0,
+          "context_recomputed": 18,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8408670367433254,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0798,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "heading_rename",
+          "semantic_gold": 18,
+          "representation_gold": 18,
+          "content_recomputed": 0,
+          "context_recomputed": 18,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.816812053925456,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1039,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "representation blind spot: body text identical, subject changed"
+    },
+    {
+      "kind": "section_move",
+      "description": "section '5.3 Managing and Minimizing Subjectivity' moved under '4. GENERAL QUALITY RISK MANAGEMENT PROCESS'",
+      "targets": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7"
+      ],
+      "gold_semantic": [],
+      "gold_citation": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7"
+      ],
+      "gold_representation": {
+        "A": [],
+        "B": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "C": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "D": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ],
+        "E": [
+          "000139:daa15db44fcb",
+          "000140:73ba3768adf1",
+          "000141:e8949ba689e5",
+          "000142:026ed82c4fff",
+          "000143:3a69e56ee725",
+          "000144:80d64ef9087d",
+          "000145:2ad938aa49a2",
+          "000146:7393a65f9aa2",
+          "000147:68ede28fa3e1",
+          "000148:5f9c18271033",
+          "000149:3a69e56ee725",
+          "000150:87f883d49626",
+          "000151:f465df207e81",
+          "000152:c5ba533df27e",
+          "000153:254ecf48160b",
+          "000154:b5a31a4faaf8",
+          "000155:47ef8864fadb",
+          "000156:214211fcd5c7"
+        ]
+      },
+      "notes": {
+        "from": "5. RISK MANAGEMENT METHODOLOGY > 5.3 Managing and Minimizing Subjectivity",
+        "to": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+        "chunks": 18
+      },
+      "per_arm": {
+        "B": {
+          "kind": "section_move",
+          "semantic_gold": 0,
+          "representation_gold": 18,
+          "content_recomputed": 18,
+          "context_recomputed": 0,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.9206978588421887,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "section_move",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0755,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "section_move",
+          "semantic_gold": 0,
+          "representation_gold": 18,
+          "content_recomputed": 18,
+          "context_recomputed": 0,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 1,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.281786941580756,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6389,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "section_move",
+          "semantic_gold": 0,
+          "representation_gold": 18,
+          "content_recomputed": 0,
+          "context_recomputed": 18,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.8408670367433254,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0798,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "section_move",
+          "semantic_gold": 0,
+          "representation_gold": 18,
+          "content_recomputed": 0,
+          "context_recomputed": 18,
+          "vectors_recomputed": 18,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.796193497224425,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1245,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "citation drift without semantic change"
+    },
+    {
+      "kind": "unit_change",
+      "description": "'shall' rewritten as 'may' in 2 chunks",
+      "targets": [
+        "000014:2a52b6b657a3",
+        "000138:4ab7db80de95"
+      ],
+      "gold_semantic": [
+        "000014:2a52b6b657a3",
+        "000138:4ab7db80de95"
+      ],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [
+          "000014:2a52b6b657a3",
+          "000138:4ab7db80de95"
+        ],
+        "B": [
+          "000014:2a52b6b657a3",
+          "000138:4ab7db80de95"
+        ],
+        "C": [
+          "000007:6fc2cbe07601",
+          "000008:218238347027",
+          "000009:1c0d710f1187",
+          "000010:525afa0f48f6",
+          "000011:3db7f60f45d4",
+          "000012:527273dc72bd",
+          "000013:3bd8515b596b",
+          "000014:2a52b6b657a3",
+          "000132:6ee748ada48c",
+          "000133:e9ef995343f3",
+          "000134:255d3944c5f3",
+          "000135:658325b1f32c",
+          "000136:3a69e56ee725",
+          "000137:a273ec8c36b1",
+          "000138:4ab7db80de95"
+        ],
+        "D": [
+          "000014:2a52b6b657a3",
+          "000138:4ab7db80de95"
+        ],
+        "E": [
+          "000014:2a52b6b657a3",
+          "000138:4ab7db80de95"
+        ]
+      },
+      "notes": {
+        "old": "shall",
+        "new": "may",
+        "chunks": 2
+      },
+      "per_arm": {
+        "B": {
+          "kind": "unit_change",
+          "semantic_gold": 2,
+          "representation_gold": 2,
+          "content_recomputed": 2,
+          "context_recomputed": 0,
+          "vectors_recomputed": 2,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "unit_change",
+          "semantic_gold": 2,
+          "representation_gold": 2,
+          "content_recomputed": 2,
+          "context_recomputed": 0,
+          "vectors_recomputed": 2,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "unit_change",
+          "semantic_gold": 2,
+          "representation_gold": 15,
+          "content_recomputed": 15,
+          "context_recomputed": 0,
+          "vectors_recomputed": 15,
+          "sections_recomputed": 2,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 172.0,
+          "recall_at_4": 0.31958762886597936,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6063,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "unit_change",
+          "semantic_gold": 2,
+          "representation_gold": 2,
+          "content_recomputed": 2,
+          "context_recomputed": 0,
+          "vectors_recomputed": 2,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8357123975680677,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0901,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "unit_change",
+          "semantic_gold": 2,
+          "representation_gold": 2,
+          "content_recomputed": 2,
+          "context_recomputed": 0,
+          "vectors_recomputed": 2,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.796193497224425,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1297,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "measurement semantics change with the text"
+    },
+    {
+      "kind": "term_redefine",
+      "description": "'Guideline' redefined in its definition chunk, 29 chunks use it",
+      "targets": [
+        "000003:85511721dfe9"
+      ],
+      "gold_semantic": [
+        "000003:85511721dfe9",
+        "000015:de13987df96e",
+        "000051:3a69e56ee725",
+        "000066:3a69e56ee725",
+        "000075:3a69e56ee725",
+        "000082:3a69e56ee725",
+        "000101:3a69e56ee725",
+        "000107:3a69e56ee725",
+        "000114:3a69e56ee725",
+        "000120:3a69e56ee725",
+        "000127:3a69e56ee725",
+        "000136:3a69e56ee725",
+        "000143:3a69e56ee725",
+        "000149:3a69e56ee725",
+        "000160:3a69e56ee725",
+        "000188:3a69e56ee725",
+        "000209:06e8123865a1",
+        "000211:3a69e56ee725",
+        "000215:3a69e56ee725",
+        "000229:3a69e56ee725",
+        "000240:3a69e56ee725",
+        "000254:3a69e56ee725",
+        "000259:3a69e56ee725",
+        "000272:3a69e56ee725",
+        "000284:3a69e56ee725",
+        "000293:3a69e56ee725",
+        "000312:3a69e56ee725",
+        "000328:3a69e56ee725",
+        "000344:3a69e56ee725"
+      ],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [
+          "000003:85511721dfe9"
+        ],
+        "B": [
+          "000003:85511721dfe9"
+        ],
+        "C": [
+          "000001:7c6119acb9ca",
+          "000002:ec846c7401e5",
+          "000003:85511721dfe9",
+          "000015:de13987df96e",
+          "000016:b892f2e77675",
+          "000017:e058d0ab6d6a",
+          "000018:c2b69b861bfa",
+          "000019:c6529ca3adaf",
+          "000020:4842d17eb7a5",
+          "000021:6f9be1d72ee7",
+          "000022:b27edbeae8d4",
+          "000023:857bf718f270",
+          "000024:d20423501566",
+          "000025:2bf73bd5624e",
+          "000026:0796693597f2",
+          "000027:86ac2b60fbf1",
+          "000028:0daa3cfd58d2",
+          "000029:61758b292ad8",
+          "000030:b615b1e27533",
+          "000031:2e3149d19c05",
+          "000032:66f1c798becd",
+          "000033:446910e55232",
+          "000034:c63ad18c52d5",
+          "000035:a0d5e01a6ca5",
+          "000036:bb6ef432d64a",
+          "000037:50181194f2e3",
+          "000038:6e18881b417b",
+          "000039:abea8cfd700b",
+          "000040:269172b98375",
+          "000041:e4e37d6927a2",
+          "000042:7fbd7a154eff",
+          "000043:1ce1e2456138",
+          "000044:f64a575417c0",
+          "000045:b7a20379e12f",
+          "000046:68b95c3dc49c",
+          "000047:992007a544c5",
+          "000048:15d610c0b40d",
+          "000049:3077d4c7038c",
+          "000050:e9c0ba080157",
+          "000051:3a69e56ee725",
+          "000052:695814badbd2",
+          "000053:be9bf9dc0c6b",
+          "000054:cb9f61e24cf4",
+          "000055:8458db223e48",
+          "000056:75f79346e8a8",
+          "000057:4a4cccd74cf4",
+          "000058:e446e10a26fd",
+          "000059:6c6f2cec3e7b",
+          "000060:b972d3c8168d",
+          "000061:970385799de5",
+          "000062:fbaf26f97998",
+          "000063:6748947a8768",
+          "000064:c97310604a3b",
+          "000065:d63bd9a826af",
+          "000066:3a69e56ee725"
+        ],
+        "D": [
+          "000003:85511721dfe9"
+        ],
+        "E": [
+          "000003:85511721dfe9"
+        ]
+      },
+      "notes": {
+        "term": "Guideline",
+        "dependents": 29,
+        "edited_chunks": 1
+      },
+      "per_arm": {
+        "B": {
+          "kind": "term_redefine",
+          "semantic_gold": 29,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0345,
+          "stale_reuse": 28,
+          "amplification": 0.034,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "term_redefine",
+          "semantic_gold": 29,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0345,
+          "stale_reuse": 28,
+          "amplification": 0.034,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "term_redefine",
+          "semantic_gold": 29,
+          "representation_gold": 55,
+          "content_recomputed": 55,
+          "context_recomputed": 0,
+          "vectors_recomputed": 55,
+          "sections_recomputed": 1,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 11.862,
+          "recall_at_4": 0.27835051546391754,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6475,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "term_redefine",
+          "semantic_gold": 29,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0345,
+          "stale_reuse": 28,
+          "amplification": 0.034,
+          "recall_at_4": 0.8357123975680677,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0901,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "term_redefine",
+          "semantic_gold": 29,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0345,
+          "stale_reuse": 28,
+          "amplification": 0.034,
+          "recall_at_4": 0.796193497224425,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1297,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "dependency staleness with untouched dependents"
+    },
+    {
+      "kind": "xref_replace",
+      "description": "reference to section 5.1 retargeted to 5.2",
+      "targets": [
+        "000134:255d3944c5f3"
+      ],
+      "gold_semantic": [
+        "000134:255d3944c5f3"
+      ],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [
+          "000134:255d3944c5f3"
+        ],
+        "B": [
+          "000134:255d3944c5f3"
+        ],
+        "C": [
+          "000132:6ee748ada48c",
+          "000133:e9ef995343f3",
+          "000134:255d3944c5f3",
+          "000135:658325b1f32c",
+          "000136:3a69e56ee725",
+          "000137:a273ec8c36b1",
+          "000138:4ab7db80de95"
+        ],
+        "D": [
+          "000134:255d3944c5f3"
+        ],
+        "E": [
+          "000134:255d3944c5f3"
+        ]
+      },
+      "notes": {
+        "from": "5.1",
+        "to": "5.2"
+      },
+      "per_arm": {
+        "B": {
+          "kind": "xref_replace",
+          "semantic_gold": 1,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "xref_replace",
+          "semantic_gold": 1,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "xref_replace",
+          "semantic_gold": 1,
+          "representation_gold": 7,
+          "content_recomputed": 7,
+          "context_recomputed": 0,
+          "vectors_recomputed": 7,
+          "sections_recomputed": 1,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 344.0,
+          "recall_at_4": 0.30927835051546393,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6166,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "xref_replace",
+          "semantic_gold": 1,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8357123975680677,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0901,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "xref_replace",
+          "semantic_gold": 1,
+          "representation_gold": 1,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 1.0,
+          "recall_at_4": 0.8065027755749404,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1193,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "reference target changes, evidence set moves"
+    },
+    {
+      "kind": "exception_add",
+      "description": "narrowing exception inserted into '5.3 Managing and Minimizing Subjectivity'",
+      "targets": [],
+      "gold_semantic": [
+        "000139:daa15db44fcb",
+        "000140:73ba3768adf1",
+        "000141:e8949ba689e5",
+        "000142:026ed82c4fff",
+        "000143:3a69e56ee725",
+        "000144:80d64ef9087d",
+        "000145:2ad938aa49a2",
+        "000146:7393a65f9aa2",
+        "000147:68ede28fa3e1",
+        "000148:5f9c18271033",
+        "000149:3a69e56ee725",
+        "000150:87f883d49626",
+        "000151:f465df207e81",
+        "000152:c5ba533df27e",
+        "000153:254ecf48160b",
+        "000154:b5a31a4faaf8",
+        "000155:47ef8864fadb",
+        "000156:214211fcd5c7",
+        "000157:000000000000"
+      ],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [],
+        "B": [],
+        "C": [],
+        "D": [],
+        "E": []
+      },
+      "notes": {
+        "section": "5. RISK MANAGEMENT METHODOLOGY > 5.3 Managing and Minimizing Subjectivity",
+        "narrowed_chunks": 19
+      },
+      "per_arm": {
+        "B": {
+          "kind": "exception_add",
+          "semantic_gold": 19,
+          "representation_gold": 0,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0526,
+          "stale_reuse": 18,
+          "amplification": 0.053,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "exception_add",
+          "semantic_gold": 19,
+          "representation_gold": 0,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0526,
+          "stale_reuse": 18,
+          "amplification": 0.053,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "exception_add",
+          "semantic_gold": 19,
+          "representation_gold": 0,
+          "content_recomputed": 19,
+          "context_recomputed": 0,
+          "vectors_recomputed": 19,
+          "sections_recomputed": 1,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 18.158,
+          "recall_at_4": 0.281786941580756,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6441,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "exception_add",
+          "semantic_gold": 19,
+          "representation_gold": 0,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0526,
+          "stale_reuse": 18,
+          "amplification": 0.053,
+          "recall_at_4": 0.8357123975680677,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0901,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "exception_add",
+          "semantic_gold": 19,
+          "representation_gold": 0,
+          "content_recomputed": 1,
+          "context_recomputed": 0,
+          "vectors_recomputed": 1,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0526,
+          "stale_reuse": 18,
+          "amplification": 0.053,
+          "recall_at_4": 0.796193497224425,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1297,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "scope narrows without editing the narrowed rules"
+    },
+    {
+      "kind": "evidence_retract",
+      "description": "chunk on page 11 retracted; the rest of '5. RISK MANAGEMENT METHODOLOGY' is now unsupported",
+      "targets": [],
+      "gold_semantic": [
+        "000117:6a837bca37bb",
+        "000118:7ea239a82663",
+        "000119:b748b4ebf537"
+      ],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [],
+        "B": [],
+        "C": [],
+        "D": [],
+        "E": []
+      },
+      "notes": {
+        "retracted_page": 11,
+        "retracted_chars": 656,
+        "orphaned_chunks": 3
+      },
+      "per_arm": {
+        "B": {
+          "kind": "evidence_retract",
+          "semantic_gold": 3,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0,
+          "stale_reuse": 3,
+          "amplification": 0.0,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "evidence_retract",
+          "semantic_gold": 3,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0,
+          "stale_reuse": 3,
+          "amplification": 0.0,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "evidence_retract",
+          "semantic_gold": 3,
+          "representation_gold": 0,
+          "content_recomputed": 4,
+          "context_recomputed": 0,
+          "vectors_recomputed": 4,
+          "sections_recomputed": 1,
+          "semantic_recall": 1.0,
+          "stale_reuse": 0,
+          "amplification": 114.333,
+          "recall_at_4": 0.27835051546391754,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6475,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "evidence_retract",
+          "semantic_gold": 3,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0,
+          "stale_reuse": 3,
+          "amplification": 0.0,
+          "recall_at_4": 0.8460216759185832,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0798,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "evidence_retract",
+          "semantic_gold": 3,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": 0.0,
+          "stale_reuse": 3,
+          "amplification": 0.0,
+          "recall_at_4": 0.7910388580491673,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1348,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "support disappears, wording stays"
+    },
+    {
+      "kind": "scheduled_effect",
+      "description": "section 'Q9' becomes effective 2027-01-01",
+      "targets": [
+        "000004:6fc2cbe07601",
+        "000005:07d264e0ac2f",
+        "000006:2572398bccf7"
+      ],
+      "gold_semantic": [],
+      "gold_citation": [],
+      "gold_representation": {
+        "A": [],
+        "B": [],
+        "C": [],
+        "D": [],
+        "E": []
+      },
+      "notes": {
+        "section": "Q9(R1) > Q9",
+        "chunks": 3,
+        "valid_from": "2027-01-01"
+      },
+      "per_arm": {
+        "B": {
+          "kind": "scheduled_effect",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.9258524980174465,
+          "delta_vs_b_rebuild": null,
+          "queries": 97
+        },
+        "A": {
+          "kind": "scheduled_effect",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.8452286545070049,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0806,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "C": {
+          "kind": "scheduled_effect",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.27835051546391754,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.6475,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "D": {
+          "kind": "scheduled_effect",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.8357123975680677,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.0901,
+            "n": 97
+          },
+          "queries": 97
+        },
+        "E": {
+          "kind": "scheduled_effect",
+          "semantic_gold": 0,
+          "representation_gold": 0,
+          "content_recomputed": 0,
+          "context_recomputed": 0,
+          "vectors_recomputed": 0,
+          "sections_recomputed": 0,
+          "semantic_recall": null,
+          "stale_reuse": 0,
+          "amplification": null,
+          "recall_at_4": 0.796193497224425,
+          "delta_vs_b_rebuild": {
+            "mean_delta": -0.1297,
+            "n": 97
+          },
+          "queries": 97
+        }
+      },
+      "purpose": "temporal validity moves, content does not"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "experiment": "exp9-decoupling-corpus",
+  "status": "draft_only",
+  "formal_truth": false,
+  "parser": "PyMuPDF fallback (Docling disabled)",
+  "source_fixture": "benchmarks/fixtures/livingdocbench-acquired-batch-2026-12-08.json",
+  "families": [
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "title": "Digital Identity Guidelines",
+      "publisher": "NIST",
+      "editions": [
+        {
+          "edition": "SP 800-63-3",
+          "pdf_sha256": "915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a",
+          "pdf_bytes": 1599268,
+          "physical_pages": 76,
+          "chunks": 1187,
+          "chars": 147816,
+          "sections": 44,
+          "pages_covered": 76,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/nist-sp800-63-digital-identity__sp-800-63-3.jsonl.gz"
+        },
+        {
+          "edition": "SP 800-63-4",
+          "pdf_sha256": "2f5b107de218a0fc3fe7f7e91b2ece5babb001eda5745b7c568a3cc876002f2d",
+          "pdf_bytes": 858054,
+          "physical_pages": 96,
+          "chunks": 1645,
+          "chars": 191762,
+          "sections": 69,
+          "pages_covered": 96,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/nist-sp800-63-digital-identity__sp-800-63-4.jsonl.gz"
+        }
+      ]
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "title": "Security and Privacy Controls",
+      "publisher": "NIST",
+      "editions": [
+        {
+          "edition": "SP 800-53 Rev. 4",
+          "pdf_sha256": "e6f8a1aae41168f4ec9edc5b34aee0a21f2c888c78bf1de33e6ec63a0209db4e",
+          "pdf_bytes": 5301858,
+          "physical_pages": 463,
+          "chunks": 12807,
+          "chars": 1486948,
+          "sections": 865,
+          "pages_covered": 463,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/nist-sp800-53-controls__sp-800-53-rev.-4.jsonl.gz"
+        },
+        {
+          "edition": "SP 800-53 Rev. 5",
+          "pdf_sha256": "fc63bcd61715d0181dd8e85998b1e6201ae3515fc6626102101cab1841e11ec6",
+          "pdf_bytes": 6073678,
+          "physical_pages": 492,
+          "chunks": 13459,
+          "chars": 1535053,
+          "sections": 420,
+          "pages_covered": 492,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/nist-sp800-53-controls__sp-800-53-rev.-5.jsonl.gz"
+        }
+      ]
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "title": "RISC-V Instruction Set Manual Volume I",
+      "publisher": "RISC-V International",
+      "editions": [
+        {
+          "edition": "20240411",
+          "pdf_sha256": "82f88088f1a159062f0dee6b8fc1f43afb9c889d6eea69083c21f1e79f55d83d",
+          "pdf_bytes": 4667447,
+          "physical_pages": 670,
+          "chunks": 12196,
+          "chars": 1172767,
+          "sections": 978,
+          "pages_covered": 669,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/riscv-isa-unprivileged__20240411.jsonl.gz"
+        },
+        {
+          "edition": "20260120",
+          "pdf_sha256": "06bb3c23074f72060a0ec061a80933af948cae7ceafdcd9d1fe177b05fd150bc",
+          "pdf_bytes": 4580174,
+          "physical_pages": 696,
+          "chunks": 16477,
+          "chars": 1311327,
+          "sections": 1095,
+          "pages_covered": 695,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/riscv-isa-unprivileged__20260120.jsonl.gz"
+        }
+      ]
+    },
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "title": "Quality Risk Management Q9(R1)",
+      "publisher": "International Council for Harmonisation",
+      "editions": [
+        {
+          "edition": "Step 4, 26 January 2023 corrigendum",
+          "pdf_sha256": "007a97272eec44c763d8e7c586212df8a7ad91a5ed403899ec90d66cfce057cc",
+          "pdf_bytes": 591282,
+          "physical_pages": 29,
+          "chunks": 349,
+          "chars": 69295,
+          "sections": 20,
+          "pages_covered": 29,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/ich-q9-r1-corrigenda__step-4,-26-january-2023-corrigendum.jsonl.gz"
+        },
+        {
+          "edition": "Step 4, 15 January 2025 corrigendum",
+          "pdf_sha256": "0151ff27d3d8d213626acd04f0884cc15eb86458208240e9bee01d8527fc0b85",
+          "pdf_bytes": 630574,
+          "physical_pages": 29,
+          "chunks": 348,
+          "chars": 69365,
+          "sections": 20,
+          "pages_covered": 29,
+          "cache": "benchmarks/evidence/exp9-decoupling-2026-12-12/corpus/ich-q9-r1-corrigenda__step-4,-15-january-2025-corrigendum.jsonl.gz"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "families": 4,
+    "chunks": 58468,
+    "chars": 5984333
+  }
+}

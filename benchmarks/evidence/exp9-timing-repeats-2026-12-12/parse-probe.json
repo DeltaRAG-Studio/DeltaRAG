@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "experiment": "exp9-parse-probe",
+  "status": "draft_only",
+  "formal_truth": false,
+  "repeats": 2,
+  "families": [
+    {
+      "family": "nist-sp800-53-controls",
+      "pages": 492,
+      "seconds": {
+        "no_previous": [
+          17.948,
+          18.003
+        ],
+        "fingerprints": [
+          17.947,
+          18.0
+        ],
+        "fingerprints_and_chunks": [
+          17.969,
+          18.025
+        ]
+      },
+      "median": {
+        "no_previous": 18.003,
+        "fingerprints": 18.0,
+        "fingerprints_and_chunks": 18.025
+      },
+      "ratio_vs_no_previous": {
+        "no_previous": 1.0,
+        "fingerprints": 1.0,
+        "fingerprints_and_chunks": 1.001
+      }
+    },
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "pages": 96,
+      "seconds": {
+        "no_previous": [
+          2.44,
+          2.442
+        ],
+        "fingerprints": [
+          2.389,
+          2.407
+        ],
+        "fingerprints_and_chunks": [
+          2.39,
+          2.415
+        ]
+      },
+      "median": {
+        "no_previous": 2.442,
+        "fingerprints": 2.407,
+        "fingerprints_and_chunks": 2.415
+      },
+      "ratio_vs_no_previous": {
+        "no_previous": 1.0,
+        "fingerprints": 0.986,
+        "fingerprints_and_chunks": 0.989
+      }
+    }
+  ]
+}

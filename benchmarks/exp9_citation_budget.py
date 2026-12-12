@@ -53,14 +53,15 @@ def _budget(family: dict) -> dict:
     # Everything outside embedding, incremental minus rebuild.
     overhead_ms = ((incremental["wall_ms"] - incremental_t["embed_ms"])
                    - (rebuild["wall_ms"] - rebuild_t["embed_ms"]))
-    # Rebuild pays c for every v2 item, incremental pays c for the surviving subset. The
-    # multiplier k at which the two walls meet, with c measured from the mock embedder. A
-    # non-positive overhead means incremental is already cheaper before embedding is priced in,
+    # How many times the *measured mock* per-item embedding time has to be paid before the two
+    # walls meet. This is a dimensionless time ratio, not a price: a provider bills per token and
+    # batches requests, so the economic question is answered in `exp9_cost_model.py` instead.
+    # A non-positive overhead means incremental is already cheaper before embedding is priced in,
     # so no multiplier is needed; record it as 0 rather than a negative ratio.
     always_wins = overhead_ms <= 0
-    break_even = (0.0 if always_wins
-                  else overhead_ms / (per_item_ms * saved_items)
-                  if saved_items > 0 and per_item_ms > 0 else None)
+    mock_time_multiplier = (0.0 if always_wins
+                            else overhead_ms / (per_item_ms * saved_items)
+                            if saved_items > 0 and per_item_ms > 0 else None)
     return {
         "family": family["family"],
         "publisher": family["publisher"],
@@ -84,10 +85,19 @@ def _budget(family: dict) -> dict:
             "extra_parse": round(extra_parse_ms, 1),
             "saved_embed": round(saved_embed_ms, 1),
             "non_embedding_overhead": round(overhead_ms, 1),
+            "commit_delta": round(incremental_t["commit_ms"] - rebuild_t["commit_ms"], 1),
             "wall_delta": round(incremental["wall_ms"] - rebuild["wall_ms"], 1),
         },
         "embed_ms_per_item": round(per_item_ms, 4),
-        "break_even_embed_multiplier": round(break_even, 2) if break_even is not None else None,
+        "break_even_mock_time_multiplier": (round(mock_time_multiplier, 2)
+                                            if mock_time_multiplier is not None else None),
+        "parse_delta_attribution": {
+            "status": "not established",
+            "reason": ("parse_ms times only the new file, and the incremental arm takes the old "
+                       "structure from stored lineage, so it never re-reads the previous edition; "
+                       "see exp9_timing_repeats.py for order-controlled repeats"),
+            "observed_parse_delta_ms": round(extra_parse_ms, 1),
+        },
         "incremental_cheaper_without_embed_pricing": always_wins,
         "all_arms_parity": bool(family["parity_ok"]),
         "safety_checks": [family["safety_checks_passed"], family["safety_checks_total"]],
@@ -102,8 +112,8 @@ def analyse(evidence: dict) -> dict:
     largest = max(families, key=lambda row: row["reused_chunks"])
     if reused != evidence["aggregate"]["total_exact_reused_chunks"]:
         raise ValueError("Recorded aggregate reuse does not match the family rows")
-    break_evens = [row["break_even_embed_multiplier"] for row in families
-                   if row["break_even_embed_multiplier"] is not None]
+    break_evens = [row["break_even_mock_time_multiplier"] for row in families
+                   if row["break_even_mock_time_multiplier"] is not None]
     return {
         "schema_version": 1,
         "experiment": "exp9-citation-budget (analysis of Exp 7A)",
@@ -131,7 +141,8 @@ def analyse(evidence: dict) -> dict:
             "total_extra_parse_ms": round(sum(row["timings_ms"]["extra_parse"] for row in families), 1),
             "total_saved_embed_ms": round(sum(row["timings_ms"]["saved_embed"] for row in families), 1),
             "total_wall_delta_ms": round(sum(row["timings_ms"]["wall_delta"] for row in families), 1),
-            "break_even_multiplier_range": [min(break_evens), max(break_evens)] if break_evens else None,
+            "mock_time_multiplier_range": [min(break_evens), max(break_evens)]
+            if break_evens else None,
             "all_arms_parity": all(row["all_arms_parity"] for row in families),
         },
         "reading": [
@@ -143,11 +154,15 @@ def analyse(evidence: dict) -> dict:
              "matched across editions. Every reuse decision therefore sits at chunk level, which "
              "is why relocation rather than page skipping sets the cost."),
             ("Relocation is small in absolute terms (14.0 s over 2,551 pages, 6.0 s of it on the "
-             "696-page manual). The new cost that dominates is reading the previous edition again: "
-             "+24.7 s in aggregate, +25.9 s on RISC-V alone."),
+             "696-page manual), and it is the only non-embedding cost with an established cause."),
+            ("The recorded parse delta is not evidence that the incremental path re-reads the "
+             "previous edition. parse_ms times one parse of the new file, the old structure comes "
+             "from stored lineage, and the same PDF parses 35.9 s and 61.8 s in two arms of one "
+             "run. Only order-randomised repeats can price that term, which is what "
+             "exp9_timing_repeats.py does."),
             ("The mock embedder cannot show the saving in wall time at all (-2.7 s net across the "
-             "batch), so the benefit has to be priced rather than timed: break-even lands between "
-             "3.3x and 54.9x the measured mock cost per item, and the corrigendum already wins."),
+             "batch). The multiplier recorded here is a ratio of measured mock time per item, not "
+             "a price; exp9_cost_model.py converts it into a per-million-token break-even."),
         ],
     }
 
@@ -167,8 +182,9 @@ def main() -> None:
           f"{aggregate['largest_family_share_pct']}% of reused chunks")
     for row in payload["families"]:
         print(f"  {row['family']:<36} reuse {row['reuse_pct']:>6}%  drift {row['citation_drift_pct']:>7}%"
-              f"  relocation {row['timings_ms']['relocation']:>8} ms  extra parse "
-              f"{row['timings_ms']['extra_parse']:>9} ms  break-even x{row['break_even_embed_multiplier']}")
+              f"  relocation {row['timings_ms']['relocation']:>8} ms  parse delta "
+              f"{row['parse_delta_attribution']['observed_parse_delta_ms']:>9} ms (not attributed)"
+              f"  mock-time x{row['break_even_mock_time_multiplier']}")
     print(f"written {target.relative_to(ROOT)}")
 
 

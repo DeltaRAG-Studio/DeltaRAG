@@ -47,21 +47,34 @@ def test_page_skipping_never_matched_so_cost_is_chunk_level(budget):
         assert row["page_skip_pct"] == 0.0
 
 
-def test_break_even_separates_the_corrigendum_from_the_reflowed_manual(budget):
+def test_mock_time_multiplier_is_a_ratio_not_a_price(budget):
     rows = {row["family"]: row for row in budget["families"]}
     corrigendum = rows["ich-q9-r1-corrigenda"]
-    # Its non-embedding overhead is negative: incremental already wins before pricing embedding.
+    # Its non-embedding overhead is negative: incremental already wins before embedding is priced.
     assert corrigendum["incremental_cheaper_without_embed_pricing"] is True
-    assert corrigendum["break_even_embed_multiplier"] == 0.0
+    assert corrigendum["break_even_mock_time_multiplier"] == 0.0
 
     manual = rows["riscv-isa-unprivileged"]
     assert manual["incremental_cheaper_without_embed_pricing"] is False
-    assert manual["break_even_embed_multiplier"] == pytest.approx(10.96, abs=0.05)
-    # A full rebuild never reads the previous edition, so the incremental pass pays for it.
-    assert manual["timings_ms"]["extra_parse"] > 20000
+    assert manual["break_even_mock_time_multiplier"] == pytest.approx(10.96, abs=0.05)
 
-    low, high = budget["aggregate"]["break_even_multiplier_range"]
+    low, high = budget["aggregate"]["mock_time_multiplier_range"]
     assert low == 0.0 and high == pytest.approx(54.9, abs=0.1)
+
+
+def test_parse_delta_is_not_attributed_to_rereading_the_old_edition(budget):
+    # The incremental path parses only the new file and reads old structure from storage, so the
+    # recorded parse difference is a run-order artefact, not a mechanism. It must be labelled.
+    for row in budget["families"]:
+        attribution = row["parse_delta_attribution"]
+        assert attribution["status"] == "not established"
+        assert "never re-reads" in attribution["reason"]
+        # The raw number is still reported, so a reader can see what was measured.
+        assert "observed_parse_delta_ms" in attribution
+    manual = {row["family"]: row for row in budget["families"]}["riscv-isa-unprivileged"]
+    assert manual["parse_delta_attribution"]["observed_parse_delta_ms"] > 20000
+    assert any("not evidence" in line or "only order-randomised" in line
+               for line in budget["reading"])
 
 
 def test_analysis_reads_committed_evidence_without_ingesting(budget):

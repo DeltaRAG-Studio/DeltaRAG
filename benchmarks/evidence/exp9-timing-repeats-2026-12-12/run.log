@@ -1,0 +1,198 @@
+  family nist-sp800-63-digital-identity (4 rounds)
+      [nist-sp800-63-digital-identity/parse_cache] v1: wall=4715ms (parse=3537 diff=0 align=0 embed=630 commit=165) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/parse_cache] v2: wall=3633ms (parse=2262 diff=1 align=178 embed=411 commit=439) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 1/4 parse_cache (position 1) wall=3633ms
+      [nist-sp800-63-digital-identity/incremental] v1: wall=4874ms (parse=3587 diff=0 align=0 embed=650 commit=169) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/incremental] v2: wall=3695ms (parse=2292 diff=1 align=142 embed=415 commit=433) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 1/4 incremental (position 2) wall=3695ms
+      [nist-sp800-63-digital-identity/rebuild] v1: wall=4806ms (parse=3606 diff=0 align=0 embed=564 commit=176) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/rebuild] v2: wall=3388ms (parse=2242 diff=1 align=0 embed=338 commit=410) units=1669 reused=0 shifted=0 inserted=1669 expired=1251 embed_items=1461
+    [nist-sp800-63-digital-identity] round 1/4 rebuild (position 3) wall=3388ms
+      [nist-sp800-63-digital-identity/rebuild] v1: wall=4906ms (parse=3648 diff=0 align=0 embed=571 commit=164) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/rebuild] v2: wall=3443ms (parse=2292 diff=1 align=0 embed=324 commit=410) units=1669 reused=0 shifted=0 inserted=1669 expired=1251 embed_items=1461
+    [nist-sp800-63-digital-identity] round 2/4 rebuild (position 1) wall=3443ms
+      [nist-sp800-63-digital-identity/parse_cache] v1: wall=5186ms (parse=3685 diff=0 align=0 embed=636 commit=164) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/parse_cache] v2: wall=3759ms (parse=2273 diff=1 align=142 embed=446 commit=435) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 2/4 parse_cache (position 2) wall=3759ms
+      [nist-sp800-63-digital-identity/incremental] v1: wall=5249ms (parse=3679 diff=0 align=0 embed=639 commit=163) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/incremental] v2: wall=3862ms (parse=2333 diff=1 align=178 embed=412 commit=436) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 2/4 incremental (position 3) wall=3862ms
+      [nist-sp800-63-digital-identity/parse_cache] v1: wall=5322ms (parse=3630 diff=0 align=0 embed=661 commit=164) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/parse_cache] v2: wall=3851ms (parse=2296 diff=1 align=144 embed=420 commit=434) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 3/4 parse_cache (position 1) wall=3851ms
+      [nist-sp800-63-digital-identity/rebuild] v1: wall=5262ms (parse=3682 diff=0 align=0 embed=584 commit=162) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/rebuild] v2: wall=3566ms (parse=2293 diff=1 align=0 embed=331 commit=413) units=1669 reused=0 shifted=0 inserted=1669 expired=1251 embed_items=1461
+    [nist-sp800-63-digital-identity] round 3/4 rebuild (position 2) wall=3566ms
+      [nist-sp800-63-digital-identity/incremental] v1: wall=5571ms (parse=3691 diff=0 align=0 embed=652 commit=167) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/incremental] v2: wall=3929ms (parse=2297 diff=1 align=182 embed=416 commit=433) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 3/4 incremental (position 3) wall=3929ms
+      [nist-sp800-63-digital-identity/parse_cache] v1: wall=5643ms (parse=3670 diff=0 align=0 embed=657 commit=162) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/parse_cache] v2: wall=4096ms (parse=2401 diff=1 align=146 embed=440 commit=440) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 4/4 parse_cache (position 1) wall=4096ms
+      [nist-sp800-63-digital-identity/incremental] v1: wall=5815ms (parse=3712 diff=0 align=0 embed=670 commit=164) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/incremental] v2: wall=4014ms (parse=2347 diff=1 align=146 embed=417 commit=440) units=1669 reused=0 shifted=115 inserted=1554 expired=1136 embed_items=1358
+    [nist-sp800-63-digital-identity] round 4/4 incremental (position 2) wall=4014ms
+      [nist-sp800-63-digital-identity/rebuild] v1: wall=5627ms (parse=3699 diff=0 align=0 embed=586 commit=161) units=1251 reused=0 shifted=0 inserted=1251 expired=0 embed_items=1000
+      [nist-sp800-63-digital-identity/rebuild] v2: wall=3752ms (parse=2366 diff=1 align=0 embed=330 commit=416) units=1669 reused=0 shifted=0 inserted=1669 expired=1251 embed_items=1461
+    [nist-sp800-63-digital-identity] round 4/4 rebuild (position 3) wall=3752ms
+  family ich-q9-r1-corrigenda (4 rounds)
+      [ich-q9-r1-corrigenda/incremental] v1: wall=1071ms (parse=716 diff=0 align=0 embed=82 commit=54) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/incremental] v2: wall=962ms (parse=756 diff=1 align=1 embed=24 commit=45) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 1/4 incremental (position 1) wall=962ms
+      [ich-q9-r1-corrigenda/rebuild] v1: wall=910ms (parse=725 diff=0 align=0 embed=55 commit=45) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/rebuild] v2: wall=1032ms (parse=742 diff=0 align=0 embed=55 commit=138) units=351 reused=0 shifted=0 inserted=351 expired=352 embed_items=343
+    [ich-q9-r1-corrigenda] round 1/4 rebuild (position 2) wall=1032ms
+      [ich-q9-r1-corrigenda/parse_cache] v1: wall=1106ms (parse=726 diff=0 align=0 embed=82 commit=55) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/parse_cache] v2: wall=937ms (parse=729 diff=1 align=1 embed=23 commit=45) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 1/4 parse_cache (position 3) wall=937ms
+      [ich-q9-r1-corrigenda/rebuild] v1: wall=933ms (parse=742 diff=0 align=0 embed=56 commit=47) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/rebuild] v2: wall=1032ms (parse=765 diff=0 align=0 embed=55 commit=113) units=351 reused=0 shifted=0 inserted=351 expired=352 embed_items=343
+    [ich-q9-r1-corrigenda] round 2/4 rebuild (position 1) wall=1032ms
+      [ich-q9-r1-corrigenda/parse_cache] v1: wall=1085ms (parse=731 diff=0 align=0 embed=81 commit=53) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/parse_cache] v2: wall=941ms (parse=730 diff=1 align=1 embed=24 commit=46) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 2/4 parse_cache (position 2) wall=941ms
+      [ich-q9-r1-corrigenda/incremental] v1: wall=1180ms (parse=752 diff=0 align=0 embed=81 commit=95) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/incremental] v2: wall=944ms (parse=732 diff=1 align=1 embed=23 commit=45) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 2/4 incremental (position 3) wall=944ms
+      [ich-q9-r1-corrigenda/rebuild] v1: wall=922ms (parse=732 diff=0 align=0 embed=56 commit=45) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/rebuild] v2: wall=1000ms (parse=737 diff=0 align=0 embed=55 commit=105) units=351 reused=0 shifted=0 inserted=351 expired=352 embed_items=343
+    [ich-q9-r1-corrigenda] round 3/4 rebuild (position 1) wall=1000ms
+      [ich-q9-r1-corrigenda/parse_cache] v1: wall=1121ms (parse=725 diff=0 align=0 embed=81 commit=54) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/parse_cache] v2: wall=950ms (parse=734 diff=1 align=1 embed=23 commit=46) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 3/4 parse_cache (position 2) wall=950ms
+      [ich-q9-r1-corrigenda/incremental] v1: wall=1118ms (parse=745 diff=0 align=0 embed=82 commit=53) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/incremental] v2: wall=952ms (parse=733 diff=1 align=1 embed=25 commit=46) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 3/4 incremental (position 3) wall=952ms
+      [ich-q9-r1-corrigenda/rebuild] v1: wall=927ms (parse=737 diff=0 align=1 embed=56 commit=46) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/rebuild] v2: wall=1020ms (parse=750 diff=0 align=0 embed=55 commit=106) units=351 reused=0 shifted=0 inserted=351 expired=352 embed_items=343
+    [ich-q9-r1-corrigenda] round 4/4 rebuild (position 1) wall=1020ms
+      [ich-q9-r1-corrigenda/incremental] v1: wall=1104ms (parse=729 diff=0 align=0 embed=83 commit=54) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/incremental] v2: wall=943ms (parse=727 diff=1 align=1 embed=24 commit=44) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 4/4 incremental (position 2) wall=943ms
+      [ich-q9-r1-corrigenda/parse_cache] v1: wall=1102ms (parse=733 diff=0 align=0 embed=81 commit=54) units=352 reused=0 shifted=0 inserted=352 expired=0 embed_items=344
+      [ich-q9-r1-corrigenda/parse_cache] v2: wall=947ms (parse=728 diff=1 align=1 embed=23 commit=44) units=351 reused=249 shifted=90 inserted=12 expired=13 embed_items=13
+    [ich-q9-r1-corrigenda] round 4/4 parse_cache (position 3) wall=947ms
+  family nist-sp800-53-controls (4 rounds)
+      [nist-sp800-53-controls/incremental] v1: wall=42544ms (parse=25851 diff=1 align=0 embed=4413 commit=1821) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/incremental] v2: wall=33288ms (parse=17803 diff=31 align=5711 embed=1833 commit=4580) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 1/4 incremental (position 1) wall=33288ms
+      [nist-sp800-53-controls/parse_cache] v1: wall=45425ms (parse=26248 diff=1 align=0 embed=4407 commit=1994) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/parse_cache] v2: wall=33005ms (parse=17770 diff=180 align=5666 embed=1668 commit=4390) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 1/4 parse_cache (position 2) wall=33005ms
+      [nist-sp800-53-controls/rebuild] v1: wall=45816ms (parse=26138 diff=1 align=0 embed=3788 commit=1812) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/rebuild] v2: wall=26271ms (parse=17854 diff=8 align=0 embed=1148 commit=4213) units=13954 reused=0 shifted=0 inserted=13954 expired=13143 embed_items=10514
+    [nist-sp800-53-controls] round 1/4 rebuild (position 3) wall=26271ms
+      [nist-sp800-53-controls/incremental] v1: wall=48210ms (parse=26318 diff=1 align=0 embed=4450 commit=1931) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/incremental] v2: wall=33525ms (parse=18098 diff=33 align=5454 embed=1872 commit=4510) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 2/4 incremental (position 1) wall=33525ms
+      [nist-sp800-53-controls/rebuild] v1: wall=48647ms (parse=26319 diff=1 align=0 embed=3782 commit=2119) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/rebuild] v2: wall=26373ms (parse=17939 diff=8 align=0 embed=1121 commit=4232) units=13954 reused=0 shifted=0 inserted=13954 expired=13143 embed_items=10514
+    [nist-sp800-53-controls] round 2/4 rebuild (position 2) wall=26373ms
+      [nist-sp800-53-controls/parse_cache] v1: wall=50943ms (parse=26308 diff=2 align=0 embed=4489 commit=1946) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/parse_cache] v2: wall=33116ms (parse=17917 diff=33 align=5626 embed=1799 commit=4429) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 2/4 parse_cache (position 3) wall=33116ms
+      [nist-sp800-53-controls/parse_cache] v1: wall=52468ms (parse=25902 diff=1 align=0 embed=4393 commit=1826) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/parse_cache] v2: wall=33135ms (parse=17679 diff=32 align=5577 embed=1675 commit=4746) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 3/4 parse_cache (position 1) wall=33135ms
+      [nist-sp800-53-controls/incremental] v1: wall=53979ms (parse=25899 diff=1 align=0 embed=4428 commit=1841) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/incremental] v2: wall=32906ms (parse=17669 diff=32 align=5614 embed=1801 commit=4392) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 3/4 incremental (position 2) wall=32906ms
+      [nist-sp800-53-controls/rebuild] v1: wall=54657ms (parse=26036 diff=1 align=0 embed=3755 commit=1963) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/rebuild] v2: wall=26131ms (parse=17498 diff=152 align=0 embed=916 commit=4445) units=13954 reused=0 shifted=0 inserted=13954 expired=13143 embed_items=10514
+    [nist-sp800-53-controls] round 3/4 rebuild (position 3) wall=26131ms
+      [nist-sp800-53-controls/parse_cache] v1: wall=57184ms (parse=25908 diff=1 align=0 embed=4403 commit=1822) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/parse_cache] v2: wall=33161ms (parse=17657 diff=33 align=5619 embed=1865 commit=4472) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 4/4 parse_cache (position 1) wall=33161ms
+      [nist-sp800-53-controls/incremental] v1: wall=58779ms (parse=25948 diff=2 align=0 embed=4397 commit=2000) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/incremental] v2: wall=33645ms (parse=17720 diff=33 align=5603 embed=1706 commit=4912) units=13954 reused=0 shifted=803 inserted=13151 expired=12340 embed_items=10136
+    [nist-sp800-53-controls] round 4/4 incremental (position 2) wall=33645ms
+      [nist-sp800-53-controls/rebuild] v1: wall=58992ms (parse=25988 diff=1 align=0 embed=3829 commit=1806) units=13143 reused=0 shifted=0 inserted=13143 expired=0 embed_items=9188
+      [nist-sp800-53-controls/rebuild] v2: wall=26365ms (parse=17723 diff=8 align=0 embed=1083 commit=4442) units=13954 reused=0 shifted=0 inserted=13954 expired=13143 embed_items=10514
+    [nist-sp800-53-controls] round 4/4 rebuild (position 3) wall=26365ms
+  family riscv-isa-unprivileged (4 rounds)
+      [riscv-isa-unprivileged/rebuild] v1: wall=71613ms (parse=26570 diff=1 align=0 embed=4951 commit=1863) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/rebuild] v2: wall=82529ms (parse=28101 diff=7 align=0 embed=5152 commit=4811) units=16943 reused=0 shifted=0 inserted=16943 expired=12648 embed_items=13333
+    [riscv-isa-unprivileged] round 1/4 rebuild (position 1) wall=82529ms
+      [riscv-isa-unprivileged/incremental] v1: wall=79003ms (parse=26605 diff=1 align=0 embed=5721 commit=1965) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/incremental] v2: wall=117452ms (parse=49533 diff=64 align=4997 embed=5590 commit=5492) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 1/4 incremental (position 2) wall=117452ms
+      [riscv-isa-unprivileged/parse_cache] v1: wall=86594ms (parse=26399 diff=1 align=0 embed=5607 commit=2039) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/parse_cache] v2: wall=102913ms (parse=28002 diff=65 align=4929 embed=5565 commit=5523) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 1/4 parse_cache (position 3) wall=102913ms
+      [riscv-isa-unprivileged/rebuild] v1: wall=90235ms (parse=26361 diff=1 align=0 embed=4893 commit=1865) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/rebuild] v2: wall=100828ms (parse=28119 diff=8 align=0 embed=5135 commit=4722) units=16943 reused=0 shifted=0 inserted=16943 expired=12648 embed_items=13333
+    [riscv-isa-unprivileged] round 2/4 rebuild (position 1) wall=100828ms
+      [riscv-isa-unprivileged/parse_cache] v1: wall=97167ms (parse=26356 diff=1 align=0 embed=5633 commit=1891) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/parse_cache] v2: wall=112549ms (parse=28138 diff=65 align=4965 embed=5635 commit=5109) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 2/4 parse_cache (position 2) wall=112549ms
+      [riscv-isa-unprivileged/incremental] v1: wall=101956ms (parse=26382 diff=1 align=0 embed=5648 commit=1886) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/incremental] v2: wall=139163ms (parse=49248 diff=65 align=4696 embed=5574 commit=5086) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 2/4 incremental (position 3) wall=139163ms
+      [riscv-isa-unprivileged/parse_cache] v1: wall=107432ms (parse=26438 diff=1 align=0 embed=5614 commit=1888) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/parse_cache] v2: wall=123193ms (parse=28095 diff=65 align=4698 embed=5751 commit=5114) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 3/4 parse_cache (position 1) wall=123193ms
+      [riscv-isa-unprivileged/rebuild] v1: wall=111151ms (parse=26389 diff=1 align=0 embed=5034 commit=2048) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/rebuild] v2: wall=121661ms (parse=28020 diff=8 align=0 embed=5081 commit=4865) units=16943 reused=0 shifted=0 inserted=16943 expired=12648 embed_items=13333
+    [riscv-isa-unprivileged] round 3/4 rebuild (position 2) wall=121661ms
+      [riscv-isa-unprivileged/incremental] v1: wall=117964ms (parse=26380 diff=1 align=0 embed=5541 commit=2047) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/incremental] v2: wall=154495ms (parse=49209 diff=90 align=4900 embed=5575 commit=5488) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 3/4 incremental (position 3) wall=154495ms
+      [riscv-isa-unprivileged/incremental] v1: wall=122770ms (parse=26411 diff=1 align=0 embed=5565 commit=1890) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/incremental] v2: wall=167038ms (parse=49272 diff=65 align=4699 embed=5746 commit=5160) units=16943 reused=1 shifted=5761 inserted=11181 expired=6886 embed_items=9644
+    [riscv-isa-unprivileged] round 4/4 incremental (position 1) wall=167038ms
+      [riscv-isa-unprivileged/rebuild] v1: wall=133546ms (parse=26376 diff=1 align=0 embed=4905 commit=1866) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+      [riscv-isa-unprivileged/rebuild] v2: wall=152342ms (parse=27998 diff=162 align=0 embed=5328 commit=5210) units=16943 reused=0 shifted=0 inserted=16943 expired=12648 embed_items=13333
+    [riscv-isa-unprivileged] round 4/4 rebuild (position 2) wall=152342ms
+      [riscv-isa-unprivileged/parse_cache] v1: wall=151889ms (parse=27496 diff=1 align=0 embed=5787 commit=1995) units=12648 reused=0 shifted=0 inserted=12648 expired=0 embed_items=10560
+Traceback (most recent call last):
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/exp9_timing_repeats.py", line 134, in _family_runs
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/run_livingdocbench_scale_eval.py", line 196, in _run_arm
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/run_stage0.py", line 114, in measured_upsert
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/run_stage0.py", line 71, in upsert
+  File "/Users/cary/Desktop/Fun/DeltaRAG/src/deltarag/engine/service.py", line 2370, in upsert_file
+  File "/Users/cary/Desktop/Fun/DeltaRAG/src/deltarag/engine/diff_engine.py", line 934, in upsert
+  File "/Users/cary/Desktop/Fun/DeltaRAG/src/deltarag/engine/diff_engine.py", line 1119, in _upsert_once
+  File "/Users/cary/Desktop/Fun/DeltaRAG/src/deltarag/storage/cas.py", line 40, in put_bytes
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/pathlib.py", line 1376, in replace
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 798, in _brokered_os_replace
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 640, in _broker_request_host_operation
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 556, in _broker_send_request
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 431, in _broker_unwrap_response
+sitecustomize._BrokerProtocolError: Broker record capacity exhausted for session 7c39af27-785d-4f26-b78a-ae92cdfa026b (8192/8192); request was not dispatched
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/shutil.py", line 675, in _rmtree_safe_fd
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 752, in _brokered_os_open
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 698, in _broker_gate
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 577, in _broker_request_file_token
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 556, in _broker_send_request
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 431, in _broker_unwrap_response
+sitecustomize._BrokerProtocolError: [Errno None] None: '/Users/cary/Desktop/Fun/DeltaRAG/.pytest_tmp/jail-fVzDtx/exp9-riscv-isa-unprivileged-parse_cache-h_ohia70'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/exp9_timing_repeats.py", line 272, in <module>
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/exp9_timing_repeats.py", line 253, in main
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/exp9_timing_repeats.py", line 185, in run
+  File "/Users/cary/Desktop/Fun/DeltaRAG/benchmarks/exp9_timing_repeats.py", line 133, in _family_runs
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 1029, in __exit__
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 1033, in cleanup
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 1013, in _rmtree
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 1511, in _safe_shutil_rmtree
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/shutil.py", line 766, in rmtree
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/shutil.py", line 704, in _rmtree_safe_fd
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 977, in onexc
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 317, in _resetperms_at
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 290, in _resetperms
+  File "/Users/cary/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/tempfile.py", line 278, in _dont_follow_symlinks
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 810, in _brokered_os_chmod
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 640, in _broker_request_host_operation
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 556, in _broker_send_request
+  File "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/vendor/sandbox-center-runtime-kit/shim/sitecustomize.py", line 431, in _broker_unwrap_response
+sitecustomize._BrokerProtocolError: Broker record capacity exhausted for session 7c39af27-785d-4f26-b78a-ae92cdfa026b (8192/8192); request was not dispatched

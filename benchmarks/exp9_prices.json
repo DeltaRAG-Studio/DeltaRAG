@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-11",
+  "note": "List prices for text embedding, per 1M input tokens. Recorded so the Exp 9 cost model can be recomputed when a vendor changes a number, without editing code. Each entry keeps its source URL; verify before quoting in a paper.",
+  "currency_note": "CNY entries are converted at 7.10 CNY per USD in the model, not here.",
+  "prices": [
+    {
+      "id": "openai-3-small",
+      "model": "text-embedding-3-small",
+      "vendor": "OpenAI",
+      "usd_per_million_tokens": 0.02,
+      "batch_usd_per_million_tokens": 0.01,
+      "source": "https://developers.openai.com/api/docs/models/text-embedding-3-small"
+    },
+    {
+      "id": "openai-3-large",
+      "model": "text-embedding-3-large",
+      "vendor": "OpenAI",
+      "usd_per_million_tokens": 0.13,
+      "batch_usd_per_million_tokens": null,
+      "source": "https://developers.openai.com/api/docs/models/text-embedding-3-small"
+    },
+    {
+      "id": "qwen-text-embedding-v3",
+      "model": "text-embedding-v3",
+      "vendor": "Alibaba Model Studio (Beijing)",
+      "cny_per_million_tokens": 0.5,
+      "batch_cny_per_million_tokens": 0.25,
+      "source": "https://docs.bailian.console.aliyun.com/en/model-studio/text-embedding-v3"
+    },
+    {
+      "id": "qwen-text-embedding-v4",
+      "model": "text-embedding-v4",
+      "vendor": "Alibaba Model Studio (Beijing)",
+      "cny_per_million_tokens": 0.6,
+      "batch_cny_per_million_tokens": null,
+      "source": "https://help.aliyun.com/zh/clickhouse/product-overview/model-service-billing"
+    },
+    {
+      "id": "bge-m3-hosted",
+      "model": "BAAI/bge-m3 (hosted, cheapest tracked)",
+      "vendor": "third-party hosts",
+      "usd_per_million_tokens": 0.01,
+      "batch_usd_per_million_tokens": null,
+      "source": "https://aiapiprices.com/text-embedding-3-small-pricing"
+    }
+  ],
+  "compute_rates_usd_per_hour": [
+    {"id": "laptop-cpu", "usd_per_hour": 0.05,
+     "note": "marginal electricity and amortised local hardware, the rate the Exp 7A runs used"},
+    {"id": "cloud-vcpu", "usd_per_hour": 0.10,
+     "note": "one small cloud vCPU, the cheapest way to run the incremental path server-side"},
+    {"id": "gpu-endpoint", "usd_per_hour": 0.50,
+     "note": "a small always-on inference endpoint that would serve the same embedding model"}
+  ]
+}

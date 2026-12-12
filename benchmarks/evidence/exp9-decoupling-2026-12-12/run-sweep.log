@@ -1,0 +1,63 @@
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 1908.96it/s]
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 62933.07it/s]
+encoder mps | families ['nist-sp800-63-digital-identity', 'nist-sp800-53-controls', 'riscv-isa-unprivileged', 'ich-q9-r1-corrigenda']
+    [nist-sp800-63-digital-identity] arm A indexed 1645 chunks, 1645 vectors in 29.93s
+    [nist-sp800-63-digital-identity] arm B indexed 1645 chunks, 1645 vectors in 36.74s
+    [nist-sp800-63-digital-identity] arm C indexed 1645 chunks, 78 vectors in 12.63s
+    [nist-sp800-63-digital-identity] arm D indexed 1645 chunks, 1645 vectors in 13.47s
+    [nist-sp800-63-digital-identity] fusion sweep w=0.25:0.8209 w=0.5:0.8958 w=0.75:0.8738 w=1.0:0.8149 w=1.5:0.7816
+    [nist-sp800-63-digital-identity] mutation heading_rename    semantic=  24 vectors A/B/D=0/24/24 recall B/D=0.9369112672391361/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation section_move      semantic=   0 vectors A/B/D=0/24/24 recall B/D=0.9369112672391361/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation unit_change       semantic=   3 vectors A/B/D=6/6/6 recall B/D=0.942375748113453/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation term_redefine     semantic= 150 vectors A/B/D=1/1/1 recall B/D=0.942375748113453/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation exception_add     semantic=  25 vectors A/B/D=1/1/1 recall B/D=0.942375748113453/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation evidence_retract  semantic=   3 vectors A/B/D=0/0/0 recall B/D=0.942375748113453/0.8958073119958365
+    [nist-sp800-63-digital-identity] mutation scheduled_effect  semantic=   0 vectors A/B/D=0/0/0 recall B/D=0.942375748113453/0.8958073119958365
+    [nist-sp800-53-controls] arm A indexed 13459 chunks, 13459 vectors in 262.87s
+    [nist-sp800-53-controls] arm B indexed 13459 chunks, 13459 vectors in 308.37s
+    [nist-sp800-53-controls] arm C indexed 13459 chunks, 613 vectors in 102.68s
+    [nist-sp800-53-controls] arm D indexed 13459 chunks, 13459 vectors in 93.75s
+    [nist-sp800-53-controls] fusion sweep w=0.25:0.7070 w=0.5:0.7779 w=0.75:0.7891 w=1.0:0.8033 w=1.5:0.7786
+    [nist-sp800-53-controls] mutation heading_rename    semantic=  25 vectors A/B/D=0/25/25 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation section_move      semantic=   0 vectors A/B/D=0/25/25 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation unit_change       semantic=   3 vectors A/B/D=3/3/3 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation term_redefine     semantic= 910 vectors A/B/D=1/1/1 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation exception_add     semantic=  26 vectors A/B/D=1/1/1 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation evidence_retract  semantic=   3 vectors A/B/D=0/0/0 recall B/D=0.9032317620650954/0.7778660213243547
+    [nist-sp800-53-controls] mutation scheduled_effect  semantic=   0 vectors A/B/D=0/0/0 recall B/D=0.9032317620650954/0.7778660213243547
+    [riscv-isa-unprivileged] arm A indexed 16477 chunks, 16477 vectors in 225.54s
+    [riscv-isa-unprivileged] arm B indexed 16477 chunks, 16477 vectors in 294.53s
+    [riscv-isa-unprivileged] arm C indexed 16477 chunks, 1187 vectors in 115.33s
+    [riscv-isa-unprivileged] arm D indexed 16477 chunks, 16477 vectors in 145.2s
+    [riscv-isa-unprivileged] fusion sweep w=0.25:0.7747 w=0.5:0.8476 w=0.75:0.8778 w=1.0:0.8708 w=1.5:0.7542
+    [riscv-isa-unprivileged] mutation heading_rename    semantic=  25 vectors A/B/D=0/25/25 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation section_move      semantic=   0 vectors A/B/D=0/0/0 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation unit_change       semantic=   3 vectors A/B/D=4/4/4 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation term_redefine     semantic= 890 vectors A/B/D=1/1/1 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation xref_replace      semantic=   1 vectors A/B/D=1/1/1 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation exception_add     semantic=  26 vectors A/B/D=1/1/1 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation evidence_retract  semantic=   1 vectors A/B/D=0/0/0 recall B/D=0.9104166666666667/0.8475694444444444
+    [riscv-isa-unprivileged] mutation scheduled_effect  semantic=   0 vectors A/B/D=0/0/0 recall B/D=0.9104166666666667/0.8475694444444444
+    [ich-q9-r1-corrigenda] arm A indexed 348 chunks, 348 vectors in 8.93s
+    [ich-q9-r1-corrigenda] arm B indexed 348 chunks, 348 vectors in 9.46s
+    [ich-q9-r1-corrigenda] arm C indexed 348 chunks, 25 vectors in 3.87s
+    [ich-q9-r1-corrigenda] arm D indexed 348 chunks, 348 vectors in 2.0s
+    [ich-q9-r1-corrigenda] fusion sweep w=0.25:0.8779 w=0.5:0.8357 w=0.75:0.7550 w=1.0:0.7042 w=1.5:0.5805
+    [ich-q9-r1-corrigenda] mutation heading_rename    semantic=  18 vectors A/B/D=0/18/18 recall B/D=0.9206978588421887/0.8408670367433254
+    [ich-q9-r1-corrigenda] mutation section_move      semantic=   0 vectors A/B/D=0/18/18 recall B/D=0.9206978588421887/0.8408670367433254
+    [ich-q9-r1-corrigenda] mutation unit_change       semantic=   2 vectors A/B/D=2/2/2 recall B/D=0.9258524980174465/0.8357123975680677
+    [ich-q9-r1-corrigenda] mutation term_redefine     semantic=  29 vectors A/B/D=1/1/1 recall B/D=0.9258524980174465/0.8357123975680677
+    [ich-q9-r1-corrigenda] mutation xref_replace      semantic=   1 vectors A/B/D=1/1/1 recall B/D=0.9258524980174465/0.8357123975680677
+    [ich-q9-r1-corrigenda] mutation exception_add     semantic=  19 vectors A/B/D=1/1/1 recall B/D=0.9258524980174465/0.8357123975680677
+    [ich-q9-r1-corrigenda] mutation evidence_retract  semantic=   3 vectors A/B/D=0/0/0 recall B/D=0.9258524980174465/0.8460216759185832
+    [ich-q9-r1-corrigenda] mutation scheduled_effect  semantic=   0 vectors A/B/D=0/0/0 recall B/D=0.9258524980174465/0.8357123975680677
+  arm A: Recall@4 0.6704 over 760 queries | structural 0.2157 | content 0.9785
+  arm B: Recall@4 0.9178 over 760 queries | structural 0.8525 | content 0.962
+  arm C: Recall@4 0.4087 over 760 queries | structural 0.4821 | content 0.4101
+  arm D: Recall@4 0.8357 over 760 queries | structural 0.7417 | content 0.9224
+  arm E: Recall@4 0.8014 over 760 queries | structural 0.7624 | content 0.8615
+  H1 nist-sp800-63-digital-identity: D-B -0.0466 CI [-0.0816, -0.0138] non_inferior=False
+  H1 nist-sp800-53-controls: D-B -0.1254 CI [-0.17, -0.0807] non_inferior=False
+  H1 riscv-isa-unprivileged: D-B -0.0628 CI [-0.1125, -0.0146] non_inferior=False
+  H1 ich-q9-r1-corrigenda: D-B -0.0901 CI [-0.152, -0.0342] non_inferior=False
+written /Users/cary/Desktop/Fun/DeltaRAG/benchmarks/evidence/exp9-decoupling-2026-12-12/decoupling.json in 2403.9s

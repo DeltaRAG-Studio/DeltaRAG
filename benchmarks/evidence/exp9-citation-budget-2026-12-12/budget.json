@@ -46,10 +46,16 @@
         "extra_parse": 96.2,
         "saved_embed": -92.5,
         "non_embedding_overhead": 125.7,
+        "commit_delta": -308.8,
         "wall_delta": 218.2
       },
       "embed_ms_per_item": 0.3699,
-      "break_even_embed_multiplier": 3.3,
+      "break_even_mock_time_multiplier": 3.3,
+      "parse_delta_attribution": {
+        "status": "not established",
+        "reason": "parse_ms times only the new file, and the incremental arm takes the old structure from stored lineage, so it never re-reads the previous edition; see exp9_timing_repeats.py for order-controlled repeats",
+        "observed_parse_delta_ms": 96.2
+      },
       "incremental_cheaper_without_embed_pricing": false,
       "all_arms_parity": true,
       "safety_checks": [
@@ -95,10 +101,16 @@
         "extra_parse": -1112.0,
         "saved_embed": -886.7,
         "non_embedding_overhead": 4467.5,
+        "commit_delta": -1906.6,
         "wall_delta": 5354.2
       },
       "embed_ms_per_item": 0.2153,
-      "break_even_embed_multiplier": 54.9,
+      "break_even_mock_time_multiplier": 54.9,
+      "parse_delta_attribution": {
+        "status": "not established",
+        "reason": "parse_ms times only the new file, and the incremental arm takes the old structure from stored lineage, so it never re-reads the previous edition; see exp9_timing_repeats.py for order-controlled repeats",
+        "observed_parse_delta_ms": -1112.0
+      },
       "incremental_cheaper_without_embed_pricing": false,
       "all_arms_parity": true,
       "safety_checks": [
@@ -144,10 +156,16 @@
         "extra_parse": 25844.9,
         "saved_embed": -1798.9,
         "non_embedding_overhead": 34961.9,
+        "commit_delta": 5.2,
         "wall_delta": 36760.8
       },
       "embed_ms_per_item": 0.8647,
-      "break_even_embed_multiplier": 10.96,
+      "break_even_mock_time_multiplier": 10.96,
+      "parse_delta_attribution": {
+        "status": "not established",
+        "reason": "parse_ms times only the new file, and the incremental arm takes the old structure from stored lineage, so it never re-reads the previous edition; see exp9_timing_repeats.py for order-controlled repeats",
+        "observed_parse_delta_ms": 25844.9
+      },
       "incremental_cheaper_without_embed_pricing": false,
       "all_arms_parity": true,
       "safety_checks": [
@@ -193,10 +211,16 @@
         "extra_parse": -165.8,
         "saved_embed": 54.4,
         "non_embedding_overhead": -362.5,
+        "commit_delta": -171.3,
         "wall_delta": -416.9
       },
       "embed_ms_per_item": 1.9715,
-      "break_even_embed_multiplier": 0.0,
+      "break_even_mock_time_multiplier": 0.0,
+      "parse_delta_attribution": {
+        "status": "not established",
+        "reason": "parse_ms times only the new file, and the incremental arm takes the old structure from stored lineage, so it never re-reads the previous edition; see exp9_timing_repeats.py for order-controlled repeats",
+        "observed_parse_delta_ms": -165.8
+      },
       "incremental_cheaper_without_embed_pricing": true,
       "all_arms_parity": true,
       "safety_checks": [
@@ -224,7 +248,7 @@
     "total_extra_parse_ms": 24663.3,
     "total_saved_embed_ms": -2723.7,
     "total_wall_delta_ms": 41916.3,
-    "break_even_multiplier_range": [
+    "mock_time_multiplier_range": [
       0.0,
       54.9
     ],
@@ -234,7 +258,8 @@
     "Citation drift is near-binary rather than proportional: three families renumber at >=99.9%, while the corrigendum that kept its pagination lands at 26.55%.",
     "The 96.44% aggregate is carried by one manual: the 696-page RISC-V revision holds 82% of all reused chunks, so the headline is a weighted average over one topology.",
     "No page was skipped in any family (0 / 1,313), because layout fingerprints never matched across editions. Every reuse decision therefore sits at chunk level, which is why relocation rather than page skipping sets the cost.",
-    "Relocation is small in absolute terms (14.0 s over 2,551 pages, 6.0 s of it on the 696-page manual). The new cost that dominates is reading the previous edition again: +24.7 s in aggregate, +25.9 s on RISC-V alone.",
-    "The mock embedder cannot show the saving in wall time at all (-2.7 s net across the batch), so the benefit has to be priced rather than timed: break-even lands between 3.3x and 54.9x the measured mock cost per item, and the corrigendum already wins."
+    "Relocation is small in absolute terms (14.0 s over 2,551 pages, 6.0 s of it on the 696-page manual), and it is the only non-embedding cost with an established cause.",
+    "The recorded parse delta is not evidence that the incremental path re-reads the previous edition. parse_ms times one parse of the new file, the old structure comes from stored lineage, and the same PDF parses 35.9 s and 61.8 s in two arms of one run. Only order-randomised repeats can price that term, which is what exp9_timing_repeats.py does.",
+    "The mock embedder cannot show the saving in wall time at all (-2.7 s net across the batch). The multiplier recorded here is a ratio of measured mock time per item, not a price; exp9_cost_model.py converts it into a per-million-token break-even."
   ]
 }

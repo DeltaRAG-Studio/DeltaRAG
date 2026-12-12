@@ -1,0 +1,2341 @@
+{
+  "schema_version": 1,
+  "experiment": "exp9-timing-repeats",
+  "status": "draft_only",
+  "formal_truth": false,
+  "paid_api_calls": 0,
+  "embedding": "mock",
+  "storage": "SQLite",
+  "parser": "PyMuPDF",
+  "provenance": {
+    "reconstructed": true,
+    "reason": "the live run aborted during temporary-directory cleanup after the last arm, before writing its payload; every arm had already printed its stage timings, which is what this file is rebuilt from",
+    "source": "benchmarks/evidence/exp9-timing-repeats-2026-12-12/run.log",
+    "missing": "none",
+    "parser_control": "unavailable in a reconstructed payload"
+  },
+  "design": {
+    "arms": [
+      "rebuild",
+      "parse_cache",
+      "incremental"
+    ],
+    "repeat_unit": "one full v1->v2 ingest of the family into a fresh store",
+    "order": "arm order shuffled per round; shuffled again across families",
+    "reported": "median of per-round v2 wall and stage timings, with IQR and CV",
+    "delta": "percentile bootstrap of median(incremental) - median(rebuild)"
+  },
+  "families": [
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "repeats": 4,
+      "arms": {
+        "rebuild": {
+          "wall_ms": {
+            "n": 4,
+            "median": 1026.0,
+            "min": 1000.0,
+            "max": 1032.0,
+            "iqr": 27.0,
+            "cv": 0.0148,
+            "values": [
+              1032.0,
+              1032.0,
+              1000.0,
+              1020.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 746.0,
+              "min": 737.0,
+              "max": 765.0,
+              "iqr": 23.0,
+              "cv": 0.0163,
+              "values": [
+                742.0,
+                765.0,
+                737.0,
+                750.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0,
+              "iqr": 0.0,
+              "cv": null,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0,
+              "iqr": 0.0,
+              "cv": null,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 55.0,
+              "min": 55.0,
+              "max": 55.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                55.0,
+                55.0,
+                55.0,
+                55.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 109.5,
+              "min": 105.0,
+              "max": 138.0,
+              "iqr": 26.5,
+              "cv": 0.1335,
+              "values": [
+                138.0,
+                113.0,
+                105.0,
+                106.0
+              ]
+            }
+          },
+          "by_order": {
+            "1": 1032.0,
+            "0": 1020.0
+          }
+        },
+        "parse_cache": {
+          "wall_ms": {
+            "n": 4,
+            "median": 944.0,
+            "min": 937.0,
+            "max": 950.0,
+            "iqr": 11.25,
+            "cv": 0.0062,
+            "values": [
+              937.0,
+              941.0,
+              950.0,
+              947.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 729.5,
+              "min": 728.0,
+              "max": 734.0,
+              "iqr": 4.75,
+              "cv": 0.0036,
+              "values": [
+                729.0,
+                730.0,
+                734.0,
+                728.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 23.0,
+              "min": 23.0,
+              "max": 24.0,
+              "iqr": 0.75,
+              "cv": 0.0215,
+              "values": [
+                23.0,
+                24.0,
+                23.0,
+                23.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 45.5,
+              "min": 44.0,
+              "max": 46.0,
+              "iqr": 1.75,
+              "cv": 0.0212,
+              "values": [
+                45.0,
+                46.0,
+                46.0,
+                44.0
+              ]
+            }
+          },
+          "by_order": {
+            "2": 947.0,
+            "1": 950.0
+          }
+        },
+        "incremental": {
+          "wall_ms": {
+            "n": 4,
+            "median": 948.0,
+            "min": 943.0,
+            "max": 962.0,
+            "iqr": 16.25,
+            "cv": 0.0093,
+            "values": [
+              962.0,
+              944.0,
+              952.0,
+              943.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 732.5,
+              "min": 727.0,
+              "max": 756.0,
+              "iqr": 22.0,
+              "cv": 0.0176,
+              "values": [
+                756.0,
+                732.0,
+                733.0,
+                727.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 24.0,
+              "min": 23.0,
+              "max": 25.0,
+              "iqr": 1.5,
+              "cv": 0.034,
+              "values": [
+                24.0,
+                23.0,
+                25.0,
+                24.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 45.0,
+              "min": 44.0,
+              "max": 46.0,
+              "iqr": 1.5,
+              "cv": 0.0181,
+              "values": [
+                45.0,
+                45.0,
+                46.0,
+                44.0
+              ]
+            }
+          },
+          "by_order": {
+            "0": 962.0,
+            "2": 952.0,
+            "1": 943.0
+          }
+        }
+      },
+      "incremental_minus_rebuild_wall_ms": {
+        "median_delta": -75.0,
+        "ci95": [
+          -88.5,
+          -48.0
+        ],
+        "excludes_zero": true
+      },
+      "rebuild_wall_ms": 1026.0,
+      "incremental_wall_ms": 948.0,
+      "wall_delta": {
+        "median_delta": -75.0,
+        "ci95": [
+          -88.5,
+          -48.0
+        ],
+        "excludes_zero": true
+      },
+      "parse": {
+        "rebuild": {
+          "n": 4,
+          "median": 746.0,
+          "min": 737.0,
+          "max": 765.0,
+          "iqr": 23.0,
+          "cv": 0.0163,
+          "values": [
+            742.0,
+            765.0,
+            737.0,
+            750.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 729.5,
+          "min": 728.0,
+          "max": 734.0,
+          "iqr": 4.75,
+          "cv": 0.0036,
+          "values": [
+            729.0,
+            730.0,
+            734.0,
+            728.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 732.5,
+          "min": 727.0,
+          "max": 756.0,
+          "iqr": 22.0,
+          "cv": 0.0176,
+          "values": [
+            756.0,
+            732.0,
+            733.0,
+            727.0
+          ]
+        }
+      },
+      "commit": {
+        "rebuild": {
+          "n": 4,
+          "median": 109.5,
+          "min": 105.0,
+          "max": 138.0,
+          "iqr": 26.5,
+          "cv": 0.1335,
+          "values": [
+            138.0,
+            113.0,
+            105.0,
+            106.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 45.5,
+          "min": 44.0,
+          "max": 46.0,
+          "iqr": 1.75,
+          "cv": 0.0212,
+          "values": [
+            45.0,
+            46.0,
+            46.0,
+            44.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 45.0,
+          "min": 44.0,
+          "max": 46.0,
+          "iqr": 1.5,
+          "cv": 0.0181,
+          "values": [
+            45.0,
+            45.0,
+            46.0,
+            44.0
+          ]
+        }
+      },
+      "parser_extract": null,
+      "parser_order_effect_ms": null,
+      "arms_recorded": {
+        "rebuild": 4,
+        "parse_cache": 4,
+        "incremental": 4
+      }
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "repeats": 4,
+      "arms": {
+        "rebuild": {
+          "wall_ms": {
+            "n": 4,
+            "median": 26318.0,
+            "min": 26131.0,
+            "max": 26373.0,
+            "iqr": 205.0,
+            "cv": 0.0043,
+            "values": [
+              26271.0,
+              26373.0,
+              26131.0,
+              26365.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 17788.5,
+              "min": 17498.0,
+              "max": 17939.0,
+              "iqr": 363.5,
+              "cv": 0.0108,
+              "values": [
+                17854.0,
+                17939.0,
+                17498.0,
+                17723.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 8.0,
+              "min": 8.0,
+              "max": 152.0,
+              "iqr": 108.0,
+              "cv": 1.6364,
+              "values": [
+                8.0,
+                8.0,
+                152.0,
+                8.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0,
+              "iqr": 0.0,
+              "cv": null,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 1102.0,
+              "min": 916.0,
+              "max": 1148.0,
+              "iqr": 183.5,
+              "cv": 0.0976,
+              "values": [
+                1148.0,
+                1121.0,
+                916.0,
+                1083.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 4337.0,
+              "min": 4213.0,
+              "max": 4445.0,
+              "iqr": 226.5,
+              "cv": 0.0295,
+              "values": [
+                4213.0,
+                4232.0,
+                4445.0,
+                4442.0
+              ]
+            }
+          },
+          "by_order": {
+            "2": 26365.0,
+            "1": 26373.0
+          }
+        },
+        "parse_cache": {
+          "wall_ms": {
+            "n": 4,
+            "median": 33125.5,
+            "min": 33005.0,
+            "max": 33161.0,
+            "iqr": 121.75,
+            "cv": 0.0021,
+            "values": [
+              33005.0,
+              33116.0,
+              33135.0,
+              33161.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 17724.5,
+              "min": 17657.0,
+              "max": 17917.0,
+              "iqr": 217.75,
+              "cv": 0.0067,
+              "values": [
+                17770.0,
+                17917.0,
+                17679.0,
+                17657.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 33.0,
+              "min": 32.0,
+              "max": 180.0,
+              "iqr": 111.0,
+              "cv": 1.06,
+              "values": [
+                180.0,
+                33.0,
+                32.0,
+                33.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 5622.5,
+              "min": 5577.0,
+              "max": 5666.0,
+              "iqr": 68.5,
+              "cv": 0.0065,
+              "values": [
+                5666.0,
+                5626.0,
+                5577.0,
+                5619.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 1737.0,
+              "min": 1668.0,
+              "max": 1865.0,
+              "iqr": 178.75,
+              "cv": 0.0551,
+              "values": [
+                1668.0,
+                1799.0,
+                1675.0,
+                1865.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 4450.5,
+              "min": 4390.0,
+              "max": 4746.0,
+              "iqr": 277.75,
+              "cv": 0.0358,
+              "values": [
+                4390.0,
+                4429.0,
+                4746.0,
+                4472.0
+              ]
+            }
+          },
+          "by_order": {
+            "1": 33005.0,
+            "2": 33116.0,
+            "0": 33161.0
+          }
+        },
+        "incremental": {
+          "wall_ms": {
+            "n": 4,
+            "median": 33406.5,
+            "min": 32906.0,
+            "max": 33645.0,
+            "iqr": 613.5,
+            "cv": 0.0098,
+            "values": [
+              33288.0,
+              33525.0,
+              32906.0,
+              33645.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 17761.5,
+              "min": 17669.0,
+              "max": 18098.0,
+              "iqr": 342.5,
+              "cv": 0.0108,
+              "values": [
+                17803.0,
+                18098.0,
+                17669.0,
+                17720.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 32.5,
+              "min": 31.0,
+              "max": 33.0,
+              "iqr": 1.75,
+              "cv": 0.0297,
+              "values": [
+                31.0,
+                33.0,
+                32.0,
+                33.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 5608.5,
+              "min": 5454.0,
+              "max": 5711.0,
+              "iqr": 195.5,
+              "cv": 0.019,
+              "values": [
+                5711.0,
+                5454.0,
+                5614.0,
+                5603.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 1817.0,
+              "min": 1706.0,
+              "max": 1872.0,
+              "iqr": 132.5,
+              "cv": 0.0393,
+              "values": [
+                1833.0,
+                1872.0,
+                1801.0,
+                1706.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 4545.0,
+              "min": 4392.0,
+              "max": 4912.0,
+              "iqr": 407.5,
+              "cv": 0.0485,
+              "values": [
+                4580.0,
+                4510.0,
+                4392.0,
+                4912.0
+              ]
+            }
+          },
+          "by_order": {
+            "0": 33525.0,
+            "1": 33645.0
+          }
+        }
+      },
+      "incremental_minus_rebuild_wall_ms": {
+        "median_delta": 7088.5,
+        "ci95": [
+          6588.0,
+          7384.0
+        ],
+        "excludes_zero": true
+      },
+      "rebuild_wall_ms": 26318.0,
+      "incremental_wall_ms": 33406.5,
+      "wall_delta": {
+        "median_delta": 7088.5,
+        "ci95": [
+          6588.0,
+          7384.0
+        ],
+        "excludes_zero": true
+      },
+      "parse": {
+        "rebuild": {
+          "n": 4,
+          "median": 17788.5,
+          "min": 17498.0,
+          "max": 17939.0,
+          "iqr": 363.5,
+          "cv": 0.0108,
+          "values": [
+            17854.0,
+            17939.0,
+            17498.0,
+            17723.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 17724.5,
+          "min": 17657.0,
+          "max": 17917.0,
+          "iqr": 217.75,
+          "cv": 0.0067,
+          "values": [
+            17770.0,
+            17917.0,
+            17679.0,
+            17657.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 17761.5,
+          "min": 17669.0,
+          "max": 18098.0,
+          "iqr": 342.5,
+          "cv": 0.0108,
+          "values": [
+            17803.0,
+            18098.0,
+            17669.0,
+            17720.0
+          ]
+        }
+      },
+      "commit": {
+        "rebuild": {
+          "n": 4,
+          "median": 4337.0,
+          "min": 4213.0,
+          "max": 4445.0,
+          "iqr": 226.5,
+          "cv": 0.0295,
+          "values": [
+            4213.0,
+            4232.0,
+            4445.0,
+            4442.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 4450.5,
+          "min": 4390.0,
+          "max": 4746.0,
+          "iqr": 277.75,
+          "cv": 0.0358,
+          "values": [
+            4390.0,
+            4429.0,
+            4746.0,
+            4472.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 4545.0,
+          "min": 4392.0,
+          "max": 4912.0,
+          "iqr": 407.5,
+          "cv": 0.0485,
+          "values": [
+            4580.0,
+            4510.0,
+            4392.0,
+            4912.0
+          ]
+        }
+      },
+      "parser_extract": null,
+      "parser_order_effect_ms": null,
+      "arms_recorded": {
+        "rebuild": 4,
+        "parse_cache": 4,
+        "incremental": 4
+      }
+    },
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "repeats": 4,
+      "arms": {
+        "rebuild": {
+          "wall_ms": {
+            "n": 4,
+            "median": 3504.5,
+            "min": 3388.0,
+            "max": 3752.0,
+            "iqr": 303.75,
+            "cv": 0.0456,
+            "values": [
+              3388.0,
+              3443.0,
+              3566.0,
+              3752.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 2292.5,
+              "min": 2242.0,
+              "max": 2366.0,
+              "iqr": 93.25,
+              "cv": 0.0222,
+              "values": [
+                2242.0,
+                2292.0,
+                2293.0,
+                2366.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0,
+              "iqr": 0.0,
+              "cv": null,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 330.5,
+              "min": 324.0,
+              "max": 338.0,
+              "iqr": 10.75,
+              "cv": 0.0173,
+              "values": [
+                338.0,
+                324.0,
+                331.0,
+                330.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 411.5,
+              "min": 410.0,
+              "max": 416.0,
+              "iqr": 5.25,
+              "cv": 0.007,
+              "values": [
+                410.0,
+                410.0,
+                413.0,
+                416.0
+              ]
+            }
+          },
+          "by_order": {
+            "2": 3752.0,
+            "0": 3443.0,
+            "1": 3566.0
+          }
+        },
+        "parse_cache": {
+          "wall_ms": {
+            "n": 4,
+            "median": 3805.0,
+            "min": 3633.0,
+            "max": 4096.0,
+            "iqr": 370.25,
+            "cv": 0.051,
+            "values": [
+              3633.0,
+              3759.0,
+              3851.0,
+              4096.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 2284.5,
+              "min": 2262.0,
+              "max": 2401.0,
+              "iqr": 110.0,
+              "cv": 0.0276,
+              "values": [
+                2262.0,
+                2273.0,
+                2296.0,
+                2401.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 145.0,
+              "min": 142.0,
+              "max": 178.0,
+              "iqr": 27.5,
+              "cv": 0.112,
+              "values": [
+                178.0,
+                142.0,
+                144.0,
+                146.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 430.0,
+              "min": 411.0,
+              "max": 446.0,
+              "iqr": 31.25,
+              "cv": 0.0384,
+              "values": [
+                411.0,
+                446.0,
+                420.0,
+                440.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 437.0,
+              "min": 434.0,
+              "max": 440.0,
+              "iqr": 5.5,
+              "cv": 0.0067,
+              "values": [
+                439.0,
+                435.0,
+                434.0,
+                440.0
+              ]
+            }
+          },
+          "by_order": {
+            "0": 4096.0,
+            "1": 3759.0
+          }
+        },
+        "incremental": {
+          "wall_ms": {
+            "n": 4,
+            "median": 3895.5,
+            "min": 3695.0,
+            "max": 4014.0,
+            "iqr": 256.0,
+            "cv": 0.0349,
+            "values": [
+              3695.0,
+              3862.0,
+              3929.0,
+              4014.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 2315.0,
+              "min": 2292.0,
+              "max": 2347.0,
+              "iqr": 50.25,
+              "cv": 0.0116,
+              "values": [
+                2292.0,
+                2333.0,
+                2297.0,
+                2347.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 162.0,
+              "min": 142.0,
+              "max": 182.0,
+              "iqr": 38.0,
+              "cv": 0.1291,
+              "values": [
+                142.0,
+                178.0,
+                182.0,
+                146.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 415.5,
+              "min": 412.0,
+              "max": 417.0,
+              "iqr": 4.0,
+              "cv": 0.0052,
+              "values": [
+                415.0,
+                412.0,
+                416.0,
+                417.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 434.5,
+              "min": 433.0,
+              "max": 440.0,
+              "iqr": 6.0,
+              "cv": 0.0076,
+              "values": [
+                433.0,
+                436.0,
+                433.0,
+                440.0
+              ]
+            }
+          },
+          "by_order": {
+            "1": 4014.0,
+            "2": 3929.0
+          }
+        }
+      },
+      "incremental_minus_rebuild_wall_ms": {
+        "median_delta": 363.0,
+        "ci95": [
+          110.0,
+          556.0
+        ],
+        "excludes_zero": true
+      },
+      "rebuild_wall_ms": 3504.5,
+      "incremental_wall_ms": 3895.5,
+      "wall_delta": {
+        "median_delta": 363.0,
+        "ci95": [
+          110.0,
+          556.0
+        ],
+        "excludes_zero": true
+      },
+      "parse": {
+        "rebuild": {
+          "n": 4,
+          "median": 2292.5,
+          "min": 2242.0,
+          "max": 2366.0,
+          "iqr": 93.25,
+          "cv": 0.0222,
+          "values": [
+            2242.0,
+            2292.0,
+            2293.0,
+            2366.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 2284.5,
+          "min": 2262.0,
+          "max": 2401.0,
+          "iqr": 110.0,
+          "cv": 0.0276,
+          "values": [
+            2262.0,
+            2273.0,
+            2296.0,
+            2401.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 2315.0,
+          "min": 2292.0,
+          "max": 2347.0,
+          "iqr": 50.25,
+          "cv": 0.0116,
+          "values": [
+            2292.0,
+            2333.0,
+            2297.0,
+            2347.0
+          ]
+        }
+      },
+      "commit": {
+        "rebuild": {
+          "n": 4,
+          "median": 411.5,
+          "min": 410.0,
+          "max": 416.0,
+          "iqr": 5.25,
+          "cv": 0.007,
+          "values": [
+            410.0,
+            410.0,
+            413.0,
+            416.0
+          ]
+        },
+        "parse_cache": {
+          "n": 4,
+          "median": 437.0,
+          "min": 434.0,
+          "max": 440.0,
+          "iqr": 5.5,
+          "cv": 0.0067,
+          "values": [
+            439.0,
+            435.0,
+            434.0,
+            440.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 434.5,
+          "min": 433.0,
+          "max": 440.0,
+          "iqr": 6.0,
+          "cv": 0.0076,
+          "values": [
+            433.0,
+            436.0,
+            433.0,
+            440.0
+          ]
+        }
+      },
+      "parser_extract": null,
+      "parser_order_effect_ms": null,
+      "arms_recorded": {
+        "rebuild": 4,
+        "parse_cache": 4,
+        "incremental": 4
+      }
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "repeats": 4,
+      "arms": {
+        "rebuild": {
+          "wall_ms": {
+            "n": 4,
+            "median": 111244.5,
+            "min": 82529.0,
+            "max": 152342.0,
+            "iqr": 57568.0,
+            "cv": 0.262,
+            "values": [
+              82529.0,
+              100828.0,
+              121661.0,
+              152342.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 28060.5,
+              "min": 27998.0,
+              "max": 28119.0,
+              "iqr": 111.0,
+              "cv": 0.0021,
+              "values": [
+                28101.0,
+                28119.0,
+                28020.0,
+                27998.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 8.0,
+              "min": 7.0,
+              "max": 162.0,
+              "iqr": 116.25,
+              "cv": 1.6685,
+              "values": [
+                7.0,
+                8.0,
+                8.0,
+                162.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0,
+              "iqr": 0.0,
+              "cv": null,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 5143.5,
+              "min": 5081.0,
+              "max": 5328.0,
+              "iqr": 189.5,
+              "cv": 0.0207,
+              "values": [
+                5152.0,
+                5135.0,
+                5081.0,
+                5328.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 4838.0,
+              "min": 4722.0,
+              "max": 5210.0,
+              "iqr": 379.5,
+              "cv": 0.0436,
+              "values": [
+                4811.0,
+                4722.0,
+                4865.0,
+                5210.0
+              ]
+            }
+          },
+          "by_order": {
+            "0": 100828.0,
+            "1": 152342.0
+          }
+        },
+        "parse_cache": {
+          "wall_ms": {
+            "n": 3,
+            "median": 112549.0,
+            "min": 102913.0,
+            "max": 123193.0,
+            "iqr": 20280.0,
+            "cv": 0.0899,
+            "values": [
+              102913.0,
+              112549.0,
+              123193.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 3,
+              "median": 28095.0,
+              "min": 28002.0,
+              "max": 28138.0,
+              "iqr": 136.0,
+              "cv": 0.0025,
+              "values": [
+                28002.0,
+                28138.0,
+                28095.0
+              ]
+            },
+            "diff_ms": {
+              "n": 3,
+              "median": 65.0,
+              "min": 65.0,
+              "max": 65.0,
+              "iqr": 0.0,
+              "cv": 0.0,
+              "values": [
+                65.0,
+                65.0,
+                65.0
+              ]
+            },
+            "align_ms": {
+              "n": 3,
+              "median": 4929.0,
+              "min": 4698.0,
+              "max": 4965.0,
+              "iqr": 267.0,
+              "cv": 0.0298,
+              "values": [
+                4929.0,
+                4965.0,
+                4698.0
+              ]
+            },
+            "embed_ms": {
+              "n": 3,
+              "median": 5635.0,
+              "min": 5565.0,
+              "max": 5751.0,
+              "iqr": 186.0,
+              "cv": 0.0166,
+              "values": [
+                5565.0,
+                5635.0,
+                5751.0
+              ]
+            },
+            "commit_ms": {
+              "n": 3,
+              "median": 5114.0,
+              "min": 5109.0,
+              "max": 5523.0,
+              "iqr": 414.0,
+              "cv": 0.0453,
+              "values": [
+                5523.0,
+                5109.0,
+                5114.0
+              ]
+            }
+          },
+          "by_order": {
+            "2": 102913.0,
+            "1": 112549.0,
+            "0": 123193.0
+          }
+        },
+        "incremental": {
+          "wall_ms": {
+            "n": 4,
+            "median": 146829.0,
+            "min": 117452.0,
+            "max": 167038.0,
+            "iqr": 41022.5,
+            "cv": 0.1477,
+            "values": [
+              117452.0,
+              139163.0,
+              154495.0,
+              167038.0
+            ]
+          },
+          "stages": {
+            "parse_ms": {
+              "n": 4,
+              "median": 49260.0,
+              "min": 49209.0,
+              "max": 49533.0,
+              "iqr": 249.0,
+              "cv": 0.003,
+              "values": [
+                49533.0,
+                49248.0,
+                49209.0,
+                49272.0
+              ]
+            },
+            "diff_ms": {
+              "n": 4,
+              "median": 65.0,
+              "min": 64.0,
+              "max": 90.0,
+              "iqr": 19.5,
+              "cv": 0.1785,
+              "values": [
+                64.0,
+                65.0,
+                90.0,
+                65.0
+              ]
+            },
+            "align_ms": {
+              "n": 4,
+              "median": 4799.5,
+              "min": 4696.0,
+              "max": 4997.0,
+              "iqr": 276.0,
+              "cv": 0.0311,
+              "values": [
+                4997.0,
+                4696.0,
+                4900.0,
+                4699.0
+              ]
+            },
+            "embed_ms": {
+              "n": 4,
+              "median": 5582.5,
+              "min": 5574.0,
+              "max": 5746.0,
+              "iqr": 132.75,
+              "cv": 0.0149,
+              "values": [
+                5590.0,
+                5574.0,
+                5575.0,
+                5746.0
+              ]
+            },
+            "commit_ms": {
+              "n": 4,
+              "median": 5324.0,
+              "min": 5086.0,
+              "max": 5492.0,
+              "iqr": 386.5,
+              "cv": 0.0403,
+              "values": [
+                5492.0,
+                5086.0,
+                5488.0,
+                5160.0
+              ]
+            }
+          },
+          "by_order": {
+            "1": 117452.0,
+            "2": 154495.0,
+            "0": 167038.0
+          }
+        }
+      },
+      "incremental_minus_rebuild_wall_ms": {
+        "median_delta": 35145.5,
+        "ci95": [
+          -9133.0,
+          70571.5
+        ],
+        "excludes_zero": false
+      },
+      "rebuild_wall_ms": 111244.5,
+      "incremental_wall_ms": 146829.0,
+      "wall_delta": {
+        "median_delta": 35145.5,
+        "ci95": [
+          -9133.0,
+          70571.5
+        ],
+        "excludes_zero": false
+      },
+      "parse": {
+        "rebuild": {
+          "n": 4,
+          "median": 28060.5,
+          "min": 27998.0,
+          "max": 28119.0,
+          "iqr": 111.0,
+          "cv": 0.0021,
+          "values": [
+            28101.0,
+            28119.0,
+            28020.0,
+            27998.0
+          ]
+        },
+        "parse_cache": {
+          "n": 3,
+          "median": 28095.0,
+          "min": 28002.0,
+          "max": 28138.0,
+          "iqr": 136.0,
+          "cv": 0.0025,
+          "values": [
+            28002.0,
+            28138.0,
+            28095.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 49260.0,
+          "min": 49209.0,
+          "max": 49533.0,
+          "iqr": 249.0,
+          "cv": 0.003,
+          "values": [
+            49533.0,
+            49248.0,
+            49209.0,
+            49272.0
+          ]
+        }
+      },
+      "commit": {
+        "rebuild": {
+          "n": 4,
+          "median": 4838.0,
+          "min": 4722.0,
+          "max": 5210.0,
+          "iqr": 379.5,
+          "cv": 0.0436,
+          "values": [
+            4811.0,
+            4722.0,
+            4865.0,
+            5210.0
+          ]
+        },
+        "parse_cache": {
+          "n": 3,
+          "median": 5114.0,
+          "min": 5109.0,
+          "max": 5523.0,
+          "iqr": 414.0,
+          "cv": 0.0453,
+          "values": [
+            5523.0,
+            5109.0,
+            5114.0
+          ]
+        },
+        "incremental": {
+          "n": 4,
+          "median": 5324.0,
+          "min": 5086.0,
+          "max": 5492.0,
+          "iqr": 386.5,
+          "cv": 0.0403,
+          "values": [
+            5492.0,
+            5086.0,
+            5488.0,
+            5160.0
+          ]
+        }
+      },
+      "parser_extract": null,
+      "parser_order_effect_ms": null,
+      "arms_recorded": {
+        "rebuild": 4,
+        "parse_cache": 3,
+        "incremental": 4
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "family": "ich-q9-r1-corrigenda",
+      "rounds": [
+        {
+          "round": 0,
+          "order_index": 0,
+          "arm": "incremental",
+          "wall_ms": 962.0,
+          "timings": {
+            "parse": 756.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 24.0,
+            "commit": 45.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 1,
+          "arm": "rebuild",
+          "wall_ms": 1032.0,
+          "timings": {
+            "parse": 742.0,
+            "diff": 0.0,
+            "align": 0.0,
+            "embed": 55.0,
+            "commit": 138.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 2,
+          "arm": "parse_cache",
+          "wall_ms": 937.0,
+          "timings": {
+            "parse": 729.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 23.0,
+            "commit": 45.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 1032.0,
+          "timings": {
+            "parse": 765.0,
+            "diff": 0.0,
+            "align": 0.0,
+            "embed": 55.0,
+            "commit": 113.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 1,
+          "arm": "parse_cache",
+          "wall_ms": 941.0,
+          "timings": {
+            "parse": 730.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 24.0,
+            "commit": 46.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 944.0,
+          "timings": {
+            "parse": 732.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 23.0,
+            "commit": 45.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 1000.0,
+          "timings": {
+            "parse": 737.0,
+            "diff": 0.0,
+            "align": 0.0,
+            "embed": 55.0,
+            "commit": 105.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 1,
+          "arm": "parse_cache",
+          "wall_ms": 950.0,
+          "timings": {
+            "parse": 734.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 23.0,
+            "commit": 46.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 952.0,
+          "timings": {
+            "parse": 733.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 25.0,
+            "commit": 46.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 1020.0,
+          "timings": {
+            "parse": 750.0,
+            "diff": 0.0,
+            "align": 0.0,
+            "embed": 55.0,
+            "commit": 106.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 943.0,
+          "timings": {
+            "parse": 727.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 24.0,
+            "commit": 44.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 2,
+          "arm": "parse_cache",
+          "wall_ms": 947.0,
+          "timings": {
+            "parse": 728.0,
+            "diff": 1.0,
+            "align": 1.0,
+            "embed": 23.0,
+            "commit": 44.0
+          },
+          "family": "ich-q9-r1-corrigenda",
+          "recovered_from_marker": true
+        }
+      ]
+    },
+    {
+      "family": "nist-sp800-53-controls",
+      "rounds": [
+        {
+          "round": 0,
+          "order_index": 0,
+          "arm": "incremental",
+          "wall_ms": 33288.0,
+          "timings": {
+            "parse": 17803.0,
+            "diff": 31.0,
+            "align": 5711.0,
+            "embed": 1833.0,
+            "commit": 4580.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 1,
+          "arm": "parse_cache",
+          "wall_ms": 33005.0,
+          "timings": {
+            "parse": 17770.0,
+            "diff": 180.0,
+            "align": 5666.0,
+            "embed": 1668.0,
+            "commit": 4390.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 2,
+          "arm": "rebuild",
+          "wall_ms": 26271.0,
+          "timings": {
+            "parse": 17854.0,
+            "diff": 8.0,
+            "align": 0.0,
+            "embed": 1148.0,
+            "commit": 4213.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 0,
+          "arm": "incremental",
+          "wall_ms": 33525.0,
+          "timings": {
+            "parse": 18098.0,
+            "diff": 33.0,
+            "align": 5454.0,
+            "embed": 1872.0,
+            "commit": 4510.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 1,
+          "arm": "rebuild",
+          "wall_ms": 26373.0,
+          "timings": {
+            "parse": 17939.0,
+            "diff": 8.0,
+            "align": 0.0,
+            "embed": 1121.0,
+            "commit": 4232.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 2,
+          "arm": "parse_cache",
+          "wall_ms": 33116.0,
+          "timings": {
+            "parse": 17917.0,
+            "diff": 33.0,
+            "align": 5626.0,
+            "embed": 1799.0,
+            "commit": 4429.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 33135.0,
+          "timings": {
+            "parse": 17679.0,
+            "diff": 32.0,
+            "align": 5577.0,
+            "embed": 1675.0,
+            "commit": 4746.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 32906.0,
+          "timings": {
+            "parse": 17669.0,
+            "diff": 32.0,
+            "align": 5614.0,
+            "embed": 1801.0,
+            "commit": 4392.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 2,
+          "arm": "rebuild",
+          "wall_ms": 26131.0,
+          "timings": {
+            "parse": 17498.0,
+            "diff": 152.0,
+            "align": 0.0,
+            "embed": 916.0,
+            "commit": 4445.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 33161.0,
+          "timings": {
+            "parse": 17657.0,
+            "diff": 33.0,
+            "align": 5619.0,
+            "embed": 1865.0,
+            "commit": 4472.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 33645.0,
+          "timings": {
+            "parse": 17720.0,
+            "diff": 33.0,
+            "align": 5603.0,
+            "embed": 1706.0,
+            "commit": 4912.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 2,
+          "arm": "rebuild",
+          "wall_ms": 26365.0,
+          "timings": {
+            "parse": 17723.0,
+            "diff": 8.0,
+            "align": 0.0,
+            "embed": 1083.0,
+            "commit": 4442.0
+          },
+          "family": "nist-sp800-53-controls",
+          "recovered_from_marker": true
+        }
+      ]
+    },
+    {
+      "family": "nist-sp800-63-digital-identity",
+      "rounds": [
+        {
+          "round": 0,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 3633.0,
+          "timings": {
+            "parse": 2262.0,
+            "diff": 1.0,
+            "align": 178.0,
+            "embed": 411.0,
+            "commit": 439.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 3695.0,
+          "timings": {
+            "parse": 2292.0,
+            "diff": 1.0,
+            "align": 142.0,
+            "embed": 415.0,
+            "commit": 433.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 2,
+          "arm": "rebuild",
+          "wall_ms": 3388.0,
+          "timings": {
+            "parse": 2242.0,
+            "diff": 1.0,
+            "align": 0.0,
+            "embed": 338.0,
+            "commit": 410.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 3443.0,
+          "timings": {
+            "parse": 2292.0,
+            "diff": 1.0,
+            "align": 0.0,
+            "embed": 324.0,
+            "commit": 410.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 1,
+          "arm": "parse_cache",
+          "wall_ms": 3759.0,
+          "timings": {
+            "parse": 2273.0,
+            "diff": 1.0,
+            "align": 142.0,
+            "embed": 446.0,
+            "commit": 435.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 3862.0,
+          "timings": {
+            "parse": 2333.0,
+            "diff": 1.0,
+            "align": 178.0,
+            "embed": 412.0,
+            "commit": 436.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 3851.0,
+          "timings": {
+            "parse": 2296.0,
+            "diff": 1.0,
+            "align": 144.0,
+            "embed": 420.0,
+            "commit": 434.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 1,
+          "arm": "rebuild",
+          "wall_ms": 3566.0,
+          "timings": {
+            "parse": 2293.0,
+            "diff": 1.0,
+            "align": 0.0,
+            "embed": 331.0,
+            "commit": 413.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 3929.0,
+          "timings": {
+            "parse": 2297.0,
+            "diff": 1.0,
+            "align": 182.0,
+            "embed": 416.0,
+            "commit": 433.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 4096.0,
+          "timings": {
+            "parse": 2401.0,
+            "diff": 1.0,
+            "align": 146.0,
+            "embed": 440.0,
+            "commit": 440.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 4014.0,
+          "timings": {
+            "parse": 2347.0,
+            "diff": 1.0,
+            "align": 146.0,
+            "embed": 417.0,
+            "commit": 440.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 2,
+          "arm": "rebuild",
+          "wall_ms": 3752.0,
+          "timings": {
+            "parse": 2366.0,
+            "diff": 1.0,
+            "align": 0.0,
+            "embed": 330.0,
+            "commit": 416.0
+          },
+          "family": "nist-sp800-63-digital-identity",
+          "recovered_from_marker": true
+        }
+      ]
+    },
+    {
+      "family": "riscv-isa-unprivileged",
+      "rounds": [
+        {
+          "round": 0,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 82529.0,
+          "timings": {
+            "parse": 28101.0,
+            "diff": 7.0,
+            "align": 0.0,
+            "embed": 5152.0,
+            "commit": 4811.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 1,
+          "arm": "incremental",
+          "wall_ms": 117452.0,
+          "timings": {
+            "parse": 49533.0,
+            "diff": 64.0,
+            "align": 4997.0,
+            "embed": 5590.0,
+            "commit": 5492.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 0,
+          "order_index": 2,
+          "arm": "parse_cache",
+          "wall_ms": 102913.0,
+          "timings": {
+            "parse": 28002.0,
+            "diff": 65.0,
+            "align": 4929.0,
+            "embed": 5565.0,
+            "commit": 5523.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 0,
+          "arm": "rebuild",
+          "wall_ms": 100828.0,
+          "timings": {
+            "parse": 28119.0,
+            "diff": 8.0,
+            "align": 0.0,
+            "embed": 5135.0,
+            "commit": 4722.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 1,
+          "arm": "parse_cache",
+          "wall_ms": 112549.0,
+          "timings": {
+            "parse": 28138.0,
+            "diff": 65.0,
+            "align": 4965.0,
+            "embed": 5635.0,
+            "commit": 5109.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 1,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 139163.0,
+          "timings": {
+            "parse": 49248.0,
+            "diff": 65.0,
+            "align": 4696.0,
+            "embed": 5574.0,
+            "commit": 5086.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 0,
+          "arm": "parse_cache",
+          "wall_ms": 123193.0,
+          "timings": {
+            "parse": 28095.0,
+            "diff": 65.0,
+            "align": 4698.0,
+            "embed": 5751.0,
+            "commit": 5114.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 1,
+          "arm": "rebuild",
+          "wall_ms": 121661.0,
+          "timings": {
+            "parse": 28020.0,
+            "diff": 8.0,
+            "align": 0.0,
+            "embed": 5081.0,
+            "commit": 4865.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 2,
+          "order_index": 2,
+          "arm": "incremental",
+          "wall_ms": 154495.0,
+          "timings": {
+            "parse": 49209.0,
+            "diff": 90.0,
+            "align": 4900.0,
+            "embed": 5575.0,
+            "commit": 5488.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 0,
+          "arm": "incremental",
+          "wall_ms": 167038.0,
+          "timings": {
+            "parse": 49272.0,
+            "diff": 65.0,
+            "align": 4699.0,
+            "embed": 5746.0,
+            "commit": 5160.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        },
+        {
+          "round": 3,
+          "order_index": 1,
+          "arm": "rebuild",
+          "wall_ms": 152342.0,
+          "timings": {
+            "parse": 27998.0,
+            "diff": 162.0,
+            "align": 0.0,
+            "embed": 5328.0,
+            "commit": 5210.0
+          },
+          "family": "riscv-isa-unprivileged",
+          "recovered_from_marker": true
+        }
+      ]
+    }
+  ],
+  "parse_cv_median": 0.0112,
+  "reading": [
+    "The same PDF parses at very different costs within one family, so a single-shot arm difference cannot identify a mechanism.",
+    "The incremental arm never re-reads the previous edition: diff_engine times one parse of the new file and takes the old structure from stored lineage.",
+    "Stage spreads are reported so a reader can see how much of any arm delta is machine noise rather than mechanism."
+  ],
+  "generated_at_utc": "2026-12-12T03:11:42.235734+00:00"
+}

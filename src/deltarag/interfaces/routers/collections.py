@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from hashlib import sha256
 from sqlite3 import SQLITE_BUSY, SQLITE_LOCKED, OperationalError
 from typing import Any
 
@@ -20,6 +21,25 @@ from deltarag.models import (
 )
 from deltarag.storage.sqlite import SqliteStorage
 from deltarag.storage.visualization import CollectionVisualization
+
+
+async def _write_name(
+    access: RequestAccess, requested: str, tenant_id: str, user: dict[str, Any] | None,
+) -> str:
+    """Global storage keys must not expose whether a different workspace chose this label."""
+    if not user or user.get("role") == "admin":
+        return requested
+    if await access.lookup_collection_owner(requested) == tenant_id:
+        # Preserve existing URLs and idempotent requests using a returned canonical name.
+        return requested
+    # Scope even unused labels: appending a suffix only on collision leaks the same signal.
+    # Include the full label in the digest so long names retain their distinguishing tail.
+    for attempt in range(4):
+        digest = sha256(f"{tenant_id}\0{requested}\0{attempt}".encode()).hexdigest()[:16]
+        candidate = f"{requested[:46]}--{digest}"
+        if await access.lookup_collection_owner(candidate) in (None, tenant_id):
+            return candidate
+    raise HTTPException(status_code=409, detail="Choose another knowledge base name.")
 
 
 async def _with_creators(
@@ -120,7 +140,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, _, user = await access.resolve_tenant_context(
             request, required_permission="collections:write"
         )
-        owner = await access.lookup_collection_owner(req.name)
+        target = await _write_name(access, req.name, active_tid, user)
+        owner = await access.lookup_collection_owner(target)
         if owner is not None and owner != active_tid:
             raise HTTPException(
                 status_code=409,
@@ -128,7 +149,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
         try:
             col = await svc.ensure_collection(
-                req.name,
+                target,
                 description=req.description,
                 tenant_id=active_tid,
                 created_by=(user or {}).get("user_id", ""),
@@ -144,6 +165,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 status_code=409,
                 detail="This knowledge base name is already in use.",
             )
+        if rbac_active and not await svc.rbac.collection_access_level(
+            user, name=col.name, tenant_id=col.tenant_id, created_by=col.created_by,
+        ):
+            raise HTTPException(status_code=403, detail="Knowledge base access denied.")
         await svc.rbac.assign_collection(col.name, active_tid)
         return (await _with_creators(svc, [col], user))[0]
 
@@ -151,7 +176,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def update_collection(
         name: str, req: UpdateCollectionRequest, request: Request
     ) -> CollectionInfo:
-        await access.assert_collection_access(
+        active_tid = await access.assert_collection_access(
             request, name, required_permission="collections:write"
         )
         if (
@@ -165,24 +190,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=400, detail="Nothing to update.")
         if name == "default" and req.name is not None and req.name != name:
             raise HTTPException(status_code=400, detail="Cannot rename the default collection.")
-        if req.name is not None and req.name != name:
-            clash = await access.lookup_collection_owner(req.name)
-            if clash is not None:
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        target = req.name
+        if target is not None and target != name:
+            target = await _write_name(access, target, active_tid, status.get("current_user"))
+            if target != name and await access.lookup_collection_owner(target) is not None:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"Collection name '{req.name}' is already in use.",
+                    detail="This knowledge base name is already in use.",
                 )
         try:
             updated = await svc.update_collection(
                 name,
-                new_name=req.name,
+                new_name=target,
                 description=req.description,
                 embedding_profile_id=req.embedding_profile_id,
                 rerank_profile_id=req.rerank_profile_id,
                 embedding_dim=req.embedding_dim,
                 requires_vision=req.requires_vision,
             )
-            status = await svc.rbac.get_status(access.extract_session_token(request))
             return (await _with_creators(svc, [updated], status.get("current_user")))[0]
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"Collection '{name}' not found.") from exc

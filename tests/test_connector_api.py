@@ -168,7 +168,7 @@ def test_connector_authz_secrets_and_import_visibility(tmp_path: Path, monkeypat
             blocked = client.post(
                 f"{personal}/{owned.json()['id']}/download",
                 headers=member,
-                json={"item_id": "docs/guide.md", "collection": "shared-kb"},
+                json={"item_id": "docs/guide.md", "collection": made.json()["name"]},
             )
             assert blocked.status_code == 403 and "acknowledgement" in blocked.text
             assert not calls

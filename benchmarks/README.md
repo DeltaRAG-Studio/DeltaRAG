@@ -1,5 +1,24 @@
 # DeltaRAG Benchmarks
 
+## 可选回归验收
+
+在仓库根目录执行 `uv sync --frozen --extra dev --extra postgres`，然后按需运行
+`uv run --frozen python scripts/verify_optional.py <组名>`。每次只执行一组，缺少条件、跳过、
+失败或用例数量变化均返回非零状态。常规离线套件仍允许按环境跳过。脚本不下载数据，不打印数据库连接串。
+
+| 组名 | 用例数 | 运行条件 |
+| --- | ---: | --- |
+| powershell | 2 | PATH 中有 PowerShell 7 的 `pwsh`；只调用部署计划，不部署。CI 单独执行此组。 |
+| pdf | 4 | `livingdocbench-v1-catalog.json` 中的 10 份文件，供 Exp 5、8、8b 离线回归使用。 |
+| qasper | 1 | `qasper-weak-holdout/` 中至少一份与 `qasper_weak_holdout_pdf_sha256.json` 匹配的 PDF。 |
+| nist | 1 | `livingdocbench-intake/` 中的 SP 800-63-3、SP 800-63-4；见 `livingdocbench-acquired-batch-2026-12-08.json`。 |
+| sec | 1 | `livingdocbench-v2/sec/` 下的 5 对原始与修订文件；见 `livingdocbench-v2-sec-admitted-2026-12-09.json`。 |
+| codex | 2 | 真实模型调用。显式设置 `DELTARAG_TEST_CODEX_BIN` 为已登录 CLI 的路径、`DELTARAG_RUN_DOCKER_TESTS=1` 和 `DELTARAG_TEST_POSTGRES_DSN` 为可创建临时库的独立测试实例。覆盖 SQLite 和 PostgreSQL。 |
+
+清单在 `benchmarks/fixtures/`，数据放在 `benchmarks/datasets/`，按清单相对路径和 SHA-256 核对。
+SEC 清单中的路径已包含 `datasets/`。只使用获准访问的原始数据，不提交本地文件或凭据。
+Codex 组会发送测试图片和提示词并使用账号额度；其他组不调用 Codex。
+
 ## Studio v0.2.4
 
 Studio 的 `/benchmark` 使用同一条产品检索链路，可运行内置文本用例、下载的 BEIR 数据集或带相关性标注的自定义 JSON。用 `run_core_baselines.py` 可复跑内置基线。全量 BEIR 对比需要官方语料和测试标注。 [Studio 基准测试 API 与部署说明](../docs/USAGE_BENCHMARK_API_DEPLOY_2026-12-06.md)

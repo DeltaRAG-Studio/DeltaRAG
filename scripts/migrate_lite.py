@@ -22,8 +22,12 @@ _TABLES = (
     "chunks_history", "chunk_lineage_edges", "cross_ref_edges", "toc_node_vectors",
     "blob_refs", "system_settings", "chat_conversations", "chat_messages",
     "conversation_shares", "api_keys", "usage_events", "doc_version_chunks",
-    "embedding_cache", "blob_acl", "embedding_jobs",
+    "embedding_cache", "blob_acl", "embedding_jobs", "ingest_jobs",
 )
+# Tables that legitimately exist in a Lite database but must never be copied.
+# The migration ledger is owned by run_schema_migrations() on each backend, so
+# the PostgreSQL destination applies its own instead of inheriting SQLite rows.
+_SKIPPED_TABLES = frozenset({"sqlite_schema", "sqlite_temp_schema", "sqlite_sequence", "schema_migrations"})
 _RENAMED = {
     ("conversation_shares", "tenant_ids"): "tenant_ids_json",
     ("api_keys", "scopes"): "scopes_json",
@@ -106,7 +110,7 @@ async def _postgres(snapshot: Path, dsn: str) -> None:
     with sqlite3.connect(f"file:{snapshot.as_posix()}?mode=ro", uri=True) as source:
         source.row_factory = sqlite3.Row
         present = {row["name"] for row in source.execute("PRAGMA table_list") if row["type"] == "table"}
-        unknown = present - set(_TABLES) - {"sqlite_schema", "sqlite_temp_schema", "sqlite_sequence"}
+        unknown = present - set(_TABLES) - _SKIPPED_TABLES
         if unknown:
             raise ValueError(f"Unsupported SQLite tables: {', '.join(sorted(unknown))}")
         async with await psycopg.AsyncConnection.connect(dsn) as target:

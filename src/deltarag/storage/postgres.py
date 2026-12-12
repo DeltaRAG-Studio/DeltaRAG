@@ -36,6 +36,7 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import POSTGRES_BASE_SCHEMA, run_schema_migrations
@@ -99,6 +100,7 @@ class PostgresStorage(StorageBackend):
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
+        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=True)
 
     @property
     def pool(self) -> AsyncConnectionPool:
@@ -3129,18 +3131,6 @@ class PostgresStorage(StorageBackend):
         async with self.acquire_connection() as conn:
             rows = await (await conn.execute(sql, tuple(params))).fetchall()
         return [dict(row) for row in rows]
-
-    async def delete_conversation(self, conversation_id: str) -> bool:
-        async with self.acquire_connection() as conn:
-            await conn.execute(
-                "DELETE FROM conversation_shares WHERE conversation_id = %s",
-                (conversation_id,),
-            )
-            cur = await conn.execute(
-                "DELETE FROM chat_conversations WHERE conversation_id = %s",
-                (conversation_id,),
-            )
-            return cur.rowcount > 0
 
     async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
         async with self.acquire_connection() as conn:

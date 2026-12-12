@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.chat_attachments import delete_chat_with_previews
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.interfaces.request_tenant import bind_request_tenant
 from deltarag.interfaces.requests import (
@@ -88,8 +89,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         }
         for conv_id in conv_ids:
             try:
-                await svc.storage.delete_conversation(conv_id)
-                await svc.storage.delete_blob_acls_for_resource("chat_attachment", conv_id)
+                await delete_chat_with_previews(svc, conv_id)
             except Exception as exc:
                 log.warning(
                     "Failed deleting conversation %s for tenant %s: %s", conv_id, tenant_id, exc

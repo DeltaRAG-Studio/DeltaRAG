@@ -36,6 +36,7 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import (
@@ -176,6 +177,7 @@ class SqliteStorage(StorageBackend):
         self._conn: aiosqlite.Connection | None = None
         self._write_lock = asyncio.Lock()
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=False)
+        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=False)
 
     @property
     def conn(self) -> aiosqlite.Connection:
@@ -2740,19 +2742,6 @@ class SqliteStorage(StorageBackend):
         sql += " GROUP BY day, source, provider, model, user_id ORDER BY day DESC"
         cur = await self.conn.execute(sql, tuple(params))
         return [dict(row) for row in await cur.fetchall()]
-
-    async def delete_conversation(self, conversation_id: str) -> bool:
-        async with self._write_lock:
-            await self.conn.execute(
-                "DELETE FROM conversation_shares WHERE conversation_id = ?",
-                (conversation_id,),
-            )
-            cur = await self.conn.execute(
-                "DELETE FROM chat_conversations WHERE conversation_id = ?",
-                (conversation_id,),
-            )
-            await self.conn.commit()
-            return cur.rowcount > 0
 
     @staticmethod
     def _row_to_share(row: Any) -> dict[str, Any]:

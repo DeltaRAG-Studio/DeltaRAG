@@ -75,6 +75,7 @@ def compute_collection_reuse_stats(
         return 0.0, 0, total_commits, "none"
     return None, 0, 0, "none"
 
+from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore, IngestLease
 
 
@@ -83,6 +84,7 @@ class StorageBackend(ABC):
 
     backend_name: str
     ingest_jobs: IngestJobStore
+    chat_previews: ChatPreviewStore
 
     @abstractmethod
     async def init(self) -> None:
@@ -299,9 +301,8 @@ class StorageBackend(ABC):
     ) -> dict[str, Any] | None:
         ...
 
-    @abstractmethod
     async def delete_conversation(self, conversation_id: str) -> bool:
-        ...
+        return await self.chat_previews.delete_conversation(conversation_id) is not None
 
     @abstractmethod
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:

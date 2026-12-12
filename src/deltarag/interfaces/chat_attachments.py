@@ -20,6 +20,24 @@ from deltarag.engine.query_media import (
     parse_query_file,
 )
 from deltarag.engine.service import DeltaRAGService
+from deltarag.storage.chat_previews import PreviewLimitExceeded
+
+MAX_TENANT_PREVIEWS = 256
+
+
+async def _collect_preview(service: DeltaRAGService, uri: str) -> None:
+    async with service.storage.chat_previews.guard_collection(uri) as unreferenced:
+        if unreferenced:
+            await asyncio.to_thread(service.cas.delete_blob, uri)
+
+
+async def delete_chat_with_previews(service: DeltaRAGService, conversation_id: str) -> bool:
+    uris = await service.storage.chat_previews.delete_conversation(conversation_id)
+    if uris is None:
+        return False
+    for uri in uris:
+        await _collect_preview(service, uri)
+    return True
 
 
 @dataclass
@@ -53,6 +71,36 @@ async def prepare_chat_attachments(
             raise HTTPException(status_code=422, detail="The chat attachment could not be parsed.") from exc
         parsed.append((name, payload, media))
 
+    images = {
+        service.cas.address(media.images[0], ".jpg")[0]: media.images[0]
+        for name, _, media in parsed if is_query_image(name)
+    }
+    if sum(map(len, images.values())) > MAX_MEDIA_BYTES:
+        raise HTTPException(status_code=413, detail="Chat previews exceed 6 MiB in total.")
+    if images:
+        attempted = []
+        try:
+            async with service.storage.chat_previews.reserve(
+                conversation_id, tenant_id, user_id, set(images), MAX_TENANT_PREVIEWS,
+            ):
+                for uri, data in images.items():
+                    attempted.append(uri)
+                    write = asyncio.create_task(asyncio.to_thread(service.cas.put_bytes, data, ext=".jpg"))
+                    try:
+                        await asyncio.shield(write)
+                    except asyncio.CancelledError:
+                        # Finish the worker before rolling back and checking for orphaned bytes.
+                        await write
+                        raise
+        except PreviewLimitExceeded as exc:
+            raise HTTPException(status_code=413, detail="Workspace chat preview limit reached.") from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Conversation not found.") from exc
+        except BaseException:
+            for uri in attempted:
+                await _collect_preview(service, uri)
+            raise
+
     metadata = []
     for name, payload, media in parsed:
         is_image = is_query_image(name)
@@ -63,11 +111,7 @@ async def prepare_chat_attachments(
             "mime_type": "image/jpeg" if is_image else "application/octet-stream",
         }
         if is_image:
-            uri, _, _ = await asyncio.to_thread(service.cas.put_bytes, media.images[0], ext=".jpg")
-            await service.storage.add_blob_acl(
-                blob_uri=uri, resource_kind="chat_attachment", resource_id=conversation_id,
-                tenant_id=tenant_id, owner_user_id=user_id,
-            )
+            uri, _ = service.cas.address(media.images[0], ".jpg")
             row["preview_uri"] = f"/{uri}"
         elif save_to_kb:
             with TemporaryDirectory(prefix="deltarag-chat-") as temp:

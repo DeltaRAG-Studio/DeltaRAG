@@ -19,6 +19,7 @@ from deltarag.engine.demo_mode import (
 )
 from deltarag.engine.resource_scopes import load_effective_settings
 from deltarag.engine.service import DeltaRAGService
+from deltarag.interfaces.chat_attachments import delete_chat_with_previews
 from deltarag.interfaces.deps import RequestAccess, personal_skill_owner
 from deltarag.interfaces.requests import (
     CreateConversationRequest,
@@ -128,7 +129,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             for stale in visitor_convs[DEMO_MAX_VISITOR_CONVERSATIONS - 1 :]:
                 stale_id = stale.get("conversation_id")
                 if stale_id:
-                    await svc.storage.delete_conversation(stale_id)
+                    await delete_chat_with_previews(svc, stale_id)
                     await svc.rbac.unassign_conversation(stale_id)
         conv = await svc.storage.create_conversation(
             conversation_id=str(uuid.uuid4()),
@@ -210,10 +211,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         await access.assert_conversation_access(
             request, conversation_id, required_permission="chat:use"
         )
-        ok = await svc.storage.delete_conversation(conversation_id)
+        ok = await delete_chat_with_previews(svc, conversation_id)
         if not ok:
             raise HTTPException(status_code=404, detail="Conversation not found.")
-        await svc.storage.delete_blob_acls_for_resource("chat_attachment", conversation_id)
         await svc.rbac.unassign_conversation(conversation_id)
         return {"deleted": conversation_id}
 

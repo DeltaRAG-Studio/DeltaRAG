@@ -152,7 +152,6 @@ async def _finish(service: DeltaRAGService, link: Link, reply: dict[str, Any]) -
         if any(not isinstance(val, str) or not 0 < len(val) <= 2048 for val in creds.values()):
             raise ValueError("Missing WeChat credential.")
         creds["baseurl"] = wechat_ilink.trusted_wechat_origin(str(reply.get("baseurl") or link.origin))
-        creds["bot_token"] = service.secret_box.encrypt(creds["bot_token"])
     except (KeyError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="WeChat returned incomplete linking credentials.") from exc
     settings = link.settings
@@ -167,7 +166,7 @@ async def _finish(service: DeltaRAGService, link: Link, reply: dict[str, Any]) -
         return public_channel(row, base_url="")
 
     try:
-        return await mutate_channels(service.storage, write)
+        return await mutate_channels(service.storage, write, box=service.secret_box)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="WeChat channel no longer exists.") from exc
     except ValueError as exc:

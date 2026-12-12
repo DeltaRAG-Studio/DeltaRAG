@@ -80,6 +80,7 @@ from deltarag.engine.search_evidence import blended_hits
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.im_channels import rekey_channels
 from deltarag.model_catalog import catalog_service
 from deltarag.models import (
     ChunkRecord,
@@ -305,6 +306,7 @@ class DeltaRAGService:
     async def start(self) -> None:
         if not self._initialized:
             await self.storage.init()
+            await rekey_channels(self.storage, self.secret_box)
             await self._load_persisted_settings()
             if not self.cfg.demo.enabled:
                 if await self.storage.get_setting(DEMO_BOOTSTRAP_STATE_KEY):

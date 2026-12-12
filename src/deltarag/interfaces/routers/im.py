@@ -15,6 +15,7 @@ from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.identity import load_identity
 from deltarag.im_channels import (
+    channel_credentials,
     decrypt_feishu,
     default_mode,
     feishu_reply,
@@ -101,7 +102,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             return record
 
         try:
-            record = await mutate_channels(svc.storage, update)
+            record = await mutate_channels(svc.storage, update, box=svc.secret_box)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
@@ -128,7 +129,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     return
             raise HTTPException(status_code=404, detail="IM channel not found.")
 
-        await mutate_channels(svc.storage, delete)
+        await mutate_channels(svc.storage, delete, box=svc.secret_box)
         return {"deleted": channel_id}
 
     @router.post("/api/v1/im/channels/{channel_id}/test")
@@ -149,17 +150,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         issue = workspace_binding_issue(channel)
         if issue:
             raise HTTPException(status_code=409, detail=issue)
-        creds = channel.get("credentials") if isinstance(channel.get("credentials"), dict) else {}
         try:
+            creds = channel_credentials(channel, svc.secret_box)
             if channel["platform"] == "wechat":
                 if not creds.get("ilink_user_id") or not creds.get("bot_token"):
                     raise HTTPException(status_code=400, detail="Scan the WeChat QR code to link the channel.")
-                token = svc.secret_box.decrypt(creds["bot_token"])
-                if not token:
-                    raise ValueError("Missing token.")
                 async with httpx.AsyncClient() as client:
                     response = await wechat_ilink.bot_post(
-                        client, {**creds, "bot_token": token}, "getconfig", {"ilink_user_id": creds["ilink_user_id"]},
+                        client, creds, "getconfig", {"ilink_user_id": creds["ilink_user_id"]},
                     )
                 if response.get("ret") != 0:
                     raise ValueError("WeChat rejected the token.")
@@ -191,9 +189,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 body = parsed if isinstance(parsed, dict) else {}
             except Exception:
                 body = {}
-        creds = channel.get("credentials") if isinstance(channel.get("credentials"), dict) else {}
         platform = channel["platform"]
         try:
+            creds = channel_credentials(channel, svc.secret_box)
             if platform == "feishu":
                 return await _handle_feishu(svc, channel, body, creds)
             if platform == "telegram":
@@ -217,7 +215,7 @@ async def _channel_status(svc: DeltaRAGService, channel: dict[str, Any], **chang
                 row.update(changes)
                 return
 
-    await mutate_channels(svc.storage, update)
+    await mutate_channels(svc.storage, update, box=svc.secret_box)
 
 
 def _verify_webhook(expected: Any, actual: Any) -> None:

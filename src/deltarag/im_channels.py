@@ -20,6 +20,7 @@ from typing import Any, TypeVar
 import httpx
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+from deltarag.security import ENC_PREFIX, SecretBox
 from deltarag.storage.base import StorageBackend
 
 IM_STATE_KEY = "im_channels_state"
@@ -57,11 +58,53 @@ def _channels(data: Any) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
-async def mutate_channels(storage: StorageBackend, update: Callable[[list[dict[str, Any]]], T]) -> T:
+def channel_credentials(channel: dict[str, Any], box: SecretBox) -> dict[str, Any]:
+    """Only open a selected channel, never an entire workspace's channel list."""
+    credentials = dict(channel.get("credentials") or {})
+    for key in _SECRET_KEYS[channel["platform"]]:
+        if credentials.get(key):
+            credentials[key] = box.decrypt(credentials[key])
+    return credentials
+
+
+def _seal_channels(rows: list[dict[str, Any]], box: SecretBox, previous: SecretBox | None) -> bool:
+    changed = False
+    for channel in rows:
+        credentials = channel.get("credentials")
+        if not isinstance(credentials, dict):
+            continue
+        for key in _SECRET_KEYS.get(channel.get("platform"), ()):
+            value = credentials.get(key)
+            if not value:
+                continue
+            sealed = box.encrypt(previous.decrypt(value) if previous else value)
+            if sealed != value:
+                credentials[key] = sealed
+                changed = True
+    return changed
+
+
+async def rekey_channels(
+    storage: StorageBackend, box: SecretBox, *, previous: SecretBox | None = None,
+) -> None:
+    """Seal legacy values at startup, or rewrap the IM row offline with the prior key."""
+    for _ in range(12):
+        current = await storage.get_setting(IM_STATE_KEY)
+        if not current or not _seal_channels(_channels(current[0]), box, previous):
+            return
+        if await storage.compare_and_put_setting(IM_STATE_KEY, current[0], current[1]):
+            return
+    raise RuntimeError("IM channels changed concurrently. Try again.")
+
+
+async def mutate_channels(
+    storage: StorageBackend, update: Callable[[list[dict[str, Any]]], T], *, box: SecretBox,
+) -> T:
     for _ in range(12):
         current = await storage.get_setting(IM_STATE_KEY)
         rows = _channels(current[0]) if current else []
         result = update(rows)
+        _seal_channels(rows, box, None)
         if await storage.compare_and_put_setting(IM_STATE_KEY, {"channels": rows}, current[1] if current else None):
             return result
     raise RuntimeError("IM channels changed concurrently. Try again.")
@@ -146,6 +189,8 @@ def merge_credentials(platform: str, current: dict[str, Any], incoming: dict[str
         text = str(value).strip()
         if key in _SECRET_KEYS[platform] and text == "":
             continue
+        if key in _SECRET_KEYS[platform] and text.startswith(ENC_PREFIX):
+            raise ValueError("Enter a new credential or leave it blank.")
         merged[key] = text
     return merged
 
@@ -184,7 +229,11 @@ def upsert_channel(
     if not isinstance(current_creds, dict):
         current_creds = {}
     creds = merge_credentials(platform, current_creds, credentials or {})
-    identity = _bot_identity(platform, creds)
+    # Metadata-only edits keep the identity derived from the original plaintext.
+    if platform == "telegram" and existing and str(creds.get("bot_token") or "").startswith(ENC_PREFIX):
+        identity = existing.get("bot_identity") or ""
+    else:
+        identity = _bot_identity(platform, creds)
     if identity.endswith(":"):
         identity = ""
     if identity:

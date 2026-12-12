@@ -566,6 +566,7 @@ class PostgresStorage(StorageBackend):
             rerank_provider=row.get("rerank_provider") or "",
             rerank_model=row.get("rerank_model") or "",
             rerank_profile_id=row.get("rerank_profile_id") or "",
+            formal_only=bool(row["formal_only"]),
             requires_vision=bool(row.get("requires_vision") or False),
             has_vectors=(int(r1["c"]) + int(r2["c"]) + int(r3["c"])) > 0,
             churn_deletes=int(row["churn_deletes"]),
@@ -596,6 +597,7 @@ class PostgresStorage(StorageBackend):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         async with self.acquire_connection() as conn:
             cur = await conn.execute(
@@ -603,9 +605,9 @@ class PostgresStorage(StorageBackend):
                 INSERT INTO collections (
                     name, tenant_id, description, created_by, embed_provider, embed_model,
                     embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
-                    rerank_profile_id, requires_vision
+                    rerank_profile_id, requires_vision, formal_only
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO NOTHING
                 RETURNING *
                 """,
@@ -623,6 +625,7 @@ class PostgresStorage(StorageBackend):
                     rerank_model,
                     rerank_profile_id,
                     requires_vision,
+                    formal_only,
                 ),
             )
             row = await cur.fetchone()

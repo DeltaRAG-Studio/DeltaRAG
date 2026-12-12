@@ -885,6 +885,7 @@ export const api = {
       rerank_profile_id?: string;
       embedding_dim?: number | null;
       requires_vision?: boolean;
+      formal_only?: boolean;
     },
   ) =>
     request<CollectionInfo>("/api/v1/collections", {
@@ -972,6 +973,7 @@ export const api = {
       content: string;
       source_format?: string;
       valid_from?: string | null;
+      publication_status?: "published" | "draft" | "unconfirmed";
       async_embed?: boolean;
     },
   ) =>
@@ -991,12 +993,14 @@ export const api = {
     title?: string,
     validFrom?: string | null,
     asyncEmbed = false,
+    publicationStatus?: "published" | "draft" | "unconfirmed",
   ) => {
     const fd = new FormData();
     fd.append("file", file);
     if (externalId) fd.append("external_id", externalId);
     if (title) fd.append("title", title);
     if (validFrom) fd.append("valid_from", validFrom);
+    if (publicationStatus) fd.append("publication_status", publicationStatus);
     if (asyncEmbed) fd.append("async_embed", "true");
     return request<DiffReceipt | IngestJobStatusView>(
       `/api/v1/collections/${encodeURIComponent(collection)}/documents/upsert-file`,

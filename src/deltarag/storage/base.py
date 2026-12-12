@@ -132,6 +132,7 @@ class StorageBackend(ABC):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         ...
 

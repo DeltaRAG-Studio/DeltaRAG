@@ -68,6 +68,7 @@ from deltarag.engine.multihop import (
     HopBudget,
     TwoHopResult,
 )
+from deltarag.engine.publication import check_publication
 from deltarag.engine.resource_scopes import ResourceStore
 from deltarag.engine.retrieval import TemporalRetrievalEngine, classify_result_status
 from deltarag.engine.routed_retrieval import routed_search
@@ -99,6 +100,7 @@ from deltarag.models import (
     ModelProfileView,
     ParserSettingsView,
     ProviderRoleSettingsView,
+    PublicationStatus,
     RoutedSearchRequest,
     RoutedSearchResponse,
     SearchChannelReport,
@@ -2114,9 +2116,12 @@ class DeltaRAGService:
         rerank_profile_id: str = "",
         embedding_dim: int | None = None,
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         existing = await self.storage.get_collection(name)
         if existing:
+            if formal_only and not existing.formal_only:
+                raise ValueError("A regular collection already uses this name. Create a new formal library.")
             return existing
         emb_cfg, rr_cfg = self._validate_collection_models(
             embedding_profile_id=embedding_profile_id,
@@ -2124,8 +2129,9 @@ class DeltaRAGService:
             embedding_dim=embedding_dim,
             requires_vision=requires_vision,
         )
-        return await self.storage.create_collection(
+        created = await self.storage.create_collection(
             name=name,
+            formal_only=formal_only,
             embed_provider=emb_cfg.provider,
             embed_model=emb_cfg.model,
             embedding_dim=emb_cfg.dimensions,
@@ -2139,6 +2145,9 @@ class DeltaRAGService:
             rerank_profile_id=rerank_profile_id,
             requires_vision=requires_vision,
         )
+        if formal_only and not created.formal_only:
+            raise ValueError("A regular collection already uses this name. Create a new formal library.")
+        return created
 
     async def list_collections(self) -> list[CollectionInfo]:
         return [col for col in await self.storage.list_collections() if col.tenant_id != BENCHMARK_TENANT]
@@ -2297,6 +2306,7 @@ class DeltaRAGService:
         self, *, collection_name: str, external_id: str,
         file_path: str | Path | None = None, upload: BinaryIO | None = None,
         source_filename: str | None = None, title: str | None = None,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None, valid_to: datetime | None = None,
         async_embed: bool = True, initiator_user_id: str = "",
     ) -> IngestJobRecord:
@@ -2312,7 +2322,7 @@ class DeltaRAGService:
         return await self._ingest_worker.enqueue(
             collection, external_id, source,
             source_filename or (source.name if isinstance(source, Path) else "upload.txt"),
-            title, valid_from, valid_to, async_embed, initiator_user_id,
+            title, valid_from, valid_to, async_embed, initiator_user_id, publication_status,
         )
 
     async def get_ingest_job(self, collection_name: str, job_id: str) -> IngestJobRecord:
@@ -2354,7 +2364,9 @@ class DeltaRAGService:
         collection_name: str,
         external_id: str,
         file_path: str | Path,
+        source_filename: str | None = None,
         title: str | None = None,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2372,6 +2384,8 @@ class DeltaRAGService:
                 external_id=external_id,
                 title=title or path.stem,
                 file_path=path,
+                source_filename=source_filename,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
@@ -2389,6 +2403,7 @@ class DeltaRAGService:
         text_content: str,
         title: str | None = None,
         source_format: str = "md",
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2398,6 +2413,7 @@ class DeltaRAGService:
             collection_name, tenant_id=current_tenant_context().tenant_id or "default"
         )
         self._assert_vision_capable(col)
+        check_publication(col, publication_status, valid_from, title or external_id)
         parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
@@ -2407,6 +2423,7 @@ class DeltaRAGService:
                 text_content=text_content,
                 parsed_override=parsed,
                 source_format=source_format,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
@@ -2421,6 +2438,7 @@ class DeltaRAGService:
         external_id: str,
         title: str,
         parsed: ParseResult,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2435,6 +2453,7 @@ class DeltaRAGService:
                 external_id=external_id,
                 title=title,
                 parsed_override=parsed,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,

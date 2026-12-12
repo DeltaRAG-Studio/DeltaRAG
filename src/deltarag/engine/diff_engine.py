@@ -28,6 +28,7 @@ from deltarag.engine.model_usage import (
     measure_model_call,
     model_usage_scope,
 )
+from deltarag.engine.publication import check_cover, check_publication
 from deltarag.engine.toc_semantics import build_toc_node_vectors
 from deltarag.engine.usage import UsageRecorder
 from deltarag.models import (
@@ -41,6 +42,7 @@ from deltarag.models import (
     DiffSummary,
     LineageEdge,
     ParsedUnit,
+    PublicationStatus,
     StageTimings,
     TocNode,
     TocNodeVector,
@@ -915,11 +917,17 @@ class DeltaDiffEngine:
         text_content: str | None = None,
         source_format: str = "md",
         parsed_override: ParseResult | None = None,
+        publication_status: PublicationStatus | None = None,
+        source_filename: str | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
         ingest_lease: IngestLease | None = None,
     ) -> DiffReceipt:
+        check_publication(
+            collection, publication_status, valid_from, title, source_filename or "",
+            file_path.name if file_path else "",
+        )
         if collection.embedding_dim != self.embedder.dimensions:
             raise ValueError(
                 f"Embedding dimension mismatch: collection '{collection.name}' requires "
@@ -1035,6 +1043,9 @@ class DeltaDiffEngine:
             )
         else:
             raise ValueError("Either file_path, text_content, or parsed_override must be provided.")
+
+        if collection.formal_only:
+            check_cover(parsed, text_content)
 
         # Defensive invariant: guarantee every ParsedUnit carries a valid BLAKE3 exact_hash
         # so custom parsers or `parsed_override` callers can never collide on empty cache keys.
@@ -1622,6 +1633,7 @@ class DeltaDiffEngine:
         t_commit = time.perf_counter()
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         summary = DiffSummary(
+            publication_status="published" if collection.formal_only else None,
             reused=reused_total,
             shifted=len(shifted_pairs),
             inserted=len(inserted_units),

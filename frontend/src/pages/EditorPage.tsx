@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "@/api/client";
+import { EffectiveDate, PublicationConfirmation, useFormalPublication } from "@/components/kb/FormalPublication";
 import { DocumentEditor } from "@/components/editor/DocumentEditor";
 import { Badge, Card, ConfirmDialog, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
@@ -134,6 +135,7 @@ function DocumentSession({ identity, collection, externalId }: {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
+  const publication = useFormalPublication(collection);
   const contentQuery = useQuery({
     queryKey: ["document-content", collection, externalId, identity],
     queryFn: () => api.getDocumentContent(collection, externalId),
@@ -203,9 +205,12 @@ function DocumentSession({ identity, collection, externalId }: {
         external_id: externalId,
         title: contentQuery.data?.title,
         content: submitted,
+        publication_status: publication.publicationStatus,
+        valid_from: publication.formalOnly ? publication.validFrom.trim() : undefined,
         source_format: contentQuery.data?.source_format || "md",
       }),
     onSuccess: (receipt, submitted) => {
+      publication.setConfirmed(false);
       setVersion(receipt.version);
       setBaseline(submitted);
       if (markdownRef.current === submitted) {
@@ -240,10 +245,18 @@ function DocumentSession({ identity, collection, externalId }: {
         dirty={dirty}
         editable={editable}
         submitting={submitMutation.isPending}
+        needsConfirmation={publication.needsConfirmation}
         onBack={goBack}
         onSaveDraft={() => saveDraft(false)}
         onSubmit={() => submitMutation.mutate(markdown)}
       />
+
+      {editable && publication.formalOnly && (
+        <div className="mb-3 grid items-end gap-3 sm:grid-cols-2">
+          <EffectiveDate publication={publication} disabled={submitMutation.isPending} />
+          <PublicationConfirmation publication={publication} disabled={submitMutation.isPending} />
+        </div>
+      )}
 
       {contentQuery.isLoading ? (
         <div className="flex flex-1 items-center justify-center gap-2 py-24 text-xs text-fg-muted">
@@ -276,6 +289,7 @@ function DocumentSession({ identity, collection, externalId }: {
             version={version}
             onRestoreDraft={() => {
               if (!draft) return;
+              publication.setConfirmed(false);
               setEditorSeed(draft.markdown);
               setMarkdown(draft.markdown);
               setCharacters(draft.markdown.length);
@@ -287,6 +301,7 @@ function DocumentSession({ identity, collection, externalId }: {
               setDraft(null);
             }}
             onChange={(next, chars) => {
+              if (next !== markdownRef.current) publication.setConfirmed(false);
               setMarkdown(next);
               setCharacters(chars);
             }}

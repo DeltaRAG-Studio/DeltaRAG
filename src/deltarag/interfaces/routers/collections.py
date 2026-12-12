@@ -136,6 +136,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 rerank_profile_id=(req.rerank_profile_id or "").strip(),
                 embedding_dim=req.embedding_dim,
                 requires_vision=req.requires_vision,
+                formal_only=req.formal_only,
             )
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc

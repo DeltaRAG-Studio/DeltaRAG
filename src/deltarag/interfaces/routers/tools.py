@@ -34,7 +34,7 @@ from deltarag.interfaces.routers.tool_search import (
     ToolTimeTravel,
     run_tool_search,
 )
-from deltarag.models import RoutedSearchResponse
+from deltarag.models import PublicationStatus, RoutedSearchResponse
 from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES
 
 TOOL_CATALOG: list[dict[str, str]] = [
@@ -138,7 +138,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if not scope and await tool_scope_denied(svc, ctx["tenant_id"], "ingest:write"):
             raise HTTPException(status_code=403, detail="This tool is disabled by workspace policy.")
 
-    uploads = create_upload_router(authorize_upload, text_fields=6)
+    uploads = create_upload_router(authorize_upload, text_fields=7)
 
     @router.get("/api/v1/tools")
     async def tool_catalog(request: Request) -> dict[str, Any]:
@@ -268,11 +268,15 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def tool_ingest_text(body: ToolIngestText, request: Request) -> dict[str, Any]:
         reject_in_demo_mode(svc, "Document ingestion")
         await access.authorize_programmatic(request, scope="ingest:write", collection=body.collection)
-        receipt = await svc.upsert_text(
-            collection_name=body.collection, external_id=body.external_id,
-            title=body.title, text_content=body.content, source_format=body.source_format,
-            valid_from=body.valid_from, valid_to=body.valid_to, async_embed=body.async_embed,
-        )
+        try:
+            receipt = await svc.upsert_text(
+                collection_name=body.collection, external_id=body.external_id,
+                title=body.title, text_content=body.content, source_format=body.source_format,
+                publication_status=body.publication_status,
+                valid_from=body.valid_from, valid_to=body.valid_to, async_embed=body.async_embed,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return receipt.model_dump(mode="json")
 
     @uploads.post("/api/v1/tools/ingest-file")
@@ -281,9 +285,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         external_id: str | None = Form(default=None), title: str | None = Form(default=None),
         valid_from: datetime | None = Form(default=None), valid_to: datetime | None = Form(default=None),
         async_embed: bool = Form(default=False),
+        publication_status: PublicationStatus | None = Form(default=None),
     ) -> dict[str, Any]:
         await access.authorize_programmatic(request, scope="ingest:write", collection=collection)
-        receipt = await ingest_upload(svc, collection, file, external_id, title, valid_from, valid_to, async_embed)
+        receipt = await ingest_upload(
+            svc, collection, file, external_id, title, valid_from, valid_to, async_embed, publication_status,
+        )
         return receipt.model_dump(mode="json")
 
     @router.get("/api/v1/tools/compare-versions")

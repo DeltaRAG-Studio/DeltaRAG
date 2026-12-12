@@ -425,6 +425,7 @@ class SqliteStorage(StorageBackend):
             rerank_profile_id=(
                 row["rerank_profile_id"] if "rerank_profile_id" in row_keys else ""
             ),
+            formal_only=bool(row["formal_only"]),
             requires_vision=bool(row["requires_vision"]) if "requires_vision" in row_keys else False,
             has_vectors=(active_c + staged_c + hist_c) > 0,
             churn_deletes=row["churn_deletes"],
@@ -455,6 +456,7 @@ class SqliteStorage(StorageBackend):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         async with self._write_lock:
             existing = await self.get_collection(name)
@@ -467,8 +469,8 @@ class SqliteStorage(StorageBackend):
                 INSERT INTO collections (
                     collection_id, name, tenant_id, description, created_by, embed_provider, embed_model,
                     embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
-                    rerank_profile_id, requires_vision, churn_deletes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                    rerank_profile_id, requires_vision, formal_only, churn_deletes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
                 (
                     cid,
@@ -485,6 +487,7 @@ class SqliteStorage(StorageBackend):
                     rerank_model,
                     rerank_profile_id,
                     1 if requires_vision else 0,
+                    int(formal_only),
                     now,
                 ),
             )

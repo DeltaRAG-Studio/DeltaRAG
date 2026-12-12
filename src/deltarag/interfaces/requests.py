@@ -10,6 +10,7 @@ from deltarag.auth import RoleType
 from deltarag.interfaces.ingest_limit import MAX_DOCUMENT_TEXT_CHARS
 from deltarag.models import (
     FusionMode,
+    PublicationStatus,
     SearchLatencyMode,
     SearchTemporalMode,
 )
@@ -216,6 +217,7 @@ class CreateCollectionRequest(BaseModel):
     rerank_profile_id: str | None = None
     embedding_dim: int | None = Field(default=None, ge=16, le=4096)
     requires_vision: bool = False
+    formal_only: bool = False
 
     @field_validator("name", mode="before")
     @classmethod
@@ -233,6 +235,7 @@ class CreateCollectionRequest(BaseModel):
 
 
 class UpsertTextRequest(BaseModel):
+    publication_status: PublicationStatus | None = None
     external_id: str = Field(min_length=1)
     title: str | None = None
     content: str = Field(min_length=1, max_length=MAX_DOCUMENT_TEXT_CHARS)

@@ -16,6 +16,7 @@ from deltarag.config import (
     WebSearchProvider,
 )
 
+PublicationStatus = Literal["published", "draft", "unconfirmed"]
 Modality = Literal["text", "visual_region"]
 ChunkStatus = Literal["CURRENT", "STAGED", "SUPERSEDED"]
 EmbedStatus = Literal["PENDING", "READY", "FAILED"]
@@ -168,6 +169,7 @@ class CollectionInfo(BaseModel):
     rerank_model: str = ""
     rerank_profile_id: str = ""
     requires_vision: bool = False
+    formal_only: bool = False
     has_vectors: bool = False
     churn_deletes: int = 0
     active_chunks: int = 0
@@ -225,6 +227,7 @@ class StageTimings(BaseModel):
 
 
 class DiffSummary(BaseModel):
+    publication_status: PublicationStatus | None = None
     reused: int = 0
     shifted: int = 0
     inserted: int = 0
@@ -333,6 +336,7 @@ class IngestJobRecord(BaseModel):
     title: str
     source_filename: str
     payload_uri: str
+    publication_status: PublicationStatus | None = None
     valid_from: datetime | None = None
     valid_to: datetime | None = None
     async_embed: bool = True

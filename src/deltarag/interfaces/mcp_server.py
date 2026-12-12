@@ -46,6 +46,7 @@ from deltarag.interfaces.mcp_routed_output import routed_tool_payload
 from deltarag.interfaces.request_tenant import scoped_mcp_call
 from deltarag.models import (
     FusionMode,
+    PublicationStatus,
     RetrievalRouteMode,
     RoutedSearchRequest,
     SearchHealth,
@@ -127,10 +128,12 @@ async def upsert_document(
     valid_from: str | None = None,
     valid_to: str | None = None,
     async_embed: bool = False,
+    publication_status: PublicationStatus | None = None,
     ctx: Context | None = None,
 ) -> str:
     """Incrementally ingest or update a document (inline text/Markdown or local file path).
 
+    Formal libraries require explicit published status and valid_from. Never infer confirmation.
     Uses BLAKE3 exact-hash diffing (0 LLM ingestion cost). Pass a future ISO-8601 `valid_from`
     to stage future-effective policies cleanly into `chunks_staged` without polluting current search.
     """
@@ -150,6 +153,7 @@ async def upsert_document(
             external_id=external_id or p.name,
             file_path=p,
             title=title or p.stem,
+            publication_status=publication_status,
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,
@@ -162,6 +166,7 @@ async def upsert_document(
             external_id=external_id,
             text_content=content,
             title=title or external_id,
+            publication_status=publication_status,
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,

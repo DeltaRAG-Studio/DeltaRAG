@@ -54,9 +54,12 @@ async def run_schema_migrations(
     await conn.execute(CREATE_LEDGER)
     history = _POSTGRES_HISTORY if postgres else _SQLITE_HISTORY
     base_schema = POSTGRES_BASE_SCHEMA if postgres else SQLITE_BASE_SCHEMA
+    flag = "BOOLEAN NOT NULL DEFAULT FALSE" if postgres else "INTEGER NOT NULL DEFAULT 0"
     migrations = (
         Migration(1, "001_initial_schema", base_schema.read_text(encoding="utf-8")),
         Migration(2, "002_history_bitemporal_indexes", history),
+        Migration(3, "003_formal_collections", f"ALTER TABLE collections ADD COLUMN formal_only {flag}"),
+        Migration(4, "004_ingest_declaration", "ALTER TABLE ingest_jobs ADD COLUMN publication_status TEXT"),
     )
     columns = ("version", "name", "checksum")
     select = "SELECT version, name, checksum FROM schema_migrations ORDER BY version"

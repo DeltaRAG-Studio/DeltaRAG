@@ -27,6 +27,7 @@ from deltarag.models import (
     DocLineage,
     IngestJobList,
     IngestJobRecord,
+    PublicationStatus,
 )
 
 MAX_DOCUMENT_UPLOAD_BYTES = 100 * 1024 * 1024
@@ -51,7 +52,7 @@ def _copy_upload(file: UploadFile, dest: Path) -> None:
 async def ingest_upload(
     svc: DeltaRAGService, name: str, file: UploadFile, external_id: str | None,
     title: str | None, valid_from: datetime | None, valid_to: datetime | None,
-    async_embed: bool,
+    async_embed: bool, publication_status: PublicationStatus | None = None,
 ) -> DiffReceipt:
     reject_in_demo_mode(svc, "Document ingestion")
     await check_document_upload(file)
@@ -66,6 +67,8 @@ async def ingest_upload(
                 collection_name=name,
                 external_id=ext_id,
                 file_path=dest,
+                source_filename=filename,
+                publication_status=publication_status,
                 title=title or Path(filename).stem,
                 valid_from=valid_from,
                 valid_to=valid_to,
@@ -122,7 +125,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             request, request.path_params["name"], required_permission="docs:write"
         )
 
-    uploads = create_upload_router(authorize_upload, text_fields=5)
+    uploads = create_upload_router(authorize_upload, text_fields=6)
 
     @router.get("/api/v1/collections/{name}/documents", response_model=list[DocLineage])
     async def list_documents(
@@ -163,6 +166,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 editor_actor=(user or {}).get("user_id", ""),
                 title=req.title,
                 source_format=req.source_format,
+                publication_status=req.publication_status,
                 valid_from=req.valid_from,
                 valid_to=req.valid_to,
                 async_embed=req.async_embed,
@@ -183,6 +187,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         title: str | None = Form(default=None),
         valid_from: str | None = Form(default=None),
         valid_to: str | None = Form(default=None),
+        publication_status: PublicationStatus | None = Form(default=None),
         async_embed: bool = Form(default=False),
     ) -> DiffReceipt | IngestJobRecord:
         try:
@@ -193,12 +198,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if svc.cfg.lab.async_ingest_pipeline:
             await check_document_upload(file)
             job = await queue_upload(
-                name, request, file, external_id, title, parsed_vf, parsed_vt, async_embed,
+                name, request, file, external_id, title, parsed_vf, parsed_vt, async_embed, publication_status,
             )
             response.status_code = 202
             return job
         return await ingest_upload(
-            svc, name, file, external_id, title, parsed_vf, parsed_vt, async_embed,
+            svc, name, file, external_id, title, parsed_vf, parsed_vt, async_embed, publication_status,
         )
 
     @uploads.post(
@@ -213,20 +218,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         title: str | None = Form(default=None),
         valid_from: datetime | None = Form(default=None),
         valid_to: datetime | None = Form(default=None),
+        publication_status: PublicationStatus | None = Form(default=None),
         async_embed: bool = Form(default=True),
     ) -> IngestJobRecord:
         await check_document_upload(file)
-        return await queue_upload(name, request, file, external_id, title, valid_from, valid_to, async_embed)
+        return await queue_upload(
+            name, request, file, external_id, title, valid_from, valid_to, async_embed, publication_status,
+        )
 
     async def queue_upload(
         name: str, request: Request, file: UploadFile, external_id: str | None,
         title: str | None, valid_from: datetime | None, valid_to: datetime | None, async_embed: bool,
+        publication_status: PublicationStatus | None,
     ) -> IngestJobRecord:
         _, _, _, user = await access.resolve_tenant_context(request)
         filename = file.filename or "upload.txt"
         try:
             return await svc.enqueue_file_ingest(
                 collection_name=name, external_id=external_id or filename, upload=file.file,
+                publication_status=publication_status,
                 source_filename=filename, title=title, valid_from=valid_from, valid_to=valid_to,
                 async_embed=async_embed, initiator_user_id=(user or {}).get("user_id", ""),
             )

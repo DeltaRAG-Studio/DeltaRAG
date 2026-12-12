@@ -126,6 +126,7 @@ flowchart LR
 ## 核心特性
 
 - **精确增量差分**：Stage-0 PDF 页流预跳过结合 BLAKE3 精确哈希、感知图像哈希与跨版本锚点对齐（`reused` / `shifted` / `inserted` / `expired`）。
+- **正式资料库（可选）**：创建时启用 `formal_only: true`，每次写入（包括同 ID 更新）都要确认 `publication_status: "published"` 并填写 `valid_from`（建议包含时区）。系统会检查标题、文件名和可提取的封面文字，发现明显草案标识则拒绝提交。标识检查不能替代人工核对来源。已有库和默认新库仍为普通库；草案请另存普通库，检索不做同库过滤。
 - **三分区双时态隔离**：`chunks_active`（现行热表）、`chunks_staged`（预约未来生效）、`chunks_history`（历史归档）原子隔离，原生支持 `latest`、`point_in_time` 与 `timeline_diff` 检索模式。
 - **知识库互操作**：可导出为 OKF v0.3 bundle（Markdown + YAML frontmatter，可直接进 Git），导入同样格式；提供 NLWeb `/ask` 形状与 OpenAI vector store 检索形状，外部平台可按支持范围配置接入。
 - **用量与基准**：`/usage` 按来源、模型与成员统计 token 消耗（真实值或带标记的估算值）；`/benchmark` 用 BEIR 协议跑内置与公开数据集，逐题还原检索过程，内置样例可对比 LlamaIndex 与 Haystack，全量 BEIR 可对比论文基线。

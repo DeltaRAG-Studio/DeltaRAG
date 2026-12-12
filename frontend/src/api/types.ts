@@ -59,6 +59,7 @@ export interface CollectionInfo {
   rerank_model?: string;
   rerank_profile_id?: string;
   requires_vision?: boolean;
+  formal_only?: boolean;
   has_vectors?: boolean;
   churn_deletes: number;
   active_chunks: number;

@@ -39,3 +39,14 @@ async def test_network_context_requires_identity_even_without_permission(service
     with pytest.raises(HTTPException) as error:
         await RequestAccess(service).resolve_tenant_context(request)
     assert error.value.status_code == 401
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "0.0.0.0"])
+async def test_blob_reads_follow_listener_before_bootstrap(service, host):
+    service.cfg.server.host = host
+    uri, _, _ = service.cas.put_bytes(b"fixture", ext="jpg")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app(service)), base_url="http://test",
+    ) as client:
+        response = await client.get("/" + uri)
+        assert response.status_code == (200 if host == "127.0.0.1" else 401)

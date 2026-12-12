@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from fastapi.routing import APIRoute
 
 from deltarag.connectors.importing.sources import attach_document_sources
+from deltarag.engine.api_keys import document_delete_scope
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
@@ -266,7 +267,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         hard_delete: bool = Query(default=False),
     ) -> DeleteReceipt:
         reject_in_demo_mode(svc, "Document deletion")
-        await access.assert_collection_access(request, name, required_permission="docs:write")
+        scope = document_delete_scope(hard_delete=hard_delete)
+        # A collection write grant permits archiving, not workspace-level purge.
+        await access.assert_collection_access(request, name, required_permission=access.SCOPE_PERMISSIONS[scope])
         try:
             return await svc.delete_document(
                 collection_name=name,

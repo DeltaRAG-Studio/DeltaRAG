@@ -14,7 +14,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
-from deltarag.engine.api_keys import looks_like_api_key
+from deltarag.engine.api_keys import document_delete_scope, looks_like_api_key
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.resource_scopes import tool_scope_denied
 from deltarag.engine.service import DeltaRAGService
@@ -308,7 +308,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         hard_delete: bool = False,
     ) -> dict[str, Any]:
         reject_in_demo_mode(svc, "Document deletion")
-        scope = "docs:purge" if hard_delete else "docs:delete"
+        scope = document_delete_scope(hard_delete=hard_delete)
         await access.authorize_programmatic(request, scope=scope, collection=collection)
         try:
             result = await svc.delete_document(

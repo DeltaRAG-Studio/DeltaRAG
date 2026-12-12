@@ -165,12 +165,13 @@ def test_connector_authz_secrets_and_import_visibility(tmp_path: Path, monkeypat
             assert owned.json()["id"] not in {row["id"] for row in admin_visible.json()}
             made = client.post("/api/v1/collections", headers=member, json={"name": "shared-kb"})
             assert made.status_code == 200, made.text
-            blocked = client.post(
-                f"{personal}/{owned.json()['id']}/download",
-                headers=member,
-                json={"item_id": "docs/guide.md", "collection": made.json()["name"]},
-            )
-            assert blocked.status_code == 403 and "acknowledgement" in blocked.text
+            for collection in ("shared-kb", made.json()["name"]):
+                blocked = client.post(
+                    f"{personal}/{owned.json()['id']}/download",
+                    headers=member,
+                    json={"item_id": "docs/guide.md", "collection": collection},
+                )
+                assert blocked.status_code == 403 and "acknowledgement" in blocked.text
             assert not calls
             listed = client.post(f"{platform}/{connector_id}/browse", headers=admin, json={})
             assert listed.status_code == 200, listed.text

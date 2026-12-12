@@ -84,6 +84,7 @@ async def guard_import_target(
         return
     if user is None:
         raise HTTPException(status_code=401, detail="A signed-in user session is required.")
+    collection = await access.collection_key(collection, tenant, user, existing_only=True)
     owner = await access.lookup_collection_owner(collection)
     if owner is None:
         raise HTTPException(status_code=404, detail="Knowledge base not found.")

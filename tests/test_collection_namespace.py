@@ -84,3 +84,49 @@ async def test_repeated_create_cannot_return_restricted_collection(service):
         response = await second.post(PATH, json={"name": "restricted"})
         assert response.status_code == 403
         assert "private description" not in response.text
+
+
+async def test_member_original_path_and_returned_key_share_documents_and_rename(service):
+    _, admin = await _user(service, "owner")
+    _, token = await _user(service, "member")
+    async with _client(service, admin) as owner, _client(service, token) as client:
+        await owner.post(PATH, json={"name": "manual"})
+        created = (await client.post(PATH, json={"name": "manual"})).json()
+        key = created["name"]
+        assert key != "manual"
+        saved = await client.post(
+            f"{PATH}/manual/documents/upsert-text",
+            json={"external_id": "local.md", "content": "Member note"},
+        )
+        assert saved.status_code == 200, saved.text
+        assert (await owner.get(f"{PATH}/manual/documents")).json() == []
+        for name in ("manual", key):
+            docs = await client.get(f"{PATH}/{name}/documents")
+            assert docs.status_code == 200 and len(docs.json()) == 1
+        renamed = await client.patch(f"{PATH}/manual", json={"name": "report"})
+        assert renamed.status_code == 200
+        new_key = renamed.json()["name"]
+        assert new_key != "report"
+        for name in ("report", new_key):
+            docs = await client.get(f"{PATH}/{name}/documents")
+            assert docs.status_code == 200 and len(docs.json()) == 1
+        assert (await client.get(f"{PATH}/manual/documents")).status_code in (403, 404)
+        again = await client.patch(f"{PATH}/report", json={"name": "report", "description": "again"})
+        assert again.json()["name"] == new_key
+
+
+async def test_alias_does_not_bypass_restricted_collection_access(service):
+    await _user(service, "owner")
+    member, token = await _user(service, "member")
+    other, other_token = await _user(service, "other")
+    tid = member["home_tenant_id"]
+    await service.rbac.update_user(other["user_id"], tenant_id=tid)
+    await service.rbac.switch_tenant(other_token, tid)
+    async with _client(service, token) as first, _client(service, other_token) as second:
+        made = await first.post(PATH, json={"name": "private"})
+        key = made.json()["name"]
+        await service.rbac.set_collection_access(
+            name=key, tenant_id=tid, mode="custom", grants={member["user_id"]: "write"},
+        )
+        for name in ("private", key):
+            assert (await second.get(f"{PATH}/{name}/documents")).status_code == 403

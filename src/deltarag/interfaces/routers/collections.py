@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from hashlib import sha256
 from sqlite3 import SQLITE_BUSY, SQLITE_LOCKED, OperationalError
 from typing import Any
 
@@ -21,25 +20,6 @@ from deltarag.models import (
 )
 from deltarag.storage.sqlite import SqliteStorage
 from deltarag.storage.visualization import CollectionVisualization
-
-
-async def _write_name(
-    access: RequestAccess, requested: str, tenant_id: str, user: dict[str, Any] | None,
-) -> str:
-    """Global storage keys must not expose whether a different workspace chose this label."""
-    if not user or user.get("role") == "admin":
-        return requested
-    if await access.lookup_collection_owner(requested) == tenant_id:
-        # Preserve existing URLs and idempotent requests using a returned canonical name.
-        return requested
-    # Scope even unused labels: appending a suffix only on collision leaks the same signal.
-    # Include the full label in the digest so long names retain their distinguishing tail.
-    for attempt in range(4):
-        digest = sha256(f"{tenant_id}\0{requested}\0{attempt}".encode()).hexdigest()[:16]
-        candidate = f"{requested[:46]}--{digest}"
-        if await access.lookup_collection_owner(candidate) in (None, tenant_id):
-            return candidate
-    raise HTTPException(status_code=409, detail="Choose another knowledge base name.")
 
 
 async def _with_creators(
@@ -140,7 +120,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, _, user = await access.resolve_tenant_context(
             request, required_permission="collections:write"
         )
-        target = await _write_name(access, req.name, active_tid, user)
+        target = await access.collection_key(req.name, active_tid, user)
         owner = await access.lookup_collection_owner(target)
         if owner is not None and owner != active_tid:
             raise HTTPException(
@@ -193,7 +173,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         status = await svc.rbac.get_status(access.extract_session_token(request))
         target = req.name
         if target is not None and target != name:
-            target = await _write_name(access, target, active_tid, status.get("current_user"))
+            target = await access.collection_key(target, active_tid, status.get("current_user"))
             if target != name and await access.lookup_collection_owner(target) is not None:
                 raise HTTPException(
                     status_code=409,

@@ -184,7 +184,9 @@ class DeltaRAGService:
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
         self.provider_keys = ProviderKeyPool(self.storage, self.secret_box)
         self.rbac = RBACManager(
-            self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
+            self.storage,
+            session_ttl_hours=self.cfg.auth.session_ttl_hours,
+            allow_open_signup=self.cfg.auth.allow_open_signup,
         )
         self.usage = UsageRecorder(self.storage, offline=self.cfg.demo.enabled)
         self._benchmark_runner: Any | None = None

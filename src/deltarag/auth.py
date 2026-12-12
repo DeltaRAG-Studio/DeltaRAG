@@ -129,9 +129,13 @@ class RBACManager:
     without breaking existing single-user databases.
     """
 
-    def __init__(self, storage: StorageBackend, *, session_ttl_hours: int = 168) -> None:
+    def __init__(
+        self, storage: StorageBackend, *, session_ttl_hours: int = 168,
+        allow_open_signup: bool = True,
+    ) -> None:
         self.storage = storage
         self.session_ttl_hours = session_ttl_hours
+        self._signup_default = allow_open_signup
         self._lock = asyncio.Lock()
         self._state_store = RbacStateStore(storage, RBAC_STATE_KEY, self._empty_state, self._lock)
 
@@ -149,7 +153,7 @@ class RBACManager:
             ],
             "users": [],
             "sessions": {},
-            "allow_open_signup": True,
+            "allow_open_signup": self._signup_default,
             "default_signup_role": "member",
             "min_password_length": 6,
             "session_ttl_hours": self.session_ttl_hours,
@@ -318,7 +322,7 @@ class RBACManager:
             "initialized": initialized,
             "total_users": len(state["users"]),
             "total_tenants": len(state["tenants"]),
-            "allow_open_signup": bool(state.get("allow_open_signup", True)),
+            "allow_open_signup": bool(state.get("allow_open_signup", self._signup_default)),
             "default_signup_role": state.get("default_signup_role", "member"),
             "min_password_length": int(state.get("min_password_length", 6)),
             "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
@@ -394,7 +398,7 @@ class RBACManager:
                 not is_first_user
                 and invited is None
                 and joined is None
-                and not state.get("allow_open_signup", True)
+                and not state.get("allow_open_signup", self._signup_default)
             ):
                 raise PermissionError("Open signup is disabled by the platform administrator.")
 
@@ -1235,7 +1239,7 @@ class RBACManager:
                 state["allow_workspace_creation"] = allow_workspace_creation
             commit()
             return {
-                "allow_open_signup": bool(state.get("allow_open_signup", True)),
+                "allow_open_signup": bool(state.get("allow_open_signup", self._signup_default)),
                 "default_signup_role": state.get("default_signup_role", "member"),
                 "min_password_length": int(state.get("min_password_length", 6)),
                 "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
@@ -1556,7 +1560,7 @@ class RBACManager:
                 state["users"]
                 and invited is None
                 and joined is None
-                and not state.get("allow_open_signup", True)
+                and not state.get("allow_open_signup", self._signup_default)
             ):
                 raise PermissionError("Open signup is disabled. Ask an administrator to invite you.")
             allowed_domains = [

@@ -202,12 +202,27 @@ def _call_git(
     body: bytes,
     content_type: str,
 ) -> tuple[str, dict[str, str], bytes]:
+    from dulwich.errors import GitProtocolError, NotGitRepository
     from dulwich.repo import Repo
     from dulwich.server import DictBackend
     from dulwich.web import HTTPGitApplication
 
-    repo = Repo(str(path))
-    application = HTTPGitApplication(DictBackend({f"/{collection}.git": repo}))
+    try:
+        with Repo(str(path)) as repo:
+            application = HTTPGitApplication(DictBackend({f"/{collection}.git": repo}))
+            return _run_git_application(application, collection, method, git_path, query, body, content_type)
+    except NotGitRepository as exc:
+        raise HTTPException(status_code=404, detail="Git repository not found.") from exc
+    except GitProtocolError as exc:
+        raise HTTPException(status_code=400, detail="Invalid Git request.") from exc
+    except Exception as exc:
+        logger.error("Git HTTP backend failed (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Git service unavailable.") from exc
+
+
+def _run_git_application(
+    application, collection: str, method: str, git_path: str, query: str, body: bytes, content_type: str,
+) -> tuple[str, dict[str, str], bytes]:
     suffix = f"/{git_path.lstrip('/')}" if git_path else ""
     status_holder: dict[str, str] = {"status": "500 Internal Server Error"}
     header_holder: list[tuple[str, str]] = []
@@ -241,7 +256,13 @@ def _call_git(
         "CONTENT_TYPE": content_type,
         "CONTENT_LENGTH": str(len(body)),
     }
-    yielded = list(application(environ, start_response))
+    result = application(environ, start_response)
+    try:
+        yielded = list(result)
+    finally:
+        close = getattr(result, "close", None)
+        if close is not None:
+            close()
     kept = {
         key: value
         for key, value in header_holder

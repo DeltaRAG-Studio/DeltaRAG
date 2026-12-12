@@ -283,10 +283,10 @@ def test_settings_denied_when_bound_to_public_interface(
         assert client.get("/api/v1/system/settings").status_code == 403
 
 
-def test_uninitialized_writes_allowed_on_loopback_but_not_when_exposed(
+def test_uninitialized_workspace_access_allowed_on_loopback_but_not_when_exposed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Zero-config single-user use keeps working on loopback; exposing the port closes writes."""
+    """Zero-config single-user use keeps working on loopback; exposing the port closes workspace access."""
     monkeypatch.delenv("DELTARAG_ADMIN_TOKEN", raising=False)
 
     def _cfg(name: str, server: dict) -> DeltaRAGConfig:
@@ -303,10 +303,10 @@ def test_uninitialized_writes_allowed_on_loopback_but_not_when_exposed(
         seeded = client.post("/api/v1/collections/default/seed-demo")
         assert seeded.status_code == 200
 
-    # Network-bound: writes are refused until the first admin registers.
+    # Network-bound: reads and writes are refused until the first admin registers.
     public_app = create_app(DeltaRAGService(_cfg("public.db", {"host": "0.0.0.0"})))
     with TestClient(public_app) as client:
-        assert client.get("/api/v1/collections").status_code == 200
+        assert client.get("/api/v1/collections").status_code == 401
         assert (
             client.post(
                 "/api/v1/collections/default/documents/upsert-text",

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+from hashlib import sha256
 from typing import Any, ClassVar
 
 from fastapi import HTTPException, Request
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def personal_skill_owner(user: dict[str, Any] | None) -> str:
-    if user and has_permission(user["effective_role"], "skills:use"):
+    if user and not user.get("sso_workspace_id") and has_permission(user["effective_role"], "skills:use"):
         return user["user_id"]
     return ""
 
@@ -172,7 +173,7 @@ class RequestAccess:
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         self._raise_user_block(status)
-        if status.get("session_is_demo") or user.get("role") == "pending":
+        if status.get("session_is_demo") or user.get("role") == "pending" or user.get("sso_workspace_id"):
             raise HTTPException(status_code=403, detail="This account cannot create a workspace.")
         chosen = plan if plan in {"personal", "team", "enterprise"} else "team"
         if user.get("role") == "admin":
@@ -190,21 +191,12 @@ class RequestAccess:
         """Resolve (rbac_enabled, active_tenant_id, active_tenant, user) & enforce per-workspace role."""
         status = await self.service.rbac.get_status(self.extract_session_token(request))
         if not status["initialized"]:
-            # Before the first account exists there is no RBAC state to enforce. Loopback-only
-            # deployments keep the zero-config single-user experience intact. When the server is
-            # bound to a network interface, writes are refused until an administrator registers,
-            # so a reachable-but-uninitialized instance cannot be written to anonymously.
-            if (
-                required_permission
-                and not required_permission.endswith(":read")
-                and not self.service.cfg.server.is_loopback_bound()
-            ):
+            # Only a loopback listener supports zero-config workspace access.
+            # Existing data can predate the first account, even on read-only routes.
+            if not self.service.cfg.server.is_loopback_bound():
                 raise HTTPException(
                     status_code=401,
-                    detail=(
-                        "Authentication required. Register the first administrator account "
-                        "before performing write operations."
-                    ),
+                    detail="Authentication required. Register the first administrator account to access workspace data.",
                 )
             bind_request_tenant("default")
             return False, "default", status.get("active_tenant"), None
@@ -366,6 +358,52 @@ class RequestAccess:
     async def lookup_collection_owner(self, collection_name: str) -> str | None:
         with system_rls_bypass("Collection ownership lookup for RBAC or unique name validation"):
             return await self.service.storage.find_collection_owner(collection_name)
+
+    async def collection_key(
+        self, requested: str, tenant_id: str, user: dict[str, Any] | None,
+        *, existing_only: bool = False,
+    ) -> str:
+        """Global storage keys must not expose whether a different workspace chose this label."""
+        if not user or user.get("role") == "admin" or (existing_only and len(requested) > 64):
+            return requested
+        if await self.lookup_collection_owner(requested) == tenant_id:
+            # Preserve existing URLs and idempotent requests using a returned canonical name.
+            return requested
+        # Scope even unused labels: appending a suffix only on collision leaks the same signal.
+        # Include the full label in the digest so long names retain their distinguishing tail.
+        available = None
+        for attempt in range(4):
+            digest = sha256(f"{tenant_id}\0{requested}\0{attempt}".encode()).hexdigest()[:16]
+            candidate = f"{requested[:46]}--{digest}"
+            owner = await self.lookup_collection_owner(candidate)
+            if owner == tenant_id:
+                return candidate
+            if owner is None and available is None:
+                available = candidate
+        # Earlier collisions may have disappeared since creation. Never resolve a
+        # path to an unused slot or allocate a second key for the same label.
+        if existing_only:
+            return requested
+        if available is not None:
+            return available
+        raise HTTPException(status_code=409, detail="Choose another knowledge base name.")
+
+
+    async def resolve_collection_path(self, request: Request) -> None:
+        """Resolve a member's original label before FastAPI binds the endpoint arguments."""
+        name = request.path_params.get("name")
+        if not name or not request.scope["route"].path.startswith("/api/v1/collections/"):
+            return
+        token = self.extract_session_token(request)
+        if not token:
+            return
+        status = await self.service.rbac.get_status(token)
+        tenant = status.get("active_tenant")
+        if tenant:
+            # Keep the endpoint's normal workspace and per-collection checks.
+            request.path_params["name"] = await self.collection_key(
+                name, str(tenant["tenant_id"]), status.get("current_user"), existing_only=True,
+            )
 
     async def get_collection_owner_tid(self, collection_name: str) -> str:
         return (

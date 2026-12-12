@@ -14,6 +14,7 @@ async def apply_historical_prior(
     query_vector: list[float],
     entries: dict[str, dict[str, Any]],
     fusion_mode: FusionMode,
+    *, tree_scale: float = 1.0,
 ) -> None:
     versions: dict[int, set[tuple[str, str]]] = defaultdict(set)
     for entry in entries.values():
@@ -36,5 +37,6 @@ async def apply_historical_prior(
         chunk: ChunkRecord = entry["chunk"]
         prior = priors.get(chunk.version, {}).get((chunk.lineage_id, chunk.section_path))
         if prior is not None:
+            prior *= tree_scale
             entry["tree_prior_score"] = prior
             entry["fused"] += scale * prior

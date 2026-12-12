@@ -1,0 +1,2308 @@
+{
+  "ai_only": true,
+  "arms": {
+    "dashscope-base-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          113,
+          143
+        ],
+        "top1": [
+          59,
+          143
+        ],
+        "top5": [
+          82,
+          143
+        ],
+        "wrong_version_any": [
+          154,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          59,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          75,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "dashscope-base-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          137,
+          143
+        ],
+        "top1": [
+          102,
+          143
+        ],
+        "top5": [
+          137,
+          143
+        ],
+        "wrong_version_any": [
+          76,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          59,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          76,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          55,
+          60
+        ],
+        "top1": [
+          43,
+          60
+        ],
+        "top5": [
+          55,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "dashscope-exact-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          113,
+          143
+        ],
+        "top1": [
+          82,
+          143
+        ],
+        "top5": [
+          82,
+          143
+        ],
+        "wrong_version_any": [
+          154,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          75,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "dashscope-exact-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          137,
+          143
+        ],
+        "top1": [
+          137,
+          143
+        ],
+        "top5": [
+          137,
+          143
+        ],
+        "wrong_version_any": [
+          76,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          76,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          55,
+          60
+        ],
+        "top1": [
+          55,
+          60
+        ],
+        "top5": [
+          55,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "dashscope-local-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          113,
+          143
+        ],
+        "top1": [
+          82,
+          143
+        ],
+        "top5": [
+          82,
+          143
+        ],
+        "wrong_version_any": [
+          154,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          75,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "dashscope-local-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          137,
+          143
+        ],
+        "top1": [
+          137,
+          143
+        ],
+        "top5": [
+          137,
+          143
+        ],
+        "wrong_version_any": [
+          76,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          76,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          55,
+          60
+        ],
+        "top1": [
+          55,
+          60
+        ],
+        "top5": [
+          55,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "dashscope-rerank-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          113,
+          143
+        ],
+        "top1": [
+          82,
+          143
+        ],
+        "top5": [
+          82,
+          143
+        ],
+        "wrong_version_any": [
+          154,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          75,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "dashscope-rerank-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          137,
+          143
+        ],
+        "top1": [
+          136,
+          143
+        ],
+        "top5": [
+          137,
+          143
+        ],
+        "wrong_version_any": [
+          76,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          82,
+          83
+        ],
+        "top1": [
+          82,
+          83
+        ],
+        "top5": [
+          82,
+          83
+        ],
+        "wrong_version_any": [
+          76,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          55,
+          60
+        ],
+        "top1": [
+          54,
+          60
+        ],
+        "top5": [
+          55,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "jina-base-latest": {
+      "all": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          111,
+          143
+        ],
+        "top1": [
+          52,
+          143
+        ],
+        "top5": [
+          81,
+          143
+        ],
+        "wrong_version_any": [
+          160,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          81,
+          83
+        ],
+        "top1": [
+          52,
+          83
+        ],
+        "top5": [
+          81,
+          83
+        ],
+        "wrong_version_any": [
+          81,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          30,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "jina-base-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          96,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          57,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          79,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          39,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "jina-exact-latest": {
+      "all": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          111,
+          143
+        ],
+        "top1": [
+          81,
+          143
+        ],
+        "top5": [
+          81,
+          143
+        ],
+        "wrong_version_any": [
+          160,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          81,
+          83
+        ],
+        "top1": [
+          81,
+          83
+        ],
+        "top5": [
+          81,
+          83
+        ],
+        "wrong_version_any": [
+          81,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          30,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "jina-exact-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          79,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          60,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "jina-local-latest": {
+      "all": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          111,
+          143
+        ],
+        "top1": [
+          81,
+          143
+        ],
+        "top5": [
+          81,
+          143
+        ],
+        "wrong_version_any": [
+          160,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          81,
+          83
+        ],
+        "top1": [
+          81,
+          83
+        ],
+        "top5": [
+          81,
+          83
+        ],
+        "wrong_version_any": [
+          81,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          30,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "jina-local-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          79,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          60,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "jina-rerank-latest": {
+      "all": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          111,
+          143
+        ],
+        "top1": [
+          81,
+          143
+        ],
+        "top5": [
+          81,
+          143
+        ],
+        "wrong_version_any": [
+          160,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          81,
+          83
+        ],
+        "top1": [
+          81,
+          83
+        ],
+        "top5": [
+          81,
+          83
+        ],
+        "wrong_version_any": [
+          81,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          76,
+          79
+        ],
+        "missing_clean": [
+          2,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          30,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "jina-rerank-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          79,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          60,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "mock-base-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          114,
+          143
+        ],
+        "top1": [
+          83,
+          143
+        ],
+        "top5": [
+          83,
+          143
+        ],
+        "wrong_version_any": [
+          156,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "mock-base-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          138,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          55,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    },
+    "mock-local-latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          114,
+          143
+        ],
+        "top1": [
+          83,
+          143
+        ],
+        "top5": [
+          83,
+          143
+        ],
+        "wrong_version_any": [
+          156,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "mock-local-pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "history": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          60,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    }
+  },
+  "review_hashes": {
+    "A": "ebac3be684efc9057e80bda44ad37b2a16305c8a56276a72be994744ecec0e0b",
+    "B": "ec649f6c5368774a4befcb2b2fe7ac49db17c848c1f7a7c7e1b8624054d30e3e"
+  },
+  "runs": {
+    "dashscope": {
+      "embedding": "qwen3-vl-embedding",
+      "embedding_inputs": 1148,
+      "provider": "dashscope",
+      "rerank": "qwen3-vl-rerank",
+      "sha256": "ff37bf8905dcda266377ce7b74631157c2107e9ae252e9b59a2d7d990667637f",
+      "unique": 894,
+      "updates": [
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/duckdb.md",
+          "reused": 5,
+          "total_new_units": 6
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/firefox.md",
+          "reused": 47,
+          "total_new_units": 48
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/windows-server.md",
+          "reused": 19,
+          "total_new_units": 20
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/symfony.md",
+          "reused": 24,
+          "total_new_units": 25
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/nutanix-prism.md",
+          "reused": 18,
+          "total_new_units": 19
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/surface.md",
+          "reused": 34,
+          "total_new_units": 35
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/mediawiki.md",
+          "reused": 6,
+          "total_new_units": 10
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/fairphone.md",
+          "reused": 4,
+          "total_new_units": 6
+        },
+        {
+          "expired": 0,
+          "inserted": 8,
+          "path": "products/go.md",
+          "reused": 16,
+          "total_new_units": 24
+        },
+        {
+          "expired": 0,
+          "inserted": 5,
+          "path": "products/python.md",
+          "reused": 18,
+          "total_new_units": 23
+        },
+        {
+          "expired": 0,
+          "inserted": 7,
+          "path": "products/apache-couchdb.md",
+          "reused": 2,
+          "total_new_units": 9
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/perl.md",
+          "reused": 10,
+          "total_new_units": 19
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/nginx.md",
+          "reused": 21,
+          "total_new_units": 30
+        },
+        {
+          "expired": 0,
+          "inserted": 2,
+          "path": "products/netapp-ontap.md",
+          "reused": 8,
+          "total_new_units": 10
+        },
+        {
+          "expired": 9,
+          "inserted": 11,
+          "path": "products/zerto.md",
+          "reused": 11,
+          "total_new_units": 22
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/ubuntu.md",
+          "reused": 42,
+          "total_new_units": 44
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/azure-kubernetes-service.md",
+          "reused": 7,
+          "total_new_units": 11
+        },
+        {
+          "expired": 10,
+          "inserted": 10,
+          "path": "products/java.md",
+          "reused": 4,
+          "total_new_units": 14
+        }
+      ]
+    },
+    "jina": {
+      "embedding": "jina-embeddings-v4",
+      "embedding_inputs": 1148,
+      "provider": "jina",
+      "rerank": "jina-reranker-m0",
+      "sha256": "f1d600948f694f323f67a4fd1de35b9e675f29dc21ac03bc5b97da3bf21d5a8b",
+      "unique": 894,
+      "updates": [
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/duckdb.md",
+          "reused": 5,
+          "total_new_units": 6
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/firefox.md",
+          "reused": 47,
+          "total_new_units": 48
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/windows-server.md",
+          "reused": 19,
+          "total_new_units": 20
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/symfony.md",
+          "reused": 24,
+          "total_new_units": 25
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/nutanix-prism.md",
+          "reused": 18,
+          "total_new_units": 19
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/surface.md",
+          "reused": 34,
+          "total_new_units": 35
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/mediawiki.md",
+          "reused": 6,
+          "total_new_units": 10
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/fairphone.md",
+          "reused": 4,
+          "total_new_units": 6
+        },
+        {
+          "expired": 0,
+          "inserted": 8,
+          "path": "products/go.md",
+          "reused": 16,
+          "total_new_units": 24
+        },
+        {
+          "expired": 0,
+          "inserted": 5,
+          "path": "products/python.md",
+          "reused": 18,
+          "total_new_units": 23
+        },
+        {
+          "expired": 0,
+          "inserted": 7,
+          "path": "products/apache-couchdb.md",
+          "reused": 2,
+          "total_new_units": 9
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/perl.md",
+          "reused": 10,
+          "total_new_units": 19
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/nginx.md",
+          "reused": 21,
+          "total_new_units": 30
+        },
+        {
+          "expired": 0,
+          "inserted": 2,
+          "path": "products/netapp-ontap.md",
+          "reused": 8,
+          "total_new_units": 10
+        },
+        {
+          "expired": 9,
+          "inserted": 11,
+          "path": "products/zerto.md",
+          "reused": 11,
+          "total_new_units": 22
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/ubuntu.md",
+          "reused": 42,
+          "total_new_units": 44
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/azure-kubernetes-service.md",
+          "reused": 7,
+          "total_new_units": 11
+        },
+        {
+          "expired": 10,
+          "inserted": 10,
+          "path": "products/java.md",
+          "reused": 4,
+          "total_new_units": 14
+        }
+      ]
+    },
+    "mock": {
+      "sha256": "092aa5f15d85712c1a25c421f37ed8ab3f0b9b21456ebb8e939f55591334eddf",
+      "updates": [
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/duckdb.md",
+          "reused": 5,
+          "total_new_units": 6
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/firefox.md",
+          "reused": 47,
+          "total_new_units": 48
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/windows-server.md",
+          "reused": 19,
+          "total_new_units": 20
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/symfony.md",
+          "reused": 24,
+          "total_new_units": 25
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/nutanix-prism.md",
+          "reused": 18,
+          "total_new_units": 19
+        },
+        {
+          "expired": 1,
+          "inserted": 1,
+          "path": "products/surface.md",
+          "reused": 34,
+          "total_new_units": 35
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/mediawiki.md",
+          "reused": 6,
+          "total_new_units": 10
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/fairphone.md",
+          "reused": 4,
+          "total_new_units": 6
+        },
+        {
+          "expired": 0,
+          "inserted": 8,
+          "path": "products/go.md",
+          "reused": 16,
+          "total_new_units": 24
+        },
+        {
+          "expired": 0,
+          "inserted": 5,
+          "path": "products/python.md",
+          "reused": 18,
+          "total_new_units": 23
+        },
+        {
+          "expired": 0,
+          "inserted": 7,
+          "path": "products/apache-couchdb.md",
+          "reused": 2,
+          "total_new_units": 9
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/perl.md",
+          "reused": 10,
+          "total_new_units": 19
+        },
+        {
+          "expired": 0,
+          "inserted": 9,
+          "path": "products/nginx.md",
+          "reused": 21,
+          "total_new_units": 30
+        },
+        {
+          "expired": 0,
+          "inserted": 2,
+          "path": "products/netapp-ontap.md",
+          "reused": 8,
+          "total_new_units": 10
+        },
+        {
+          "expired": 9,
+          "inserted": 11,
+          "path": "products/zerto.md",
+          "reused": 11,
+          "total_new_units": 22
+        },
+        {
+          "expired": 2,
+          "inserted": 2,
+          "path": "products/ubuntu.md",
+          "reused": 42,
+          "total_new_units": 44
+        },
+        {
+          "expired": 4,
+          "inserted": 4,
+          "path": "products/azure-kubernetes-service.md",
+          "reused": 7,
+          "total_new_units": 11
+        },
+        {
+          "expired": 10,
+          "inserted": 10,
+          "path": "products/java.md",
+          "reused": 4,
+          "total_new_units": 14
+        }
+      ]
+    }
+  },
+  "usage": {
+    "dashscope": {
+      "document": {
+        "groups": 824,
+        "median_s": 0.1668474580073962,
+        "p95_s": 0.3050516660005087,
+        "reported_tokens": 49120,
+        "responses": 824,
+        "unreported": 0
+      },
+      "query": {
+        "groups": 70,
+        "median_s": 0.15550897900538985,
+        "p95_s": 0.23309170801076107,
+        "reported_tokens": 1865,
+        "responses": 70,
+        "unreported": 0
+      },
+      "rerank": {
+        "groups": 129,
+        "median_s": 0.23217624999233522,
+        "p95_s": 2.752806167001836,
+        "reported_tokens": 67403,
+        "responses": 129,
+        "unreported": 0
+      }
+    },
+    "jina": {
+      "document": {
+        "groups": 15,
+        "median_s": 3.65849679200619,
+        "p95_s": 9.432532291000825,
+        "reported_tokens": 35112,
+        "responses": 15,
+        "unreported": 0
+      },
+      "query": {
+        "groups": 1,
+        "median_s": 3.518835417009541,
+        "p95_s": 3.518835417009541,
+        "reported_tokens": 605,
+        "responses": 1,
+        "unreported": 0
+      },
+      "rerank": {
+        "groups": 133,
+        "median_s": 0.3748027919937158,
+        "p95_s": 1.3720464159996482,
+        "reported_tokens": 31250,
+        "responses": 133,
+        "unreported": 0
+      }
+    }
+  }
+}

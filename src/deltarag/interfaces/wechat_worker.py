@@ -153,4 +153,4 @@ class WechatWorker:
                     if message:
                         row["last_message_at"] = datetime.now(UTC).isoformat()
 
-        await mutate_channels(self.service.storage, apply)
+        await mutate_channels(self.service.storage, apply, box=self.service.secret_box)

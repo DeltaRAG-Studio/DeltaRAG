@@ -309,7 +309,7 @@ async def routed_search(
         stage = time.perf_counter()
         embedding = await engine._embed_query_safe(ModalInput(
             text=req.query, image_bytes=image_bytes if engine.embedder.supports_vision else None,
-        ))
+        ), scope=None if image_bytes else engine.cache_scope(col))
         vector = embedding[0]
         search = await engine.search(
             collection=col, query=req.query, image_bytes=image_bytes, query_embedding=embedding, routed_snapshot=True,
@@ -340,7 +340,7 @@ async def routed_search(
                 scoped = [row for row in scoped if concentrated and row[0] == leader]
         section_path = req.section_path.strip() or intent_path
         if scoped and use_toc_vector and search is None and req.query and not section_path:
-            vector, _, _ = await engine._embed_query_safe(ModalInput(text=req.query))
+            vector, _, _ = await engine._embed_query_safe(ModalInput(text=req.query), scope=engine.cache_scope(col))
         priors = {}
         if scoped and use_toc_vector and vector and len(vector) == col.embedding_dim and not intent_path:
             vectors = await storage.get_toc_vectors_for_versions(

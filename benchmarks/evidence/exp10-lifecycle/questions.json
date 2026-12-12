@@ -1,0 +1,674 @@
+[
+  {
+    "cycle": "1.5",
+    "id": "c2ff0b28f69d6f78",
+    "known_at": "2026-10-16T09:07:59+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2026-10-31"
+  },
+  {
+    "cycle": "1.5",
+    "id": "685ce926f0ffddb9",
+    "known_at": "2026-10-16T09:08:00+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2026-10-31"
+  },
+  {
+    "cycle": "1.5",
+    "id": "77524c6e9829e368",
+    "known_at": "2026-10-16T09:07:59+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2026-11-01"
+  },
+  {
+    "cycle": "1.5",
+    "id": "68628ae451ed0dfb",
+    "known_at": "2026-10-16T09:08:00+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2026-11-01"
+  },
+  {
+    "cycle": "1.5",
+    "id": "4c1009e7ce969df1",
+    "known_at": "2026-10-16T09:07:59+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2027-02-28"
+  },
+  {
+    "cycle": "1.5",
+    "id": "4f8007c1eef99b7d",
+    "known_at": "2026-10-16T09:08:00+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2027-02-28"
+  },
+  {
+    "cycle": "1.5",
+    "id": "57c186b3f2ac1a90",
+    "known_at": "2026-10-16T09:07:59+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2027-03-01"
+  },
+  {
+    "cycle": "1.5",
+    "id": "ca9741c7e5234947",
+    "known_at": "2026-10-16T09:08:00+00:00",
+    "path": "products/duckdb.md",
+    "valid_at": "2027-03-01"
+  },
+  {
+    "cycle": "115",
+    "id": "9436ac20d92c9ad6",
+    "known_at": "2026-03-15T16:57:30+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-02-27"
+  },
+  {
+    "cycle": "115",
+    "id": "25a645ffa569a585",
+    "known_at": "2026-03-15T16:57:31+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-02-27"
+  },
+  {
+    "cycle": "115",
+    "id": "7e2bc5f70f2d1efe",
+    "known_at": "2026-03-15T16:57:30+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-02-28"
+  },
+  {
+    "cycle": "115",
+    "id": "90cc53125a1cd0de",
+    "known_at": "2026-03-15T16:57:31+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-02-28"
+  },
+  {
+    "cycle": "115",
+    "id": "ed409c7c032de085",
+    "known_at": "2026-03-15T16:57:30+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-08-27"
+  },
+  {
+    "cycle": "115",
+    "id": "25363506df7ff1ed",
+    "known_at": "2026-03-15T16:57:31+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-08-27"
+  },
+  {
+    "cycle": "115",
+    "id": "83898ac1a2bc1b0e",
+    "known_at": "2026-03-15T16:57:30+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-08-28"
+  },
+  {
+    "cycle": "115",
+    "id": "039f8627753e0daf",
+    "known_at": "2026-03-15T16:57:31+00:00",
+    "path": "products/firefox.md",
+    "valid_at": "2026-08-28"
+  },
+  {
+    "cycle": "2025",
+    "id": "b0940cfc6276e7e3",
+    "known_at": "2026-07-21T22:27:24+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-10-09"
+  },
+  {
+    "cycle": "2025",
+    "id": "63c098e8a3014b18",
+    "known_at": "2026-07-21T22:27:25+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-10-09"
+  },
+  {
+    "cycle": "2025",
+    "id": "5826dc1e2d5f203f",
+    "known_at": "2026-07-21T22:27:24+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-10-10"
+  },
+  {
+    "cycle": "2025",
+    "id": "eb94cc44503a8bff",
+    "known_at": "2026-07-21T22:27:25+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-10-10"
+  },
+  {
+    "cycle": "2025",
+    "id": "3c9e058a13ce2f9c",
+    "known_at": "2026-07-21T22:27:24+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-11-13"
+  },
+  {
+    "cycle": "2025",
+    "id": "97ad351fd92e350b",
+    "known_at": "2026-07-21T22:27:25+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-11-13"
+  },
+  {
+    "cycle": "2025",
+    "id": "6882f087d34a8a27",
+    "known_at": "2026-07-21T22:27:24+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-11-14"
+  },
+  {
+    "cycle": "2025",
+    "id": "26c01eb93df019c3",
+    "known_at": "2026-07-21T22:27:25+00:00",
+    "path": "products/windows-server.md",
+    "valid_at": "2034-11-14"
+  },
+  {
+    "cycle": "5.4",
+    "id": "ef6007a80e8a907b",
+    "known_at": "2024-11-07T06:14:42+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2025-11-29"
+  },
+  {
+    "cycle": "5.4",
+    "id": "7975fe8942fda0b8",
+    "known_at": "2024-11-07T06:14:43+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2025-11-29"
+  },
+  {
+    "cycle": "5.4",
+    "id": "05675125b081dc16",
+    "known_at": "2024-11-07T06:14:42+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2025-11-30"
+  },
+  {
+    "cycle": "5.4",
+    "id": "912ef397db764dae",
+    "known_at": "2024-11-07T06:14:43+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2025-11-30"
+  },
+  {
+    "cycle": "5.4",
+    "id": "1f12a0405bff7909",
+    "known_at": "2024-11-07T06:14:42+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2029-02-27"
+  },
+  {
+    "cycle": "5.4",
+    "id": "76372a1a8a7b5aa6",
+    "known_at": "2024-11-07T06:14:43+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2029-02-27"
+  },
+  {
+    "cycle": "5.4",
+    "id": "1c06d4e4d408fcb0",
+    "known_at": "2024-11-07T06:14:42+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2029-02-28"
+  },
+  {
+    "cycle": "5.4",
+    "id": "96f4e8a8490680f2",
+    "known_at": "2024-11-07T06:14:43+00:00",
+    "path": "products/symfony.md",
+    "valid_at": "2029-02-28"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "bb419c68b3ad6948",
+    "known_at": "2024-04-19T13:30:02+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2024-07-30"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "4cbcb67c03c0e4f4",
+    "known_at": "2024-04-19T13:30:03+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2024-07-30"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "10260c557764ec80",
+    "known_at": "2024-04-19T13:30:02+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2024-07-31"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "ff13408368664b98",
+    "known_at": "2024-04-19T13:30:03+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2024-07-31"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "3ae761def9f24847",
+    "known_at": "2024-04-19T13:30:02+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2025-06-29"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "d34359ef11c7e9e0",
+    "known_at": "2024-04-19T13:30:03+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2025-06-29"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "5871083743305e0e",
+    "known_at": "2024-04-19T13:30:02+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2025-06-30"
+  },
+  {
+    "cycle": "pc.2022.6",
+    "id": "b7cb2aa051e24557",
+    "known_at": "2024-04-19T13:30:03+00:00",
+    "path": "products/nutanix-prism.md",
+    "valid_at": "2025-06-30"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "3ec5f97ba8a8b92b",
+    "known_at": "2024-04-24T21:37:11+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2024-02-27"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "a825e0accd3921aa",
+    "known_at": "2024-04-24T21:37:12+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2024-02-27"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "dd296bd3422886b1",
+    "known_at": "2024-04-24T21:37:11+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2024-02-28"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "ecfc0eb06841f413",
+    "known_at": "2024-04-24T21:37:12+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2024-02-28"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "a4072ea0bb907e08",
+    "known_at": "2024-04-24T21:37:11+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2025-10-29"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "78cc9dd19d6d4490",
+    "known_at": "2024-04-24T21:37:12+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2025-10-29"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "70cf26781a4d379b",
+    "known_at": "2024-04-24T21:37:11+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2025-10-30"
+  },
+  {
+    "cycle": "Surface Pro 7",
+    "id": "16aa642d17cfb041",
+    "known_at": "2024-04-24T21:37:12+00:00",
+    "path": "products/surface.md",
+    "valid_at": "2025-10-30"
+  },
+  {
+    "cycle": "1.35",
+    "id": "155c1d4bad3b02b6",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-08-31"
+  },
+  {
+    "cycle": "1.35",
+    "id": "9296768a5f57b584",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-08-31"
+  },
+  {
+    "cycle": "1.35",
+    "id": "a29e8d97f2f85ba4",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-09-01"
+  },
+  {
+    "cycle": "1.35",
+    "id": "9b1f5258d0707bb0",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-09-01"
+  },
+  {
+    "cycle": "1.35",
+    "id": "623a16ececbf0a73",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-11-29"
+  },
+  {
+    "cycle": "1.35",
+    "id": "35d8e3b1b950819e",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-11-29"
+  },
+  {
+    "cycle": "1.35",
+    "id": "d5f86c86f1ba79ff",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-11-30"
+  },
+  {
+    "cycle": "1.35",
+    "id": "c6cd474adcac8dea",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-11-30"
+  },
+  {
+    "cycle": "1.38",
+    "id": "7ee62d04d7f66fd7",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-05-31"
+  },
+  {
+    "cycle": "1.38",
+    "id": "29b67a57898ed7dd",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-05-31"
+  },
+  {
+    "cycle": "1.38",
+    "id": "d25d9ddb4b8e1a7d",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-01"
+  },
+  {
+    "cycle": "1.38",
+    "id": "b8c62227b22bd097",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-01"
+  },
+  {
+    "cycle": "1.38",
+    "id": "7f1a964047e0d9e1",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-29"
+  },
+  {
+    "cycle": "1.38",
+    "id": "5aa2a85e49fb2c34",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-29"
+  },
+  {
+    "cycle": "1.38",
+    "id": "eff15023f10548fa",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-30"
+  },
+  {
+    "cycle": "1.38",
+    "id": "68c267e00c46edcf",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2023-06-30"
+  },
+  {
+    "cycle": "1.39",
+    "id": "47d54afe2528b782",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-10-31"
+  },
+  {
+    "cycle": "1.39",
+    "id": "063079ef080f2983",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-10-31"
+  },
+  {
+    "cycle": "1.39",
+    "id": "a0b0ff43db8938b7",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-01"
+  },
+  {
+    "cycle": "1.39",
+    "id": "a6d453fe023a3e76",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-01"
+  },
+  {
+    "cycle": "1.39",
+    "id": "a0930766ad37cbc5",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-29"
+  },
+  {
+    "cycle": "1.39",
+    "id": "a90164a8b9fefd0e",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-29"
+  },
+  {
+    "cycle": "1.39",
+    "id": "aad6290d0ee21448",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-30"
+  },
+  {
+    "cycle": "1.39",
+    "id": "80275048a1de3e1c",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2025-11-30"
+  },
+  {
+    "cycle": "1.40",
+    "id": "4988cfadf8c7cef4",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-05-31"
+  },
+  {
+    "cycle": "1.40",
+    "id": "adf24c8308ce1f2f",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-05-31"
+  },
+  {
+    "cycle": "1.40",
+    "id": "50f205386e5a8357",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-01"
+  },
+  {
+    "cycle": "1.40",
+    "id": "3695e7da20db54ba",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-01"
+  },
+  {
+    "cycle": "1.40",
+    "id": "8e1bea23688d2d81",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-29"
+  },
+  {
+    "cycle": "1.40",
+    "id": "1b7bff664d71e621",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-29"
+  },
+  {
+    "cycle": "1.40",
+    "id": "6152042181499905",
+    "known_at": "2023-10-01T08:33:27+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-30"
+  },
+  {
+    "cycle": "1.40",
+    "id": "c93953c9add37c5d",
+    "known_at": "2023-10-01T08:33:28+00:00",
+    "path": "products/mediawiki.md",
+    "valid_at": "2024-06-30"
+  },
+  {
+    "cycle": "3",
+    "id": "7879134e63bf0cae",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2024-09-29"
+  },
+  {
+    "cycle": "3",
+    "id": "09d617dfa2ceebab",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2024-09-29"
+  },
+  {
+    "cycle": "3",
+    "id": "d47b56f1f86738ab",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2024-09-30"
+  },
+  {
+    "cycle": "3",
+    "id": "67aa893ae89d0450",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2024-09-30"
+  },
+  {
+    "cycle": "3",
+    "id": "c59a191de475ac76",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-29"
+  },
+  {
+    "cycle": "3",
+    "id": "08d9467bc234dc63",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-29"
+  },
+  {
+    "cycle": "3",
+    "id": "8e3f1d622b680506",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-30"
+  },
+  {
+    "cycle": "3",
+    "id": "2d4b70a8120d762c",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-30"
+  },
+  {
+    "cycle": "3+",
+    "id": "b923ea814fe33739",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2025-09-29"
+  },
+  {
+    "cycle": "3+",
+    "id": "cf27213440314b2b",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2025-09-29"
+  },
+  {
+    "cycle": "3+",
+    "id": "8347638376c80b6a",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2025-09-30"
+  },
+  {
+    "cycle": "3+",
+    "id": "0e3dc7f1bde5ef11",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2025-09-30"
+  },
+  {
+    "cycle": "3+",
+    "id": "6a5ac9e90f31edb5",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-29"
+  },
+  {
+    "cycle": "3+",
+    "id": "8ca9d8ae4d6d238d",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-29"
+  },
+  {
+    "cycle": "3+",
+    "id": "9a9be10f03c631ce",
+    "known_at": "2025-03-16T12:40:36+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-30"
+  },
+  {
+    "cycle": "3+",
+    "id": "c713194e90908f20",
+    "known_at": "2025-03-16T12:40:37+00:00",
+    "path": "products/fairphone.md",
+    "valid_at": "2026-09-30"
+  }
+]

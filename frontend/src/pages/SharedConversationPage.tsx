@@ -169,7 +169,7 @@ export function SharedConversationPage() {
                     {message.model && <span className="font-mono">{message.model}</span>}
                   </div>
                   {message.content ? (
-                    <MarkdownRenderer content={message.content} className="text-[13.5px] leading-relaxed" />
+                    <MarkdownRenderer publicShare content={message.content} className="text-[13.5px] leading-relaxed" />
                   ) : (
                     <p className="text-xs text-fg-muted">—</p>
                   )}

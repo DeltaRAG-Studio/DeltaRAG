@@ -19,6 +19,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def get_blob(blob_path: str, request: Request) -> Response:
         blob_uri = f"blobs/{blob_path.lstrip('/')}"
         status = await svc.rbac.get_status(access.extract_session_token(request))
+        if not status["initialized"] and not svc.cfg.server.is_loopback_bound():
+            raise HTTPException(status_code=401, detail="Authentication required.")
         if status["initialized"]:
             user = status.get("current_user")
             if not user:

@@ -17,6 +17,10 @@ async def test_sqlite_migrations_bootstrap_and_are_idempotent(tmp_path, legacy):
     if legacy:
         with sqlite3.connect(database) as conn:
             conn.executescript(SQLITE_BASE_SCHEMA.read_text(encoding="utf-8"))
+            conn.execute(
+                "INSERT INTO collections (collection_id, name, embed_provider, embed_model, created_at) "
+                "VALUES ('legacy', 'legacy', 'mock', 'mock', '2026-01-01')"
+            )
             conn.execute("INSERT INTO system_settings VALUES ('preserve', '{}', '2026-01-01')")
     storage = SqliteStorage(database)
     await storage.init()
@@ -27,6 +31,7 @@ async def test_sqlite_migrations_bootstrap_and_are_idempotent(tmp_path, legacy):
         )).fetchall()
         assert [(row["version"], row["name"]) for row in dates] == [
             (1, "001_initial_schema"), (2, "002_history_bitemporal_indexes"),
+            (3, "003_formal_collections"), (4, "004_ingest_declaration"),
         ]
         assert all(len(row["checksum"]) == 64 and row["applied_at"] for row in dates)
         columns = await (await storage.conn.execute("PRAGMA index_info(idx_hist_bi_time)")).fetchall()
@@ -35,6 +40,7 @@ async def test_sqlite_migrations_bootstrap_and_are_idempotent(tmp_path, legacy):
         ]
         if legacy:
             assert await storage.get_setting("preserve") is not None
+            assert not (await storage.get_collection("legacy")).formal_only
     finally:
         await storage.close()
 
@@ -144,7 +150,7 @@ async def test_postgres_migrations_bootstrap_and_are_idempotent(legacy):
                         assert "USING gist (collection_id, valid_period, tx_period)" in (await cursor.fetchone())["indexdef"]
                 finally:
                     await storage.close()
-            assert [row["version"] for row in records[0]] == [1, 2]
+            assert [row["version"] for row in records[0]] == [1, 2, 3, 4]
             assert records[0] == records[1]
         finally:
             await admin.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(database)))

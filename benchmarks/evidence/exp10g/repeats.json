@@ -1,0 +1,680 @@
+[
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.088,
+        0.41025641025641024
+      ],
+      "delta": 0.23076923076923078,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          134,
+          143
+        ],
+        "top1": [
+          115,
+          143
+        ],
+        "top5": [
+          134,
+          143
+        ],
+        "wrong_version_any": [
+          72,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          130,
+          143
+        ],
+        "top1": [
+          110,
+          143
+        ],
+        "top5": [
+          130,
+          143
+        ],
+        "wrong_version_any": [
+          74,
+          162
+        ]
+      }
+    },
+    "provider": "dashscope",
+    "repeat": 0,
+    "sha256": "7dd635d01a99b7716f4bc15b7b1c56130076c3bfd9c8bc602f2cc9030a660122",
+    "tree_delta": {
+      "ci95": [
+        -0.1724137931034483,
+        0.1044776119402985
+      ],
+      "delta": -0.03496503496503497,
+      "families": 18
+    }
+  },
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.09345794392523364,
+        0.42962962962962964
+      ],
+      "delta": 0.25874125874125875,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          134,
+          143
+        ],
+        "top1": [
+          111,
+          143
+        ],
+        "top5": [
+          134,
+          143
+        ],
+        "wrong_version_any": [
+          75,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          130,
+          143
+        ],
+        "top1": [
+          106,
+          143
+        ],
+        "top5": [
+          130,
+          143
+        ],
+        "wrong_version_any": [
+          75,
+          162
+        ]
+      }
+    },
+    "provider": "dashscope",
+    "repeat": 1,
+    "sha256": "b10e9246f7509cba91b5b454a7c754be02eca005de8e6ad21e291d4411766aea",
+    "tree_delta": {
+      "ci95": [
+        -0.1724137931034483,
+        0.1044776119402985
+      ],
+      "delta": -0.03496503496503497,
+      "families": 18
+    }
+  },
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.15267175572519084,
+        0.5158730158730159
+      ],
+      "delta": 0.3146853146853147,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          142,
+          143
+        ],
+        "top1": [
+          103,
+          143
+        ],
+        "top5": [
+          142,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          142,
+          143
+        ],
+        "top1": [
+          98,
+          143
+        ],
+        "top5": [
+          142,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      }
+    },
+    "provider": "dashscope",
+    "repeat": 2,
+    "sha256": "1e21abc8c9bdb05d8281cdc667313b356d8a0802e15263e5e788e4c46bcf531c",
+    "tree_delta": {
+      "ci95": [
+        -0.1746031746031746,
+        0.043478260869565216
+      ],
+      "delta": -0.03496503496503497,
+      "families": 18
+    }
+  },
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.24,
+        0.5102040816326531
+      ],
+      "delta": 0.3706293706293706,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          67,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          76,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          90,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      }
+    },
+    "provider": "jina",
+    "repeat": 0,
+    "sha256": "816bc595463661734d763dae657c07e5416e12aea8f4c25838a47ca0c7ffc798",
+    "tree_delta": {
+      "ci95": [
+        0.029411764705882353,
+        0.3305785123966942
+      ],
+      "delta": 0.16083916083916083,
+      "families": 18
+    }
+  },
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.2754491017964072,
+        0.4621212121212121
+      ],
+      "delta": 0.35664335664335667,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          73,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          92,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          79,
+          162
+        ]
+      }
+    },
+    "provider": "jina",
+    "repeat": 1,
+    "sha256": "a48396c4d4dfbdd2598cf6044de503a3220f8f6f3e1cb798403903bd8598b4b6",
+    "tree_delta": {
+      "ci95": [
+        0.026737967914438502,
+        0.2867647058823529
+      ],
+      "delta": 0.13286713286713286,
+      "families": 18
+    }
+  },
+  {
+    "adaptive_delta": {
+      "ci95": [
+        0.21232876712328766,
+        0.47023809523809523
+      ],
+      "delta": 0.35664335664335667,
+      "families": 18
+    },
+    "metrics": {
+      "adaptive": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          143,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          0,
+          162
+        ]
+      },
+      "plain": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          61,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          78,
+          162
+        ]
+      },
+      "tree": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          92,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          78,
+          162
+        ]
+      }
+    },
+    "provider": "jina",
+    "repeat": 2,
+    "sha256": "e492eb804e1326e391d3c579cfb020eeea7a4cd945e189bf2278535014185b18",
+    "tree_delta": {
+      "ci95": [
+        0.0783132530120482,
+        0.39552238805970147
+      ],
+      "delta": 0.21678321678321677,
+      "families": 18
+    }
+  }
+]

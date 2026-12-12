@@ -1,0 +1,20 @@
+{
+  "dashscope": {
+    "eligible_calls": 323,
+    "embedding_tokens_observed": 50985,
+    "paid_response_groups": 129,
+    "probe_tokens": 176,
+    "rerank_tokens_avoided_estimate": 102012,
+    "rerank_tokens_observed": 67403,
+    "rerank_tokens_without_cache_estimate": 169415
+  },
+  "jina": {
+    "eligible_calls": 323,
+    "embedding_tokens_observed": 35717,
+    "paid_response_groups": 133,
+    "probe_tokens": 44,
+    "rerank_tokens_avoided_estimate": 44960,
+    "rerank_tokens_observed": 31250,
+    "rerank_tokens_without_cache_estimate": 76210
+  }
+}

@@ -39,6 +39,7 @@ async def list_workspace_collections(
             "embed_model": col.embed_model,
             "embedding_dim": col.embedding_dim,
             "requires_vision": col.requires_vision,
+            "formal_only": col.formal_only,
             "created_at": col.created_at.isoformat(),
         }
         for col in scoped

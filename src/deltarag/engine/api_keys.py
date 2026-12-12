@@ -51,6 +51,10 @@ LEGACY_WILDCARD_SCOPES = frozenset({
 })
 
 
+def document_delete_scope(*, hard_delete: bool) -> str:
+    return "docs:purge" if hard_delete else "docs:delete"
+
+
 def generate_key() -> tuple[str, str, str]:
     """Return (plaintext, sha256 digest, display prefix)."""
     plaintext = f"{KEY_PREFIX}{secrets.token_hex(24)}"

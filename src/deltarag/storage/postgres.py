@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -36,7 +35,12 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.chat_previews import ChatPreviewStore
+from deltarag.storage.ingest_jobs import (
+    TOC_CHUNK_DEPENDENCIES_RESOLVED,
+    IngestCommit,
+    IngestJobStore,
+)
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import POSTGRES_BASE_SCHEMA, run_schema_migrations
 from deltarag.storage.postgres_rls import (
@@ -99,6 +103,7 @@ class PostgresStorage(StorageBackend):
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
+        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=True)
 
     @property
     def pool(self) -> AsyncConnectionPool:
@@ -566,6 +571,7 @@ class PostgresStorage(StorageBackend):
             rerank_provider=row.get("rerank_provider") or "",
             rerank_model=row.get("rerank_model") or "",
             rerank_profile_id=row.get("rerank_profile_id") or "",
+            formal_only=bool(row["formal_only"]),
             requires_vision=bool(row.get("requires_vision") or False),
             has_vectors=(int(r1["c"]) + int(r2["c"]) + int(r3["c"])) > 0,
             churn_deletes=int(row["churn_deletes"]),
@@ -596,6 +602,7 @@ class PostgresStorage(StorageBackend):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         async with self.acquire_connection() as conn:
             cur = await conn.execute(
@@ -603,9 +610,9 @@ class PostgresStorage(StorageBackend):
                 INSERT INTO collections (
                     name, tenant_id, description, created_by, embed_provider, embed_model,
                     embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
-                    rerank_profile_id, requires_vision
+                    rerank_profile_id, requires_vision, formal_only
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (name) DO NOTHING
                 RETURNING *
                 """,
@@ -623,6 +630,7 @@ class PostgresStorage(StorageBackend):
                     rerank_model,
                     rerank_profile_id,
                     requires_vision,
+                    formal_only,
                 ),
             )
             row = await cur.fetchone()
@@ -2523,7 +2531,7 @@ class PostgresStorage(StorageBackend):
             return [self._row_to_chunk(r, status=r["status"]) for r in rows]
 
     async def get_lineage_chunks_at(
-        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None, *, limit: int | None = None
     ) -> list[ChunkRecord]:
         valid = ensure_utc(at_time)
         tx = ensure_utc(at_tx_time) if at_tx_time is not None else None
@@ -2543,7 +2551,12 @@ class PostgresStorage(StorageBackend):
             )
         ]
         async with self.acquire_connection() as conn:
-            cursor = await conn.execute(" UNION ALL ".join(queries), args * len(queries))
+            sql = " UNION ALL ".join(queries)
+            params = args * len(queries)
+            if limit is not None:
+                sql += " LIMIT %s"
+                params.append(limit)
+            cursor = await conn.execute(sql, params)
             return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
 
     async def list_visible_outlines(
@@ -2581,22 +2594,14 @@ class PostgresStorage(StorageBackend):
         return [c for c in chunks if c.section_path.lower().startswith(pref)]
 
     async def compact_index(self, collection_id: str) -> dict[str, Any]:
-        t0 = time.perf_counter()
-        with system_rls_bypass("Reindex fixed PostgreSQL HNSW indexes as schema owner"):
+        return await self.maintain_indexes(manual=True)
+
+    async def maintain_indexes(self, **options):
+        from deltarag.storage.index_maintenance import maintain
+
+        with system_rls_bypass("Maintain shared active PostgreSQL indexes"):
             async with self.acquire_connection(migration=True, autocommit=True) as conn:
-                await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_text")
-                await conn.execute("REINDEX INDEX CONCURRENTLY idx_active_hnsw_visual")
-        async with self.acquire_connection() as conn:
-            await conn.execute(
-                "UPDATE collections SET churn_deletes = 0 WHERE collection_id = %s::uuid",
-                (collection_id,),
-            )
-        elapsed = (time.perf_counter() - t0) * 1000.0
-        return {
-            "backend": "postgres",
-            "action": "REINDEX INDEX CONCURRENTLY (text + visual HNSW)",
-            "elapsed_ms": round(elapsed, 2),
-        }
+                return await maintain(conn, **options)
 
     async def update_collection_bindings(
         self,
@@ -3130,18 +3135,6 @@ class PostgresStorage(StorageBackend):
             rows = await (await conn.execute(sql, tuple(params))).fetchall()
         return [dict(row) for row in rows]
 
-    async def delete_conversation(self, conversation_id: str) -> bool:
-        async with self.acquire_connection() as conn:
-            await conn.execute(
-                "DELETE FROM conversation_shares WHERE conversation_id = %s",
-                (conversation_id,),
-            )
-            cur = await conn.execute(
-                "DELETE FROM chat_conversations WHERE conversation_id = %s",
-                (conversation_id,),
-            )
-            return cur.rowcount > 0
-
     async def delete_chat_message(self, conversation_id: str, message_id: str) -> bool:
         async with self.acquire_connection() as conn:
             cur = await conn.execute(
@@ -3416,9 +3409,9 @@ class PostgresStorage(StorageBackend):
         lease_token = str(uuid.uuid4())
         async with self.acquire_connection() as conn, conn.transaction():
             params: list[Any] = [embedding_spec, job_kind, now, now]
-            extra_sql = ""
+            extra_sql = TOC_CHUNK_DEPENDENCIES_RESOLVED if job_kind == "toc" else ""
             if chunk_ids:
-                extra_sql = " AND chunk_id = ANY(%s::text[])"
+                extra_sql += " AND chunk_id = ANY(%s::text[])"
                 params.append(chunk_ids)
             if dimensions is not None:
                 extra_sql += " AND c.embedding_dim = %s"

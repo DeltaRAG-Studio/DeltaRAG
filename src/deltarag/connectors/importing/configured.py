@@ -118,7 +118,7 @@ async def resolve_connector(
     if user["role"] == "admin":
         scopes.append(PLATFORM_SKILLS)
     with tenant_scope(tenant_id):
-        if scope_type in {"", "personal"}:
+        if not user.get("sso_workspace_id") and scope_type in {"", "personal"}:
             settings = await load_effective_settings(service, tenant_id, user_id)
             if settings.personal_allowed:
                 scopes.append(SkillScope("personal", user_id))

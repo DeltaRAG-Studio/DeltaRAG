@@ -1224,6 +1224,22 @@ class DoclingParser(BaseParser):
                             rs = rp = dp
                     dirty_ranges.append((rs, rp))
 
+        from deltarag.parsers.page_cost import cost_policy, page_decision
+
+        page_plan = {}
+        if (
+            ext == "pdf"
+            and self.cfg.enable_page_skip
+            and prev_page_fingerprints
+            and (costs := cost_policy.get())
+        ):
+            page_plan = page_decision(pages_total, reused_map, costs)
+            if page_plan["strategy"] == "full_parse":
+                reused_map = {}
+                dirty_ranges = None
+                prev_page_fingerprints = None
+                invalidated_old_pages.clear()
+
         carried_units = self._units_from_prev_chunks(
             order_reusable_chunks(prev_active_chunks, reused_map, prev_page_fingerprints),
             reused_map,
@@ -1415,6 +1431,7 @@ class DoclingParser(BaseParser):
             page_fingerprints=page_fps,
             pages_total=pages_total,
             pages_skipped=len(reused_map),
+            page_plan=page_plan,
             source_format=ext,
             parser_used=parser_used,
         )

@@ -1,0 +1,32 @@
+{
+  "blockers": [
+    "change_stratum_under_20",
+    "human_review_required"
+  ],
+  "change_kappa": null,
+  "change_n": 12,
+  "citation_macro_f1": 0.0,
+  "classes": {
+    "False": 48,
+    "True": 48
+  },
+  "differences": {
+    "after": 96,
+    "before": 96
+  },
+  "formal_evaluation_allowed": false,
+  "hashes": {
+    "A": "1f1a94b5ed31df8809ab7de51530e54bc5f901b1f90e663900542236def20b99",
+    "B": "2e61244aa1d42c0a4e7443f4df3af9101738cfda5d71f6582efd8d29aee84e36",
+    "decisions": "25a9bf3ca0642b4e3b1ea86a48b8eb7afb233e431a8ee65c0b944918aa6ba2aa"
+  },
+  "n": 96,
+  "posthoc_quote_normalized_f1": 1.0,
+  "posthoc_remaining_disagreements": 0,
+  "query_sha256": "06520488c6c1da595210908bb89277daea647153d1b7a6e27e39ea8e7bc348b4",
+  "source_verified": 96,
+  "strict_citation_gate_passed": false,
+  "trial": "AI only",
+  "visibility_agreement": 1.0,
+  "visibility_kappa": 1.0
+}

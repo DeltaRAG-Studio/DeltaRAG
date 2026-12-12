@@ -75,6 +75,7 @@ def compute_collection_reuse_stats(
         return 0.0, 0, total_commits, "none"
     return None, 0, 0, "none"
 
+from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore, IngestLease
 
 
@@ -83,6 +84,7 @@ class StorageBackend(ABC):
 
     backend_name: str
     ingest_jobs: IngestJobStore
+    chat_previews: ChatPreviewStore
 
     @abstractmethod
     async def init(self) -> None:
@@ -132,6 +134,7 @@ class StorageBackend(ABC):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         ...
 
@@ -299,9 +302,8 @@ class StorageBackend(ABC):
     ) -> dict[str, Any] | None:
         ...
 
-    @abstractmethod
     async def delete_conversation(self, conversation_id: str) -> bool:
-        ...
+        return await self.chat_previews.delete_conversation(conversation_id) is not None
 
     @abstractmethod
     async def list_chat_messages(self, conversation_id: str) -> list[dict[str, Any]]:
@@ -430,7 +432,7 @@ class StorageBackend(ABC):
 
     @abstractmethod
     async def get_lineage_chunks_at(
-        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None, *, limit: int | None = None
     ) -> list[ChunkRecord]:
         """Return the visible chunk facts for one lineage at a bitemporal snapshot."""
 

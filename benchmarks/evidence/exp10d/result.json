@@ -1,0 +1,324 @@
+{
+  "agreements": 324,
+  "arms": {
+    "latest": {
+      "all": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          114,
+          143
+        ],
+        "top1": [
+          83,
+          143
+        ],
+        "top5": [
+          83,
+          143
+        ],
+        "wrong_version_any": [
+          156,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "historical": {
+        "future": [
+          79,
+          79
+        ],
+        "missing_clean": [
+          0,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          31,
+          60
+        ],
+        "top1": [
+          0,
+          60
+        ],
+        "top5": [
+          0,
+          60
+        ],
+        "wrong_version_any": [
+          79,
+          79
+        ]
+      }
+    },
+    "pit": {
+      "all": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          143,
+          143
+        ],
+        "top1": [
+          138,
+          143
+        ],
+        "top5": [
+          143,
+          143
+        ],
+        "wrong_version_any": [
+          77,
+          162
+        ]
+      },
+      "current": {
+        "future": [
+          0,
+          0
+        ],
+        "missing_clean": [
+          0,
+          0
+        ],
+        "stale": [
+          0,
+          60
+        ],
+        "support_correct": [
+          83,
+          83
+        ],
+        "top1": [
+          83,
+          83
+        ],
+        "top5": [
+          83,
+          83
+        ],
+        "wrong_version_any": [
+          77,
+          83
+        ]
+      },
+      "historical": {
+        "future": [
+          0,
+          79
+        ],
+        "missing_clean": [
+          19,
+          19
+        ],
+        "stale": [
+          0,
+          0
+        ],
+        "support_correct": [
+          60,
+          60
+        ],
+        "top1": [
+          55,
+          60
+        ],
+        "top5": [
+          60,
+          60
+        ],
+        "wrong_version_any": [
+          0,
+          79
+        ]
+      }
+    }
+  },
+  "reused": 296,
+  "review_hashes": {
+    "A": "40973395f2d660b987f1042f9385fca57723c8a397c221c08a0f84626f9cef6b",
+    "B": "da7b16d5447996bb602caec42456b850bfa049f099cc723564864e6b52b7cbdf"
+  },
+  "trial": "exploratory AI only",
+  "units": 375,
+  "updates": [
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/duckdb.md",
+      "reused": 5,
+      "total_new_units": 6
+    },
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/firefox.md",
+      "reused": 47,
+      "total_new_units": 48
+    },
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/windows-server.md",
+      "reused": 19,
+      "total_new_units": 20
+    },
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/symfony.md",
+      "reused": 24,
+      "total_new_units": 25
+    },
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/nutanix-prism.md",
+      "reused": 18,
+      "total_new_units": 19
+    },
+    {
+      "expired": 1,
+      "inserted": 1,
+      "path": "products/surface.md",
+      "reused": 34,
+      "total_new_units": 35
+    },
+    {
+      "expired": 4,
+      "inserted": 4,
+      "path": "products/mediawiki.md",
+      "reused": 6,
+      "total_new_units": 10
+    },
+    {
+      "expired": 2,
+      "inserted": 2,
+      "path": "products/fairphone.md",
+      "reused": 4,
+      "total_new_units": 6
+    },
+    {
+      "expired": 0,
+      "inserted": 8,
+      "path": "products/go.md",
+      "reused": 16,
+      "total_new_units": 24
+    },
+    {
+      "expired": 0,
+      "inserted": 5,
+      "path": "products/python.md",
+      "reused": 18,
+      "total_new_units": 23
+    },
+    {
+      "expired": 0,
+      "inserted": 7,
+      "path": "products/apache-couchdb.md",
+      "reused": 2,
+      "total_new_units": 9
+    },
+    {
+      "expired": 0,
+      "inserted": 9,
+      "path": "products/perl.md",
+      "reused": 10,
+      "total_new_units": 19
+    },
+    {
+      "expired": 0,
+      "inserted": 9,
+      "path": "products/nginx.md",
+      "reused": 21,
+      "total_new_units": 30
+    },
+    {
+      "expired": 0,
+      "inserted": 2,
+      "path": "products/netapp-ontap.md",
+      "reused": 8,
+      "total_new_units": 10
+    },
+    {
+      "expired": 9,
+      "inserted": 11,
+      "path": "products/zerto.md",
+      "reused": 11,
+      "total_new_units": 22
+    },
+    {
+      "expired": 2,
+      "inserted": 2,
+      "path": "products/ubuntu.md",
+      "reused": 42,
+      "total_new_units": 44
+    },
+    {
+      "expired": 4,
+      "inserted": 4,
+      "path": "products/azure-kubernetes-service.md",
+      "reused": 7,
+      "total_new_units": 11
+    },
+    {
+      "expired": 10,
+      "inserted": 10,
+      "path": "products/java.md",
+      "reused": 4,
+      "total_new_units": 14
+    }
+  ]
+}

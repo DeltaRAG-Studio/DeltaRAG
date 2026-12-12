@@ -1,3 +1,4 @@
+import { EffectiveDate, PublicationConfirmation, useFormalPublication } from "@/components/kb/FormalPublication";
 import { Switch } from "@/components/ui/Switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -76,12 +77,13 @@ export function UploadDocumentModal() {
     closeUploadModal,
   } = useWorkspaceStore();
 
+  const publication = useFormalPublication(activeCollection, uploadOpen);
+  const { formalOnly, validFrom, setValidFrom, needsConfirmation, publicationStatus, setConfirmed } = publication;
   const isVersionUpdate = Boolean(uploadPresetExternalId);
 
   const [tab, setTab] = useState<"file" | "markdown" | "import" | "git">("file");
   const [externalId, setExternalId] = useState("");
   const [title, setTitle] = useState("");
-  const [validFrom, setValidFrom] = useState("");
   const [asyncEmbed, setAsyncEmbed] = useState(false);
   const [markdown, setMarkdown] = useState("");
 
@@ -110,6 +112,10 @@ export function UploadDocumentModal() {
       setTab(uploadPresetExternalId?.endsWith(".md") ? "markdown" : "file");
     }
   }, [uploadOpen, uploadPresetExternalId, uploadPresetTitle]);
+
+  useEffect(() => {
+    setConfirmed(false);
+  }, [uploadOpen, activeCollection, tab, uploadPresetExternalId, markdown, externalId, title, setConfirmed]);
 
   const invalidateAfterUpload = (receipts: { lineage_id: string }[]) => {
     qc.invalidateQueries({ queryKey: ["collections"] });
@@ -153,6 +159,7 @@ export function UploadDocumentModal() {
       toast.warning(t("upload.unsupportedSkipped", { count: skipped }));
     }
     if (valid.length === 0) return;
+    setConfirmed(false);
 
     if (isVersionUpdate) {
       const picked = valid[0];
@@ -209,7 +216,7 @@ export function UploadDocumentModal() {
     const targets = queue.filter((item) =>
       mode === "retry-failed" ? item.status === "error" : item.status === "pending",
     );
-    if (targets.length === 0) return;
+    if (needsConfirmation || targets.length === 0) return;
 
     const isSingleTotal = queue.length === 1;
     setIsUploadingBatch(true);
@@ -242,6 +249,7 @@ export function UploadDocumentModal() {
           docTitle,
           validFrom.trim() || null,
           asyncEmbed,
+          publicationStatus,
         );
         if ("job_id" in receipt) {
           queuedCount += 1;
@@ -328,6 +336,7 @@ export function UploadDocumentModal() {
         content: markdown,
         source_format: "md",
         valid_from: validFrom.trim() || null,
+        publication_status: publicationStatus,
         async_embed: asyncEmbed,
       });
     },
@@ -347,8 +356,8 @@ export function UploadDocumentModal() {
   });
 
   const isPending = isUploadingBatch || textMutation.isPending;
-  const showImport = showConnectorImportTab(isVersionUpdate);
-  const showGit = !isVersionUpdate;
+  const showImport = !formalOnly && showConnectorImportTab(isVersionUpdate);
+  const showGit = !formalOnly && !isVersionUpdate;
   const visibleTab = (!showImport && tab === "import") || (!showGit && tab === "git") ? "file" : tab;
   const isBatchMode = tab === "file" && queue.length > 1;
   const pendingCount = useMemo(
@@ -437,18 +446,7 @@ export function UploadDocumentModal() {
 
           {visibleTab === "git" ? null : (
           <div className="mb-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-fg-secondary">
-                {t("upload.effectiveAt")}
-              </label>
-              <Input
-                placeholder={t("upload.effectiveAtPlaceholder")}
-                value={validFrom}
-                onChange={(e) => setValidFrom(e.target.value)}
-                disabled={isPending}
-                className="font-mono text-xs sm:text-[11px]"
-              />
-            </div>
+            <EffectiveDate publication={publication} disabled={isPending} />
             <label className="flex h-9 sm:h-8 items-center gap-2 rounded-md border border-hairline bg-sidebar/50 px-2.5 text-xs text-fg-secondary cursor-pointer">
               <Switch
                 checked={asyncEmbed}
@@ -459,6 +457,12 @@ export function UploadDocumentModal() {
               <span className="truncate">{t("upload.fastWrite")}</span>
             </label>
           </div>
+          )}
+
+          {formalOnly && (
+            <div className="mb-3">
+              <PublicationConfirmation publication={publication} disabled={isPending} />
+            </div>
           )}
 
           <TabsContent value="file" className="space-y-3.5">
@@ -658,6 +662,7 @@ export function UploadDocumentModal() {
               {failedCount > 0 && !isPending && (
                 <Button
                   variant="secondary"
+                  disabled={needsConfirmation}
                   onClick={() => void runBatchUpload("retry-failed")}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -667,7 +672,7 @@ export function UploadDocumentModal() {
               {(pendingCount > 0 || queue.length === 0 || isUploadingBatch) && (
                 <Button
                   variant="primary"
-                  disabled={pendingCount === 0 || isPending}
+                  disabled={needsConfirmation || pendingCount === 0 || isPending}
                   onClick={() => void runBatchUpload("pending")}
                 >
                   {isUploadingBatch && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -701,7 +706,7 @@ export function UploadDocumentModal() {
               </Button>
               <Button
                 variant="primary"
-                disabled={!markdown.trim() || !externalId.trim() || isPending}
+                disabled={needsConfirmation || !markdown.trim() || !externalId.trim() || isPending}
                 onClick={() => textMutation.mutate()}
               >
                 {textMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

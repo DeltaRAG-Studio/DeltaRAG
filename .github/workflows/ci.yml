@@ -35,8 +35,11 @@ jobs:
       - name: Lint with Ruff
         run: uv run ruff check src/ tests/
 
+      - name: Require both PowerShell deployment plans
+        run: uv run python scripts/verify_optional.py powershell
+
       - name: Run backend test suite
-        run: uv run pytest -q tests/
+        run: uv run pytest -q tests/ --deselect=tests/test_deploy_script.py::test_powershell_plan_supports_full_components_proxy_and_ollama
 
   frontend-build:
     name: Frontend Tests, Typecheck & Build
@@ -110,7 +113,14 @@ jobs:
           tests/test_routed_retrieval.py tests/test_async_ingest_jobs.py tests/test_postgres_rls.py
           tests/test_ingest_latency_benchmark.py tests/test_mcp_readonly_client.py
           tests/test_mcp_multimodal_http.py tests/test_codex_mcp_image.py
-          tests/test_exp2_pg_recovery_benchmark.py
+          tests/test_exp2_pg_recovery_benchmark.py tests/test_workspace_sso.py
+          tests/test_formal_library.py tests/test_document_delete_access.py
+          tests/test_join_link_verification.py tests/test_signup_defaults.py
+          tests/test_passkey_budget.py tests/test_bootstrap_workspace.py
+          tests/test_im_secret_storage.py tests/test_health_snapshot.py
+          tests/test_workspace_removal.py tests/test_chat_preview_budget.py
+          tests/test_git_http_errors.py tests/test_collection_namespace.py
+          tests/test_im_callback_denials.py
 
       - name: Build and smoke-test the application image
         env:

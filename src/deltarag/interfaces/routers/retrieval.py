@@ -35,7 +35,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         enforce_demo_rate_limit(svc, request, bucket="search")
         await access.assert_collection_access(request, name, required_permission="docs:read")
         try:
-            return await svc.routed_search(collection_name=name, request=body)
+            routed = await svc.routed_search(collection_name=name, request=body)
+            if body.merge_evidence and (routed.search or routed.drilldown):
+                from deltarag.engine.runtime_policy import materialize
+
+                collection = await svc.storage.get_collection(name)
+                routed.search = await materialize(
+                    svc.storage,
+                    routed,
+                    collection,
+                    {
+                        "query": body.query,
+                        "top_k": body.top_k,
+                        "fusion_mode": body.fusion_mode or svc.cfg.engine.default_fusion_mode,
+                        "latency_mode": body.latency_mode,
+                        "temporal_mode": body.temporal_mode,
+                    },
+                    svc.cfg.lab,
+                )
+            return routed
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
@@ -55,6 +73,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 temporal_mode=req.temporal_mode,
                 latency_mode=req.latency_mode,
                 fusion_mode=req.fusion_mode,
+                lineage_ids=req.lineage_ids,
                 tree_boost_enabled=req.tree_boost_enabled,
                 historical_tree_boost=(
                     req.historical_tree_boost if "historical_tree_boost" in req.model_fields_set else None

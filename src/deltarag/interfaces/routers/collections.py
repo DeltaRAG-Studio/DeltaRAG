@@ -120,7 +120,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         rbac_active, active_tid, _, user = await access.resolve_tenant_context(
             request, required_permission="collections:write"
         )
-        owner = await access.lookup_collection_owner(req.name)
+        target = await access.collection_key(req.name, active_tid, user)
+        owner = await access.lookup_collection_owner(target)
         if owner is not None and owner != active_tid:
             raise HTTPException(
                 status_code=409,
@@ -128,7 +129,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
         try:
             col = await svc.ensure_collection(
-                req.name,
+                target,
                 description=req.description,
                 tenant_id=active_tid,
                 created_by=(user or {}).get("user_id", ""),
@@ -136,6 +137,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 rerank_profile_id=(req.rerank_profile_id or "").strip(),
                 embedding_dim=req.embedding_dim,
                 requires_vision=req.requires_vision,
+                formal_only=req.formal_only,
             )
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -144,6 +146,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 status_code=409,
                 detail="This knowledge base name is already in use.",
             )
+        if rbac_active and not await svc.rbac.collection_access_level(
+            user, name=col.name, tenant_id=col.tenant_id, created_by=col.created_by,
+        ):
+            raise HTTPException(status_code=403, detail="Knowledge base access denied.")
         await svc.rbac.assign_collection(col.name, active_tid)
         return (await _with_creators(svc, [col], user))[0]
 
@@ -151,7 +157,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     async def update_collection(
         name: str, req: UpdateCollectionRequest, request: Request
     ) -> CollectionInfo:
-        await access.assert_collection_access(
+        active_tid = await access.assert_collection_access(
             request, name, required_permission="collections:write"
         )
         if (
@@ -165,24 +171,25 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             raise HTTPException(status_code=400, detail="Nothing to update.")
         if name == "default" and req.name is not None and req.name != name:
             raise HTTPException(status_code=400, detail="Cannot rename the default collection.")
-        if req.name is not None and req.name != name:
-            clash = await access.lookup_collection_owner(req.name)
-            if clash is not None:
+        status = await svc.rbac.get_status(access.extract_session_token(request))
+        target = req.name
+        if target is not None and target != name:
+            target = await access.collection_key(target, active_tid, status.get("current_user"))
+            if target != name and await access.lookup_collection_owner(target) is not None:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"Collection name '{req.name}' is already in use.",
+                    detail="This knowledge base name is already in use.",
                 )
         try:
             updated = await svc.update_collection(
                 name,
-                new_name=req.name,
+                new_name=target,
                 description=req.description,
                 embedding_profile_id=req.embedding_profile_id,
                 rerank_profile_id=req.rerank_profile_id,
                 embedding_dim=req.embedding_dim,
                 requires_vision=req.requires_vision,
             )
-            status = await svc.rbac.get_status(access.extract_session_token(request))
             return (await _with_creators(svc, [updated], status.get("current_user")))[0]
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"Collection '{name}' not found.") from exc
@@ -232,11 +239,20 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @router.get("/api/v1/system/index-maintenance")
+    async def maintenance_status(request: Request):
+        await access.require_platform_admin(request)
+        return await svc.index_maintenance()
+
     @router.post("/api/v1/collections/{name}/compact")
-    async def compact_collection(name: str, request: Request, reclaim_space: bool = False) -> dict[str, Any]:
+    async def compact_collection(
+        name: str, request: Request, reclaim_space: bool = False
+    ) -> dict[str, Any]:
         await access.assert_collection_access(
             request, name, required_permission="collections:write"
         )
+        if svc.cfg.storage.backend == "postgres":
+            await access.require_platform_admin(request)
         if reclaim_space:
             await access.require_platform_admin(request)
             if not isinstance(svc.storage, SqliteStorage):

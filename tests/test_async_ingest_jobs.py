@@ -287,3 +287,168 @@ async def test_claim_serializes_one_document_across_connections(storage_service,
         assert (await peer.storage.claim_next_ingest_job()).job.job_id == second.job_id
     finally:
         await peer.storage.close()
+
+
+async def _commit_for_backfill_test(svc, tmp_path, monkeypatch, external_id="guide"):
+    """Persist an ordinary revision without running its immediate embedding task."""
+    await svc.ensure_collection("default")
+    path = tmp_path / f"{external_id}.md"
+    path.write_text(
+        f"# {external_id.title()} guide\n\nRecord inspections in the {external_id} log.\n",
+        encoding="utf-8",
+    )
+    engine = svc.diff_engine
+
+    async def pause_dispatch(**_kwargs):
+        return 0
+
+    with monkeypatch.context() as patch:
+        patch.setattr(engine, "process_pending_embedding_jobs", pause_dispatch)
+        queued = await svc.enqueue_file_ingest(collection_name="default", external_id=external_id, file_path=path)
+        lease = await svc.storage.claim_next_ingest_job()
+        assert lease and lease.job.job_id == queued.job_id
+        await svc._ingest_worker._process(lease)
+        await asyncio.gather(*engine._bg_tasks)
+    committed = await svc.get_ingest_job("default", queued.job_id)
+    assert committed.status == "COMMITTED" and committed.pending_embed_chunks > 0
+    return committed
+
+
+async def _embedding_queue_state(svc, job):
+    store = svc.storage.ingest_jobs
+    async with store.connect(False) as conn:
+        cursor = await store.execute(conn, """
+            SELECT job_kind, status, attempts FROM embedding_jobs WHERE lineage_id = ? AND version = ?
+        """, (job.lineage_id, job.version))
+        return [(row["job_kind"], row["status"], row["attempts"]) for row in await cursor.fetchall()]
+
+
+async def test_async_ingest_toc_claim_waits_for_chunk_lease(storage_service, tmp_path, monkeypatch):
+    svc = storage_service
+    committed = await _commit_for_backfill_test(svc, tmp_path, monkeypatch)
+    storage, engine = svc.storage, svc.diff_engine
+    model = engine._model_fingerprint()
+
+    assert not await storage.claim_due_embedding_jobs(model, job_kind="toc")
+    interrupted = await storage.claim_due_embedding_jobs(model, lease_seconds=0)
+    assert interrupted
+    assert not await storage.claim_due_embedding_jobs(model, job_kind="toc")
+    assert ("toc", "PENDING", 0) in await _embedding_queue_state(svc, committed)
+
+    resumed = await storage.claim_due_embedding_jobs(model)
+    assert {job["job_id"] for job in resumed} == {job["job_id"] for job in interrupted}
+    for job in interrupted:
+        assert not await storage.complete_embedding_job(job["job_id"], job["lease_token"])
+    # A held lease for one revision must not block TOC work for another.
+    independent = await _commit_for_backfill_test(svc, tmp_path, monkeypatch, "other")
+    independent_jobs = await storage.claim_due_embedding_jobs(model)
+    assert independent_jobs and all(job["lineage_id"] == independent.lineage_id for job in independent_jobs)
+    await engine._process_embedding_batch(independent_jobs, model)
+    assert await engine.process_pending_embedding_jobs() == 1
+    assert (await svc.get_ingest_job("default", independent.job_id)).status == "READY"
+    assert (await svc.get_ingest_job("default", committed.job_id)).status == "COMMITTED"
+
+    assert await engine._process_embedding_batch(resumed, model) == len(resumed)
+    assert await storage.mark_ingest_jobs_vector_ready(committed.lineage_id, committed.version) == 0
+    waiting = await svc.get_ingest_job("default", committed.job_id)
+    assert waiting.status == "COMMITTED" and waiting.pending_embed_chunks == 0
+    assert await engine.process_pending_embedding_jobs() == 1
+    ready = await svc.get_ingest_job("default", committed.job_id)
+    assert ready.status == "READY" and ready.version == committed.version
+    assert ("toc", "DONE", 0) in await _embedding_queue_state(svc, ready)
+
+
+@pytest.mark.parametrize("kind", ["chunk", "toc"])
+@pytest.mark.parametrize("recovers", [True, False], ids=["recovers", "exhausts"])
+async def test_async_ingest_embedding_retry_budget(storage_service, tmp_path, monkeypatch, kind, recovers):
+    svc = storage_service
+    committed = await _commit_for_backfill_test(svc, tmp_path, monkeypatch)
+    store, engine = svc.storage.ingest_jobs, svc.diff_engine
+
+    async def provider_timeout(*_args, **_kwargs):
+        raise TimeoutError("embedding provider timeout")
+
+    async with store.connect(True) as conn:
+        await store.execute(conn, """
+            UPDATE embedding_jobs SET max_attempts = 2
+            WHERE lineage_id = ? AND version = ? AND job_kind = ?
+        """, (committed.lineage_id, committed.version, kind))
+
+    def fault(patch):
+        if kind == "chunk":
+            patch.setattr(engine.embedder, "embed_items", provider_timeout)
+        else:
+            patch.setattr("deltarag.engine.diff_engine.build_toc_node_vectors", provider_timeout)
+
+    with monkeypatch.context() as patch:
+        fault(patch)
+        await engine.process_pending_embedding_jobs(max_batches=1)
+    waiting = await svc.get_ingest_job("default", committed.job_id)
+    assert waiting.status == "COMMITTED" and not waiting.error_message
+    states = [
+        (status, attempts) for job_kind, status, attempts in await _embedding_queue_state(svc, waiting)
+        if job_kind == kind
+    ]
+    assert states and all(state == ("PENDING", 1) for state in states)
+
+    # Make only the test's persisted retry due rather than sleeping on a wall clock.
+    async with store.connect(True) as conn:
+        await store.execute(conn, """
+            UPDATE embedding_jobs SET next_retry_at = ? WHERE lineage_id = ? AND version = ? AND job_kind = ?
+        """, (datetime.now(UTC) - timedelta(seconds=1), committed.lineage_id, committed.version, kind))
+
+    with monkeypatch.context() as patch:
+        if not recovers:
+            fault(patch)
+        await engine.process_pending_embedding_jobs(max_batches=1)
+    finished = await svc.get_ingest_job("default", committed.job_id)
+    state = "DONE" if recovers else "FAILED"
+    attempts = 1 if recovers else 2
+    assert (kind, state, attempts) in await _embedding_queue_state(svc, finished)
+    assert finished.status == ("READY" if recovers else "FAILED")
+    assert finished.committed_at == committed.committed_at and finished.version == committed.version
+    if not recovers:
+        assert "embedding provider timeout" in finished.error_message
+        assert await svc.storage.mark_ingest_jobs_vector_ready(finished.lineage_id, finished.version) == 0
+
+
+async def test_async_ingest_recovers_only_legacy_toc_wait_after_restart(storage_service, tmp_path, monkeypatch):
+    svc = storage_service
+    legacy = await _commit_for_backfill_test(svc, tmp_path, monkeypatch)
+    model = svc.diff_engine._model_fingerprint()
+    jobs = await svc.storage.claim_due_embedding_jobs(model)
+    assert jobs and await svc.diff_engine._process_embedding_batch(jobs, model) == len(jobs)
+    terminal = await _commit_for_backfill_test(svc, tmp_path, monkeypatch, "other")
+    store = svc.storage.ingest_jobs
+    legacy_wait = "Waiting for pending chunk embeddings."
+    genuine_error = "TimeoutError: provider retry budget exhausted"
+    async with store.connect(True) as conn:
+        # Model persisted receipts from an older release, not a failing upload.
+        for job, error in [(legacy, legacy_wait), (terminal, genuine_error)]:
+            await store.execute(conn, """
+                UPDATE embedding_jobs SET status = 'FAILED', attempts = max_attempts, last_error = ?
+                WHERE lineage_id = ? AND version = ? AND job_kind = 'toc'
+            """, (error, job.lineage_id, job.version))
+            await store.execute(conn, """
+                UPDATE ingest_jobs SET status = 'FAILED', error_message = ? WHERE job_id = ?
+            """, (error, job.job_id))
+
+    pending = await store.pending_ingest_revisions()
+    assert ("default", legacy.lineage_id, legacy.version) in pending
+    assert ("default", terminal.lineage_id, terminal.version) not in pending
+    async with test_storage_contract._peer_service(svc) as restarted:
+        await restarted.start()
+        async with asyncio.timeout(12):
+            while True:
+                ready = await restarted.get_ingest_job("default", legacy.job_id)
+                if ready.status == "READY":
+                    break
+                assert ready.status == "COMMITTED" or (ready.status, ready.error_message) == ("FAILED", legacy_wait)
+                await asyncio.sleep(0.05)
+        assert ready.committed_at == legacy.committed_at and ready.version == legacy.version
+        assert not ready.error_message and ready.vector_ready_at and ready.pending_embed_chunks == 0
+        assert ("toc", "DONE", 0) in await _embedding_queue_state(restarted, ready)
+        toc = await restarted.storage.get_active_toc_vectors(ready.collection_id)
+        assert any(node.lineage_id == ready.lineage_id and node.anchor_embedding for node in toc)
+        failed = await restarted.get_ingest_job("default", terminal.job_id)
+        assert failed.status == "FAILED" and failed.error_message == genuine_error

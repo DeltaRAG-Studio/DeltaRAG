@@ -1,0 +1,338 @@
+[
+  {
+    "actual": [
+      "withdrawn",
+      7,
+      7
+    ],
+    "expected": [
+      "withdrawn",
+      7,
+      7
+    ],
+    "id": "pep-0755",
+    "kind_hit": true,
+    "path": "peps/pep-0755.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "withdrawn",
+      5,
+      5
+    ],
+    "expected": [
+      "withdrawn",
+      5,
+      5
+    ],
+    "id": "pep-0774",
+    "kind_hit": true,
+    "path": "peps/pep-0774.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "withdrawn",
+      7,
+      7
+    ],
+    "expected": [
+      "withdrawn",
+      7,
+      7
+    ],
+    "id": "pep-0836",
+    "kind_hit": true,
+    "path": "peps/pep-0836.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "withdrawn",
+      8,
+      8
+    ],
+    "expected": [
+      "withdrawn",
+      8,
+      8
+    ],
+    "id": "pep-0763",
+    "kind_hit": true,
+    "path": "peps/pep-0763.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "withdrawn",
+      6,
+      6
+    ],
+    "expected": [
+      "withdrawn",
+      6,
+      6
+    ],
+    "id": "pep-0756",
+    "kind_hit": true,
+    "path": "peps/pep-0756.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "removed",
+      113,
+      null
+    ],
+    "expected": [
+      "removed",
+      113,
+      null
+    ],
+    "id": "pep-0743",
+    "kind_hit": true,
+    "path": "peps/pep-0743.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "removed",
+      1710,
+      null
+    ],
+    "expected": [
+      "removed",
+      1710,
+      null
+    ],
+    "id": "pep-0773",
+    "kind_hit": true,
+    "path": "peps/pep-0773.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "removed",
+      311,
+      null
+    ],
+    "expected": [
+      "removed",
+      311,
+      null
+    ],
+    "id": "pep-0776",
+    "kind_hit": true,
+    "path": "peps/pep-0776.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      951,
+      951
+    ],
+    "expected": [
+      "renamed",
+      951,
+      951
+    ],
+    "id": "pep-0492",
+    "kind_hit": true,
+    "path": "pep-0492.txt",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      894,
+      894
+    ],
+    "expected": [
+      "renamed",
+      894,
+      894
+    ],
+    "id": "pep-0622",
+    "kind_hit": true,
+    "path": "pep-0622.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0458",
+    "kind_hit": true,
+    "path": "pep-0458.txt",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0604",
+    "kind_hit": true,
+    "path": "pep-0604.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0674",
+    "kind_hit": true,
+    "path": "pep-0674.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      420,
+      420
+    ],
+    "expected": [
+      "renamed",
+      420,
+      420
+    ],
+    "id": "pep-0551",
+    "kind_hit": true,
+    "path": "pep-0551.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0663",
+    "kind_hit": true,
+    "path": "pep-0663.txt",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0651",
+    "kind_hit": true,
+    "path": "pep-0651.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0498",
+    "kind_hit": true,
+    "path": "pep-0498.txt",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "renamed",
+      2,
+      2
+    ],
+    "expected": [
+      "renamed",
+      2,
+      2
+    ],
+    "id": "pep-0668",
+    "kind_hit": true,
+    "path": "pep-0668.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "moved",
+      562,
+      272
+    ],
+    "expected": [
+      "moved",
+      562,
+      272
+    ],
+    "id": "pep-0675",
+    "kind_hit": true,
+    "path": "pep-0675.rst",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "moved",
+      1453,
+      100
+    ],
+    "expected": [
+      "moved",
+      1453,
+      100
+    ],
+    "id": "pep-0374",
+    "kind_hit": true,
+    "path": "pep-0374.txt",
+    "strict_hit": true
+  },
+  {
+    "actual": [
+      "moved",
+      1253,
+      385
+    ],
+    "expected": [
+      "moved",
+      1253,
+      385
+    ],
+    "id": "pep-0418",
+    "kind_hit": true,
+    "path": "pep-0418.txt",
+    "strict_hit": true
+  }
+]

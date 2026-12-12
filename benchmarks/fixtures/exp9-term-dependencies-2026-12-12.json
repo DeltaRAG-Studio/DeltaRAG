@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "formal_truth": false,
+  "cases": [
+    {
+      "id": "ich-unchanged-risk-acceptance",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "risk acceptance",
+      "old_definition": [183, 184],
+      "new_definition": [184, 185],
+      "expected_definition_change": false,
+      "labels": {
+        "96": [false, "The flowchart step refers to an unchanged definition."],
+        "113": [false, "Accepting risks remains within the unchanged policy."],
+        "114": [false, "The risk acceptance explanation remains within the unchanged policy."],
+        "118": [false, "The communication exception refers to an unchanged definition."],
+        "119": [false, "The review trigger refers to an unchanged definition."]
+      }
+    },
+    {
+      "id": "ich-controlled-risk-acceptance",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "risk acceptance",
+      "old_definition": [183, 184],
+      "new_definition": [184, 185],
+      "replacement": "An informed decision by an independent reviewer to take a particular risk after documenting their approval.",
+      "expected_definition_change": true,
+      "labels": {
+        "87": [false, "Risk assessment is a different flowchart step."],
+        "93": [false, "The general risk control label does not assert who accepts risk."],
+        "96": [true, "The flowchart step points to the redefined decision."],
+        "113": [true, "The description includes accepting risks without using the noun phrase."],
+        "114": [true, "The paragraph explains the redefined decision."],
+        "118": [true, "The communication exception applies to each instance of the redefined decision."],
+        "119": [true, "The review trigger explicitly includes prior acceptance decisions."]
+      }
+    },
+    {
+      "id": "ich-controlled-hazard-identification",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "hazard identification",
+      "old_definition": [169, 170],
+      "new_definition": [170, 171],
+      "replacement": "The systematic use of information to identify potential sources of harm, with a documented independent review before closing the identification step.",
+      "expected_definition_change": true,
+      "labels": {
+        "88": [true, "The flowchart step points to the redefined activity."],
+        "89": [false, "Risk analysis is a different flowchart step."],
+        "107": [true, "The paragraph explicitly refers to identification of hazards as defined below."],
+        "108": [true, "The paragraph explains the redefined activity."],
+        "112": [false, "The scoring paragraph describes estimation and says nothing about closing hazard identification."]
+      }
+    },
+    {
+      "id": "nist-revised-authenticator",
+      "family": "nist-sp800-63-digital-identity",
+      "term": "authenticator",
+      "old_definition": [831, 832],
+      "new_definition": [1261, 1262],
+      "expected_definition_change": true,
+      "labels": {
+        "1248": [true, "The factor entry interprets what an authenticator has under the current definition."],
+        "1475": [true, "The possession and control entry relies on the current definition."],
+        "1607": [true, "The token entry explicitly delegates its definition. Capitalization differs across editions."]
+      }
+    },
+    {
+      "id": "nist-editorial-federation",
+      "family": "nist-sp800-63-digital-identity",
+      "term": "federation",
+      "old_definition": [926, 927],
+      "new_definition": [1364, 1365],
+      "expected_definition_change": false,
+      "labels": {
+        "383": [false, "An unchanged diagram label. The inserted words 'for the' do not change the meaning."],
+        "386": [false, "An unchanged diagram label."],
+        "439": [false, "An unchanged diagram label."],
+        "440": [false, "An unchanged diagram label."],
+        "1076": [false, "The assurance level label has no dependency change from the editorial revision."]
+      }
+    }
+  ]
+}

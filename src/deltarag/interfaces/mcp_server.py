@@ -46,6 +46,7 @@ from deltarag.interfaces.mcp_routed_output import routed_tool_payload
 from deltarag.interfaces.request_tenant import scoped_mcp_call
 from deltarag.models import (
     FusionMode,
+    PublicationStatus,
     RetrievalRouteMode,
     RoutedSearchRequest,
     SearchHealth,
@@ -127,10 +128,12 @@ async def upsert_document(
     valid_from: str | None = None,
     valid_to: str | None = None,
     async_embed: bool = False,
+    publication_status: PublicationStatus | None = None,
     ctx: Context | None = None,
 ) -> str:
     """Incrementally ingest or update a document (inline text/Markdown or local file path).
 
+    Formal libraries require explicit published status and valid_from. Never infer confirmation.
     Uses BLAKE3 exact-hash diffing (0 LLM ingestion cost). Pass a future ISO-8601 `valid_from`
     to stage future-effective policies cleanly into `chunks_staged` without polluting current search.
     """
@@ -150,6 +153,7 @@ async def upsert_document(
             external_id=external_id or p.name,
             file_path=p,
             title=title or p.stem,
+            publication_status=publication_status,
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,
@@ -162,6 +166,7 @@ async def upsert_document(
             external_id=external_id,
             text_content=content,
             title=title or external_id,
+            publication_status=publication_status,
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,
@@ -208,7 +213,7 @@ async def search_latest(
     image_path: str | None = None,
     top_k: Annotated[int, Field(ge=1, le=50)] = 5,
     mode: str = "accurate",
-    fusion_mode: str = "rrf",
+    fusion_mode: FusionMode | None = None,
     tree_boost: bool = True,
     min_score: float | None = None,
     max_per_doc: int | None = None,
@@ -236,7 +241,7 @@ async def search_latest(
     if image_path:
         media = QueryMedia(images=(Path(image_path).read_bytes(),))
     lat_mode = "fast" if mode == "fast" else "accurate"
-    f_mode = "potas" if fusion_mode == "potas" else "rrf"
+    f_mode = fusion_mode or svc.cfg.engine.default_fusion_mode
 
     evidence = SearchEvidence(max(1, top_k), min_score=min_score, max_per_doc=max_per_doc)
 
@@ -281,6 +286,11 @@ async def search_latest(
                         "blob_uri": h.chunk.blob_uri,
                         "cross_refs": [xr.model_dump() for xr in h.cross_refs],
                         "context_envelope": h.context_envelope,
+                        **(
+                            {"definitions": [item.model_dump() for item in h.definitions]}
+                            if h.definitions
+                            else {}
+                        ),
                     }
                     for col_name, h in merged_hits
                 ],
@@ -333,6 +343,11 @@ async def search_latest(
                     "blob_uri": h.chunk.blob_uri,
                     "cross_refs": [xr.model_dump() for xr in h.cross_refs],
                     "context_envelope": h.context_envelope,
+                    **(
+                        {"definitions": [item.model_dump() for item in h.definitions]}
+                        if h.definitions
+                        else {}
+                    ),
                 }
                 for _, h in selected
             ],
@@ -364,8 +379,8 @@ async def routed_search(
     top_k: int = 5,
     max_drilldown_sections: int = 2,
     max_section_chunks: int = 12,
-    intent_routing: bool = False,
-    outline_rerank: bool = False,
+    intent_routing: bool | None = None,
+    outline_rerank: bool | None = None,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
 ) -> str:
@@ -388,18 +403,36 @@ async def routed_search(
     media = await decode_query_media(svc.parser, attachments)
     if len(media.images) > 1:
         raise ValueError("Routed search accepts one visual. Use search_latest or time_travel_search for multiple visuals.")
-    result = await svc.routed_search(collection_name=collection, image_bytes=media.images[0] if media.images else None, request=RoutedSearchRequest(
-        query=media.with_query(query), route_mode=route_mode, intent_routing=intent_routing,
-        outline_rerank=outline_rerank,
-        lineage_id=lineage_id, external_id=external_id,
-        lineage_ids=lineage_ids, section_path=section_path, temporal_mode=temporal_mode,
-        latency_mode=latency_mode, fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
-        historical_tree_boost=(
-            svc.cfg.lab.historical_tree_boost_default if historical_tree_boost is None else historical_tree_boost
+    result = await svc.routed_search(
+        collection_name=collection,
+        image_bytes=media.images[0] if media.images else None,
+        request=RoutedSearchRequest(
+            query=media.with_query(query),
+            route_mode=route_mode,
+            **({"intent_routing": intent_routing} if intent_routing is not None else {}),
+            **({"outline_rerank": outline_rerank} if outline_rerank is not None else {}),
+            lineage_id=lineage_id,
+            external_id=external_id,
+            lineage_ids=lineage_ids,
+            section_path=section_path,
+            temporal_mode=temporal_mode,
+            latency_mode=latency_mode,
+            fusion_mode=fusion_mode,
+            tree_boost_enabled=tree_boost_enabled,
+            historical_tree_boost=(
+                svc.cfg.lab.historical_tree_boost_default
+                if historical_tree_boost is None
+                else historical_tree_boost
+            ),
+            version_a=version_a,
+            version_b=version_b,
+            at_time=at_time,
+            at_tx_time=at_tx_time,
+            top_k=top_k,
+            max_drilldown_sections=max_drilldown_sections,
+            max_section_chunks=max_section_chunks,
         ),
-        version_a=version_a, version_b=version_b, at_time=at_time, at_tx_time=at_tx_time,
-        top_k=top_k, max_drilldown_sections=max_drilldown_sections, max_section_chunks=max_section_chunks,
-    ))
+    )
     return json.dumps(routed_tool_payload(collection, result), ensure_ascii=False)
 
 
@@ -470,6 +503,11 @@ async def time_travel_search(
                         "tx_from": h.chunk.tx_from.isoformat() if h.chunk.tx_from else None,
                         "tx_to": h.chunk.tx_to.isoformat() if h.chunk.tx_to else None,
                         "context_envelope": h.context_envelope,
+                        **(
+                            {"definitions": [item.model_dump() for item in h.definitions]}
+                            if h.definitions
+                            else {}
+                        ),
                     }
                     for col_name, h in merged_hits
                 ],
@@ -509,6 +547,11 @@ async def time_travel_search(
                     "tx_from": h.chunk.tx_from.isoformat() if h.chunk.tx_from else None,
                     "tx_to": h.chunk.tx_to.isoformat() if h.chunk.tx_to else None,
                     "context_envelope": h.context_envelope,
+                    **(
+                        {"definitions": [item.model_dump() for item in h.definitions]}
+                        if h.definitions
+                        else {}
+                    ),
                 }
                 for h in res.hits
             ],

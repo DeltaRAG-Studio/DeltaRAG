@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "experiment": "Exp 10 LivingDocBench holdout preflight",
+  "status": "development_sources_verified",
+  "formal_truth": false,
+  "admitted_holdout_families": 0,
+  "inputs_sha256": {
+    "livingdocbench-v1-catalog.json": "4a91e8c28486b13a38ffffc355370bc76cf9f6b2cea82aed75cefb60aa7568bf",
+    "observation.json": "7d5af9becccbceaa79cdc0395d2bf2a7ce86ae4ad2ad7e43c25fc45543322a11",
+    "livingdocbench-v2-sec-admitted-2026-12-09.json": "594ce0642ac9d3b3a9455c2334adc5b96512be1280eeb02d66f5218bc1d281ac"
+  },
+  "existing_pdf_development_corpus": {
+    "verified_pairs": 5,
+    "checked_files": 10,
+    "passed_files": 10,
+    "failed_files": 0,
+    "physical_pages": 441,
+    "ok": true,
+    "files": [
+      {
+        "doc_id": "fips203",
+        "version": 1,
+        "path": "stage0/fips203-draft.pdf",
+        "pages": 50,
+        "sha256": "e42caa15e0ce8194f6499608a9b49fa30ce4238fc4cd88852f4b36630df1864e",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "fips203",
+        "version": 2,
+        "path": "stage0/fips203-final.pdf",
+        "pages": 56,
+        "sha256": "fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "fips204",
+        "version": 1,
+        "path": "stage0/fips204-draft.pdf",
+        "pages": 56,
+        "sha256": "68d89b94bd248461ce6610b6241c05f1f34ecb462bacf7880a921d3cae41a27a",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "fips204",
+        "version": 2,
+        "path": "stage0/fips204-final.pdf",
+        "pages": 65,
+        "sha256": "57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "fips205",
+        "version": 1,
+        "path": "stage0/fips205-draft.pdf",
+        "pages": 59,
+        "sha256": "97b3d9bd8d6c1bf82eacd6ba1060957418879b600a0f6511f0ad9f18d2809998",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "fips205",
+        "version": 2,
+        "path": "stage0/fips205-final.pdf",
+        "pages": 61,
+        "sha256": "8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "rag-survey",
+        "version": 1,
+        "path": "livingdocbench/2312.10997v1.pdf",
+        "pages": 26,
+        "sha256": "c3a866efb9711bb2b25585fed1ac81fb26554528e4d2ab4afb50988947393090",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "rag-survey",
+        "version": 2,
+        "path": "livingdocbench/2312.10997v2.pdf",
+        "pages": 28,
+        "sha256": "e4a2e6886ffae9ca87b774498291336f8379bfbed00b5dfdb858a2f3b02d8f1c",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "colpali",
+        "version": 1,
+        "path": "livingdocbench/2407.01449v1.pdf",
+        "pages": 20,
+        "sha256": "ed6c9d8b90f74d34d7032bb7b05f0c6f3d5a48ec6ff5f47d8f082352bec8cafa",
+        "passed": true,
+        "error": null
+      },
+      {
+        "doc_id": "colpali",
+        "version": 2,
+        "path": "livingdocbench/2407.01449v2.pdf",
+        "pages": 20,
+        "sha256": "8c645bfe56ebb1d74f535841633000dbc7c117007a27a324906a1c0bbc3e1827",
+        "passed": true,
+        "error": null
+      }
+    ],
+    "catalog_candidates": [
+      "nist-sp800-53",
+      "ietf-http-semantics",
+      "edgar-nuburu-fy2023",
+      "fda-q9"
+    ]
+  },
+  "existing_sec_development_corpus": {
+    "pairs_seen": 25,
+    "source_verified_pairs": 25,
+    "existing_pilot_pairs": 5,
+    "recheck_shortlist_pairs": 8,
+    "rows": [
+      {
+        "cik": "0000926282",
+        "report_date": "2024-12-31",
+        "accessions": [
+          "0000950170-25-031056",
+          "0000950170-25-075366"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0000926282",
+        "report_date": "2022-12-31",
+        "accessions": [
+          "0000950170-23-005536",
+          "0000950170-23-042432"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0000926282",
+        "report_date": "2018-12-31",
+        "accessions": [
+          "0001564590-19-005179",
+          "0001564590-19-035139"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001612630",
+        "report_date": "2024-12-31",
+        "accessions": [
+          "0001628280-25-012702",
+          "0001612630-25-000033"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": true,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001612630",
+        "report_date": "2022-12-31",
+        "accessions": [
+          "0001628280-23-007589",
+          "0001628280-23-033039"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001782754",
+        "report_date": "2023-09-30",
+        "accessions": [
+          "0000950170-23-066594",
+          "0000950170-24-073335"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": true,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001782754",
+        "report_date": "2020-09-30",
+        "accessions": [
+          "0001193125-20-310665",
+          "0001193125-21-027095"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0000063330",
+        "report_date": "2023-12-31",
+        "accessions": [
+          "0001437749-24-009834",
+          "0001437749-25-004460"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": true,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0000063330",
+        "report_date": "2021-12-31",
+        "accessions": [
+          "0001437749-22-004848",
+          "0001437749-22-010513"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0000063330",
+        "report_date": "2007-12-31",
+        "accessions": [
+          "0001047469-08-002846",
+          "0001104659-08-021625"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001706524",
+        "report_date": "2025-12-31",
+        "accessions": [
+          "0001213900-26-044091",
+          "0001213900-26-046211"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001706524",
+        "report_date": "2023-12-31",
+        "accessions": [
+          "0001706524-24-000014",
+          "0001706524-25-000008"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": true,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001706524",
+        "report_date": "2018-12-31",
+        "accessions": [
+          "0001683168-19-000891",
+          "0001683168-20-000189"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2025-12-31",
+        "accessions": [
+          "0001493152-26-026775",
+          "0001493152-26-028454"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2024-12-31",
+        "accessions": [
+          "0001641172-25-006726",
+          "0001641172-25-011493"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2023-12-31",
+        "accessions": [
+          "0001493152-24-014838",
+          "0001493152-24-046808"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2022-12-31",
+        "accessions": [
+          "0001493152-23-012532",
+          "0001493152-24-011557"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2021-12-31",
+        "accessions": [
+          "0001493152-22-008421",
+          "0001493152-22-009731"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2020-12-31",
+        "accessions": [
+          "0001185185-21-000413",
+          "0001493152-21-016473"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001417926",
+        "report_date": "2018-12-31",
+        "accessions": [
+          "0001185185-19-000550",
+          "0001185185-19-000843"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001101680",
+        "report_date": "2022-12-31",
+        "accessions": [
+          "0000950170-23-007289",
+          "0000950170-24-096338"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001101680",
+        "report_date": "2016-12-31",
+        "accessions": [
+          "0001101680-17-000056",
+          "0001101680-17-000062"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001101680",
+        "report_date": "2015-12-31",
+        "accessions": [
+          "0001101680-16-000060",
+          "0001101680-16-000072"
+        ],
+        "classification": "not_admitted",
+        "prior_pilot": false,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001964979",
+        "report_date": "2023-12-31",
+        "accessions": [
+          "0000950170-24-036478",
+          "0000950170-25-111978"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": false,
+        "recheck_shortlist": true,
+        "source_audit_failures": {}
+      },
+      {
+        "cik": "0001964979",
+        "report_date": "2024-12-31",
+        "accessions": [
+          "0000950170-25-046063",
+          "0000950170-25-110133"
+        ],
+        "classification": "financial_restatement",
+        "prior_pilot": true,
+        "recheck_shortlist": false,
+        "source_audit_failures": {}
+      }
+    ]
+  }
+}

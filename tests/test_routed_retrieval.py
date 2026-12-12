@@ -37,6 +37,8 @@ async def seed(service, *, external_id="guide.md", marker="evergreen", collectio
 @pytest.mark.asyncio
 async def test_routes_channels_scope_and_one_query_embedding(tmp_path, monkeypatch):
     svc = _make_service(tmp_path)
+    # Exercise per-request embedding counts and a provider outage without warm cache hits.
+    svc.cfg.lab.search_model_cache = False
     await svc.start()
     try:
         doc = await seed(svc)

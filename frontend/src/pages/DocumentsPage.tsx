@@ -58,6 +58,10 @@ export function DocumentsPage() {
     (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
   );
 
+  const canPurge = useAuthStore(
+    (s) => s.loaded && !s.demoMode && (!s.initialized || s.currentUser?.permissions.includes("settings:write") === true),
+  );
+
   const [globalFilter, setGlobalFilter] = useState("");
   const [atlasOpen, setAtlasOpen] = useState(false);
   useEffect(() => {
@@ -72,6 +76,9 @@ export function DocumentsPage() {
     { id: "updated_at", desc: true },
   ]);
   const [deleteTarget, setDeleteTarget] = useState<DocLineage | null>(null);
+  useEffect(() => {
+    setDeleteTarget(null);
+  }, [activeCollection, canPurge]);
   const [previewTarget, setPreviewTarget] = useState<DocumentReaderTarget | null>(null);
 
   const { data: docs = [], isLoading } = useQuery({
@@ -308,7 +315,7 @@ export function DocumentsPage() {
                   <Archive className="h-3.5 w-3.5 text-fg-muted" />
                 </Button>
               )}
-              {canWrite && (
+              {canPurge && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -325,7 +332,7 @@ export function DocumentsPage() {
         },
       }),
     ],
-    [activeCollection, navigate, openUploadModal, triggerDelete, canWrite, t],
+    [activeCollection, navigate, openUploadModal, triggerDelete, canWrite, canPurge, t],
   );
 
   const table = useReactTable({
@@ -592,15 +599,17 @@ export function DocumentsPage() {
                           <Archive className="h-3.5 w-3.5 text-fg-muted" />
                         </Button>
                       )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t("docs.actionDelete")}
-                        onClick={() => setDeleteTarget(row)}
-                        className="h-8 w-8 p-0"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-delta-danger" />
-                      </Button>
+                      {canPurge && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={t("docs.actionDelete")}
+                          onClick={() => setDeleteTarget(row)}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-delta-danger" />
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -709,7 +718,7 @@ export function DocumentsPage() {
       </Dialog>
 
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
+        open={canPurge && Boolean(deleteTarget)}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
@@ -720,7 +729,7 @@ export function DocumentsPage() {
         confirmLabel={t("chat.confirmDeleteBtn")}
         pending={deleteMutation.isPending}
         onConfirm={() => {
-          if (deleteTarget) {
+          if (canPurge && deleteTarget) {
             triggerDelete({ externalId: deleteTarget.external_id, hard: true });
           }
         }}

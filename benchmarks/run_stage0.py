@@ -50,6 +50,7 @@ ROOT = Path(__file__).resolve().parent
 def config(directory: Path, strategy: str) -> DeltaRAGConfig:
     directory.mkdir()
     cfg = DeltaRAGConfig()
+    cfg.lab.search_model_cache = False  # Keep historical provider-input counts reproducible.
     cfg.storage.backend = "sqlite"
     cfg.storage.sqlite_path = str(directory / "index.db")
     cfg.storage.cas_dir = str(directory / "blobs")

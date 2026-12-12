@@ -31,7 +31,11 @@ class StorageConfig(BaseModel):
     sqlite_path: str = "./data/deltarag.db"
     cas_dir: str = "./data/blobs"
     default_embedding_dim: int = 1024
-    churn_reindex_threshold: float = 0.25
+    churn_reindex_threshold: float = Field(default=0.25, gt=0, le=1)
+    reindex_cooldown_seconds: int = Field(default=3600,ge=60)
+    pdf_parse_ms: float = Field(default=20,gt=0)
+    pdf_lookup_ms: float = Field(default=0.5,ge=0)
+    pdf_move_ms: float = Field(default=2,ge=0)
 
     # Pluggable Object Store (Local CAS vs RustFS / S3-compatible)
     object_store_backend: Literal["local", "rustfs_s3"] = "local"
@@ -415,6 +419,19 @@ class DemoConfig(BaseModel):
 
 
 class LabConfig(BaseModel):
+    snapshot_citation_binding: bool = Field(default=False, strict=True)
+    exact_identifier_retrieval: bool = Field(default=False, strict=True)
+    structural_recall_rescue: bool = Field(default=False, strict=True)
+    adaptive_reranking: bool = Field(default=False, strict=True)
+    adaptive_tree_weight: bool = Field(default=False, strict=True)
+    exact_query_bypass: bool = Field(default=False, strict=True)
+    reuse_leaf_vectors: bool = Field(default=False, strict=True)
+    intent_routing_default: bool = Field(default=False, strict=True)
+    adaptive_outline_rerank: bool = Field(default=False, strict=True)
+    cost_aware_ingest: bool = Field(default=False, strict=True)
+    term_dependencies: bool = Field(default=False, strict=True)
+    auto_index_maintenance: bool = Field(default=False, strict=True)
+    search_model_cache: bool = Field(default=True, strict=True)
     routed_retrieval_default: bool = Field(default=False, strict=True)
     historical_tree_boost_default: bool = Field(default=True, strict=True)
     async_ingest_pipeline: bool = Field(default=False, strict=True)
@@ -531,6 +548,8 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
         for key in (
             "qdrant_deleted_threshold", "qdrant_vacuum_min_vector_number",
             "postgres_rls_enabled", "postgres_rls_role",
+            "churn_reindex_threshold", "reindex_cooldown_seconds",
+            "pdf_parse_ms", "pdf_lookup_ms", "pdf_move_ms",
         )
         if (value := os.getenv(f"DELTARAG_{key.upper()}")) or (key == "postgres_rls_role" and value == "")
     }

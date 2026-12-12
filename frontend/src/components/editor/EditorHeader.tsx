@@ -3,7 +3,7 @@ import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 
 export function EditorHeader({
-  title, collection, externalId, version, characters, dirty, editable, submitting,
+  title, collection, externalId, version, characters, dirty, editable, submitting, needsConfirmation,
   onBack, onSaveDraft, onSubmit,
 }: {
   title: string;
@@ -14,6 +14,7 @@ export function EditorHeader({
   dirty: boolean;
   editable: boolean;
   submitting: boolean;
+  needsConfirmation: boolean;
   onBack: () => void;
   onSaveDraft: () => void;
   onSubmit: () => void;
@@ -52,7 +53,7 @@ export function EditorHeader({
             type="button"
             variant="primary"
             size="sm"
-            disabled={!editable || !dirty || submitting}
+            disabled={!editable || !dirty || submitting || needsConfirmation}
             onClick={onSubmit}
           >
             {submitting ? (

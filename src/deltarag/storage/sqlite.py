@@ -36,7 +36,12 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
-from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore
+from deltarag.storage.chat_previews import ChatPreviewStore
+from deltarag.storage.ingest_jobs import (
+    TOC_CHUNK_DEPENDENCIES_RESOLVED,
+    IngestCommit,
+    IngestJobStore,
+)
 from deltarag.storage.ingest_schema import ingest_jobs_ddl
 from deltarag.storage.migrations import (
     SQLITE_BASE_SCHEMA,
@@ -176,6 +181,7 @@ class SqliteStorage(StorageBackend):
         self._conn: aiosqlite.Connection | None = None
         self._write_lock = asyncio.Lock()
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=False)
+        self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=False)
 
     @property
     def conn(self) -> aiosqlite.Connection:
@@ -425,6 +431,7 @@ class SqliteStorage(StorageBackend):
             rerank_profile_id=(
                 row["rerank_profile_id"] if "rerank_profile_id" in row_keys else ""
             ),
+            formal_only=bool(row["formal_only"]),
             requires_vision=bool(row["requires_vision"]) if "requires_vision" in row_keys else False,
             has_vectors=(active_c + staged_c + hist_c) > 0,
             churn_deletes=row["churn_deletes"],
@@ -455,6 +462,7 @@ class SqliteStorage(StorageBackend):
         rerank_model: str = "",
         rerank_profile_id: str = "",
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         async with self._write_lock:
             existing = await self.get_collection(name)
@@ -467,8 +475,8 @@ class SqliteStorage(StorageBackend):
                 INSERT INTO collections (
                     collection_id, name, tenant_id, description, created_by, embed_provider, embed_model,
                     embedding_dim, embedding_dim_custom, embedding_profile_id, rerank_provider, rerank_model,
-                    rerank_profile_id, requires_vision, churn_deletes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                    rerank_profile_id, requires_vision, formal_only, churn_deletes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
                 (
                     cid,
@@ -485,6 +493,7 @@ class SqliteStorage(StorageBackend):
                     rerank_model,
                     rerank_profile_id,
                     1 if requires_vision else 0,
+                    int(formal_only),
                     now,
                 ),
             )
@@ -2243,7 +2252,7 @@ class SqliteStorage(StorageBackend):
         return out
 
     async def get_lineage_chunks_at(
-        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None
+        self, lineage_id: str, at_time: datetime, at_tx_time: datetime | None, *, limit: int | None = None
     ) -> list[ChunkRecord]:
         valid = _to_iso(at_time)
         tx = _to_iso(at_tx_time) if at_tx_time is not None else None
@@ -2262,7 +2271,12 @@ class SqliteStorage(StorageBackend):
                 ("chunks_history", "SUPERSEDED"),
             )
         ]
-        cursor = await self.conn.execute(" UNION ALL ".join(queries), args * len(queries))
+        sql = " UNION ALL ".join(queries)
+        params = args * len(queries)
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(limit)
+        cursor = await self.conn.execute(sql, params)
         return [self._row_to_chunk(row, status=row["snapshot_status"]) for row in await cursor.fetchall()]
 
     async def list_visible_outlines(
@@ -2741,19 +2755,6 @@ class SqliteStorage(StorageBackend):
         cur = await self.conn.execute(sql, tuple(params))
         return [dict(row) for row in await cur.fetchall()]
 
-    async def delete_conversation(self, conversation_id: str) -> bool:
-        async with self._write_lock:
-            await self.conn.execute(
-                "DELETE FROM conversation_shares WHERE conversation_id = ?",
-                (conversation_id,),
-            )
-            cur = await self.conn.execute(
-                "DELETE FROM chat_conversations WHERE conversation_id = ?",
-                (conversation_id,),
-            )
-            await self.conn.commit()
-            return cur.rowcount > 0
-
     @staticmethod
     def _row_to_share(row: Any) -> dict[str, Any]:
         return {
@@ -3106,10 +3107,10 @@ class SqliteStorage(StorageBackend):
         lease_token = str(uuid.uuid4())
         async with self._write_lock:
             params: list[Any] = [embedding_spec, job_kind, now_iso, now_iso]
-            extra_sql = ""
+            extra_sql = TOC_CHUNK_DEPENDENCIES_RESOLVED if job_kind == "toc" else ""
             if chunk_ids:
                 placeholders = ",".join("?" for _ in chunk_ids)
-                extra_sql = f" AND chunk_id IN ({placeholders})"
+                extra_sql += f" AND chunk_id IN ({placeholders})"
                 params.extend(chunk_ids)
             if dimensions is not None:
                 extra_sql += " AND c.embedding_dim = ?"

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from deltarag.engine.hasher import compute_blake3_bytes, compute_embed_cache_key
+from deltarag.engine.identifier_lookup import identifier
 from deltarag.engine.model_usage import measure_model_call
 from deltarag.models import ChunkRecord, TocNode, TocNodeVector
 from deltarag.providers.base import BaseEmbedder, ModalInput
@@ -106,6 +107,7 @@ async def build_toc_node_vectors(
     toc_tree: list[TocNode],
     chunks_with_vecs: list[ChunkRecord],
     embedder: BaseEmbedder,
+    reuse_leaf_vectors: bool = False,
     medoids_per_modality: int = 2,
     storage: StorageBackend | None = None,
     model_fingerprint: str = "",
@@ -183,7 +185,18 @@ async def build_toc_node_vectors(
 
     # Deduplicate cache misses so identical anchors in the same batch embed only once
     miss_key_to_text: dict[str, str] = {}
-    for ck, txt in zip(cache_keys, anchor_texts, strict=False):
+    for node, ck, txt in zip(flat_nodes, cache_keys, anchor_texts, strict=True):
+        # Only omit a redundant anchor. Never cache a body vector under an anchor key.
+        body = sec_text_vecs.get(node.section_path, [])
+        if (
+            reuse_leaf_vectors and not node.children and medoids_per_modality > 0
+            and identifier(node.title) and len(body) == 1
+            and len(sec_texts[node.section_path]) == 1
+            and not sec_vis_vecs.get(node.section_path)
+            and len(body[0]) == embedder.dimensions
+            and np.isfinite(body[0]).all() and np.linalg.norm(body[0]) > 1e-12
+        ):
+            continue
         if ck not in cached_map and ck not in miss_key_to_text:
             miss_key_to_text[ck] = txt
 

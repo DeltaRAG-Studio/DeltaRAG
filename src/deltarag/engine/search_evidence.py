@@ -107,6 +107,23 @@ def blended_hits(result: RoutedSearchResponse, top_k: int) -> list[SearchHit]:
         )
         for row in zip_longest(*branches) for chunk in row if chunk is not None
     ]
+    if result.routing_signals.get("query_intent") == "mixed":
+        # Exp 9 counted a page/section once per channel, even for multiple chunks.
+        scores: Counter[tuple] = Counter()
+        ordered: dict[tuple, SearchHit] = {}
+        for channel in (result.search.hits, structural):
+            seen = set()
+            for hit in channel:
+                c = hit.chunk
+                key = (c.lineage_id, c.version, c.page_num, c.section_path)
+                if key in seen:
+                    continue
+                seen.add(key)
+                ordered.setdefault(key, hit)
+                scores[key] += 1 / (60 + len(seen))
+                if len(seen) == top_k:
+                    break
+        return [ordered[key] for key, _ in scores.most_common(top_k)]
     hybrid_ids = {hit.chunk.chunk_id for hit in result.search.hits}
     structural = [hit for hit in structural if hit.chunk.chunk_id not in hybrid_ids]
     hits: dict[str, SearchHit] = {}

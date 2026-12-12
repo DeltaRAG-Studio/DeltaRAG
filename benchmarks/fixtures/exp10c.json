@@ -1,0 +1,447 @@
+{
+  "collected": "2026-12-12",
+  "families": [
+    {
+      "parent_blob": "3b3dbeb7be9c7edbb601d21da5d2e5776ee81dcd",
+      "path": "peps/pep-0755.rst",
+      "target": 7,
+      "versions": [
+        {
+          "blob": "3b3dbeb7be9c7edbb601d21da5d2e5776ee81dcd",
+          "bytes": 9938,
+          "recorded": "2026-10-08T20:05:26Z",
+          "ref": "ee942774bcb645b96ff368910bdb0b7e08c43eb7",
+          "sha256": "ef0c758fb406a1260de994164e262b2c6d12cde15abf10a865dbc25e89938d3a"
+        },
+        {
+          "blob": "f38faac78d55ac862a6f70f9be6e7c4320aa56b9",
+          "bytes": 10808,
+          "recorded": "2026-10-08T23:28:44Z",
+          "ref": "aa5a2dfcd413f12be654b5a803be6c48102525f3",
+          "sha256": "60323bc74828ce0ba07b2e17169f185c434c98810aafe8573b7c2861786cc4c1"
+        }
+      ]
+    },
+    {
+      "parent_blob": "1a668db3295c58d81b1b29a9f79186e4eec751fe",
+      "path": "peps/pep-0774.rst",
+      "target": 5,
+      "versions": [
+        {
+          "blob": "1a668db3295c58d81b1b29a9f79186e4eec751fe",
+          "bytes": 12836,
+          "recorded": "2026-10-20T15:47:48Z",
+          "ref": "c5f26d00ce0985c6499ec728b30f1753c48f9d3e",
+          "sha256": "fd1b959e6d609a27256dee022708a481940b106c0ccaa4d0c5ef2c1197e82c1a"
+        },
+        {
+          "blob": "8eb85d4da5517e3f8649cdb071e893b896e9527c",
+          "bytes": 12837,
+          "recorded": "2026-10-20T16:16:37Z",
+          "ref": "548f9f1e472106dd0af8c4435c0e65cfb800b491",
+          "sha256": "d7e0d263f6d9a5ee01a812194deac39db2775ea42b595873a6adcfd334490cab"
+        }
+      ]
+    },
+    {
+      "parent_blob": "4a6957369d7ab781b7cd171026533bba9792eacb",
+      "path": "peps/pep-0836.rst",
+      "target": 7,
+      "versions": [
+        {
+          "blob": "4a6957369d7ab781b7cd171026533bba9792eacb",
+          "bytes": 51975,
+          "recorded": "2026-10-19T17:51:32Z",
+          "ref": "d5d257188f4e8039e2271c518d47f62d06ba7250",
+          "sha256": "9a012617db4f9fda4aef686907762f6f6bd0eef4b450d602f673ae88367672cd"
+        },
+        {
+          "blob": "bb56fd07eb5372335185b15194b19337abba8284",
+          "bytes": 52187,
+          "recorded": "2026-10-20T05:40:53Z",
+          "ref": "c5918ab3b98cdfb055d66d8fbf1200e6407822bc",
+          "sha256": "b44e46e5ee4713ec9a2544ab752603f05c882e47ddf76fbc564e8313f96adaa4"
+        }
+      ]
+    },
+    {
+      "parent_blob": "7c08ef3f762a56410b31d11f5fefb62ba37d0234",
+      "path": "peps/pep-0763.rst",
+      "target": 8,
+      "versions": [
+        {
+          "blob": "7c08ef3f762a56410b31d11f5fefb62ba37d0234",
+          "bytes": 16243,
+          "recorded": "2025-09-29T13:22:31Z",
+          "ref": "d0765cf016a324804cf474eb8a99f0925cd26de3",
+          "sha256": "539cca9bd8369405881fdc79fa91dacff0aae55018801d0432340da26bea5f03"
+        },
+        {
+          "blob": "1f04b2ce11cf423032e74980aad5e98aece6bdc3",
+          "bytes": 16628,
+          "recorded": "2025-09-29T13:35:57Z",
+          "ref": "877c46d119815bca7efa9f953c462df393070bbf",
+          "sha256": "3702f3f6fa2b1c45aa03b229230f9632f4edfee3db6825eeda24de6dab94172e"
+        }
+      ]
+    },
+    {
+      "parent_blob": "fd5447e860e6eb68261bf6d37c19fffa84a07ee6",
+      "path": "peps/pep-0756.rst",
+      "target": 6,
+      "versions": [
+        {
+          "blob": "fd5447e860e6eb68261bf6d37c19fffa84a07ee6",
+          "bytes": 11950,
+          "recorded": "2024-10-29T10:45:35Z",
+          "ref": "dcb8b76e3556fdd7c6dda7e0f9274b79c11f053b",
+          "sha256": "10c29a5fb3444c4b9506a88f4c928c0472cd7f313aaa672d169773c5c4711bd1"
+        },
+        {
+          "blob": "c3bb36c33dd9639a89d2e39308081e2f2e712ba5",
+          "bytes": 12023,
+          "recorded": "2024-10-29T17:09:35Z",
+          "ref": "8a10a659f5413c3dd5a82ead4cf78922eef63bd8",
+          "sha256": "d9ad7542dc761333c110a268570cf832a95f60f0dafc6ec41da27e20fa2b161c"
+        }
+      ]
+    },
+    {
+      "parent_blob": "dab3cae0a4d2f4e1c4294583828194da18cf811b",
+      "path": "peps/pep-0743.rst",
+      "target": 113,
+      "versions": [
+        {
+          "blob": "dab3cae0a4d2f4e1c4294583828194da18cf811b",
+          "bytes": 16746,
+          "recorded": "2025-10-19T16:27:16Z",
+          "ref": "94de8a628ebcb524fdba0d581aab878b6a333200",
+          "sha256": "ab2a1bbb16274e1bd882dfbff4b7b374e89a950270c0aee86952192ab7107d02"
+        },
+        {
+          "blob": "9405733b0354cce1e205b4111e589c7d2e451157",
+          "bytes": 16619,
+          "recorded": "2025-10-21T08:18:42Z",
+          "ref": "52ebbd625b03a26a1b6986d7c4ae655c436930f0",
+          "sha256": "6e00d7685043a5ecb2a49682082a400f7f59faedc9e2515800b0ea0afdba090b"
+        }
+      ]
+    },
+    {
+      "parent_blob": "bb29f23edbc96777d49c5073f59854ea2047f6a2",
+      "path": "peps/pep-0773.rst",
+      "target": 1710,
+      "versions": [
+        {
+          "blob": "bb29f23edbc96777d49c5073f59854ea2047f6a2",
+          "bytes": 85007,
+          "recorded": "2025-04-19T07:54:03Z",
+          "ref": "95793de67a503454c179ccfc93e3283293ce5e0a",
+          "sha256": "a494bf19faba26f16ece0204b16e129afb1f93b633d8c39e4263a01e66e04030"
+        },
+        {
+          "blob": "f37da03e0285a3e0af582f8e88acc9d7ed9e02a1",
+          "bytes": 85558,
+          "recorded": "2025-04-21T15:26:35Z",
+          "ref": "d4dba2d4ebe47932521e4077cc32d51ce2a0daca",
+          "sha256": "63685f4f25cc66d83168c41974ec1e980bf712f4c6c2721538f1a60236323d57"
+        }
+      ]
+    },
+    {
+      "parent_blob": "4a382183242439b1f8fee300da0c8bfd148697dd",
+      "path": "peps/pep-0776.rst",
+      "target": 311,
+      "versions": [
+        {
+          "blob": "4a382183242439b1f8fee300da0c8bfd148697dd",
+          "bytes": 33541,
+          "recorded": "2025-03-31T12:38:42Z",
+          "ref": "bc09a961da092163e8eaf29509d3ef87ec3678d2",
+          "sha256": "f958c091fdeced4fdeba64912568375f9039e540e180130a1007e25b754efbf2"
+        },
+        {
+          "blob": "c25fd58f5ef69a5334be812577767451ae3a545c",
+          "bytes": 32155,
+          "recorded": "2025-03-31T13:18:59Z",
+          "ref": "c887b29ed9f48873a2de852d9423053ee65fc2eb",
+          "sha256": "76535270db1288ebbfd3d7f775db43da35e6915f26e2257a41e65260c834e99e"
+        }
+      ]
+    },
+    {
+      "parent_blob": "4399b1a947406d46f30054f143a22288e00ff203",
+      "path": "pep-0492.txt",
+      "target": 951,
+      "versions": [
+        {
+          "blob": "4399b1a947406d46f30054f143a22288e00ff203",
+          "bytes": 39527,
+          "recorded": "2015-04-28T03:02:31Z",
+          "ref": "9b10d0323d706377f6552f9c5abc2231ea2cb3bf",
+          "sha256": "f2759f28abb7a9ef5e344aafdf20d9bb083e663957fc9e5a22b6986b64160968"
+        },
+        {
+          "blob": "d8256d56ae694775b03b1ef29b047c569e26c17f",
+          "bytes": 39503,
+          "recorded": "2015-04-28T03:05:58Z",
+          "ref": "94b51bc711a5d7ae4486153c3135574351f34231",
+          "sha256": "d9efee9f3456ad3972c44a89828ab6c45dd8ed95c8d122b5b0da8f241e61b1cb"
+        }
+      ]
+    },
+    {
+      "parent_blob": "18520555228002a9fc7deefcefb46e7547da6960",
+      "path": "pep-0622.rst",
+      "target": 894,
+      "versions": [
+        {
+          "blob": "18520555228002a9fc7deefcefb46e7547da6960",
+          "bytes": 87427,
+          "recorded": "2020-07-09T21:51:09Z",
+          "ref": "c8c872c5125e7c6375d6fe46b478276230a76431",
+          "sha256": "d651aee5fda3fb9ffbdbe3063158109659e82c822d4ae763c16dfe33eb1a3bb6"
+        },
+        {
+          "blob": "397c147394827ffaf108ebeec5e41ff0e3777676",
+          "bytes": 87428,
+          "recorded": "2020-07-09T21:58:06Z",
+          "ref": "d56591331e8f0ce4e8746dfaef26aaed5c9ad8ee",
+          "sha256": "e42cc3803a1372726860413f0d24173d305566cf6b3933dc984438a552056006"
+        }
+      ]
+    },
+    {
+      "parent_blob": "8c721760f1b61f6902a011c3f5bc3bc533147e77",
+      "path": "pep-0458.txt",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "8c721760f1b61f6902a011c3f5bc3bc533147e77",
+          "bytes": 71624,
+          "recorded": "2020-01-03T12:24:51Z",
+          "ref": "34343da45d89edb17ceea9eec40904df14aa5ec1",
+          "sha256": "a1b620d3e6b3f2456228591783f3113cd297dea31f029c57e19bfc1ab2ac5f23"
+        },
+        {
+          "blob": "8b9e56b9dbcae8d968f951563723eab30a07b790",
+          "bytes": 71636,
+          "recorded": "2020-01-03T14:16:25Z",
+          "ref": "99dd06f78eb479641eaf44c339d698e22d36efac",
+          "sha256": "9f5bcc7b7062c3bcd5732fcef0fa52fe7a1907d688899f5fdbace3bed87a5ae7"
+        }
+      ]
+    },
+    {
+      "parent_blob": "5a5a546fbc5bac45759aa706b70769828af52e5a",
+      "path": "pep-0604.rst",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "5a5a546fbc5bac45759aa706b70769828af52e5a",
+          "bytes": 8753,
+          "recorded": "2019-09-30T22:39:34Z",
+          "ref": "5c8b38038728303d17201e1de7325ebc4c28ff1b",
+          "sha256": "484504f552348debbbaf79d29ff747966cf554c3cfc4a4212abf19107baff158"
+        },
+        {
+          "blob": "ac3ca3a62eee6cee1c69bbe583175f4cb4bdf1c4",
+          "bytes": 8734,
+          "recorded": "2019-10-01T07:34:13Z",
+          "ref": "292723c6bf4be0054fffafb219452f9b67aef696",
+          "sha256": "144ea20ec74bc8d3b901f08215f46f3d8fbca1bc12a356c9604f874114159dfd"
+        }
+      ]
+    },
+    {
+      "parent_blob": "2fb02b793c5724f6d48281c26b6e6b195af117f0",
+      "path": "pep-0674.rst",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "2fb02b793c5724f6d48281c26b6e6b195af117f0",
+          "bytes": 15615,
+          "recorded": "2022-01-27T10:27:05Z",
+          "ref": "e647fcedbdc2c461be9fe06d53f9f28e5b58abdd",
+          "sha256": "07f5170afcbe14148838e9e272e7c980617105d73ac8bbf66b792161580c7144"
+        },
+        {
+          "blob": "717a88c747f5b1ab3318f4a39b843d22e45df329",
+          "bytes": 19751,
+          "recorded": "2022-01-27T20:26:01Z",
+          "ref": "61e93c33be68538d4e7bf0670d62dbeff0e3ae2d",
+          "sha256": "28e287df832ad9ecdfbeec3bfd34a8acd2a0f64884bab092c013841cc6515aec"
+        }
+      ]
+    },
+    {
+      "parent_blob": "a44e4aeeb3d5ca6176c0c5daac24052db71f36ad",
+      "path": "pep-0551.rst",
+      "target": 420,
+      "versions": [
+        {
+          "blob": "a44e4aeeb3d5ca6176c0c5daac24052db71f36ad",
+          "bytes": 24775,
+          "recorded": "2019-02-05T15:46:56Z",
+          "ref": "acc0d461d105e5da198793b9bf8dd4154283995b",
+          "sha256": "378d185bc69dd2157b71a5688fad66d9974677bd1ec0f46c74cf5c1dec4241bf"
+        },
+        {
+          "blob": "f56f4f2d29ff00a1ca8fb670a6955517ae5f586f",
+          "bytes": 24776,
+          "recorded": "2019-02-14T16:29:06Z",
+          "ref": "cccaba9b8eb8eeb6577c742d74158814c7c5c38c",
+          "sha256": "c428a11cea276f466de7d57074f27295b9f2c5b289f137d18e2366dbdbebc558"
+        }
+      ]
+    },
+    {
+      "parent_blob": "23597edc2fa3c428b518ba4612d4f476b3b9869e",
+      "path": "pep-0663.txt",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "23597edc2fa3c428b518ba4612d4f476b3b9869e",
+          "bytes": 13011,
+          "recorded": "2021-11-02T16:05:06Z",
+          "ref": "943bf873ed7f4aae2e4298f40d46279c2ad4ca67",
+          "sha256": "80d8d601dd303fda981a0201acd1e514bcae482fed96b993c4a0e837c4019485"
+        },
+        {
+          "blob": "48abddf34798dfa46507caeab1ae37d8c88b5034",
+          "bytes": 13577,
+          "recorded": "2021-11-03T03:34:53Z",
+          "ref": "f7e419923786525c06553ac38965cc31847534eb",
+          "sha256": "ea00617a7ff8785eaae69e9dd133850d40b0fb146f2c3dd334cd63aae624db82"
+        }
+      ]
+    },
+    {
+      "parent_blob": "0ac382dd2059bcdb12c2a3982b5638c615f0a158",
+      "path": "pep-0651.rst",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "0ac382dd2059bcdb12c2a3982b5638c615f0a158",
+          "bytes": 7996,
+          "recorded": "2021-01-20T16:23:53Z",
+          "ref": "135af1a54f55ee91c67b44b17ee0a937e3311e7a",
+          "sha256": "52d6d4084bbe26331b9bf57818095614e061c90d6827990b99502fe168b50288"
+        },
+        {
+          "blob": "ae62a6f1e39b156bf85a4f67522d13317397bea6",
+          "bytes": 8002,
+          "recorded": "2021-01-20T17:12:42Z",
+          "ref": "b897f87fc2a56319ade19832673e97f23f0a0e2b",
+          "sha256": "f6120af5365d34dc5ffc731a16a9b4ac86aafb2ff922c76ebd0bca71ef064ed5"
+        }
+      ]
+    },
+    {
+      "parent_blob": "8a0241a00ad5f20f49c7e845e39411167361f15b",
+      "path": "pep-0498.txt",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "8a0241a00ad5f20f49c7e845e39411167361f15b",
+          "bytes": 24558,
+          "recorded": "2015-08-30T10:59:05Z",
+          "ref": "06be15f446b7893910dcf2d2290021167487729d",
+          "sha256": "abc5d154e83b005fdb2cc453931d2a740e1ace9848b6d8d6b15f54a2ff598166"
+        },
+        {
+          "blob": "dddc00202109085bf60fa497952dfef3ef0fa38b",
+          "bytes": 24615,
+          "recorded": "2015-08-30T13:16:20Z",
+          "ref": "e87b03e60649b19227d988d196967852a1040943",
+          "sha256": "b633333a872976388500ae27d2340cfc4be0659e9ecdda3429783af07fd54eef"
+        }
+      ]
+    },
+    {
+      "parent_blob": "8c432c00b37446513c5a981d64ebc0605609235d",
+      "path": "pep-0668.rst",
+      "target": 2,
+      "versions": [
+        {
+          "blob": "8c432c00b37446513c5a981d64ebc0605609235d",
+          "bytes": 55427,
+          "recorded": "2022-02-19T22:25:43Z",
+          "ref": "a7788dba3eb5d3b67947246498e176ddcdf6e25a",
+          "sha256": "a9f178f8f5dbc5a514ace4a5df4274fdcf0b8d03fb0b065fec0693f05de3e3ca"
+        },
+        {
+          "blob": "db17095b0bdf5bd874e62422a96778c52ddffa83",
+          "bytes": 55422,
+          "recorded": "2022-02-20T16:50:07Z",
+          "ref": "674eb7004dbdae437ce8ad13cac4e187a80c884a",
+          "sha256": "3dcb0abf273ebd27695e2a36fdd3fa1f67ab13e9206a7491fcab56924ae5b57f"
+        }
+      ]
+    },
+    {
+      "parent_blob": "da28a1c4ed376cfa619c1b812a3a3756fab7816e",
+      "path": "pep-0675.rst",
+      "target": 562,
+      "versions": [
+        {
+          "blob": "da28a1c4ed376cfa619c1b812a3a3756fab7816e",
+          "bytes": 46949,
+          "recorded": "2022-02-08T01:03:50Z",
+          "ref": "599e2aeef52a9b246f8f7e9d18126a42c491db29",
+          "sha256": "2c615f394015c929d6787ae91dabaf80d2fd3e224cef0cb78d6de482add11aa1"
+        },
+        {
+          "blob": "272145dbed838b5d93e3533b91fbbb5cce076c63",
+          "bytes": 47249,
+          "recorded": "2022-02-08T01:14:26Z",
+          "ref": "389e8bd43e365e84393a1ddff5906cdbc2e90474",
+          "sha256": "d20f12c058a115bb9cd7e6accb79af78db0215e8af10f3e29c7644e1fde2fef3"
+        }
+      ]
+    },
+    {
+      "parent_blob": "7525b68d6909e623f1df3d9bb2e40125fba748e9",
+      "path": "pep-0374.txt",
+      "target": 1453,
+      "versions": [
+        {
+          "blob": "7525b68d6909e623f1df3d9bb2e40125fba748e9",
+          "bytes": 52024,
+          "recorded": "2009-05-25T14:59:23Z",
+          "ref": "ecb4918ea8e74445d9a3fd1058dcfe73c606596c",
+          "sha256": "2248b816470f72c21f2c984b1002c84a52f0a70f90760a7c4c44a0a433d2d1fe"
+        },
+        {
+          "blob": "bcf49d4c01554f654716e65d4fdf05edc5f0bf20",
+          "bytes": 52024,
+          "recorded": "2009-05-25T15:09:02Z",
+          "ref": "a3320d9fed3595ee390cdfaac960a695193bce6f",
+          "sha256": "6f4f56557279971db6aa942476d4494266a7848338427c16b0bb4621dd9e585e"
+        }
+      ]
+    },
+    {
+      "parent_blob": "f3eef24f450d39031ac7c67303cdf7dadba4fc11",
+      "path": "pep-0418.txt",
+      "target": 1253,
+      "versions": [
+        {
+          "blob": "f3eef24f450d39031ac7c67303cdf7dadba4fc11",
+          "bytes": 58632,
+          "recorded": "2012-04-14T00:22:50Z",
+          "ref": "e15486af9e101b25f085ce1a25634ae807ade992",
+          "sha256": "fef5df263e20735274b8b532556f7197ed11fc520171231fdb79e82498ff1ce0"
+        },
+        {
+          "blob": "4c533a1b78760fc5ee6af305841bb071443c8aec",
+          "bytes": 58632,
+          "recorded": "2012-04-14T00:26:35Z",
+          "ref": "e7dd82585b153f67a568d7200f82dbc0c46825c8",
+          "sha256": "14f75f2e93efd559423b7bb4f4894a0390fb15ca57d85636a2d9efba65028b50"
+        }
+      ]
+    }
+  ],
+  "repo": "python/peps"
+}

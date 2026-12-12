@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "truth_status": "single_review_development_holdout",
+  "source_fixture": "qasper_weak_holdout.json",
+  "source_hashes": "qasper_weak_holdout_pdf_sha256.json",
+  "top_k": 4,
+  "bootstrap_draws": 4000,
+  "bootstrap_seed": 20261212,
+  "non_inferiority_margin": 0.05,
+  "families": [
+    [1, 5, "Show me Section 4.", "In Section 4, what data is used to train the model?"],
+    [2, 3, "Where is the experiment on learning a letter-shift cipher described?", "In Section 3.2, is learning the cipher set up as unsupervised training?"],
+    [9, 5, "Open Section 5.2.", "In Section 5.2, what baseline models are compared?"],
+    [13, 2, "Which subsection describes how the speech model is built and trained?", "In Section 3.4, how many layers are in the ASR and AST model architecture?"],
+    [17, 8, "Locate Section 4.6.", "In Section 4.6, what extra constraint is added to the dictionary-induction process?"],
+    [18, 3, "Which subsection reports how consistently annotators labeled the corpus?", "In Section 4.2, what inter-annotator agreement was obtained?"],
+    [22, 3, "Show me Section 5.1.", "In Section 5.1, what performance claim is made against previous speech-recognition models?"],
+    [24, 2, "Which section surveys earlier transfer-learning methods?", "In Section 2, which previously proposed methods are discussed?"],
+    [26, 6, "Open Section 5.", "In Section 5, what previous approaches are used for comparison?"],
+    [31, 3, "Where does the paper present its experimental results?", "In Section 4.3, are manually created lexicons included in the comparisons?"],
+    [35, 4, "Locate Section 2.3.", "In Section 2.3, what factors are discussed as improving legal question answering?"]
+  ]
+}

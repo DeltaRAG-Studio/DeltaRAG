@@ -1,0 +1,206 @@
+{
+  "collected": "2026-12-12",
+  "families": [
+    {
+      "parent_blob": "64019beef95561ecc6aa6d9b3f6cce4c40a1da62",
+      "path": "products/go.md",
+      "versions": [
+        {
+          "blob": "64019beef95561ecc6aa6d9b3f6cce4c40a1da62",
+          "bytes": 3712,
+          "recorded": "2026-11-16T22:38:50Z",
+          "ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+          "sha256": "190bdfd19e45a3d54c4e739ec2e18969bfd32a08ae2f24c539ab891bb0eda597"
+        },
+        {
+          "blob": "6fac435e4c601dededa0dc27f436ed1d85c5ec12",
+          "bytes": 4728,
+          "recorded": "2026-11-16T22:50:38Z",
+          "ref": "4c1ec10d3c66a2e31c7a4529b5a1ce5a8118e8c8",
+          "sha256": "58d24db00d980a1c125ae3a48902fa404fd4c7ac19a67b21f2b166c8f3a54e52"
+        }
+      ]
+    },
+    {
+      "parent_blob": "f2bb60d376b9a1bc658187bfcc86a23982f08725",
+      "path": "products/python.md",
+      "versions": [
+        {
+          "blob": "f2bb60d376b9a1bc658187bfcc86a23982f08725",
+          "bytes": 7263,
+          "recorded": "2026-11-16T21:45:05Z",
+          "ref": "af61c43fa6984484fe436804b17a690289c021f7",
+          "sha256": "950697054e39113ba2e49b27226da6c055fb11e3397cdfce38db2382bd4dbb52"
+        },
+        {
+          "blob": "f00c7aed2c1bfb23dffa1a233a388b4366f12f27",
+          "bytes": 8063,
+          "recorded": "2026-11-16T22:35:06Z",
+          "ref": "26a145715f75e0e1cb74349724e5573a9d3f36ec",
+          "sha256": "0a0afa523735582a738ceeec019fdd3d004f983b08929b2a652a825ad412c629"
+        }
+      ]
+    },
+    {
+      "parent_blob": "8d5a65e13f98bca81f88185c04ae75c17e79da88",
+      "path": "products/apache-couchdb.md",
+      "versions": [
+        {
+          "blob": "8d5a65e13f98bca81f88185c04ae75c17e79da88",
+          "bytes": 1786,
+          "recorded": "2026-11-22T09:26:24Z",
+          "ref": "04eeb74b4cc78b0dcc77f20b53d69b2ddf1361e3",
+          "sha256": "a1fc0236142e7ab132726612fc4d302dbebbe6574983f1fd805c434ac5f18b38"
+        },
+        {
+          "blob": "c0fc355d18c1ee9b366d1c7c270499add5b6a80b",
+          "bytes": 2716,
+          "recorded": "2026-11-22T09:37:05Z",
+          "ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+          "sha256": "7410d2b158cd993cd64f034658e117f096dfa835cc4fba97a12319e8780e92e1"
+        }
+      ]
+    },
+    {
+      "parent_blob": "4a4524642b89f39e093d9f9ae78d5f226e97f4ed",
+      "path": "products/perl.md",
+      "versions": [
+        {
+          "blob": "4a4524642b89f39e093d9f9ae78d5f226e97f4ed",
+          "bytes": 3722,
+          "recorded": "2026-11-16T22:35:06Z",
+          "ref": "26a145715f75e0e1cb74349724e5573a9d3f36ec",
+          "sha256": "7150a1c8218ddbb97a8ed497fc1d11bed7c89bccf115c67b836293dae8626167"
+        },
+        {
+          "blob": "dea0744a7019efdd0c258b0d47ae3318988a52f5",
+          "bytes": 5455,
+          "recorded": "2026-11-16T22:38:50Z",
+          "ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+          "sha256": "b25e93d152186b7ada072366057b80ce39ed7e3d2fa200684d83e4e5c979a240"
+        }
+      ]
+    },
+    {
+      "parent_blob": "604506a37b06137264a2daff8842d555c71908e2",
+      "path": "products/nginx.md",
+      "versions": [
+        {
+          "blob": "604506a37b06137264a2daff8842d555c71908e2",
+          "bytes": 5031,
+          "recorded": "2026-10-15T00:09:10Z",
+          "ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+          "sha256": "9207013aeeae592091f16fc399f8ab7abad21d1d308612b30cb8400ddb6d61aa"
+        },
+        {
+          "blob": "c5acdae3791d0ebbbfa8dd09dfba1abdf7494b8c",
+          "bytes": 6542,
+          "recorded": "2026-10-15T05:30:04Z",
+          "ref": "99105dcc8c5e7aded299a0cbca32247fd2554492",
+          "sha256": "890b8f074c7b6a4b5ff679d58e21c98f85b4dec9b644ab7c31de49539f3ebde5"
+        }
+      ]
+    },
+    {
+      "parent_blob": "0df4d474d1753819560fd67b42efb5a2e2634bbd",
+      "path": "products/netapp-ontap.md",
+      "versions": [
+        {
+          "blob": "0df4d474d1753819560fd67b42efb5a2e2634bbd",
+          "bytes": 2808,
+          "recorded": "2026-02-18T00:58:52Z",
+          "ref": "2a9b1d9c1456c5a575789e9d35dfcbf213293805",
+          "sha256": "d60dc7d2280c62131842560873e1d79959a98ef502246e461b99f89558919f60"
+        },
+        {
+          "blob": "7e1fca2da25e2f6ca5e96efaad1a9a1cf14a66b3",
+          "bytes": 3166,
+          "recorded": "2026-02-18T07:11:23Z",
+          "ref": "e46730c3e93abc848d8c1e124c9241dcb2fdc14b",
+          "sha256": "0e6613f32b477fb0a02ea5b0cfbc3c972341b210c4c6e37665506c31de6d30bc"
+        }
+      ]
+    },
+    {
+      "parent_blob": "d44650a29184e16e399268c59b89dc2c52a9fdf1",
+      "path": "products/zerto.md",
+      "versions": [
+        {
+          "blob": "d44650a29184e16e399268c59b89dc2c52a9fdf1",
+          "bytes": 5609,
+          "recorded": "2026-05-27T03:00:20Z",
+          "ref": "8469f026191e54e6e450be5bd667950a708fa523",
+          "sha256": "a7ffa90309c4291f2d8e5e59f0f7ba78c2a670794fc67a42dd762b9541581547"
+        },
+        {
+          "blob": "db275e17cb0daf697dfaf5179d5ca76a58259562",
+          "bytes": 6092,
+          "recorded": "2026-05-27T10:03:48Z",
+          "ref": "2de3483eb26d9efbb4923393719f1ef7597f1f1d",
+          "sha256": "1db543ae4c95a497abf584f9f175d380dbb5d304c2f594cc72dea1053393688e"
+        }
+      ]
+    },
+    {
+      "parent_blob": "d9c58e57e337ed3e436ec13c2ee6c76949b6a072",
+      "path": "products/ubuntu.md",
+      "versions": [
+        {
+          "blob": "d9c58e57e337ed3e436ec13c2ee6c76949b6a072",
+          "bytes": 14849,
+          "recorded": "2026-08-29T08:23:01Z",
+          "ref": "7507ea8a97e24932764d973d52046e4ded9ec745",
+          "sha256": "58f6ce9db628a9576cdc9d243bb0f4388126e3594ffb1ada1a5e75e13e7de13d"
+        },
+        {
+          "blob": "e0e45a32533a51763e1589836325e72f7e14b64e",
+          "bytes": 15010,
+          "recorded": "2026-08-29T10:25:22Z",
+          "ref": "e13253aadc40bd56664b2699efb8b34820a3a27b",
+          "sha256": "c4f11726b2adbf8cc3486ec50bdd74aa165ffb99d2af5eeb39aca6110a227b71"
+        }
+      ]
+    },
+    {
+      "parent_blob": "f63e7b53e118756677be933b47e045bf76569c3b",
+      "path": "products/azure-kubernetes-service.md",
+      "versions": [
+        {
+          "blob": "f63e7b53e118756677be933b47e045bf76569c3b",
+          "bytes": 4857,
+          "recorded": "2024-11-14T12:51:19Z",
+          "ref": "345617aef6fa62f38aac3297310002108851a09c",
+          "sha256": "30d66e3e3729d19e0fa100e58a6ca9577b8aaf65b1113b105c14e0f07b9a7061"
+        },
+        {
+          "blob": "35756a4dc489560632ea32862ce683879c8c61db",
+          "bytes": 5296,
+          "recorded": "2024-11-14T17:40:01Z",
+          "ref": "1c7be551c6c25f7e00868087c06063caf03b14d8",
+          "sha256": "a15d011315916b358eab427f55da0404f142f9f86598a395ef5654c17a065af4"
+        }
+      ]
+    },
+    {
+      "parent_blob": "092a381aaacb98aded244d0dacf997988c89abeb",
+      "path": "products/java.md",
+      "versions": [
+        {
+          "blob": "092a381aaacb98aded244d0dacf997988c89abeb",
+          "bytes": 3272,
+          "recorded": "2022-10-11T13:19:16Z",
+          "ref": "67c872d14a85d9616fcd7538b496065c78bc971b",
+          "sha256": "546a574925aac3199ecc4e6a9797dde6011acddc32334dcf96fb659e4f74dd77"
+        },
+        {
+          "blob": "745fbff0f470148ab4a80d718aa7a7a7625c52f3",
+          "bytes": 3300,
+          "recorded": "2022-10-11T14:08:29Z",
+          "ref": "8c5c7792eb286642fb548435967a907c22b20799",
+          "sha256": "76ff02c6bbf0af0bce0c62d07f615d794077b0459d034e42888e16b296337b9b"
+        }
+      ]
+    }
+  ],
+  "repo": "endoflife-date/endoflife.date"
+}

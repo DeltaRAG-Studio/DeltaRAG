@@ -9,6 +9,19 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { DEFAULT_LOGIN_PRISM_STAGE, useAuthStore } from "@/stores/authStore";
 
 const DEFAULT_LAB: LabSettingsView = {
+  snapshot_citation_binding: false,
+  exact_identifier_retrieval: false,
+  structural_recall_rescue: false,
+  adaptive_reranking: false,
+  adaptive_tree_weight: false,
+  exact_query_bypass: false,
+  reuse_leaf_vectors: false,
+  intent_routing_default: false,
+  adaptive_outline_rerank: false,
+  cost_aware_ingest: false,
+  term_dependencies: false,
+  auto_index_maintenance: false,
+  search_model_cache: true,
   routed_retrieval_default: false,
   historical_tree_boost_default: true,
   async_ingest_pipeline: false,
@@ -18,6 +31,7 @@ const DEFAULT_LAB: LabSettingsView = {
 };
 
 const GRADUATED_ON = new Set<keyof LabSettingsView>([
+  "search_model_cache",
   "historical_tree_boost_default",
   "tree_diff_change_routing",
   "rrf_visual_slot_reservation_no_rerank",
@@ -27,8 +41,21 @@ const PLATFORM_EXPERIMENTS: Array<{
   key: keyof LabSettingsView;
   titleKey: MessageKey;
   descKey: MessageKey;
-  hintKey: MessageKey;
+  hintKey?: MessageKey;
 }> = [
+  { key: "snapshot_citation_binding", titleKey: "lab.snapshot_citation_binding", descKey: "lab.snapshot_citation_bindingDesc" },
+  { key: "exact_identifier_retrieval", titleKey: "lab.exact_identifier_retrieval", descKey: "lab.exact_identifier_retrievalDesc" },
+  { key: "structural_recall_rescue", titleKey: "lab.structural_recall_rescue", descKey: "lab.structural_recall_rescueDesc" },
+  { key: "adaptive_reranking", titleKey: "lab.adaptive_reranking", descKey: "lab.adaptive_rerankingDesc" },
+  { key: "adaptive_tree_weight", titleKey: "lab.adaptive_tree_weight", descKey: "lab.adaptive_tree_weightDesc" },
+  { key: "exact_query_bypass", titleKey: "lab.exact_query_bypass", descKey: "lab.exact_query_bypassDesc" },
+  { key: "reuse_leaf_vectors", titleKey: "lab.reuse_leaf_vectors", descKey: "lab.reuse_leaf_vectorsDesc" },
+  { key: "intent_routing_default", titleKey: "lab.intent_routing_default", descKey: "lab.intent_routing_defaultDesc" },
+  { key: "adaptive_outline_rerank", titleKey: "lab.adaptive_outline_rerank", descKey: "lab.adaptive_outline_rerankDesc" },
+  { key: "cost_aware_ingest", titleKey: "lab.cost_aware_ingest", descKey: "lab.cost_aware_ingestDesc" },
+  { key: "term_dependencies", titleKey: "lab.term_dependencies", descKey: "lab.term_dependenciesDesc" },
+  { key: "auto_index_maintenance", titleKey: "lab.auto_index_maintenance", descKey: "lab.auto_index_maintenanceDesc" },
+  { key: "search_model_cache", titleKey: "lab.search_model_cache", descKey: "lab.search_model_cacheDesc" },
   {
     key: "routed_retrieval_default",
     titleKey: "lab.routedRetrievalTitle",
@@ -73,6 +100,14 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
     queryKey: settingsQueryKey,
     queryFn: () => api.getSettings(adminToken),
     enabled: isPlatformAdmin,
+    retry: false,
+  });
+
+  const { data: maintenance } = useQuery({
+    queryKey: [...settingsQueryKey, "index-maintenance"],
+    queryFn: () => api.indexMaintenance(adminToken),
+    enabled: canEditPlatformLab && settingsQuery.isSuccess,
+    refetchInterval: 60000,
     retry: false,
   });
 
@@ -142,12 +177,25 @@ export function LabTab({ adminToken, settingsQueryKey }: { adminToken?: string; 
                     </Badge>
                   </div>
                   <p className="text-xs leading-relaxed text-fg-muted">{t(item.descKey)}</p>
-                  <p className="font-mono text-[11px] text-fg-muted/80">{t(item.hintKey)}</p>
+                  {item.key === "auto_index_maintenance" && canEditPlatformLab && maintenance && (
+                    <details className="text-xs text-fg-muted">
+                      <summary className="cursor-pointer">
+                        {maintenance.backend} · {maintenance.action}
+                        {maintenance.index_bytes != null && ` · ${(maintenance.index_bytes / 1048576).toFixed(1)} MiB`}
+                        {maintenance.churn_ratio != null && ` · ${(100 * maintenance.churn_ratio).toFixed(1)}%`}
+                      </summary>
+                      {maintenance.history?.map((entry) => (
+                        <div key={entry.time}>{new Date(entry.time * 1000).toLocaleString()} · {entry.action}
+                          {entry.elapsed_ms != null && ` · ${entry.elapsed_ms} ms`}</div>
+                      ))}
+                    </details>
+                  )}
+                  <p className="font-mono text-[11px] text-fg-muted/80">{item.hintKey ? t(item.hintKey) : item.key}</p>
                 </div>
                 <div className="flex shrink-0 items-center self-start sm:self-center">
                   <Switch
                     checked={enabled}
-                    disabled={!canEditPlatformLab || !settingsQuery.isSuccess || updateLabMutation.isPending}
+                    disabled={!canEditPlatformLab || !settingsQuery.isSuccess || updateLabMutation.isPending || (item.key === "auto_index_maintenance" && !enabled && maintenance?.action === "unsupported")}
                     onChange={(event) =>
                       updateLabMutation.mutate({ [item.key]: event.target.checked })
                     }

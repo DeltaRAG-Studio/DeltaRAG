@@ -22,7 +22,7 @@ from deltarag.config import DeltaRAGConfig
 from deltarag.connectors.capabilities import provider_catalog
 from deltarag.engine.api_keys import generate_key as mint_key
 from deltarag.engine.service import DeltaRAGService
-from deltarag.im_channels import UNBOUND_WORKSPACE_DETAIL, mutate_channels
+from deltarag.im_channels import IM_STATE_KEY, UNBOUND_WORKSPACE_DETAIL
 from deltarag.interfaces.api import create_app
 from deltarag.providers.mock import MockMultimodalEmbedder
 from deltarag.storage.tenant_context import tenant_scope
@@ -188,23 +188,20 @@ async def test_v029_stock_survives_v030_startup(tmp_path: Path) -> None:
             scopes=["*"],
         )
 
-        def add_channel(rows: list[dict]) -> dict:
-            record = {
-                "channel_id": "im_legacy",
-                "platform": "telegram",
-                "name": "Legacy bot",
-                "mode": "webhook",
-                "enabled": True,
-                "collection_name": "default",
-                "locale": "en",
-                "owner_user_id": alice["user_id"],
-                "credentials": {"bot_token": "123456:legacy", "secret_token": "legacy-secret"},
-                "created_at": "2026-12-01T00:00:00+00:00",
-            }
-            rows.append(record)
-            return record
-
-        await mutate_channels(svc.storage, add_channel)
+        # Simulate a pre-encryption channel row, bypassing current write helpers.
+        record = {
+            "channel_id": "im_legacy",
+            "platform": "telegram",
+            "name": "Legacy bot",
+            "mode": "webhook",
+            "enabled": True,
+            "collection_name": "default",
+            "locale": "en",
+            "owner_user_id": alice["user_id"],
+            "credentials": {"bot_token": "123456:legacy", "secret_token": "legacy-secret"},
+            "created_at": "2026-12-01T00:00:00+00:00",
+        }
+        await svc.storage.put_setting(IM_STATE_KEY, {"channels": [record]})
         before_chunks = await _chunk_fingerprint(svc)
         before_vectors = _stored_vectors(db_path)
         assert any(item[5] for item in before_vectors[0][1])
@@ -252,6 +249,9 @@ async def test_v029_stock_survives_v030_startup(tmp_path: Path) -> None:
             assert user["tenant_roles"]["default"] == "member"
             assert user["tenant_roles"][archive_id] == "viewer"
             assert removed_homes.isdisjoint(user["tenant_ids"])
+            saved, _ = await upgraded.storage.get_setting(IM_STATE_KEY)
+            assert "123456:legacy" not in str(saved) and "legacy-secret" not in str(saved)
+            assert upgraded.secret_box.decrypt(saved["channels"][0]["credentials"]["bot_token"]) == "123456:legacy"
             channels = (await client.get("/api/v1/im/channels")).json()
             legacy = next(item for item in channels if item["channel_id"] == "im_legacy")
             assert legacy["workspace_bound"] is False

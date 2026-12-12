@@ -53,3 +53,18 @@ describe("routed retrieval", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toMatchObject({ outline_rerank: true });
   });
 });
+
+it("inherits platform fusion and keeps document scope on normal and routed searches", async () => {
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const query = {
+    query: "Section 2", temporal_mode: "latest", latency_mode: "accurate", tree_boost_enabled: true,
+    at_time: null, at_tx_time: null, top_k: 1,
+  } as const;
+  await api.search("notes", { ...query, lineage_ids: ["doc"] });
+  await api.retrieve("notes", { ...query, lineage_id: "doc", intent_routing: true, merge_evidence: true });
+  const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+  expect(bodies[0].lineage_ids).toEqual(["doc"]);
+  expect(bodies[1]).toMatchObject({ lineage_id: "doc", intent_routing: true, merge_evidence: true });
+  for (const body of bodies) expect(body).not.toHaveProperty("fusion_mode");
+});

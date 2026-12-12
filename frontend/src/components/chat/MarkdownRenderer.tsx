@@ -311,11 +311,13 @@ function CodeBlock({
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({
   content,
   isStreaming = false,
+  publicShare = false,
   className,
   onOpenCitation,
 }: {
   content: string;
   isStreaming?: boolean;
+  publicShare?: boolean;
   className?: string;
   onOpenCitation?: (citation: KbDocumentCitation) => void;
 }) {
@@ -335,6 +337,9 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
       pre({ node, children }) {
         const child = React.Children.toArray(children)[0];
         if (React.isValidElement<{ className?: string; children?: React.ReactNode }>(child)) {
+          if (publicShare && child.props.className?.includes("language-mermaid")) {
+            return <pre>{children}</pre>;
+          }
           return (
             <CodeBlock
               className={child.props.className}
@@ -354,6 +359,8 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
         );
       },
       img({ src, alt }) {
+        // Alt text works inside linked images too, without nested anchors or preloads.
+        if (publicShare) return <span>{alt || "▧"}</span>;
         return <MarkdownImage src={src} alt={alt} />;
       },
       a({ href, children }) {
@@ -371,6 +378,10 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
               <span>{children}</span>
             </button>
           );
+        }
+
+        if (publicShare) {
+          return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
         }
 
         // Inline image/audio/video player for direct KB media links
@@ -402,7 +413,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
         );
       },
     }),
-    [incompleteMermaidLine, onOpenCitation, t],
+    [incompleteMermaidLine, onOpenCitation, publicShare, t],
   );
 
   return (

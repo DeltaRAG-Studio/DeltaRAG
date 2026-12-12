@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "formal_truth": false,
+  "family": "nist-sp800-53-controls",
+  "protocol": {
+    "alias_rule": "Whole uppercase acronym, equal to term initials and declared as term (ACRONYM) within a single row in both editions.",
+    "minimum_extra_true_positives": 1,
+    "maximum_extra_false_positives": 0,
+    "maximum_lost_true_positives": 0,
+    "maximum_unlabeled_refreshes": 0
+  },
+  "cases": [
+    {
+      "id": "public-key-infrastructure",
+      "family": "nist-sp800-53-controls",
+      "term": "public key infrastructure",
+      "old_definition": [1675, 1677],
+      "new_definition": [10581, 10583],
+      "expected_definition_change": true,
+      "labels": {
+        "3787": [true, "The control heading delegates the meaning of PKI trust stores to the defined infrastructure."],
+        "11042": [true, "The abbreviations appendix expands PKI to the term whose definition changed."]
+      }
+    },
+    {
+      "id": "central-management",
+      "family": "nist-sp800-53-controls",
+      "term": "central management",
+      "old_definition": [1355, 1356],
+      "new_definition": [10122, 10123],
+      "expected_definition_change": true,
+      "labels": {
+        "5266": [true, "PL-9 names the concept whose scope grew to include privacy controls."],
+        "12590": [true, "The control catalog entry names the same concept."]
+      }
+    },
+    {
+      "id": "risk-assessment",
+      "family": "nist-sp800-53-controls",
+      "term": "risk assessment",
+      "old_definition": [1698, 1699],
+      "new_definition": [10623, 10625],
+      "expected_definition_change": true,
+      "labels": {
+        "630": [true, "The RA control-family entry names the revised concept."],
+        "6188": [true, "RA-3 names the assessment process covered by the changed definition."],
+        "6236": [true, "RA-4 names an update to that same assessment process."]
+      }
+    },
+    {
+      "id": "editorial-plan-of-action-and-milestones",
+      "family": "nist-sp800-53-controls",
+      "term": "plan of action and milestones",
+      "old_definition": [1654, 1656],
+      "new_definition": [10536, 10537],
+      "expected_definition_change": false,
+      "labels": {
+        "2474": [false, "The unchanged control title refers to a definition that still lists tasks, resources, milestones, and scheduled dates."],
+        "5350": [false, "The process title is unaffected by the change in wording."]
+      }
+    }
+  ]
+}

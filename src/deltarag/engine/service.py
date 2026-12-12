@@ -72,14 +72,16 @@ from deltarag.engine.multihop import (
     HopBudget,
     TwoHopResult,
 )
+from deltarag.engine.publication import check_publication
 from deltarag.engine.resource_scopes import ResourceStore
 from deltarag.engine.retrieval import TemporalRetrievalEngine, classify_result_status
 from deltarag.engine.routed_retrieval import routed_search
+from deltarag.engine.runtime_policy import auto_outline, materialize, should_route, unique_owner
 from deltarag.engine.scoped_skills import PLATFORM_SKILLS, ScopedSkills
-from deltarag.engine.search_evidence import blended_hits
 from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anchor
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
+from deltarag.im_channels import rekey_channels
 from deltarag.model_catalog import catalog_service
 from deltarag.models import (
     ChunkRecord,
@@ -103,6 +105,7 @@ from deltarag.models import (
     ModelProfileView,
     ParserSettingsView,
     ProviderRoleSettingsView,
+    PublicationStatus,
     RoutedSearchRequest,
     RoutedSearchResponse,
     SearchChannelReport,
@@ -184,7 +187,9 @@ class DeltaRAGService:
         self.secret_box = SecretBox(key_path=self._resolve_master_key_path())
         self.provider_keys = ProviderKeyPool(self.storage, self.secret_box)
         self.rbac = RBACManager(
-            self.storage, session_ttl_hours=self.cfg.auth.session_ttl_hours
+            self.storage,
+            session_ttl_hours=self.cfg.auth.session_ttl_hours,
+            allow_open_signup=self.cfg.auth.allow_open_signup,
         )
         self.usage = UsageRecorder(self.storage, offline=self.cfg.demo.enabled)
         self._benchmark_runner: Any | None = None
@@ -208,6 +213,13 @@ class DeltaRAGService:
             cas=self.cas,
             parser=self.parser,
             embedder=self.embedder,
+            reuse_leaf_vectors=self.cfg.lab.reuse_leaf_vectors,
+            lab=self.cfg.lab,
+            page_costs=(
+                self.cfg.storage.pdf_parse_ms,
+                self.cfg.storage.pdf_lookup_ms,
+                self.cfg.storage.pdf_move_ms,
+            ),
             churn_threshold=self.cfg.storage.churn_reindex_threshold,
         )
         self.retrieval = TemporalRetrievalEngine(
@@ -216,6 +228,7 @@ class DeltaRAGService:
             embedder=self.embedder,
             reranker=self.reranker,
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+            lab=self.cfg.lab,
             rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
         )
         self._settings_updated_at: datetime | None = None
@@ -224,6 +237,11 @@ class DeltaRAGService:
         self._reranker_cache: dict[str, Any] = {}
         self._diff_engine_cache: dict[int, DeltaDiffEngine] = {}
         self._retrieval_cache: dict[str, TemporalRetrievalEngine] = {}
+        self._cas_stats = (0, 0)
+        self._stats_task: asyncio.Task[None] | None = None
+        self._probe_lock = asyncio.Lock()
+        self._last_probe: tuple[float, object, tuple[bool, float, str]] | None = None
+        self._maintenance_task: asyncio.Task[None] | None = None
         self._backfill_worker_task: asyncio.Task[None] | None = None
         self._ingest_worker = IngestWorker(self, self.cas.root.with_name(f".{self.cas.root.name}-ingest-uploads"))
         self._initialized = False
@@ -279,6 +297,27 @@ class DeltaRAGService:
 
         with unbound_tenant_scope():
             self._backfill_worker_task = asyncio.create_task(_loop())
+            if self.cfg.storage.backend == "postgres" and not self.cfg.demo.enabled:
+                self._maintenance_task = asyncio.create_task(self._maintenance_loop())
+
+    async def index_maintenance(self, *, inspect=True):
+        cfg = self.cfg.storage
+        if cfg.backend != "postgres" or cfg.vector_backend == "qdrant":
+            return {"action": "unsupported", "backend": cfg.backend}
+        return await self.storage.maintain_indexes(
+            threshold=cfg.churn_reindex_threshold,
+            cooldown=cfg.reindex_cooldown_seconds,
+            inspect=inspect,
+        )
+
+    async def _maintenance_loop(self):
+        while True:
+            await asyncio.sleep(60)
+            if self.cfg.lab.auto_index_maintenance:
+                try:
+                    await self.index_maintenance(inspect=False)
+                except Exception:
+                    logger.exception("Shared index maintenance failed")
 
     async def _embedding_engines(self) -> list[DeltaDiffEngine]:
         with system_rls_bypass("Discover collection embedding bindings for backfill"):
@@ -295,6 +334,11 @@ class DeltaRAGService:
         return engines
 
     async def _stop_backfill_worker(self) -> None:
+        if self._maintenance_task:
+            self._maintenance_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._maintenance_task
+            self._maintenance_task = None
         task = self._backfill_worker_task
         self._backfill_worker_task = None
         if task and not task.done():
@@ -305,6 +349,7 @@ class DeltaRAGService:
     async def start(self) -> None:
         if not self._initialized:
             await self.storage.init()
+            await rekey_channels(self.storage, self.secret_box)
             await self._load_persisted_settings()
             if not self.cfg.demo.enabled:
                 if await self.storage.get_setting(DEMO_BOOTSTRAP_STATE_KEY):
@@ -322,12 +367,18 @@ class DeltaRAGService:
             self._start_backfill_worker()
             if not self.cfg.demo.enabled:
                 await self._ingest_worker.start()
+            self._stats_task = asyncio.create_task(self._sample_cas_stats())
             self._initialized = True
             if self.cfg.demo.enabled:
                 with system_rls_bypass("Bootstrap trusted demo fixtures across workspaces"):
                     await bootstrap_demo_environment(self)
 
     async def stop(self) -> None:
+        if self._stats_task is not None:
+            self._stats_task.cancel()
+            await asyncio.gather(self._stats_task, return_exceptions=True)
+            self._stats_task = None
+        self._last_probe = None
         if self._benchmark_runner is not None:
             await self._benchmark_runner.stop()
         await self._ingest_worker.stop()
@@ -375,6 +426,13 @@ class DeltaRAGService:
             cas=self.cas,
             parser=self.parser,
             embedder=self.embedder,
+            reuse_leaf_vectors=self.cfg.lab.reuse_leaf_vectors,
+            lab=self.cfg.lab,
+            page_costs=(
+                self.cfg.storage.pdf_parse_ms,
+                self.cfg.storage.pdf_lookup_ms,
+                self.cfg.storage.pdf_move_ms,
+            ),
             churn_threshold=self.cfg.storage.churn_reindex_threshold,
         )
         self.retrieval = TemporalRetrievalEngine(
@@ -383,6 +441,7 @@ class DeltaRAGService:
             embedder=self.embedder,
             reranker=self.reranker,
             rerank_candidates=self.cfg.models.reranker.top_n_candidates,
+            lab=self.cfg.lab,
             rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
         )
         for task in old_bg_tasks:
@@ -498,6 +557,13 @@ class DeltaRAGService:
                 cas=self.cas,
                 parser=self.parser,
                 embedder=embedder,
+                reuse_leaf_vectors=self.cfg.lab.reuse_leaf_vectors,
+                lab=self.cfg.lab,
+                page_costs=(
+                    self.cfg.storage.pdf_parse_ms,
+                    self.cfg.storage.pdf_lookup_ms,
+                    self.cfg.storage.pdf_move_ms,
+                ),
                 churn_threshold=self.cfg.storage.churn_reindex_threshold,
             )
             self._diff_engine_cache[key] = engine
@@ -534,6 +600,7 @@ class DeltaRAGService:
                 embedder=embedder,
                 reranker=reranker,
                 rerank_candidates=rr_cfg.top_n_candidates,
+                lab=self.cfg.lab,
                 rrf_visual_slot_reservation_no_rerank=self.cfg.lab.rrf_visual_slot_reservation_no_rerank,
             )
             self._retrieval_cache[key] = engine
@@ -1221,7 +1288,11 @@ class DeltaRAGService:
         if req.lab is not None:
             self.cfg.lab = LabConfig.model_validate(stored["lab"])
         if req.model_fields_set == {"lab"}:
+            for writer in (self.diff_engine, *self._diff_engine_cache.values()):
+                writer.lab = self.cfg.lab
+                writer.reuse_leaf_vectors = self.cfg.lab.reuse_leaf_vectors
             for engine in (self.retrieval, *self._retrieval_cache.values()):
+                engine.configure_lab(self.cfg.lab)
                 engine.rrf_visual_slot_reservation_no_rerank = self.cfg.lab.rrf_visual_slot_reservation_no_rerank
             return await self.get_masked_settings(warning_tenant_id=warning_tenant_id)
         await self._rebuild_runtime_components()
@@ -2140,9 +2211,12 @@ class DeltaRAGService:
         rerank_profile_id: str = "",
         embedding_dim: int | None = None,
         requires_vision: bool = False,
+        formal_only: bool = False,
     ) -> CollectionInfo:
         existing = await self.storage.get_collection(name)
         if existing:
+            if formal_only and not existing.formal_only:
+                raise ValueError("A regular collection already uses this name. Create a new formal library.")
             return existing
         emb_cfg, rr_cfg = self._validate_collection_models(
             embedding_profile_id=embedding_profile_id,
@@ -2150,8 +2224,9 @@ class DeltaRAGService:
             embedding_dim=embedding_dim,
             requires_vision=requires_vision,
         )
-        return await self.storage.create_collection(
+        created = await self.storage.create_collection(
             name=name,
+            formal_only=formal_only,
             embed_provider=emb_cfg.provider,
             embed_model=emb_cfg.model,
             embedding_dim=emb_cfg.dimensions,
@@ -2165,6 +2240,9 @@ class DeltaRAGService:
             rerank_profile_id=rerank_profile_id,
             requires_vision=requires_vision,
         )
+        if formal_only and not created.formal_only:
+            raise ValueError("A regular collection already uses this name. Create a new formal library.")
+        return created
 
     async def list_collections(self) -> list[CollectionInfo]:
         return [col for col in await self.storage.list_collections() if col.tenant_id != BENCHMARK_TENANT]
@@ -2323,6 +2401,7 @@ class DeltaRAGService:
         self, *, collection_name: str, external_id: str,
         file_path: str | Path | None = None, upload: BinaryIO | None = None,
         source_filename: str | None = None, title: str | None = None,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None, valid_to: datetime | None = None,
         async_embed: bool = True, initiator_user_id: str = "",
     ) -> IngestJobRecord:
@@ -2338,7 +2417,7 @@ class DeltaRAGService:
         return await self._ingest_worker.enqueue(
             collection, external_id, source,
             source_filename or (source.name if isinstance(source, Path) else "upload.txt"),
-            title, valid_from, valid_to, async_embed, initiator_user_id,
+            title, valid_from, valid_to, async_embed, initiator_user_id, publication_status,
         )
 
     async def get_ingest_job(self, collection_name: str, job_id: str) -> IngestJobRecord:
@@ -2380,7 +2459,9 @@ class DeltaRAGService:
         collection_name: str,
         external_id: str,
         file_path: str | Path,
+        source_filename: str | None = None,
         title: str | None = None,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2398,6 +2479,8 @@ class DeltaRAGService:
                 external_id=external_id,
                 title=title or path.stem,
                 file_path=path,
+                source_filename=source_filename,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
@@ -2415,6 +2498,7 @@ class DeltaRAGService:
         text_content: str,
         title: str | None = None,
         source_format: str = "md",
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2424,6 +2508,7 @@ class DeltaRAGService:
             collection_name, tenant_id=current_tenant_context().tenant_id or "default"
         )
         self._assert_vision_capable(col)
+        check_publication(col, publication_status, valid_from, title or external_id)
         parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
@@ -2433,6 +2518,7 @@ class DeltaRAGService:
                 text_content=text_content,
                 parsed_override=parsed,
                 source_format=source_format,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
@@ -2447,6 +2533,7 @@ class DeltaRAGService:
         external_id: str,
         title: str,
         parsed: ParseResult,
+        publication_status: PublicationStatus | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
@@ -2461,6 +2548,7 @@ class DeltaRAGService:
                 external_id=external_id,
                 title=title,
                 parsed_override=parsed,
+                publication_status=publication_status,
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
@@ -2724,21 +2812,36 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if col is None:
             raise KeyError(f"Collection '{collection_name}' not found.")
+        if "intent_routing" not in request.model_fields_set and self.cfg.lab.intent_routing_default:
+            request = request.model_copy(update={"intent_routing": True})
         if "historical_tree_boost" not in request.model_fields_set:
-            request = request.model_copy(update={"historical_tree_boost": self.cfg.lab.historical_tree_boost_default})
+            request = request.model_copy(
+                update={"historical_tree_boost": self.cfg.lab.historical_tree_boost_default}
+            )
         with model_usage_scope(self.usage, col.tenant_id, col.name):
             result = await routed_search(
-                self.storage, self.retrieval_for_collection(col), col,
-                request, self.cfg.engine.default_fusion_mode,
+                self.storage,
+                self.retrieval_for_collection(col),
+                col,
+                request,
+                self.cfg.engine.default_fusion_mode,
                 change_routing=self.cfg.lab.tree_diff_change_routing,
                 image_bytes=image_bytes,
             )
-            if request.outline_rerank:
+            if request.outline_rerank or (
+                not image_bytes
+                and "outline_rerank" not in request.model_fields_set
+                and auto_outline(self.cfg.lab, request, result)
+            ):
                 from deltarag.engine.outline_rerank import rerank_outline
 
                 started = time.perf_counter()
-                result.outline_rerank = await rerank_outline(self, col, request, result, visual=bool(image_bytes))
-                result.latency_ms = round(result.latency_ms + (time.perf_counter() - started) * 1000, 2)
+                result.outline_rerank = await rerank_outline(
+                    self, col, request, result, visual=bool(image_bytes)
+                )
+                result.latency_ms = round(
+                    result.latency_ms + (time.perf_counter() - started) * 1000, 2
+                )
             return result
 
     @limit_searches
@@ -2750,7 +2853,7 @@ class DeltaRAGService:
         image_bytes: bytes | None = None,
         temporal_mode: SearchTemporalMode = "latest",
         latency_mode: SearchLatencyMode = "accurate",
-        fusion_mode: FusionMode = "rrf",
+        fusion_mode: FusionMode | None = None,
         tree_boost_enabled: bool = True,
         historical_tree_boost: bool | None = None,
         at_time: datetime | None = None,
@@ -2762,22 +2865,31 @@ class DeltaRAGService:
         max_hop2_chunks: int = 4,
     ) -> SearchResponse:
         check_query(query)
+        fusion_mode = fusion_mode or self.cfg.engine.default_fusion_mode
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
         if (
-            (self.cfg.lab.routed_retrieval_default or (
-                self.cfg.lab.tree_diff_change_routing and temporal_mode == "timeline_diff" and lineage_ids
-            ))
-            and not image_bytes and frozen_now is None and not structural_hop and top_k <= 30
+            should_route(self.cfg.lab, query, lineage_ids, temporal_mode, latency_mode)
+            and not image_bytes
+            and frozen_now is None
+            and not structural_hop
+            and top_k <= 30
         ):
             routed = await self._search_via_route(
-                col, query=query, temporal_mode=temporal_mode, latency_mode=latency_mode,
-                fusion_mode=fusion_mode, tree_boost_enabled=tree_boost_enabled,
-                historical_tree_boost=historical_tree_boost, at_time=at_time, at_tx_time=at_tx_time,
-                top_k=top_k, lineage_ids=lineage_ids,
+                col,
+                query=query,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
             )
             if routed is not None:
                 return routed
@@ -2808,20 +2920,23 @@ class DeltaRAGService:
         if lineage_ids:
             selectors = set(lineage_ids)
             documents = await self.list_documents(collection.name, include_deleted=True)
-            ids = [d.lineage_id for d in documents if d.lineage_id in selectors or d.external_id in selectors]
+            ids = [
+                d.lineage_id
+                for d in documents
+                if d.lineage_id in selectors or d.external_id in selectors
+            ]
             if not ids or len(ids) > 100:
                 return None
         route = await self.routed_search(
             collection_name=collection.name,
-            request=RoutedSearchRequest(route_mode="blended", lineage_ids=ids, **options),
+            request=RoutedSearchRequest(
+                route_mode="auto" if self.cfg.lab.intent_routing_default else "blended",
+                intent_routing=self.cfg.lab.intent_routing_default,
+                lineage_ids=ids,
+                **options,
+            ),
         )
-        if route.search is not None:
-            return route.search.model_copy(update={"hits": blended_hits(route, options["top_k"])})
-        return SearchResponse(
-            collection=collection.name, query=options["query"], temporal_mode=options["temporal_mode"],
-            latency_mode=options["latency_mode"], fusion_mode=options["fusion_mode"],
-            section_changes=route.section_changes,
-        )
+        return await materialize(self.storage, route, collection, options, self.cfg.lab)
 
     @limit_searches
     async def search_two_hop(
@@ -2869,7 +2984,7 @@ class DeltaRAGService:
         image_bytes: bytes | None = None,
         temporal_mode: SearchTemporalMode = "latest",
         latency_mode: SearchLatencyMode = "accurate",
-        fusion_mode: FusionMode = "rrf",
+        fusion_mode: FusionMode | None = None,
         tree_boost_enabled: bool = True,
         historical_tree_boost: bool | None = None,
         at_time: datetime | None = None,
@@ -2884,6 +2999,7 @@ class DeltaRAGService:
         degradations) for the searched knowledge bases.
         """
         check_query(query)
+        fusion_mode = fusion_mode or self.cfg.engine.default_fusion_mode
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
         all_cols = await self.list_collections()
@@ -2912,6 +3028,71 @@ class DeltaRAGService:
             return [], 0.0, []
 
         target_cols = [existing_map[col_name] for col_name in targets]
+        lab = self.cfg.lab
+        policy = (
+            lab.exact_identifier_retrieval
+            or lab.snapshot_citation_binding
+            or lab.intent_routing_default
+            or lab.adaptive_outline_rerank
+            or lab.routed_retrieval_default
+        )
+        owner = target_cols[0] if len(target_cols) == 1 else None
+        if policy and owner is None and lineage_ids and len(lineage_ids) == 1:
+            owner = await unique_owner(self.storage, target_cols, lineage_ids[0].strip())
+        if (
+            policy
+            and owner
+            and temporal_mode != "timeline_diff"
+            and not image_bytes
+            and (lineage_ids or not lab.intent_routing_default)
+        ):
+            started = time.perf_counter()
+            result = await self.search(
+                collection_name=owner.name,
+                query=query,
+                temporal_mode=temporal_mode,
+                latency_mode=latency_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost,
+                at_time=at_time,
+                at_tx_time=at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
+            )
+            if health is not None:
+                health.result_status = result.result_status
+                health.channels = result.channels
+                health.vector_readiness = result.vector_readiness
+                health.degradations = result.degradations
+                health.counts = result.chunk_counts
+            return (
+                [(owner.name, h) for h in result.hits],
+                round((time.perf_counter() - started) * 1000, 2),
+                targets,
+            )
+        frozen = datetime.now(UTC)
+
+        async def refine(pairs, elapsed):
+            if image_bytes or lineage_ids or not pairs:
+                return pairs, elapsed, targets
+            from deltarag.engine.runtime_policy import refine_federated
+
+            started_at = time.perf_counter()
+            pit = temporal_mode == "point_in_time"
+            refined = await refine_federated(
+                self,
+                pairs,
+                existing_map,
+                query,
+                temporal_mode,
+                latency_mode,
+                fusion_mode,
+                (at_time or frozen) if pit else frozen,
+                (at_tx_time or frozen) if pit else frozen,
+            )
+            return refined, round(elapsed + (time.perf_counter() - started_at) * 1000, 2), targets
+
         groups: dict[int, tuple[TemporalRetrievalEngine, list[CollectionInfo]]] = {}
         for col in target_cols:
             engine = self.retrieval_for_collection(col)
@@ -2935,7 +3116,7 @@ class DeltaRAGService:
                 lineage_ids=lineage_ids,
                 health=health,
             )
-            return merged_hits, elapsed_ms, targets
+            return await refine(merged_hits, elapsed_ms)
 
         # Heterogeneous knowledge bases: each group embeds the query with its own model,
         # then results are fused by rank so scores from different vector spaces never mix.
@@ -2985,35 +3166,11 @@ class DeltaRAGService:
         elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
         if health is not None:
             self._merge_group_health(health, group_healths, len(merged))
-        return merged, elapsed_ms, targets
+        return await refine(merged, elapsed_ms)
 
     async def _search_group(
         self, engine: TemporalRetrievalEngine, collections: list[CollectionInfo], **options: Any
     ) -> tuple[list[tuple[str, Any]], float]:
-        if self.cfg.lab.routed_retrieval_default and not options.get("image_bytes") and options["top_k"] <= 30:
-            started = time.perf_counter()
-            route_options = {key: value for key, value in options.items() if key not in {"image_bytes", "health"}}
-            results = []
-            for offset in range(0, len(collections), SCAN_WORKERS):
-                results.extend(await asyncio.gather(*(
-                    self._search_via_route(col, **route_options)
-                    for col in collections[offset:offset + SCAN_WORKERS]
-                )))
-            if all(result is not None for result in results):
-                hits = [
-                    (result.collection, result.hits[rank])
-                    for rank in range(options["top_k"])
-                    for result in results if result is not None and rank < len(result.hits)
-                ][:options["top_k"]]
-                if (health := options.get("health")) is not None:
-                    self._merge_group_health(health, [
-                        SearchHealth(
-                            channels=result.channels, counts=result.chunk_counts,
-                            vector_readiness=result.vector_readiness, degradations=result.degradations,
-                        )
-                        for result in results if result is not None
-                    ], len(hits))
-                return hits, round((time.perf_counter() - started) * 1000, 2)
         first = collections[0]
         with model_usage_scope(self.usage, first.tenant_id, first.name if len(collections) == 1 else ""):
             return await engine.search_multi(collections=collections, **options)
@@ -3078,16 +3235,38 @@ class DeltaRAGService:
     def infrastructure_status(self) -> list[dict[str, Any]]:
         return inspect_infrastructure_readiness(self.cfg.storage)
 
+    async def _refresh_cas_stats(self) -> None:
+        try:
+            self._cas_stats = await asyncio.to_thread(self.cas.stats)
+        except OSError:
+            # A concurrent deletion can invalidate a directory entry mid-scan.
+            logger.warning("Cannot refresh CAS statistics; keeping last sample", exc_info=True)
+
+    async def _sample_cas_stats(self) -> None:
+        while True:
+            await self._refresh_cas_stats()
+            await asyncio.sleep(300)
+
+    async def _probe_embedding(self) -> tuple[bool, float, str]:
+        async with self._probe_lock:
+            cached = self._last_probe
+            embedder = self.embedder
+            if cached and cached[1] is embedder and time.monotonic() - cached[0] < 10:
+                return cached[2]
+            result = await ping_embedder(embedder)
+            self._last_probe = time.monotonic(), embedder, result
+            return result
+
     async def health(self, probe_embedder: bool = False) -> SystemHealth:
         providers = inspect_providers_config(self.cfg, self.provider_keys)
         if probe_embedder:
-            ok, ms, detail = await ping_embedder(self.embedder)
+            ok, ms, detail = await self._probe_embedding()
             for p in providers:
                 if p.role == "embedding":
                     p.latency_ms = ms
                     p.status = "ready" if ok else "error"
                     p.detail = detail
-        blob_count, blob_bytes = await asyncio.to_thread(self.cas.stats)
+        blob_count, blob_bytes = self._cas_stats
         rls_warning = getattr(self.storage, "rls_warning", "")
         rls_status = (
             {"rls_enforced": getattr(self.storage, "rls_enforced", False), "rls_warning": rls_warning}

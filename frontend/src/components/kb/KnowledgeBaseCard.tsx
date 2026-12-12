@@ -78,6 +78,7 @@ export function KnowledgeBaseCard({ col, canEdit, onOpen, onManage, onDelete }: 
                 <span className="truncate">rerank: {col.rerank_model}</span>
               </Badge>
             )}
+            {col.formal_only && <Badge className="text-[10px]">{t("kb.formalOnly")}</Badge>}
             {col.requires_vision && (
               <Badge className="border-delta-inserted/30 bg-delta-inserted/10 text-[10px] text-delta-inserted">
                 <Images className="mr-1 h-2.5 w-2.5" />

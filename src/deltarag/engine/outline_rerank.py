@@ -131,7 +131,7 @@ async def rerank_outline(
             pages = [chunk.page_num for chunk in chunks if chunk.page_num is not None]
             node_id = str(len(skeleton) + 1)
             skeleton.append({"node_id": node_id, "title": node.title, "page_span": [min(pages), max(pages)]})
-            if len(skeleton) > MAX_NODES:
+            if len(skeleton) > 4096:
                 return OutlineRerankResult(status="budget_exceeded")
             chunk, source = _page_evidence(request.query, chunks, hit_ranks)
             citations[node_id] = OutlineCitation(
@@ -141,6 +141,29 @@ async def rerank_outline(
             )
     if not skeleton:
         return OutlineRerankResult(status="no_candidates")
+    if (
+        len(skeleton) > MAX_NODES
+        or len(json.dumps(skeleton, ensure_ascii=False).encode()) > MAX_INPUT_BYTES
+    ):
+        # Rank nodes by branch path locally. Only IDs actually sent may be returned.
+        terms = set(_WORD.findall(request.query.casefold()))
+
+        def relevance(node):
+            citation = citations[node["node_id"]]
+            path = citation.section_path.casefold()
+            return (citation.chunk_id in hit_ranks, len(terms.intersection(_WORD.findall(path))))
+
+        selected = []
+        size = len(json.dumps({"query": request.query, "nodes": []}, ensure_ascii=False).encode())
+        for node in sorted(skeleton, key=relevance, reverse=True):
+            size_next = size + len(json.dumps(node, ensure_ascii=False).encode()) + 2
+            if size_next <= MAX_INPUT_BYTES and len(selected) < MAX_NODES:
+                selected.append(node)
+                size = size_next
+        if not selected:
+            return OutlineRerankResult(status="budget_exceeded")
+        skeleton = selected
+        citations = {n["node_id"]: citations[n["node_id"]] for n in skeleton}
     content = json.dumps({"query": request.query, "nodes": skeleton}, ensure_ascii=False)
     if len(content.encode()) > MAX_INPUT_BYTES:
         return OutlineRerankResult(status="budget_exceeded")

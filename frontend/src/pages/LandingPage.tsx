@@ -76,6 +76,7 @@ export function LandingPage() {
   const [verifyNotice, setVerifyNotice] = useState("");
   const [verifyCooldown, setVerifyCooldown] = useState(0);
   const [inviteToken, setInviteToken] = useState("");
+  const [ssoInviteToken, setSsoInviteToken] = useState("");
   const [providers, setProviders] = useState<AuthProviders>({
     github: false,
     google: false,
@@ -174,6 +175,7 @@ export function LandingPage() {
         .previewInvite(invite)
         .then((preview) => {
           setEmail(preview.email);
+          setSsoInviteToken(preview.sso_available ? invite : "");
           setMode("register");
           setDemoSelected(false);
         })
@@ -316,6 +318,7 @@ export function LandingPage() {
     }
   };
 
+  const canUseSsoInvite = Boolean(ssoInviteToken && ssoInviteToken === searchParams.get("invite"));
   const oauthChoices: {
     id: string;
     label: string;
@@ -867,7 +870,7 @@ export function LandingPage() {
                     </form>
                     )}
 
-                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && oauthChoices.length > 0 && (
+                    {activeTab !== "demo" && !isBootstrap && !registerBlocked && (oauthChoices.length > 0 || canUseSsoInvite) && (
                       <div
                         className={cn(
                           "space-y-2.5 transition-[opacity,transform] duration-700 delay-200 ease-out motion-reduce:transition-none",
@@ -880,6 +883,15 @@ export function LandingPage() {
                           <span className="h-px flex-1 bg-hairline" />
                         </div>
                         <div className="flex flex-wrap gap-2">
+                          {canUseSsoInvite && (
+                            <AltSignIn
+                              label={t("sso.invite")}
+                              disabled={isRegister && !agree}
+                              onClick={() => window.location.assign(
+                                `/api/v1/auth/sso/invitation/start?invite=${encodeURIComponent(ssoInviteToken)}`,
+                              )}
+                            />
+                          )}
                           {oauthChoices.map((item) => (
                             <AltSignIn
                               key={item.id}

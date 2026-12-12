@@ -1,0 +1,20 @@
+{
+  "ai_only": true,
+  "denominators": {
+    "moved": 3,
+    "removed": 3,
+    "renamed": 10,
+    "withdrawn": 5
+  },
+  "gold_sha256": "cfe2cac98fe17f03f5bca798df4d00e9074ee6bfc0813fa61b57606fdea97a59",
+  "kind_hits": 21,
+  "n": 21,
+  "prediction_sha256": "131bd5ff7d78f492083cd1cf88b3d001f68f4d609e7325d0a49303323a44029e",
+  "strict_by_kind": {
+    "moved": 3,
+    "removed": 3,
+    "renamed": 10,
+    "withdrawn": 5
+  },
+  "strict_hits": 21
+}

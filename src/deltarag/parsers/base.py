@@ -16,6 +16,7 @@ class ParseResult:
     pages_skipped: int = 0
     source_format: str = "md"
     parser_used: str = "docling"
+    page_plan: dict = field(default_factory=dict)
 
 
 class BaseParser(ABC):

@@ -9,11 +9,13 @@ from typing import Any, Literal
 
 import numpy as np
 
-from deltarag.config import DEFAULT_RERANK_CANDIDATES
+from deltarag.config import DEFAULT_RERANK_CANDIDATES, LabConfig
 from deltarag.engine.field_rescue import form_field_lexical_bonus
 from deltarag.engine.historical_ranking import apply_historical_prior
 from deltarag.engine.historical_refs import historical_cross_refs, snapshot_title
+from deltarag.engine.identifier_lookup import identifier, unique_exact, visible_document
 from deltarag.engine.model_usage import measure_model_call
+from deltarag.engine.search_memo import SearchMemo, memo_key
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
     ChunkRecord,
@@ -284,6 +286,7 @@ class TemporalRetrievalEngine:
         reranker: BaseReranker,
         rerank_candidates: int = DEFAULT_RERANK_CANDIDATES,
         rrf_visual_slot_reservation_no_rerank: bool = False,
+        lab: LabConfig | None = None,
     ) -> None:
         self.storage = storage
         self.cas = cas
@@ -292,17 +295,46 @@ class TemporalRetrievalEngine:
         self.rerank_candidates = rerank_candidates
         self.rrf_visual_slot_reservation_no_rerank = rrf_visual_slot_reservation_no_rerank
 
+        self.configure_lab(lab or LabConfig())
+
+    def configure_lab(self, lab: LabConfig) -> None:
+        self.lab = lab
+        self._memo = SearchMemo()
+
+    @staticmethod
+    def cache_scope(collection: CollectionInfo) -> tuple[str, str, str, str]:
+        return (
+            collection.tenant_id, collection.collection_id,
+            collection.embedding_profile_id, collection.rerank_profile_id,
+        )
+
     async def _embed_query_safe(
-        self, modal_query: ModalInput
+        self, modal_query: ModalInput, *, scope: tuple | None = None
     ) -> tuple[list[float] | None, float, str]:
         """Embed the query, reporting the failure reason instead of swallowing it."""
         t_emb = time.perf_counter()
         q_vec: list[float] | None = None
         error = ""
         try:
-            q_vec = await measure_model_call(
-                self.embedder.embed_query(modal_query), self.embedder, "search.embed", [modal_query]
-            )
+            async def embed():
+                return await measure_model_call(
+                    self.embedder.embed_query(modal_query), self.embedder, "search.embed", [modal_query]
+                )
+
+            if scope and self.lab.search_model_cache and not modal_query.image_bytes:
+                key = memo_key(scope, self.embedder, "query", [modal_query.text])
+
+                async def checked_embedding():
+                    vector = await embed()
+                    if len(vector) != self.embedder.dimensions or not all(
+                        math.isfinite(x) for x in vector
+                    ):
+                        raise ValueError("Invalid query embedding")
+                    return vector
+
+                q_vec = list(await self._memo.get(key, checked_embedding))
+            else:
+                q_vec = await embed()
         except Exception as exc:  # dense recall degrades to lexical recall
             error = f"{type(exc).__name__}: {exc}"[:240]
         return q_vec, round((time.perf_counter() - t_emb) * 1000.0, 2), error
@@ -619,13 +651,20 @@ class TemporalRetrievalEngine:
                 if ch.embed_status in {"PENDING", "FAILED"}:
                     e["fused"] += 0.85 / (rrf_k + rank)
 
+        # When both independent channels agree, reduce the outline's influence.
+        tree_scale = 1.0
+        if self.lab.adaptive_tree_weight and text_vec_hits and lex_hits:
+            dense, lexical = text_vec_hits[0][0], lex_hits[0][0]
+            if dense.chunk_id == lexical.chunk_id and dense.lineage_id == lexical.lineage_id:
+                tree_scale = 0.5
+
         # Inject bounded TOC supplementary recall chunks (rescues section-relevant chunks missed by direct recall)
         for ch in toc_recall_chunks:
             if ch.chunk_id not in merged:
                 e = _ensure(ch)
                 prior = toc_priors.get((ch.lineage_id, ch.section_path), 0.30)
-                e["tree_prior_score"] = prior
-                e["fused"] += (0.18 * prior) if fusion_mode == "potas" else (0.008 * prior)
+                e["tree_prior_score"] = prior * tree_scale
+                e["fused"] += tree_scale * prior * (0.18 if fusion_mode == "potas" else 0.008)
 
         # Apply Top-Down Soft Scoping Prior Boost (bounded non-exclusive, never hard-filters!)
         if toc_priors:
@@ -633,14 +672,14 @@ class TemporalRetrievalEngine:
                 ch: ChunkRecord = e["chunk"]
                 prior = toc_priors.get((ch.lineage_id, ch.section_path))
                 if prior is not None:
-                    e["tree_prior_score"] = prior
+                    e["tree_prior_score"] = prior * tree_scale
                     boost_scale = 0.12 if fusion_mode == "potas" else 0.004
-                    e["fused"] += boost_scale * prior
+                    e["fused"] += boost_scale * prior * tree_scale
 
         if temporal_mode == "point_in_time" and historical_tree_boost and eff_q_vec is not None:
             t_historical = time.perf_counter()
             await apply_historical_prior(
-                self.storage, collection.collection_id, eff_q_vec, merged, fusion_mode
+                self.storage, collection.collection_id, eff_q_vec, merged, fusion_mode, tree_scale=tree_scale
             )
             tree_prior_ms += round((time.perf_counter() - t_historical) * 1000.0, 2)
 
@@ -657,9 +696,13 @@ class TemporalRetrievalEngine:
         fusion_mode: FusionMode = "rrf",
         top_k: int,
         degradations: list[SearchDegradation] | None = None,
+        scope: tuple | None = None,
+        priority: dict[str, Any] | None = None,
     ) -> tuple[list[tuple[str, SearchHit]], float]:
         budget = max(top_k, self.rerank_candidates)
         candidates = self._reserve_visual_candidates(ranked, budget)
+        if priority is not None and all(e is not priority for e in candidates):
+            candidates = [priority, *candidates[:budget-1]]
         if modal_query.image_bytes and not self.reranker.supports_vision:
             # The reranker cannot look at the query image, so rank on text alone rather
             # than sending bytes it would silently ignore (or reject).
@@ -702,10 +745,20 @@ class TemporalRetrievalEngine:
                 )
 
             try:
-                rr_res = await measure_model_call(
-                    self.reranker.rerank(modal_query, doc_inputs, top_n=min(top_k, len(candidates))),
-                    self.reranker, "search.rerank", [modal_query, *doc_inputs],
-                )
+                top_n = min(top_k, len(candidates))
+
+                async def rerank():
+                    return await measure_model_call(
+                        self.reranker.rerank(modal_query, doc_inputs, top_n=top_n),
+                        self.reranker, "search.rerank", [modal_query, *doc_inputs],
+                    )
+
+                inputs = [modal_query, *doc_inputs]
+                if scope and self.lab.search_model_cache and not any(x.image_bytes for x in inputs):
+                    key = memo_key(scope, self.reranker, "rerank", [x.text for x in inputs], top_n)
+                    rr_res = await self._memo.get(key, rerank)
+                else:
+                    rr_res = await rerank()
                 final_entries = []
                 for r in rr_res:
                     if 0 <= r.index < len(candidates):
@@ -741,6 +794,12 @@ class TemporalRetrievalEngine:
             for ent in final_entries:
                 ent["rerank_score"] = None
                 ent["final_score"] = round(ent["fused"], 6)
+        if priority is not None:
+            priority.setdefault("rerank_score", None)
+            priority["final_score"] = max(
+                [entry["final_score"] for entry in final_entries] + [priority["fused"]]
+            )
+            final_entries = [priority, *(e for e in final_entries if e is not priority)][:top_k]
         rerank_ms = round((time.perf_counter() - t_rr) * 1000.0, 2)
 
         # 6. Fetch Cross-Refs + Evolution Chains, then run FINAL per-collection Visibility Guard
@@ -906,6 +965,8 @@ class TemporalRetrievalEngine:
         routed_snapshot: bool = False,
     ) -> SearchResponse:
         check_query(query)
+        scope = self.cache_scope(collection)
+        text_only = not image_bytes
         t_start = time.perf_counter()
         timings = SearchTimings()
         degradations: list[SearchDegradation] = []
@@ -922,19 +983,6 @@ class TemporalRetrievalEngine:
             )
             image_bytes = None
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
-        q_vec, timings.embed_ms, embed_error = (
-            query_embedding or await self._embed_query_safe(modal_query)
-        )
-        if q_vec is None and embed_error:
-            degradations.append(
-                SearchDegradation(
-                    code="query_embedding_failed",
-                    detail=(
-                        f"Query embedding failed ({embed_error}); dense and outline channels were "
-                        "skipped and only lexical recall ran."
-                    ),
-                )
-            )
         now = frozen_now or datetime.now(UTC)
         snapshot_valid = (at_time or now) if temporal_mode == "point_in_time" else now
         snapshot_tx = (at_tx_time or now) if temporal_mode == "point_in_time" else now
@@ -943,24 +991,81 @@ class TemporalRetrievalEngine:
         # valid/transaction intervals for both waves, including frozen latest requests.
         recall_mode = "point_in_time" if frozen else temporal_mode
 
-        ranked, timings.tree_prior_ms, timings.recall_ms = await self._recall_and_fuse_collection(
-            collection=collection,
-            query=query,
-            q_vec=q_vec,
-            temporal_mode=recall_mode,
-            fusion_mode=fusion_mode,
-            tree_boost_enabled=tree_boost_enabled,
-            historical_tree_boost=historical_tree_boost and temporal_mode == "point_in_time",
-            at_time=snapshot_valid if frozen else at_time,
-            at_tx_time=snapshot_tx if frozen else at_tx_time,
-            top_k=top_k,
-            lineage_ids=lineage_ids,
-            now=now,
-            skip_staged_activation=frozen_now is not None,
-            strict_lineage_scope=routed_snapshot,
-            degradations=degradations,
-            channels=channels,
+        lab = self.lab
+        identifier_key = identifier(query) if text_only and lab.exact_identifier_retrieval else None
+        document = None
+        exact = None
+        scoped = temporal_mode != "timeline_diff" and lineage_ids and len(lineage_ids) == 1
+        lookup_started = time.perf_counter()
+        checked_scope = bool(scoped and (identifier_key or lab.snapshot_citation_binding))
+        if checked_scope and lineage_ids:
+            if not frozen and temporal_mode == "latest":
+                await self.storage.activate_due_staged(now)
+            document = await visible_document(
+                self.storage, collection, lineage_ids[0].strip(), snapshot_valid, snapshot_tx,
+                strict=routed_snapshot, bind=lab.snapshot_citation_binding,
+            )
+            if identifier_key and document:
+                exact = unique_exact(identifier_key, document.facts)
+        lookup_ms = round((time.perf_counter() - lookup_started) * 1000, 2) if checked_scope else 0
+        bypass = bool(
+            exact and lab.exact_query_bypass and top_k == 1 and not structural_hop
+            and query_embedding is None and not routed_snapshot
         )
+        if bypass:
+            ranked = []
+            channels.tree = 1
+        else:
+            q_vec, timings.embed_ms, embed_error = (
+                query_embedding or await self._embed_query_safe(modal_query, scope=scope)
+            )
+            if q_vec is None and embed_error:
+                degradations.append(
+                    SearchDegradation(
+                        code="query_embedding_failed",
+                        detail=(
+                            f"Query embedding failed ({embed_error}); dense and outline channels were "
+                            "skipped and only lexical recall ran."
+                        ),
+                    )
+                )
+            ranked, timings.tree_prior_ms, timings.recall_ms = await self._recall_and_fuse_collection(
+                collection=collection,
+                query=query,
+                q_vec=q_vec,
+                temporal_mode=recall_mode,
+                fusion_mode=fusion_mode,
+                tree_boost_enabled=tree_boost_enabled,
+                historical_tree_boost=historical_tree_boost and temporal_mode == "point_in_time",
+                at_time=snapshot_valid if frozen else at_time,
+                at_tx_time=snapshot_tx if frozen else at_tx_time,
+                top_k=top_k,
+                lineage_ids=lineage_ids,
+                now=now,
+                skip_staged_activation=frozen_now is not None or checked_scope,
+                strict_lineage_scope=routed_snapshot,
+                degradations=degradations,
+                channels=channels,
+            )
+        timings.recall_ms += lookup_ms
+        match = "none"
+        priority = None
+        if exact:
+            priority = next((e for e in ranked if e["chunk"].chunk_id == exact.chunk_id), None)
+            if priority is not None:
+                match = "exact"
+            elif bypass or lab.structural_recall_rescue:
+                priority = {
+                    "chunk": exact, "collection_name": collection.name,
+                    "collection_id": collection.collection_id, "vector_score": None,
+                    "visual_score": None, "tree_prior_score": None, "bm25_score": None,
+                    "fused": 0.0,
+                }
+                match = "exact" if bypass else "rescued"
+            if priority is not None:
+                ranked = [priority, *(e for e in ranked if e is not priority)]
+        skip = bool(priority and lab.adaptive_reranking and latency_mode == "accurate"
+                    and self.reranker.provider_name != "none")
         if routed_snapshot:
             # Lineage titles are mutable metadata. The routed snapshot formats evidence
             # using immutable outline text (or the stable document identifier).
@@ -976,7 +1081,9 @@ class TemporalRetrievalEngine:
             ranked=ranked,
             modal_query=modal_query,
             temporal_mode=recall_mode,
-            latency_mode=latency_mode,
+            scope=scope if text_only else None,
+            priority=priority,
+            latency_mode="fast" if skip else latency_mode,
             fusion_mode=fusion_mode,
             top_k=top_k,
             degradations=degradations,
@@ -992,6 +1099,17 @@ class TemporalRetrievalEngine:
                 lineage_ids=lineage_ids,
                 max_hop2_chunks=max_hop2_chunks,
             )
+        if document and document.members:
+            for hit in hits:
+                bound = document.binding(hit.chunk)
+                if bound is not None:
+                    hit.chunk = hit.chunk.model_copy(update={
+                        "version": bound, "origin_version": hit.chunk.version,
+                    })
+                    hit.context_envelope = format_context_envelope(hit.chunk)
+        if lab.term_dependencies and temporal_mode != "timeline_diff":
+            from deltarag.engine.term_dependencies import annotate
+            await annotate(self.storage, hits, snapshot_valid, snapshot_tx)
         counts = await self.storage.embedding_readiness(collection.collection_id)
         readiness, readiness_notes = summarize_embedding_readiness(counts)
         degradations.extend(readiness_notes)
@@ -1011,6 +1129,9 @@ class TemporalRetrievalEngine:
         )
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         return SearchResponse(
+            identifier_match=match,
+            embedding_skipped_exact=bypass,
+            rerank_skipped_exact=skip,
             collection=collection.name,
             query=query,
             temporal_mode=temporal_mode,
@@ -1077,7 +1198,14 @@ class TemporalRetrievalEngine:
             )
             image_bytes = None
         modal_query = ModalInput(text=query, image_bytes=image_bytes)
-        q_vec, _, embed_error = await self._embed_query_safe(modal_query)
+        scope = None
+        if self.lab.search_model_cache and not image_bytes and not degradations:
+            scope = (
+                self.cache_scope(collections[0])
+                if len(collections) == 1
+                else tuple(sorted(self.cache_scope(col) for col in collections))
+            )
+        q_vec, _, embed_error = await self._embed_query_safe(modal_query, scope=scope)
         if q_vec is None and embed_error:
             degradations.append(
                 SearchDegradation(
@@ -1135,6 +1263,7 @@ class TemporalRetrievalEngine:
         global_pool.sort(key=lambda x: x["fused"], reverse=True)
         final_pairs, _ = await self._rerank_and_finalize(
             ranked=global_pool,
+            scope=scope,
             modal_query=modal_query,
             temporal_mode=temporal_mode,
             latency_mode=latency_mode,
@@ -1143,6 +1272,16 @@ class TemporalRetrievalEngine:
             degradations=degradations,
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if self.lab.term_dependencies and temporal_mode != "timeline_diff":
+            from deltarag.engine.term_dependencies import annotate
+
+            historical = temporal_mode == "point_in_time"
+            await annotate(
+                self.storage,
+                [h for _, h in final_pairs],
+                (at_time or now) if historical else now,
+                (at_tx_time or now) if historical else now,
+            )
         if health is not None:
             await self._fill_federated_health(
                 health, collections, degradations, channels, len(final_pairs)

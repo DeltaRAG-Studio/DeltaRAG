@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-12
+
+### Added
+
+- Enterprise workspace single sign-on (SSO) preview supports customer-managed OpenID Connect (OIDC) providers. Workspace administrators can configure the provider and invite new members. Existing accounts link explicitly. Enterprise sessions are scoped to their workspace. [Setup and recovery guide](docs/ENTERPRISE_OIDC.md)
+- Opt-in formal knowledge bases require published documents and an explicit, timezone-aware effective date on every write, including revisions. Studio exposes the publication controls when creating a knowledge base, uploading a file, or saving an edit.
+- Exp 10 adds verified snapshot citations with the original source version preserved, exact identifier ranking, structural recall recovery, adaptive reranking, adaptive outline weighting, and an embedding bypass for unique single-result queries. Ingestion can reuse eligible leaf text vectors for outline retrieval. Single-document chat and federated requests share the same retrieval policies. [Exp 10 runtime guide](docs/EXP10_RUNTIME.md)
+- Studio search adds a document selector, a single-result option, and explicit intent routing. Optional intent routing and bounded outline reranking can also run in chat. Routed REST requests can merge section and text evidence into one result list. [Retrieval and ingestion guide](docs/RETRIEVAL_RUNTIME.md)
+- Optional PDF ingestion estimates the cost of reusing pages versus reparsing the document and records the decision in the revision receipt. Optional terminology tracking records potentially affected reused chunks and attaches definitions from the same effective-time and recorded-time snapshot.
+- Optional PostgreSQL index maintenance tracks churn, coordinates concurrent rebuilds through a shared lock, and records outcomes. Platform administrators can inspect its status in Lab or through the API.
+
+### Changed
+
+- Search, chat, REST tools, and MCP inherit the platform fusion strategy when the caller omits it. Short-lived, scoped text embedding and reranking caches are enabled for new configurations. Explicit overrides are honored.
+- Manual PostgreSQL compaction requires a platform administrator because the active indexes are shared. The automated rebuild remains opt-in.
+- Open signup defaults to closed. First-admin setup and invitation-based onboarding remain available. Explicit signup policies survive restarts.
+- Supported Python versions are 3.11.5 through 3.13. CI adds optional-dependency checks and regression coverage for deployment plans and workspace isolation.
+
+### Fixed
+
+- Knowledge base names and aliases are resolved within the active workspace. Repeated creation and alternate selectors respect the same access controls. Existing legacy identifiers remain stable.
+- Document archive permission is separate from permanent deletion. Purges require the appropriate permissions and remain scoped to the active workspace. A tool key granted archive access cannot permanently delete documents.
+- Workspace removal revokes affected enterprise sessions and links. Invitation acceptance checks email verification. Bootstrap access to workspace content and blobs honors the listener and identity context, and pending passkey challenges are bounded.
+- Messaging channel credentials are encrypted at rest, with atomic migration and rotation. Callback denials are handled consistently. Git HTTP returns distinct responses for invalid requests, missing repositories, and unavailable service.
+- Chat attachment previews enforce per-workspace quotas, deduplicate stored previews, and reclaim space after the last reference is removed. Public conversation shares render external images as alt text and Mermaid diagrams as source.
+- Public health checks use sampled state and avoid live provider probes and storage scans. Concurrent administrator probes are coalesced.
+
+### Research
+
+- Exp 9 measures intent routing on 33 questions from 11 held-out PDFs, improving evidence hits from 12 to 18. Additional diagnostics cover definition changes, explicit acronyms, and false positives from wording-only edits. The content and citation score-fusion arm did not meet its non-inferiority threshold. [Intent routing](docs/EXP9_INTENT_CLOSEOUT_2026-12-12.md) · [Terminology holdout](docs/EXP9_TERM_HOLDOUT_2026-12-12.md)
+- Exp 10 closes independent AI review across 39 revision families with per-query evidence, three index rebuilds per provider, reranking cost estimates, and a targeted structural comparison. Product replay through the chat retrieval entry point matches the single-collection results for both providers, with 143/143 first-place hits and 0/162 citation version errors per provider. Human validation remains separate. [Research report](docs/EXP10_CLOSEOUT.md) · [Replay evidence](docs/RETRIEVAL_RUNTIME.md#验证记录)
+
 ## [0.3.2] - 2026-12-12
 
 ### Added
@@ -475,7 +507,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.0...v0.3.1
 [0.2.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.2.4...v0.2.5

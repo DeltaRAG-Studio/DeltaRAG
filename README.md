@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
-  <img src="https://img.shields.io/badge/python-3.11%20--%203.13-3776AB?style=flat-square" alt="Python 3.11-3.13" />
+  <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 License" />
@@ -124,6 +124,7 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 ## Key Features
 
 - **Exact Incremental Delta Diff**: Stage-0 PDF page-stream fast skip combined with BLAKE3 exact content hashing, perceptual visual hashing, and cross-version anchor alignment (`reused`, `shifted`, `inserted`, `expired`).
+- **Formal libraries (opt-in)**: Set `formal_only: true` at creation. Every write, including a revision of the same ID, requires `publication_status: "published"` and an explicit `valid_from` (include the time zone). Draft markers in titles, filenames or extractable cover text block the commit. This check does not authenticate the source. Keep drafts in a separate regular library; existing libraries, defaults and retrieval are unchanged.
 - **Three-Partition Bi-Temporal Isolation**: Strict separation between `chunks_active` (live), `chunks_staged` (scheduled future effective dates), and `chunks_history` (archived versions) supporting `latest`, `point_in_time`, and `timeline_diff` retrieval modes.
 - **Knowledge-base interoperability**: export a knowledge base as an OKF v0.3 bundle (Markdown + YAML frontmatter, Git-native) and import one back, plus NLWeb `/ask` and OpenAI vector-store search shapes for compatible clients.
 - **Usage and benchmarks**: `/usage` attributes token spend to source, model and member (exact when the provider reports it, otherwise explicitly estimated); `/benchmark` runs BEIR-protocol evaluation on built-in and public datasets, replays each query, and compares full runs with LlamaIndex, Haystack or published BEIR baselines.
@@ -139,6 +140,7 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 - **Multi-Tenant RBAC, Optional PostgreSQL RLS & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), optional 19-table PostgreSQL Row-Level Security (`DELTARAG_POSTGRES_RLS_ENABLED=true`, [RLS design](docs/POSTGRES_RLS_DESIGN.md)), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
 - **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
 - **MCP Ecosystem**: Built-in 10-tool MCP server (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
+- **Enterprise workspace SSO (Preview)**: Add optional OIDC login with a customer-managed identity provider. Existing accounts link explicitly; new accounts require an invitation. [Set up enterprise SSO](docs/ENTERPRISE_OIDC.md)
 - **Document connectors**: Bring documents into a knowledge base from GitHub, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Select files or folders and optionally follow source revisions. [Configure connectors](docs/CONNECTORS.md)
 - **Chat attachments and WeChat**: Use images and documents as query inputs in Studio chat and [Streamable HTTP MCP](docs/MCP_READONLY_QUERY.md). Link your own WeChat account with a QR code under **Settings → IM Channels**, then send a direct text message to search the selected knowledge base. Re-scan to migrate a channel that was previously configured with a token.
 
@@ -151,7 +153,7 @@ Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted 
 ### Start on this machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.2/deltarag-0.3.2-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.3/deltarag-0.3.3-py3-none-any.whl"
 deltarag
 ```
 

@@ -14,6 +14,7 @@ import {
   DialogTitle,
   Input,
 } from "@/components/ui/primitives";
+import { Switch } from "@/components/ui/Switch";
 import { useI18n } from "@/i18n";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -39,6 +40,7 @@ export function CreateKnowledgeBaseDialog({
   const [embeddingProfileId, setEmbeddingProfileId] = useState("");
   const [rerankProfileId, setRerankProfileId] = useState("");
   const [embeddingDim, setEmbeddingDim] = useState<number | null>(null);
+  const [formalOnly, setFormalOnly] = useState(false);
   const [requiresVision, setRequiresVision] = useState(false);
   const visionTouchedRef = useRef(false);
 
@@ -69,6 +71,7 @@ export function CreateKnowledgeBaseDialog({
     if (!open) return;
     visionTouchedRef.current = false;
     setName("");
+    setFormalOnly(false);
     setDescription("");
     setEmbeddingProfileId("");
     setRerankProfileId("");
@@ -90,6 +93,7 @@ export function CreateKnowledgeBaseDialog({
         rerank_profile_id: rerankProfileId || undefined,
         embedding_dim: embeddingDim ?? undefined,
         requires_vision: requiresVision,
+        formal_only: formalOnly,
       }),
     onSuccess: (col) => {
       qc.invalidateQueries({ queryKey: ["collections"] });
@@ -132,6 +136,14 @@ export function CreateKnowledgeBaseDialog({
               />
             </label>
           </div>
+
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-hairline p-3">
+            <span className="flex-1 text-xs font-medium">
+              {t("kb.formalOnly")}
+              <span className="mt-1 block font-normal text-fg-secondary">{t("kb.formalHint")}</span>
+            </span>
+            <Switch checked={formalOnly} onChange={(e) => setFormalOnly(e.target.checked)} />
+          </label>
 
           {canSelectModels && (
             <KnowledgeBaseModelFields

@@ -16,6 +16,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_matrix
 
+from deltarag.config import LabConfig
 from deltarag.engine.hasher import (
     compute_embed_cache_key,
     compute_phash,
@@ -28,6 +29,7 @@ from deltarag.engine.model_usage import (
     measure_model_call,
     model_usage_scope,
 )
+from deltarag.engine.publication import check_cover, check_publication
 from deltarag.engine.toc_semantics import build_toc_node_vectors
 from deltarag.engine.usage import UsageRecorder
 from deltarag.models import (
@@ -41,6 +43,7 @@ from deltarag.models import (
     DiffSummary,
     LineageEdge,
     ParsedUnit,
+    PublicationStatus,
     StageTimings,
     TocNode,
     TocNodeVector,
@@ -151,11 +154,17 @@ class DeltaDiffEngine:
         parser: BaseParser,
         embedder: BaseEmbedder,
         churn_threshold: float = 0.25,
+        reuse_leaf_vectors: bool = False,
+        lab: LabConfig | None = None,
+        page_costs: tuple[float, float, float] = (20, 0.5, 2),
     ) -> None:
         self.storage = storage
         self.cas = cas
         self.parser = parser
         self.embedder = embedder
+        self.lab = lab or LabConfig()
+        self.page_costs = page_costs
+        self.reuse_leaf_vectors = reuse_leaf_vectors
         self.churn_threshold = churn_threshold
         self._bg_tasks: set[asyncio.Task] = set()
         self._toc_lock: asyncio.Lock = asyncio.Lock()
@@ -788,27 +797,6 @@ class DeltaDiffEngine:
             )
         for tjob in toc_jobs:
             with tenant_scope(tjob["usage_tenant_id"] or "default"):
-                open_chunks = await self.storage.count_open_chunk_jobs(
-                    tjob["lineage_id"], tjob["version"]
-                )
-                # A concurrently running micro-batch may still hold its lease; wait briefly
-                # so immediate callers (and tests) observe a fully backfilled TOC.
-                for _ in range(4):
-                    if open_chunks == 0:
-                        break
-                    await asyncio.sleep(0.05)
-                    open_chunks = await self.storage.count_open_chunk_jobs(
-                        tjob["lineage_id"], tjob["version"]
-                    )
-                if open_chunks > 0:
-                    await self.storage.fail_embedding_job(
-                        tjob["job_id"],
-                        tjob["lease_token"],
-                        error="Waiting for pending chunk embeddings.",
-                        next_retry_at=datetime.now(UTC) + timedelta(seconds=0.25),
-                        permanent=False,
-                    )
-                    continue
                 try:
                     doc_ver = await self.storage.get_version(tjob["lineage_id"], tjob["version"])
                     if not doc_ver or not doc_ver.toc_tree:
@@ -832,6 +820,7 @@ class DeltaDiffEngine:
                             embedder=self.embedder,
                             storage=self.storage,
                             model_fingerprint=model_fp,
+                            reuse_leaf_vectors=self.reuse_leaf_vectors,
                             count_embedded_items=item_counts.append,
                         )
                     if toc_vecs:
@@ -877,9 +866,18 @@ class DeltaDiffEngine:
         if path.suffix.lower() in {".md", ".markdown", ".txt"}:
             text = path.read_text(encoding="utf-8", errors="ignore")
             return self.parser.parse_text(text, title=title, source_format=path.suffix[1:].lower()), text
-        return self.parser.parse_file(
-            path, title=title, prev_page_fingerprints=fingerprints, prev_active_chunks=previous,
-        ), None
+        from deltarag.parsers.page_cost import cost_policy
+
+        token = cost_policy.set(self.page_costs if self.lab.cost_aware_ingest else None)
+        try:
+            return self.parser.parse_file(
+                path,
+                title=title,
+                prev_page_fingerprints=fingerprints,
+                prev_active_chunks=previous,
+            ), None
+        finally:
+            cost_policy.reset(token)
 
     async def _parse_queued_file(
         self, commit: IngestCommit, path: Path, title: str,
@@ -915,11 +913,17 @@ class DeltaDiffEngine:
         text_content: str | None = None,
         source_format: str = "md",
         parsed_override: ParseResult | None = None,
+        publication_status: PublicationStatus | None = None,
+        source_filename: str | None = None,
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
         ingest_lease: IngestLease | None = None,
     ) -> DiffReceipt:
+        check_publication(
+            collection, publication_status, valid_from, title, source_filename or "",
+            file_path.name if file_path else "",
+        )
         if collection.embedding_dim != self.embedder.dimensions:
             raise ValueError(
                 f"Embedding dimension mismatch: collection '{collection.name}' requires "
@@ -1035,6 +1039,9 @@ class DeltaDiffEngine:
             )
         else:
             raise ValueError("Either file_path, text_content, or parsed_override must be provided.")
+
+        if collection.formal_only:
+            check_cover(parsed, text_content)
 
         # Defensive invariant: guarantee every ParsedUnit carries a valid BLAKE3 exact_hash
         # so custom parsers or `parsed_override` callers can never collide on empty cache keys.
@@ -1582,6 +1589,7 @@ class DeltaDiffEngine:
                 embedder=self.embedder,
                 storage=self.storage,
                 model_fingerprint=model_fp,
+                reuse_leaf_vectors=self.reuse_leaf_vectors,
                 count_embedded_items=item_counts.append,
             )
 
@@ -1621,7 +1629,14 @@ class DeltaDiffEngine:
         # Stage 5: Atomic Three-Partition Bi-Temporal Commit with Optimistic Concurrency Guard
         t_commit = time.perf_counter()
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
+        from deltarag.engine.term_dependencies import refresh
+
         summary = DiffSummary(
+            page_plan=parsed.page_plan,
+            term_refresh=refresh(overlapping_facts, version_snapshot_chunks)
+            if self.lab.term_dependencies
+            else {},
+            publication_status="published" if collection.formal_only else None,
             reused=reused_total,
             shifted=len(shifted_pairs),
             inserted=len(inserted_units),

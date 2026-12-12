@@ -1,0 +1,617 @@
+{
+  "schema_version": 1,
+  "formal_truth": false,
+  "fixture_sha256": "3a2dc639f403343137577c3c40e0ae35936dc5bc573dd8400d3cf7121a78450c",
+  "scoring_unit": "case × annotated current row with a byte-identical prior body input",
+  "embedding_model_calls": 0,
+  "cases": [
+    {
+      "id": "ich-unchanged-risk-acceptance",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "risk acceptance",
+      "revision": "published",
+      "definition": {
+        "old": {
+          "order": 184,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "a2dd06e3c79d862f1f5507a3569fe23284e04fa79a163bd620179690fdf1b19a"
+        },
+        "new": {
+          "order": 185,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "a2dd06e3c79d862f1f5507a3569fe23284e04fa79a163bd620179690fdf1b19a"
+        },
+        "old_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+        "new_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+        "fingerprint_changed": false,
+        "annotated_meaning_changed": false,
+        "body_input_changed": false
+      },
+      "counts": {
+        "current_rows": 348,
+        "reusable_body_rows": 339,
+        "reusable_mentions": 4,
+        "audited_reusable_rows": 5,
+        "audited_positive_rows": 0,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 0,
+        "dependency_true_positive": 0,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 0,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 96,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "67b5f585eb7107bc596ea819c00b32f6af537a4aa86eebdc7522b73704cea441",
+          "prior_matching_orders": [
+            95
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The flowchart step refers to an unchanged definition."
+        },
+        {
+          "order": 113,
+          "page": 9,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.4. Risk Control",
+          "exact_hash": "fd2cc065b734c06d8c56ffe468eba46cdbd20a353d1cdc341a05f34bd5b0f9bb",
+          "prior_matching_orders": [
+            112
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "Accepting risks remains within the unchanged policy."
+        },
+        {
+          "order": 114,
+          "page": 9,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.4. Risk Control",
+          "exact_hash": "3081bafa9152c5630ef9144ad2c847d1f76ae8b51769b4194a0b1e4f81e0238a",
+          "prior_matching_orders": [
+            113
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The risk acceptance explanation remains within the unchanged policy."
+        },
+        {
+          "order": 118,
+          "page": 10,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.5. Risk Communication",
+          "exact_hash": "dfa6c2927640278c39b2e5ed5ee3982fe95ced0e2b4b9635ddb96786d3cc0bb1",
+          "prior_matching_orders": [
+            117
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The communication exception refers to an unchanged definition."
+        },
+        {
+          "order": 119,
+          "page": 10,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.6. Risk Review",
+          "exact_hash": "1699d099ebe238b2c12739154da19ca2d412684819e986b03667efbcfcb12407",
+          "prior_matching_orders": [
+            118
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The review trigger refers to an unchanged definition."
+        }
+      ]
+    },
+    {
+      "id": "ich-controlled-risk-acceptance",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "risk acceptance",
+      "revision": "controlled_replacement",
+      "definition": {
+        "old": {
+          "order": 184,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "a2dd06e3c79d862f1f5507a3569fe23284e04fa79a163bd620179690fdf1b19a"
+        },
+        "new": {
+          "order": 185,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "a2dd06e3c79d862f1f5507a3569fe23284e04fa79a163bd620179690fdf1b19a"
+        },
+        "old_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+        "new_fingerprint": "3a62903e3f5ea6c248641b137389de9e4491b2b1be82acbd478be271fbfdfc6b",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "counts": {
+        "current_rows": 348,
+        "reusable_body_rows": 338,
+        "reusable_mentions": 4,
+        "audited_reusable_rows": 7,
+        "audited_positive_rows": 5,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 5,
+        "dependency_true_positive": 4,
+        "dependency_false_positive": 0,
+        "dependency_missed": 1,
+        "dependency_metadata_refreshes": 4,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 87,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "0bf5a448da3d6b9376dca8cac350abf43464c14e354dd38635a5fb968dcd72fc",
+          "prior_matching_orders": [
+            86
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "Risk assessment is a different flowchart step."
+        },
+        {
+          "order": 93,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "95fb42156494ad409048f2fb3cace1d2b353f31444963a7c71204f556dced783",
+          "prior_matching_orders": [
+            92
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The general risk control label does not assert who accepts risk."
+        },
+        {
+          "order": 96,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "67b5f585eb7107bc596ea819c00b32f6af537a4aa86eebdc7522b73704cea441",
+          "prior_matching_orders": [
+            95
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "3a62903e3f5ea6c248641b137389de9e4491b2b1be82acbd478be271fbfdfc6b",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The flowchart step points to the redefined decision."
+        },
+        {
+          "order": 113,
+          "page": 9,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.4. Risk Control",
+          "exact_hash": "fd2cc065b734c06d8c56ffe468eba46cdbd20a353d1cdc341a05f34bd5b0f9bb",
+          "prior_matching_orders": [
+            112
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": true,
+          "annotation": "The description includes accepting risks without using the noun phrase."
+        },
+        {
+          "order": 114,
+          "page": 9,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.4. Risk Control",
+          "exact_hash": "3081bafa9152c5630ef9144ad2c847d1f76ae8b51769b4194a0b1e4f81e0238a",
+          "prior_matching_orders": [
+            113
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "3a62903e3f5ea6c248641b137389de9e4491b2b1be82acbd478be271fbfdfc6b",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The paragraph explains the redefined decision."
+        },
+        {
+          "order": 118,
+          "page": 10,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.5. Risk Communication",
+          "exact_hash": "dfa6c2927640278c39b2e5ed5ee3982fe95ced0e2b4b9635ddb96786d3cc0bb1",
+          "prior_matching_orders": [
+            117
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "3a62903e3f5ea6c248641b137389de9e4491b2b1be82acbd478be271fbfdfc6b",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The communication exception applies to each instance of the redefined decision."
+        },
+        {
+          "order": 119,
+          "page": 10,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.6. Risk Review",
+          "exact_hash": "1699d099ebe238b2c12739154da19ca2d412684819e986b03667efbcfcb12407",
+          "prior_matching_orders": [
+            118
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "936f5784a8d06c965121c94b697a2cc2158997bd074bb23cbc58ba8f98e96b0e",
+          "current_dependency_fingerprint": "3a62903e3f5ea6c248641b137389de9e4491b2b1be82acbd478be271fbfdfc6b",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The review trigger explicitly includes prior acceptance decisions."
+        }
+      ]
+    },
+    {
+      "id": "ich-controlled-hazard-identification",
+      "family": "ich-q9-r1-corrigenda",
+      "term": "hazard identification",
+      "revision": "controlled_replacement",
+      "definition": {
+        "old": {
+          "order": 170,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "0255accb09d9b0b3cdd625d602b265e9b5b98a4b8599d15f49da8da7233c5af0"
+        },
+        "new": {
+          "order": 171,
+          "page": 16,
+          "section_path": "7. DEFINITIONS",
+          "exact_hash": "0255accb09d9b0b3cdd625d602b265e9b5b98a4b8599d15f49da8da7233c5af0"
+        },
+        "old_fingerprint": "961df21a79caae981899cdbafbdcc0ae36fce9f43d11e9631f682d7292453bd2",
+        "new_fingerprint": "cb54ff55ca43f64fb857aabec83e7e851d23bd06b7a567cf17104656ad40b4f0",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "counts": {
+        "current_rows": 348,
+        "reusable_body_rows": 338,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 5,
+        "audited_positive_rows": 3,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 3,
+        "dependency_true_positive": 2,
+        "dependency_false_positive": 0,
+        "dependency_missed": 1,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 88,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "0d1cb914cd2937953ee423a249cc86b6232d8d072d5d92bba26366dd53e544d1",
+          "prior_matching_orders": [
+            87
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "961df21a79caae981899cdbafbdcc0ae36fce9f43d11e9631f682d7292453bd2",
+          "current_dependency_fingerprint": "cb54ff55ca43f64fb857aabec83e7e851d23bd06b7a567cf17104656ad40b4f0",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The flowchart step points to the redefined activity."
+        },
+        {
+          "order": 89,
+          "page": 7,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS",
+          "exact_hash": "5595d5939578067ca3694e018738024756ec0699b7735929277ab8d1829d2f6f",
+          "prior_matching_orders": [
+            88
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "Risk analysis is a different flowchart step."
+        },
+        {
+          "order": 107,
+          "page": 8,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.3. Risk Assessment",
+          "exact_hash": "7d305bf957c472033765fa2368093bd9997aaf7521d8ec3afe838ab12df8c53d",
+          "prior_matching_orders": [
+            106
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": true,
+          "annotation": "The paragraph explicitly refers to identification of hazards as defined below."
+        },
+        {
+          "order": 108,
+          "page": 8,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.3. Risk Assessment",
+          "exact_hash": "162612ebd3da9d18f2580e4f5ee0d421391c12aecf1a26eab282344e92d55cbb",
+          "prior_matching_orders": [
+            107
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "961df21a79caae981899cdbafbdcc0ae36fce9f43d11e9631f682d7292453bd2",
+          "current_dependency_fingerprint": "cb54ff55ca43f64fb857aabec83e7e851d23bd06b7a567cf17104656ad40b4f0",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The paragraph explains the redefined activity."
+        },
+        {
+          "order": 112,
+          "page": 9,
+          "section_path": "4. GENERAL QUALITY RISK MANAGEMENT PROCESS > 4.3. Risk Assessment",
+          "exact_hash": "4402a9471d5c585205015e6114257837a888da4f02592421df42c7c1586b3756",
+          "prior_matching_orders": [
+            111
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": null,
+          "refresh_dependency_metadata": false,
+          "expected_change": false,
+          "annotation": "The scoring paragraph describes estimation and says nothing about closing hazard identification."
+        }
+      ]
+    },
+    {
+      "id": "nist-revised-authenticator",
+      "family": "nist-sp800-63-digital-identity",
+      "term": "authenticator",
+      "revision": "published",
+      "definition": {
+        "old": {
+          "order": 832,
+          "page": 55,
+          "section_path": "Appendix A—Definitions and Abbreviations",
+          "exact_hash": "c35f6763269e6f42c2e3f70b4b7ca565365b6b86e517778c82f12e5e196b5acc"
+        },
+        "new": {
+          "order": 1262,
+          "page": 76,
+          "section_path": "Appendix B.\nGlossary",
+          "exact_hash": "9623e6052d1a5a366e0a257fdf1d022f68b0706033549c9eaf3cbde8ae30be4f"
+        },
+        "old_fingerprint": "43b52d0c594ce0fcf4d7e231cbf9be636fc67d5670399e3722b9ecb713987762",
+        "new_fingerprint": "082ac8fc728ee44a4a03895c908dd02fe07b1e000fa308eca1b115121b1d9b15",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "counts": {
+        "current_rows": 1645,
+        "reusable_body_rows": 242,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 2,
+        "audited_non_reusable_rows": 1,
+        "body_only_missed": 2,
+        "dependency_true_positive": 2,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 1248,
+          "page": 75,
+          "section_path": "Appendix B.\nGlossary",
+          "exact_hash": "cea98435b44474673b3525e46beaecea3d2edf3949377642dfdd8608d9972a51",
+          "prior_matching_orders": [
+            817
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "43b52d0c594ce0fcf4d7e231cbf9be636fc67d5670399e3722b9ecb713987762",
+          "current_dependency_fingerprint": "082ac8fc728ee44a4a03895c908dd02fe07b1e000fa308eca1b115121b1d9b15",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The factor entry interprets what an authenticator has under the current definition."
+        },
+        {
+          "order": 1475,
+          "page": 86,
+          "section_path": "Appendix B.\nGlossary",
+          "exact_hash": "238662a54580c413d4ab0d4b5863b37812be12fc19407f00110d92f20760ac7a",
+          "prior_matching_orders": [
+            1025
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "43b52d0c594ce0fcf4d7e231cbf9be636fc67d5670399e3722b9ecb713987762",
+          "current_dependency_fingerprint": "082ac8fc728ee44a4a03895c908dd02fe07b1e000fa308eca1b115121b1d9b15",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The possession and control entry relies on the current definition."
+        },
+        {
+          "order": 1607,
+          "page": 93,
+          "section_path": "3. Compute a shared secret during a key-agreement transaction.",
+          "exact_hash": "933466c895b68f0410ca8ad9edfb531a757ba74042d9fd25439d5b04ee351e3e",
+          "prior_matching_orders": [],
+          "body_reusable": false,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": null,
+          "current_dependency_fingerprint": "082ac8fc728ee44a4a03895c908dd02fe07b1e000fa308eca1b115121b1d9b15",
+          "refresh_dependency_metadata": false,
+          "expected_change": true,
+          "annotation": "The token entry explicitly delegates its definition. Capitalization differs across editions."
+        }
+      ]
+    },
+    {
+      "id": "nist-editorial-federation",
+      "family": "nist-sp800-63-digital-identity",
+      "term": "federation",
+      "revision": "published",
+      "definition": {
+        "old": {
+          "order": 927,
+          "page": 59,
+          "section_path": "Appendix A—Definitions and Abbreviations",
+          "exact_hash": "66ff4912c18bf5a384d9f501f250ef365d1ebcf4cbda9876bd8cd79f1173486e"
+        },
+        "new": {
+          "order": 1365,
+          "page": 81,
+          "section_path": "Appendix B.\nGlossary",
+          "exact_hash": "f99efdb2e7e191d4a54521b3d4ef86bbf4cac0ee201e5d53f70cfe38a3a19fba"
+        },
+        "old_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+        "new_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": false,
+        "body_input_changed": true
+      },
+      "counts": {
+        "current_rows": 1645,
+        "reusable_body_rows": 242,
+        "reusable_mentions": 5,
+        "audited_reusable_rows": 5,
+        "audited_positive_rows": 0,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 0,
+        "dependency_true_positive": 0,
+        "dependency_false_positive": 5,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 5,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 383,
+          "page": 27,
+          "section_path": "2.\nDigital Identity Model > 2.5.\nExamples of Digital Identity Models > 2.5.2.\nFederated Digital Identity Model With General-Purpose IdP",
+          "exact_hash": "f23e9b9c6acfb588c070f98c5c604e113401c1981222e6d993656f2f509921d2",
+          "prior_matching_orders": [
+            926
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+          "current_dependency_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "An unchanged diagram label. The inserted words 'for the' do not change the meaning."
+        },
+        {
+          "order": 386,
+          "page": 27,
+          "section_path": "2.\nDigital Identity Model > 2.5.\nExamples of Digital Identity Models > 2.5.2.\nFederated Digital Identity Model With General-Purpose IdP",
+          "exact_hash": "f23e9b9c6acfb588c070f98c5c604e113401c1981222e6d993656f2f509921d2",
+          "prior_matching_orders": [
+            926
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+          "current_dependency_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "An unchanged diagram label."
+        },
+        {
+          "order": 439,
+          "page": 29,
+          "section_path": "2.\nDigital Identity Model > 2.5.\nExamples of Digital Identity Models > 2.5.3.\nFederated Digital Identity Model with Subscriber-Controlled Wallet",
+          "exact_hash": "f23e9b9c6acfb588c070f98c5c604e113401c1981222e6d993656f2f509921d2",
+          "prior_matching_orders": [
+            926
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+          "current_dependency_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "An unchanged diagram label."
+        },
+        {
+          "order": 440,
+          "page": 29,
+          "section_path": "2.\nDigital Identity Model > 2.5.\nExamples of Digital Identity Models > 2.5.3.\nFederated Digital Identity Model with Subscriber-Controlled Wallet",
+          "exact_hash": "f23e9b9c6acfb588c070f98c5c604e113401c1981222e6d993656f2f509921d2",
+          "prior_matching_orders": [
+            926
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+          "current_dependency_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "An unchanged diagram label."
+        },
+        {
+          "order": 1076,
+          "page": 67,
+          "section_path": "Appendix A.\nList of Symbols, Abbreviations, and Acronyms",
+          "exact_hash": "7c30bc5bc80e00ef0c9d57a4f9b622c35f359f702d41216a71291cfeecf736ed",
+          "prior_matching_orders": [
+            505
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c80b164d4820ef8dcee3ddb7be85fc037a1292b6281882ea32384cacb0f0b7ac",
+          "current_dependency_fingerprint": "0bcbffa1539e596f492443d7da785248df6d8b16200eaac6001ee82ccbb07e1e",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "The assurance level label has no dependency change from the editorial revision."
+        }
+      ]
+    }
+  ]
+}

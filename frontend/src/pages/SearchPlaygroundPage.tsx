@@ -149,6 +149,11 @@ function SearchResultCard({
         </pre>
       ) : (
         <div className="space-y-3">
+          {hit.definitions?.map((item) => (
+            <p key={item.chunk_id + item.term} className="text-xs text-fg-secondary">
+              <strong>{item.term}</strong> · {item.definition} ({item.section_path} · v{item.version})
+            </p>
+          ))}
           {hit.chunk.modality === "visual_region" && hit.chunk.blob_uri && (
             <VisualRegionCanvas
               currentUri={hit.chunk.blob_uri}
@@ -214,7 +219,8 @@ export function SearchPlaygroundPage() {
   const [query, setQuery] = useState("");
   const [temporalMode, setTemporalMode] = useState<SearchTemporalMode>("latest");
   const [latencyMode, setLatencyMode] = useState<SearchLatencyMode>("accurate");
-  const [fusionMode, setFusionMode] = useState<FusionMode>("potas");
+  const [fusionMode, setFusionMode] = useState<FusionMode>();
+  const [intentRouting, setIntentRouting] = useState(false);
   const [treeBoost, setTreeBoost] = useState(true);
   const [outlineRerank, setOutlineRerank] = useState(false);
   const [diffDocument, setDiffDocument] = useState("");
@@ -234,8 +240,9 @@ export function SearchPlaygroundPage() {
   const { data: documents = [] } = useQuery({
     queryKey: ["search-diff-documents", activeCollection],
     queryFn: () => api.listDocuments(activeCollection, false),
-    enabled: temporalMode === "timeline_diff",
+    enabled: Boolean(activeCollection) && !queryImage,
   });
+  const scopedDocument = documents.find((doc) => doc.lineage_id === diffDocument);
   const selectedDiffDocument = documents.find((doc) => doc.lineage_id === diffDocument && doc.current_version > 1);
   const canSearch = Boolean(query.trim() || queryImage || (temporalMode === "timeline_diff" && selectedDiffDocument));
 
@@ -259,11 +266,13 @@ export function SearchPlaygroundPage() {
         top_k: topK,
       };
       const diff = mode === "timeline_diff" && selectedDiffDocument;
-      if (!queryImage && (diff || (outlineRerank && mode !== "timeline_diff"))) {
+      if (!queryImage && (diff || ((outlineRerank || intentRouting) && mode !== "timeline_diff"))) {
         const routed = await api.retrieve(activeCollection, {
           ...request,
-          lineage_id: diff ? selectedDiffDocument.lineage_id : undefined,
-          outline_rerank: !diff && outlineRerank,
+          lineage_id: diff ? selectedDiffDocument.lineage_id : scopedDocument?.lineage_id,
+          intent_routing: !diff && intentRouting,
+          merge_evidence: !diff,
+          outline_rerank: !diff && outlineRerank ? true : undefined,
         });
         const search: SearchResponse = routed.search ?? {
           collection: activeCollection,
@@ -281,7 +290,7 @@ export function SearchPlaygroundPage() {
           outline_rerank: routed.outline_rerank,
         };
       }
-      return api.search(activeCollection, { ...request, image: queryImage });
+      return api.search(activeCollection, { ...request, image: queryImage, lineage_ids: !queryImage && scopedDocument && mode !== "timeline_diff" ? [scopedDocument.lineage_id] : undefined });
     },
     onSuccess: (res) => setResult(res),
     onError: (err: Error) => toast.error(err.message),
@@ -447,6 +456,10 @@ export function SearchPlaygroundPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex rounded-md border border-hairline bg-sidebar p-0.5 text-[11px]">
+              <button type="button" onClick={() => setFusionMode(undefined)}
+                className={cn("rounded px-2 py-1 font-medium", !fusionMode && "bg-card text-fg shadow-2xs")}>
+                {t("lab.platformDefault")}
+              </button>
               <button
                 type="button"
                 onClick={() => setFusionMode("potas")}
@@ -477,6 +490,12 @@ export function SearchPlaygroundPage() {
               />
               <span>{t("search.tocBoost")}</span>
             </label>
+            {temporalMode !== "timeline_diff" && !queryImage && (
+              <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary">
+                <Switch size="sm" checked={intentRouting} onChange={(e) => setIntentRouting(e.target.checked)} />
+                <span>{t("lab.intent_routing_default")}</span>
+              </label>
+            )}
             {temporalMode !== "timeline_diff" && !queryImage && (
               <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary">
                 <Switch size="sm" checked={outlineRerank} onChange={(e) => setOutlineRerank(e.target.checked)} />
@@ -514,23 +533,23 @@ export function SearchPlaygroundPage() {
                 size="sm"
                 value={String(topK)}
                 onValueChange={(next) => setTopK(Number(next))}
-                options={[3, 5, 8, 10].map((k) => ({ value: String(k), label: String(k) }))}
+                options={[1, 3, 5, 8, 10].map((k) => ({ value: String(k), label: String(k) }))}
               />
             </label>
           </div>
         </div>
 
-        {temporalMode === "timeline_diff" && !queryImage && (
+        {!queryImage && (
           <label className="flex flex-wrap items-center gap-2 text-xs text-fg-secondary">
-            {t("search.diffDocument")}
+            {t(temporalMode === "timeline_diff" ? "search.diffDocument" : "lab.documentScope")}
             <OptionSelect
               className="w-full sm:w-72"
               size="sm"
-              value={selectedDiffDocument?.lineage_id ?? "all"}
+              value={(temporalMode === "timeline_diff" ? selectedDiffDocument : scopedDocument)?.lineage_id ?? "all"}
               onValueChange={(value) => setDiffDocument(value === "all" ? "" : value)}
               options={[
                 { value: "all", label: t("search.diffAllDocuments") },
-                ...documents.filter((doc) => doc.current_version > 1).map((doc) => ({
+                ...documents.filter((doc) => temporalMode !== "timeline_diff" || doc.current_version > 1).map((doc) => ({
                   value: doc.lineage_id, label: doc.title || doc.external_id,
                 })),
               ]}
@@ -623,7 +642,7 @@ export function SearchPlaygroundPage() {
         query={result?.query ?? query}
         hasImage={Boolean(queryImage)}
         temporalMode={result?.temporal_mode ?? temporalMode}
-        fusionMode={result?.fusion_mode ?? fusionMode}
+        fusionMode={result?.fusion_mode ?? fusionMode ?? "potas"}
         treeBoost={result?.tree_boost_enabled ?? treeBoost}
         isSearching={searchMutation.isPending}
         result={result}

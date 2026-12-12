@@ -26,7 +26,7 @@ class ToolSearch(BaseModel):
     top_k: int = Field(default=5, ge=1, le=50)
     temporal_mode: SearchTemporalMode = "latest"
     latency_mode: SearchLatencyMode = "accurate"
-    fusion_mode: FusionMode = "rrf"
+    fusion_mode: FusionMode | None = None
     tree_boost: bool = True
     historical_tree_boost: bool | None = None
     at_time: datetime | None = None
@@ -71,6 +71,7 @@ def _hits_payload(pairs: list[tuple[str, Any]]) -> list[dict[str, Any]]:
             "modality": hit.chunk.modality,
             "score": hit.final_score,
             "text": hit.chunk.text_content[:1200],
+            **({"definitions": [item.model_dump() for item in hit.definitions]} if hit.definitions else {}),
             "blob_uri": hit.chunk.blob_uri,
             "cross_refs": [ref.model_dump() for ref in hit.cross_refs],
         }

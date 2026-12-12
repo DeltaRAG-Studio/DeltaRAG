@@ -1,9 +1,9 @@
 [project]
 name = "deltarag"
-version = "0.3.2"
+version = "0.3.3"
 description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.11.5,<3.14"
 license = { text = "Apache-2.0" }
 dependencies = [
     "fastapi>=0.165.1",
@@ -23,7 +23,7 @@ dependencies = [
     "mcp>=1.3.0",
     "aiosqlite>=0.20.0",
     "cryptography>=44.0.0",
-    "PyJWT>=2.13.0,<3",
+    "PyJWT[crypto]>=2.15.1,<3",
     "qrcode>=8,<9",
     "dulwich>=0.22.0,<2",
 ]

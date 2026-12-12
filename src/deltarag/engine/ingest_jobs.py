@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING, Any, BinaryIO
 from uuid import uuid4
 
 from deltarag.engine.model_usage import model_usage_scope
+from deltarag.engine.publication import check_publication
 from deltarag.models import (
     CollectionInfo,
     IngestJobMetrics,
     IngestJobRecord,
     IngestLatencyPercentiles,
+    PublicationStatus,
 )
 from deltarag.storage.bitemporal import ensure_utc
 from deltarag.storage.ingest_jobs import IngestLease
@@ -113,9 +115,10 @@ class IngestWorker:
     async def enqueue(
         self, collection: CollectionInfo, external_id: str, source: Path | BinaryIO,
         filename: str, title: str | None, valid_from: datetime | None, valid_to: datetime | None,
-        async_embed: bool, initiator_user_id: str,
+        async_embed: bool, initiator_user_id: str, publication_status: PublicationStatus | None,
     ) -> IngestJobRecord:
         filename = Path(filename.replace("\\", "/")).name or "upload.txt"
+        check_publication(collection, publication_status, valid_from, filename, title or "")
         suffix = Path(filename).suffix.lower() or ".txt"
         if not re.fullmatch(r"\.[a-z0-9]{1,16}", suffix):
             raise ValueError("Invalid upload file extension.")
@@ -133,7 +136,7 @@ class IngestWorker:
         task = asyncio.create_task(self._publish(
             path, source, collection.collection_id, external_id, filename,
             title or Path(filename).stem, uri, job_id, valid_from, valid_to, async_embed,
-            initiator_user_id,
+            initiator_user_id, publication_status,
         ))
         try:
             return await asyncio.shield(task)
@@ -146,11 +149,13 @@ class IngestWorker:
         self, path: Path, source: Path | BinaryIO, collection_id: str, external_id: str,
         filename: str, title: str, uri: str, job_id: str, valid_from: datetime | None,
         valid_to: datetime | None, async_embed: bool, initiator_user_id: str,
+        publication_status: PublicationStatus | None,
     ) -> IngestJobRecord:
         await asyncio.to_thread(_persist_upload, path, source)
         now = datetime.now(UTC)
         record = IngestJobRecord(
             job_id=job_id, collection_id=collection_id, external_id=external_id, title=title,
+            publication_status=publication_status,
             source_filename=filename, payload_uri=uri, valid_from=valid_from, valid_to=valid_to,
             async_embed=async_embed, initiator_user_id=initiator_user_id,
             enqueued_at=now, updated_at=now,
@@ -237,6 +242,7 @@ class IngestWorker:
             ):
                 await engine.upsert(
                     collection=collection, external_id=job.external_id, title=job.title,
+                    publication_status=job.publication_status, source_filename=job.source_filename,
                     file_path=path, valid_from=job.valid_from, valid_to=job.valid_to,
                     async_embed=job.async_embed, ingest_lease=lease,
                 )

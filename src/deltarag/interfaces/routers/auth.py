@@ -142,7 +142,8 @@ def create_router(
                 username=req.username,
                 password=req.password,
                 tenant_name=req.tenant_name,
-                email_verified=not await registration_requires_verification(),
+                email_verified=False,
+                allow_unverified_login=not await registration_requires_verification(),
                 invite_token=req.invite_token,
                 join_token=req.join_token,
                 terms_version=req.terms_version if req.accept_terms else "",
@@ -151,7 +152,7 @@ def create_router(
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if not user.get("email_verified", True):
+        if not token:
             return await unverified_signup(request, user)
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
@@ -203,7 +204,8 @@ def create_router(
                     username=username,
                     password=req.password,
                     tenant_name=req.tenant_name,
-                    email_verified=not await registration_requires_verification(),
+                    email_verified=False,
+                    allow_unverified_login=not await registration_requires_verification(),
                     invite_token=req.invite_token,
                     join_token=req.join_token,
                     terms_version=req.terms_version,
@@ -220,7 +222,7 @@ def create_router(
                 )
                 raise HTTPException(status_code=401, detail=detail) from reg_exc
             created = True
-            if not user.get("email_verified", True):
+            if not token:
                 return {**await unverified_signup(request, user), "created": True}
         ttl = svc.cfg.auth.session_ttl_hours
         max_age = (ttl if req.remember_me else min(ttl, 24)) * 3600

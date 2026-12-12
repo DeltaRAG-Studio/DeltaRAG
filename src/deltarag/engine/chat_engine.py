@@ -703,6 +703,7 @@ async def execute_mcp_tool(
                     "score": round(h.final_score, 4),
                     "score_kind": score_kind(h, fusion_mode),
                     "text": h.chunk.text_content[:900],
+                    **({"definitions": [item.model_dump() for item in h.definitions]} if h.definitions else {}),
                 }
                 for col_name, h in merged_hits
             ]

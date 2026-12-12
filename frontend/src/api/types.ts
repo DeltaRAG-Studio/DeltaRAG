@@ -59,6 +59,7 @@ export interface CollectionInfo {
   rerank_model?: string;
   rerank_profile_id?: string;
   requires_vision?: boolean;
+  formal_only?: boolean;
   has_vectors?: boolean;
   churn_deletes: number;
   active_chunks: number;
@@ -157,6 +158,7 @@ export interface DocVersion {
 }
 
 export interface ChunkRecord {
+  origin_version?: number | null;
   chunk_id: string;
   collection_id: string;
   lineage_id: string;
@@ -218,6 +220,7 @@ export interface SearchTimings {
 }
 
 export interface SearchHit {
+  definitions?: { term: string; definition: string; chunk_id: string; version: number; section_path: string; page_num: number | null }[];
   chunk: ChunkRecord;
   vector_score: number | null;
   visual_score?: number | null;
@@ -581,6 +584,9 @@ export interface SearchChannelReport {
 }
 
 export interface SearchResponse {
+  identifier_match?: "none" | "exact" | "rescued";
+  embedding_skipped_exact?: boolean;
+  rerank_skipped_exact?: boolean;
   collection: string;
   query: string;
   temporal_mode: SearchTemporalMode;
@@ -987,6 +993,19 @@ export interface EngineDefaultsView {
 }
 
 export interface LabSettingsView {
+  snapshot_citation_binding: boolean;
+  exact_identifier_retrieval: boolean;
+  structural_recall_rescue: boolean;
+  adaptive_reranking: boolean;
+  adaptive_tree_weight: boolean;
+  exact_query_bypass: boolean;
+  reuse_leaf_vectors: boolean;
+  intent_routing_default: boolean;
+  adaptive_outline_rerank: boolean;
+  cost_aware_ingest: boolean;
+  term_dependencies: boolean;
+  auto_index_maintenance: boolean;
+  search_model_cache: boolean;
   routed_retrieval_default: boolean;
   historical_tree_boost_default: boolean;
   async_ingest_pipeline: boolean;
@@ -1260,6 +1279,19 @@ export interface CustomSkillCreateRequest {
 
 export type UserRole = "admin" | "member" | "viewer" | "pending";
 
+export interface WorkspaceSsoSettings {
+  issuer: string;
+  client_id: string;
+  has_secret: boolean;
+  revision: string;
+  tested_at: string | null;
+  enabled: boolean;
+  linked: boolean;
+  can_manage: boolean;
+  callback_url: string;
+  login_url: string;
+}
+
 export interface TenantView {
   tenant_id: string;
   name: string;
@@ -1282,6 +1314,7 @@ export interface UserView {
   tenant_id: string;
   tenant_ids: string[];
   home_tenant_id?: string | null;
+  sso_workspace_id?: string;
   tenant_roles?: Record<string, UserRole>;
   avatar_color: string;
   avatar_url?: string;

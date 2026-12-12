@@ -1,0 +1,5170 @@
+{
+  "protocol": {
+    "schema_version": 1,
+    "truth_status": "single_review_development_holdout",
+    "source_fixture": "qasper_weak_holdout.json",
+    "source_hashes": "qasper_weak_holdout_pdf_sha256.json",
+    "top_k": 4,
+    "bootstrap_draws": 4000,
+    "bootstrap_seed": 20261212,
+    "non_inferiority_margin": 0.05,
+    "families": [
+      [
+        1,
+        5,
+        "Show me Section 4.",
+        "In Section 4, what data is used to train the model?"
+      ],
+      [
+        2,
+        3,
+        "Where is the experiment on learning a letter-shift cipher described?",
+        "In Section 3.2, is learning the cipher set up as unsupervised training?"
+      ],
+      [
+        9,
+        5,
+        "Open Section 5.2.",
+        "In Section 5.2, what baseline models are compared?"
+      ],
+      [
+        13,
+        2,
+        "Which subsection describes how the speech model is built and trained?",
+        "In Section 3.4, how many layers are in the ASR and AST model architecture?"
+      ],
+      [
+        17,
+        8,
+        "Locate Section 4.6.",
+        "In Section 4.6, what extra constraint is added to the dictionary-induction process?"
+      ],
+      [
+        18,
+        3,
+        "Which subsection reports how consistently annotators labeled the corpus?",
+        "In Section 4.2, what inter-annotator agreement was obtained?"
+      ],
+      [
+        22,
+        3,
+        "Show me Section 5.1.",
+        "In Section 5.1, what performance claim is made against previous speech-recognition models?"
+      ],
+      [
+        24,
+        2,
+        "Which section surveys earlier transfer-learning methods?",
+        "In Section 2, which previously proposed methods are discussed?"
+      ],
+      [
+        26,
+        6,
+        "Open Section 5.",
+        "In Section 5, what previous approaches are used for comparison?"
+      ],
+      [
+        31,
+        3,
+        "Where does the paper present its experimental results?",
+        "In Section 4.3, are manually created lexicons included in the comparisons?"
+      ],
+      [
+        35,
+        4,
+        "Locate Section 2.3.",
+        "In Section 2.3, what factors are discussed as improving legal question answering?"
+      ]
+    ],
+    "fixture_sha256": "5cda9e4d1c7bea417fb91514d6d4c5b2c32119e0884af9f5618d62b451e78aaa",
+    "source_fixture_sha256": "b9375325d8bd93e87c885ad1935301c2931cfc4566371f6de15275983cc7f5c4",
+    "pdf_sha256": {
+      "1612.05202.pdf": "5e8bf3d2e20e4ee6b68ec2579aff88c37a33d02e33b9ea710c5c81cca94a4cf3",
+      "1703.05320.pdf": "26744b6758edf14667529c2007eada67c6fd0010c9191329d51b0d4e50ca9584",
+      "1907.00937.pdf": "99841dde79da19c468795cdf9b942d6507956cd2165bfe2e202782e10e2818da",
+      "1909.02855.pdf": "6f32facbc7dcac6b9ad1cea6fd9be6f67c286308df1d55ef599a093603212175",
+      "1910.03355.pdf": "3b107c08c395e360dc4f9a093d85757af7b8451952cbd141e7a19950c2b6a11b",
+      "1910.10762.pdf": "985a8a54a3f9e939417a5ef1f90d2310f89d3ca9648e6624362dd88563a630f1",
+      "1912.03010.pdf": "f20456c5025c22fd01df4ba27aa697b4a8bd8e7ab37a335eab033feb8763813d",
+      "1912.07076.pdf": "a08b557f1185a6d2eb0b3c90d2a56dcd4216c2b3b82d00ed56673d133cffaebe",
+      "2001.05540.pdf": "b72c5e890a4c910306621c150186a41156169d73344eca32d14ef685e5d251de",
+      "2003.08437.pdf": "f37753b1291c989fa0582c784269085db70965648eea255d04be5973a0ee7bb0",
+      "2004.02214.pdf": "16dedabd73bca396ba53749c27a46c3ba5688ba9c6ee3fab5f464a04ea3e83e8"
+    }
+  },
+  "model": "BAAI/bge-m3",
+  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "device": "mps",
+  "unique_encoded_inputs": 3213,
+  "index": {
+    "1907.00937.pdf": {
+      "chunks": 318,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "2001.05540.pdf": {
+      "chunks": 81,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "2004.02214.pdf": {
+      "chunks": 844,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1910.10762.pdf": {
+      "chunks": 179,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1909.02855.pdf": {
+      "chunks": 551,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "2003.08437.pdf": {
+      "chunks": 371,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1912.03010.pdf": {
+      "chunks": 113,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1912.07076.pdf": {
+      "chunks": 274,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1910.03355.pdf": {
+      "chunks": 179,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1612.05202.pdf": {
+      "chunks": 165,
+      "parser": "pymupdf-xycut-fallback"
+    },
+    "1703.05320.pdf": {
+      "chunks": 191,
+      "parser": "pymupdf-xycut-fallback"
+    }
+  },
+  "summary": {
+    "groups": {
+      "all": {
+        "n": 33,
+        "hits": {
+          "auto": 12,
+          "intent": 18,
+          "oracle": 12
+        },
+        "intent_vs_auto": {
+          "delta": 0.18181818181818182,
+          "ci95": [
+            0.0606060606060606,
+            0.30303030303030304
+          ],
+          "non_inferior": true
+        },
+        "oracle_vs_auto": {
+          "delta": 0.0,
+          "ci95": [
+            -0.1515151515151515,
+            0.1515151515151515
+          ],
+          "non_inferior": false
+        }
+      },
+      "structure": {
+        "n": 11,
+        "hits": {
+          "auto": 7,
+          "intent": 9,
+          "oracle": 7
+        },
+        "intent_vs_auto": {
+          "delta": 0.18181818181818182,
+          "ci95": [
+            0.0,
+            0.45454545454545453
+          ],
+          "non_inferior": true
+        },
+        "oracle_vs_auto": {
+          "delta": 0.0,
+          "ci95": [
+            -0.36363636363636365,
+            0.36363636363636365
+          ],
+          "non_inferior": false
+        }
+      },
+      "content": {
+        "n": 11,
+        "hits": {
+          "auto": 4,
+          "intent": 4,
+          "oracle": 4
+        },
+        "intent_vs_auto": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "non_inferior": true
+        },
+        "oracle_vs_auto": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "non_inferior": true
+        }
+      },
+      "mixed": {
+        "n": 11,
+        "hits": {
+          "auto": 1,
+          "intent": 5,
+          "oracle": 1
+        },
+        "intent_vs_auto": {
+          "delta": 0.36363636363636365,
+          "ci95": [
+            0.09090909090909091,
+            0.6363636363636364
+          ],
+          "non_inferior": true
+        },
+        "oracle_vs_auto": {
+          "delta": 0.0,
+          "ci95": [
+            -0.2727272727272727,
+            0.2727272727272727
+          ],
+          "non_inferior": false
+        }
+      }
+    },
+    "wrong_revision_queries": {
+      "auto": 0,
+      "intent": 0,
+      "oracle": 0
+    },
+    "gate": {
+      "intent": true,
+      "oracle": false
+    }
+  },
+  "rows": [
+    {
+      "id": "01-structure",
+      "kind": "structure",
+      "document": "1907.00937.pdf",
+      "section": "Data",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "Show me Section 4.",
+      "body_anchor": "we use 11 months of search logs as training data",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 3.2\nLoss Function",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 88.03,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 8.31,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 5.2\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 3.2\nLoss Function",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 149.73,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "01-content",
+      "kind": "content",
+      "document": "1907.00937.pdf",
+      "section": "Data",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "What dataset is used for training?",
+      "body_anchor": "we use 11 months of search logs as training data",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > ACKNOWLEDGMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > Comments:",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 84.38,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > ACKNOWLEDGMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > Comments:",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 18.38,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > ACKNOWLEDGMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > Comments:",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 26.73,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "01-mixed",
+      "kind": "mixed",
+      "document": "1907.00937.pdf",
+      "section": "Data",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "In Section 4, what data is used to train the model?",
+      "body_anchor": "we use 11 months of search logs as training data",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 1\nINTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "REFERENCES > A\nADDITIONAL EXPERIMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 86.97,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 1\nINTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "REFERENCES > A\nADDITIONAL EXPERIMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 19.65,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 1\nINTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 4\nDATA",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "REFERENCES > A\nADDITIONAL EXPERIMENTS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1907.00937.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1907.00937v1 [cs.IR] 1 Jul 2019 > 6\nTRAINING ACCELERATION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 50.58,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "02-structure",
+      "kind": "structure",
+      "document": "2001.05540.pdf",
+      "section": "Learning Caesar's Cipher",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "Where is the experiment on learning a letter-shift cipher described?",
+      "body_anchor": "the shifted alphabetic sequence task should be trivial to solve",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 53.44,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 13.22,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 8.03,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "02-content",
+      "kind": "content",
+      "document": "2001.05540.pdf",
+      "section": "Learning Caesar's Cipher",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "Is this model trained in unsuperized manner?",
+      "body_anchor": "the shifted alphabetic sequence task should be trivial to solve",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > Alphabetic Sequence Shifting\nBLEU",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 62.35,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > Alphabetic Sequence Shifting\nBLEU",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 13.27,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > Alphabetic Sequence Shifting\nBLEU",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 16.58,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "02-mixed",
+      "kind": "mixed",
+      "document": "2001.05540.pdf",
+      "section": "Learning Caesar's Cipher",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "In Section 3.2, is learning the cipher set up as unsupervised training?",
+      "body_anchor": "the shifted alphabetic sequence task should be trivial to solve",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3\nExperiments",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 51.53,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 13.84,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.2\nLearning Caesar’s Cipher",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 2.1\nLearning",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3.1\nLearning shifted alphabetic sequences",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2001.05540.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2001.05540v1 [cs.LG] 15 Jan 2020 > 3\nExperiments",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 24.32,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "09-structure",
+      "kind": "structure",
+      "document": "2004.02214.pdf",
+      "section": "Model Comparison",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "Open Section 5.2.",
+      "body_anchor": "we compare the proposed approach with several competitive baselines that",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 14,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 2.2\nImplementation Details",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 13,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 2.2\nImplementation Details",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 107.22,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 17.13,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 3.2\nStylistic Response Generator",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4.2\nEmotion-Speciﬁc Dialogue Dataset",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 12,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 1.2\nEmotion-Speciﬁc Dataset",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 31.06,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "09-content",
+      "kind": "content",
+      "document": "2004.02214.pdf",
+      "section": "Model Comparison",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "What are existing baseline models on these benchmark datasets?",
+      "body_anchor": "we compare the proposed approach with several competitive baselines that",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4\nDatasets",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 195.85,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4\nDatasets",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 53.94,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 4\nDatasets",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 49.88,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "09-mixed",
+      "kind": "mixed",
+      "document": "2004.02214.pdf",
+      "section": "Model Comparison",
+      "heading_page": 5,
+      "body_page": 5,
+      "query": "In Section 5.2, what baseline models are compared?",
+      "body_anchor": "we compare the proposed approach with several competitive baselines that",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 119.45,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 57.82,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.2\nModel Comparison",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.5\nFurther Analysis > 5.5.2\nCross-Domain Evaluation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2004.02214.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:2004.02214v1 [cs.CL] 5 Apr 2020 > 5.4\nMain Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 172.48,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "13-structure",
+      "kind": "structure",
+      "document": "1910.10762.pdf",
+      "section": "Model architecture and training",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "Which subsection describes how the speech model is built and trained?",
+      "body_anchor": "input speech features are fed into a stack of two",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "8. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.1. Parallel data",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 85.07,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.1. Parallel data",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "8. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 48.78,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. RESULTS AND DISCUSSION > 4.2. Pretraining the AST task on ASR models",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. RESULTS AND DISCUSSION > 4.4. Augmenting the parallel data",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.1. Parallel data",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 13.5,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "13-content",
+      "kind": "content",
+      "document": "1910.10762.pdf",
+      "section": "Model architecture and training",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "How many layers does their model have?",
+      "body_anchor": "input speech features are fed into a stack of two",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. ANALYZING THE MODELS’ REPRESENTATIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.1. Parallel data",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 94.26,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. ANALYZING THE MODELS’ REPRESENTATIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 40.89,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. ANALYZING THE MODELS’ REPRESENTATIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 44.53,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "13-mixed",
+      "kind": "mixed",
+      "document": "1910.10762.pdf",
+      "section": "Model architecture and training",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "In Section 3.4, how many layers are in the ASR and AST model architecture?",
+      "body_anchor": "input speech features are fed into a stack of two",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. ANALYZING THE MODELS’ REPRESENTATIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 84.86,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 40.23,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "3. EXPERIMENTAL SETUP > 3.4. Model architecture and training",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. ANALYZING THE MODELS’ REPRESENTATIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.10762.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "2. METHODOLOGY",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 60.87,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "17-structure",
+      "kind": "structure",
+      "document": "1909.02855.pdf",
+      "section": "Adding a Morphological Constraint",
+      "heading_page": 8,
+      "body_page": 8,
+      "query": "Locate Section 4.6.",
+      "body_anchor": "morphological generalization has the potential to improve bli results we",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 103.53,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 11.08,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.3\nControlling for Lexeme Frequency",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.2\nControlling for Morphology",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 19.43,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "17-content",
+      "kind": "content",
+      "document": "1909.02855.pdf",
+      "section": "Adding a Morphological Constraint",
+      "heading_page": 8,
+      "body_page": 8,
+      "query": "What is the morphological constraint added?",
+      "body_anchor": "morphological generalization has the potential to improve bli results we",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 215.05,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 57.2,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 56.19,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "17-mixed",
+      "kind": "mixed",
+      "document": "1909.02855.pdf",
+      "section": "Adding a Morphological Constraint",
+      "heading_page": 8,
+      "body_page": 8,
+      "query": "In Section 4.6, what extra constraint is added to the dictionary-induction process?",
+      "body_anchor": "morphological generalization has the potential to improve bli results we",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 102.17,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 60.54,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 9,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.6\nAdding a Morphological Constraint",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4\nMorphological Generalization",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1909.02855.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1909.02855v2 [cs.CL] 22 Oct 2019 > 4.4\nControlling for Lexeme",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 77.46,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "18-structure",
+      "kind": "structure",
+      "document": "2003.08437.pdf",
+      "section": "Reliability of Annotation",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "Which subsection reports how consistently annotators labeled the corpus?",
+      "body_anchor": "shows raw agreement and cohen s kappa across three annotators",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1.\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.1.\nPreprocessing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 199.1,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.1.\nPreprocessing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1.\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:2003.08437v1 [cs.DL] 18 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 73.57,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.1.\nPreprocessing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:2003.08437v1 [cs.DL] 18 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5.\nCorpus Analysis > 5.1.\nAdpositions in Chinese",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5.\nCorpus Analysis > 44.9\n419",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 16.8,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "18-content",
+      "kind": "content",
+      "document": "2003.08437.pdf",
+      "section": "Reliability of Annotation",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "What inter-annotator agreement did they obtain?",
+      "body_anchor": "shows raw agreement and cohen s kappa across three annotators",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1.\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "6.\nPOS Tagging of Adposition Targets",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 113.33,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 60.96,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 61.84,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "18-mixed",
+      "kind": "mixed",
+      "document": "2003.08437.pdf",
+      "section": "Reliability of Annotation",
+      "heading_page": 3,
+      "body_page": 3,
+      "query": "In Section 4.2, what inter-annotator agreement was obtained?",
+      "body_anchor": "shows raw agreement and cohen s kappa across three annotators",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5.\nCorpus Analysis > 5.1.\nAdpositions in Chinese",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3.\nAdposition Criteria in Mandarin Chinese",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 103.32,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 156.51,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4.\nCorpus Annotation > 4.2.\nReliability of Annotation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5.\nCorpus Analysis > 5.1.\nAdpositions in Chinese",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "2003.08437.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3.\nAdposition Criteria in Mandarin Chinese",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 79.28,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "22-structure",
+      "kind": "structure",
+      "document": "1912.03010.pdf",
+      "section": "Librispeech 960h",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "Show me Section 5.1.",
+      "body_anchor": "as far as we know our model is the best",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "2. Related Work",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "5. EXPERIMENT",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. Model > 4.3. ASR Training and Decoding",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "4. Model > 4.1. CNN Layer",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 101.78,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "5. EXPERIMENT > 5.1. Librispeech 960h",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. EXPERIMENT > 5.1. Librispeech 960h",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 3.23,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "5. EXPERIMENT > 5.1. Librispeech 960h",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "4. Model > 4.1. CNN Layer",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "3. Semantic Masking > 3.1. Masking Strategy",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 10.71,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "22-content",
+      "kind": "content",
+      "document": "1912.03010.pdf",
+      "section": "Librispeech 960h",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "By how much do they outperform existing state-of-the-art model on end-to-end Speech recognition?s",
+      "body_anchor": "as far as we know our model is the best",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.03010v2 [cs.CL] 16 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Semantic Mask for Transformer based End-to-End Speech Recognition > Abstract",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "6. Conclusion",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 101.06,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.03010v2 [cs.CL] 16 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "7. References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 57.28,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.03010v2 [cs.CL] 16 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "7. References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 63.53,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "22-mixed",
+      "kind": "mixed",
+      "document": "1912.03010.pdf",
+      "section": "Librispeech 960h",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "In Section 5.1, what performance claim is made against previous speech-recognition models?",
+      "body_anchor": "as far as we know our model is the best",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "7. References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.03010v2 [cs.CL] 16 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Semantic Mask for Transformer based End-to-End Speech Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 197.67,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "5. EXPERIMENT > 5.1. Librispeech 960h",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "7. References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. EXPERIMENT > 5.1. Librispeech 960h",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 57.71,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. Introduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "7. References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.03010v2 [cs.CL] 16 Mar 2020",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.03010.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Semantic Mask for Transformer based End-to-End Speech Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 74.7,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "24-structure",
+      "kind": "structure",
+      "document": "1912.07076.pdf",
+      "section": "Related Work",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "Which section surveys earlier transfer-learning methods?",
+      "body_anchor": "the current transfer learning methods have evolved from word embedding",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 13,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Abstract",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 123.84,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 13,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > References",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Abstract",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 78.01,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Abstract",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "Multilingual is not enough: BERT for Finnish",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 15.19,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "24-content",
+      "kind": "content",
+      "document": "1912.07076.pdf",
+      "section": "Related Work",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "What previous proposed methods did they explore?",
+      "body_anchor": "the current transfer learning methods have evolved from word embedding",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 216.55,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.1\nPart of Speech Tagging",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 69.37,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.1\nPart of Speech Tagging",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 70.11,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "24-mixed",
+      "kind": "mixed",
+      "document": "1912.07076.pdf",
+      "section": "Related Work",
+      "heading_page": 2,
+      "body_page": 2,
+      "query": "In Section 2, which previously proposed methods are discussed?",
+      "body_anchor": "the current transfer learning methods have evolved from word embedding",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 116.61,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 72.06,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.4\nText classiﬁcation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.2\nNamed Entity Recognition",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1912.07076.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1912.07076v1 [cs.CL] 15 Dec 2019 > 4.3\nDependency Parsing",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 203.32,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "26-structure",
+      "kind": "structure",
+      "document": "1910.03355.pdf",
+      "section": "Results",
+      "heading_page": 6,
+      "body_page": 6,
+      "query": "Open Section 5.",
+      "body_anchor": "presents the quality of the modernization both smt and nmt",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 3.3\nPreﬁx-based Interactive Neural Machine Translation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 4\nExperiments",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 120.29,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 4.31,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5.1\nQualitative Analysis",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > Bibliography",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 14.8,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "26-content",
+      "kind": "content",
+      "document": "1910.03355.pdf",
+      "section": "Results",
+      "heading_page": 6,
+      "body_page": 6,
+      "query": "What previous approaches are presented for comparison?",
+      "body_anchor": "presents the quality of the modernization both smt and nmt",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > Bibliography",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 85.9\n21.3",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 124.7,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > Bibliography",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 85.9\n21.3",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 72.08,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > Bibliography",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 85.9\n21.3",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 2\nRelated Work",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 79.15,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "26-mixed",
+      "kind": "mixed",
+      "document": "1910.03355.pdf",
+      "section": "Results",
+      "heading_page": 6,
+      "body_page": 6,
+      "query": "In Section 5, what previous approaches are used for comparison?",
+      "body_anchor": "presents the quality of the modernization both smt and nmt",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5.1\nQualitative Analysis",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 217.32,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": true
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 3.3\nPreﬁx-based Interactive Neural Machine Translation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 74.52,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 8,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5.1\nQualitative Analysis",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 3.3\nPreﬁx-based Interactive Neural Machine Translation",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1910.03355.pdf",
+              "version": 1,
+              "page": 7,
+              "section": "arXiv:1910.03355v1 [cs.CL] 8 Oct 2019 > 5\nResults",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 122.12,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "31-structure",
+      "kind": "structure",
+      "document": "1612.05202.pdf",
+      "section": "Results",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "Where does the paper present its experimental results?",
+      "body_anchor": "in a last experiment we look into the gains that",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. CONCLUSIONS > Acknowledgments",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 128.66,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. CONCLUSIONS > Acknowledgments",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 75.83,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "5. CONCLUSIONS",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1612.05202v1 [cs.CL] 15 Dec 2016",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 13.37,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "31-content",
+      "kind": "content",
+      "document": "1612.05202.pdf",
+      "section": "Results",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "Do they compare against manually-created lexicons?",
+      "body_anchor": "in a last experiment we look into the gains that",
+      "arms": {
+        "auto": {
+          "hit": true,
+          "heading_hit": true,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1612.05202v1 [cs.CL] 15 Dec 2016",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 118.82,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": true,
+          "heading_hit": false,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1612.05202v1 [cs.CL] 15 Dec 2016",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 178.55,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": true,
+          "heading_hit": false,
+          "body_hit": true,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1612.05202v1 [cs.CL] 15 Dec 2016",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": true
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 78.97,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "31-mixed",
+      "kind": "mixed",
+      "document": "1612.05202.pdf",
+      "section": "Results",
+      "heading_page": 3,
+      "body_page": 4,
+      "query": "In Section 4.3, are manually created lexicons included in the comparisons?",
+      "body_anchor": "in a last experiment we look into the gains that",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 61.72 (+1.07 pt)",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 121.16,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 61.72 (+1.07 pt)",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 76.6,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": true,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "1. INTRODUCTION",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 4.3. Results",
+              "visible": true,
+              "heading_hit": true,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "4. EXPERIMENTS > 61.72 (+1.07 pt)",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1612.05202.pdf",
+              "version": 1,
+              "page": 5,
+              "section": "6. REFERENCES",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 93.32,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "35-structure",
+      "kind": "structure",
+      "document": "1703.05320.pdf",
+      "section": "Legal Information Retrieval",
+      "heading_page": 4,
+      "body_page": 4,
+      "query": "Locate Section 2.3.",
+      "body_anchor": "in order to build a legal ir traditional models such",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 11,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 3.3\nLegal Question Answering System",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 11,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 4\nSplitting and non-splitting error analysis",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 3.2\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 241.52,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "intent_structure",
+          "predicted_intent": "structure",
+          "engine_latency_ms": 4.64,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 3.2\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 12,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 4\nSplitting and non-splitting error analysis",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 3,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.1\nBasic Idea",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "tree_drilldown",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 12.97,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "35-content",
+      "kind": "content",
+      "document": "1703.05320.pdf",
+      "section": "Legal Information Retrieval",
+      "heading_page": 4,
+      "body_page": 4,
+      "query": "What contribute to improve the accuracy on legal question answering task?",
+      "body_anchor": "in order to build a legal ir traditional models such",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 10,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 3.2\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 128.8,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "intent_content",
+          "predicted_intent": "content",
+          "engine_latency_ms": 83.38,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "corpus_hybrid",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 89.86,
+          "query_degradations": []
+        }
+      }
+    },
+    {
+      "id": "35-mixed",
+      "kind": "mixed",
+      "document": "1703.05320.pdf",
+      "section": "Legal Information Retrieval",
+      "heading_page": 4,
+      "body_page": 4,
+      "query": "In Section 2.3, what factors are discussed as improving legal question answering?",
+      "body_anchor": "in order to build a legal ir traditional models such",
+      "arms": {
+        "auto": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "single_long_document",
+          "predicted_intent": null,
+          "engine_latency_ms": 134.24,
+          "query_degradations": []
+        },
+        "intent": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "intent_mixed",
+          "predicted_intent": "mixed",
+          "engine_latency_ms": 198.04,
+          "query_degradations": []
+        },
+        "oracle": {
+          "hit": false,
+          "heading_hit": false,
+          "body_hit": false,
+          "wrong_revision": false,
+          "citations": [
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 6,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 4,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 2.3\nLegal Question Answering",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 2,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            },
+            {
+              "document": "1703.05320.pdf",
+              "version": 1,
+              "page": 1,
+              "section": "arXiv:1703.05320v1 [cs.CL] 16 Mar 2017 > 1\nIntroduction",
+              "visible": true,
+              "heading_hit": false,
+              "body_hit": false
+            }
+          ],
+          "selected_route": "blended",
+          "routing_reason": "explicit_mode",
+          "predicted_intent": null,
+          "engine_latency_ms": 99.27,
+          "query_degradations": []
+        }
+      }
+    }
+  ]
+}

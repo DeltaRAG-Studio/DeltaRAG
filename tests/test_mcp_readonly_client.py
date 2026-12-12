@@ -281,9 +281,9 @@ async def test_request_budgets_over_http_and_mcp(query_config, monkeypatch):
     original_embed = TemporalRetrievalEngine._embed_query_safe
     queries = []
 
-    async def count_embed(self, modal):
+    async def count_embed(self, modal, **kwargs):
         queries.append(modal.text)
-        return await original_embed(self, modal)
+        return await original_embed(self, modal, **kwargs)
 
     monkeypatch.setattr(TemporalRetrievalEngine, "_embed_query_safe", count_embed)
 

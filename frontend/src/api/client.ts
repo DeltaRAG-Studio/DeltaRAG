@@ -69,6 +69,7 @@ import type {
   UserView,
   WorkspaceInvite,
   WorkspaceInviteResult,
+  WorkspaceSsoSettings,
   VersionCompareResult,
 } from "./types";
 
@@ -153,6 +154,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, msg, detail);
   }
   return (await res.json()) as T;
+}
+
+function workspaceSsoPath(tenantId: string) {
+  return `/api/v1/tenants/${encodeURIComponent(tenantId)}/sso`;
 }
 
 function workspaceApiKeysPath(workspaceId: string) {
@@ -327,8 +332,30 @@ export const api = {
       method: "DELETE",
     }),
 
+  getWorkspaceSso: (tenantId: string) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId)),
+
+  saveWorkspaceSso: (
+    tenantId: string, payload: { revision: string; issuer: string; client_id: string; client_secret: string },
+  ) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  setWorkspaceSsoEnabled: (tenantId: string, revision: string, enabled: boolean) =>
+    request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId) + "/enabled", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision, enabled }),
+    }),
+
+  beginWorkspaceSso: (tenantId: string, purpose: "bind" | "test") =>
+    request<{ authorization_url: string }>(workspaceSsoPath(tenantId) + "/" + purpose, { method: "POST" }),
+
   previewInvite: (token: string) =>
-    request<{ email: string; role: string; tenant_name: string; expires_at: string }>(
+    request<{ email: string; role: string; tenant_name: string; expires_at: string; sso_available?: boolean }>(
       `/api/v1/auth/invitations/preview?token=${encodeURIComponent(token)}`,
     ),
 
@@ -691,6 +718,11 @@ export const api = {
       { method: "DELETE" },
     ),
 
+  indexMaintenance: (adminToken?: string) =>
+    request<{ backend: string; action: string; index_bytes?: number; churn_ratio?: number;
+      history?: { time: number; action: string; elapsed_ms?: number }[] }>("/api/v1/system/index-maintenance", {
+      headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
+    }),
   getSettings: (adminToken?: string) =>
     request<SystemSettingsResponse>("/api/v1/system/settings", {
       headers: adminToken ? { "X-DeltaRAG-Admin-Token": adminToken } : undefined,
@@ -897,6 +929,7 @@ export const api = {
       rerank_profile_id?: string;
       embedding_dim?: number | null;
       requires_vision?: boolean;
+      formal_only?: boolean;
     },
   ) =>
     request<CollectionInfo>("/api/v1/collections", {
@@ -984,6 +1017,7 @@ export const api = {
       content: string;
       source_format?: string;
       valid_from?: string | null;
+      publication_status?: "published" | "draft" | "unconfirmed";
       async_embed?: boolean;
     },
   ) =>
@@ -1003,12 +1037,14 @@ export const api = {
     title?: string,
     validFrom?: string | null,
     asyncEmbed = false,
+    publicationStatus?: "published" | "draft" | "unconfirmed",
   ) => {
     const fd = new FormData();
     fd.append("file", file);
     if (externalId) fd.append("external_id", externalId);
     if (title) fd.append("title", title);
     if (validFrom) fd.append("valid_from", validFrom);
+    if (publicationStatus) fd.append("publication_status", publicationStatus);
     if (asyncEmbed) fd.append("async_embed", "true");
     return request<DiffReceipt | IngestJobStatusView>(
       `/api/v1/collections/${encodeURIComponent(collection)}/documents/upsert-file`,
@@ -1194,12 +1230,14 @@ export const api = {
       query: string;
       temporal_mode: SearchTemporalMode;
       latency_mode: SearchLatencyMode;
-      fusion_mode: FusionMode;
+      fusion_mode?: FusionMode;
       tree_boost_enabled: boolean;
       at_time: string | null;
       at_tx_time: string | null;
       top_k: number;
       lineage_id?: string;
+      intent_routing?: boolean;
+      merge_evidence?: boolean;
       outline_rerank?: boolean;
     },
   ) => request<{
@@ -1225,6 +1263,7 @@ export const api = {
       at_time?: string | null;
       at_tx_time?: string | null;
       top_k?: number;
+      lineage_ids?: string[];
       image?: File | null;
     },
     signal?: AbortSignal,
@@ -1259,7 +1298,8 @@ export const api = {
           query: params.query,
           temporal_mode: params.temporal_mode,
           latency_mode: params.latency_mode,
-          fusion_mode: params.fusion_mode ?? "potas",
+          fusion_mode: params.fusion_mode,
+          lineage_ids: params.lineage_ids,
           tree_boost_enabled: params.tree_boost_enabled ?? true,
           historical_tree_boost: params.historical_tree_boost,
           at_time: params.at_time ?? null,

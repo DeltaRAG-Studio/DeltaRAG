@@ -1,0 +1,28 @@
+{
+  "change_type": {
+    "agreement": 1.0,
+    "kappa": 1.0,
+    "matches": 21,
+    "n": 21
+  },
+  "changes": {
+    "moved": 3,
+    "removed": 3,
+    "renamed": 10,
+    "withdrawn": 5
+  },
+  "citation_macro_f1": 1.0,
+  "disputed": 0,
+  "explicit_effective": [
+    "pep-0763"
+  ],
+  "formal_evaluation_allowed": false,
+  "resolution_dates": 5,
+  "sha256": {
+    "A": "6ef37d811022edf4b315d69433a61a97ee68559287bca031e5c720f550ef4acb",
+    "B": "12dc2463a78599b15e534231cbe17fde6a6e62d12640bba90d1e6ab67a51af05",
+    "decisions": "cfe2cac98fe17f03f5bca798df4d00e9074ee6bfc0813fa61b57606fdea97a59"
+  },
+  "trial": "AI only",
+  "verified": 21
+}

@@ -10,6 +10,7 @@ from deltarag.auth import RoleType
 from deltarag.interfaces.ingest_limit import MAX_DOCUMENT_TEXT_CHARS
 from deltarag.models import (
     FusionMode,
+    PublicationStatus,
     SearchLatencyMode,
     SearchTemporalMode,
 )
@@ -216,6 +217,7 @@ class CreateCollectionRequest(BaseModel):
     rerank_profile_id: str | None = None
     embedding_dim: int | None = Field(default=None, ge=16, le=4096)
     requires_vision: bool = False
+    formal_only: bool = False
 
     @field_validator("name", mode="before")
     @classmethod
@@ -233,6 +235,7 @@ class CreateCollectionRequest(BaseModel):
 
 
 class UpsertTextRequest(BaseModel):
+    publication_status: PublicationStatus | None = None
     external_id: str = Field(min_length=1)
     title: str | None = None
     content: str = Field(min_length=1, max_length=MAX_DOCUMENT_TEXT_CHARS)
@@ -243,10 +246,11 @@ class UpsertTextRequest(BaseModel):
 
 
 class SearchRequest(BaseModel):
+    lineage_ids: list[str] | None = Field(default=None,min_length=1,max_length=100)
     query: str = ""
     temporal_mode: SearchTemporalMode = "latest"
     latency_mode: SearchLatencyMode = "accurate"
-    fusion_mode: FusionMode = "rrf"
+    fusion_mode: FusionMode | None = None
     tree_boost_enabled: bool = True
     historical_tree_boost: bool | None = None
     at_time: datetime | None = None
@@ -256,6 +260,7 @@ class SearchRequest(BaseModel):
 
 class RoutedSearchRequest(RoutedSearchFields):
     """Request body for the unified retrieval endpoint."""
+    merge_evidence: bool = False
 
 
 class CreateConversationRequest(BaseModel):

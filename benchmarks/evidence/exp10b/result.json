@@ -1,0 +1,33 @@
+{
+  "change_type": {
+    "agreement": 1.0,
+    "kappa": 1.0,
+    "matches": 66,
+    "n": 66
+  },
+  "changes": {
+    "added": 42,
+    "modified": 24
+  },
+  "citation_macro_f1": 1.0,
+  "disputed": 0,
+  "formal_evaluation_allowed": false,
+  "sha256": {
+    "A": "d0511e6e8b45423ba9af96d0c6c1bcaadd682d9ae8779a7823bfb562594dc9b0",
+    "B": "7e3fa8735bb96c217452df343742e4eb1fcea18a83ce45c32bbb4141a0972f5f",
+    "decisions": "32e4c7368420125e6e9556c389218a6a316067223526d48736763afcb4ebb09d"
+  },
+  "source_verified": 66,
+  "support": {
+    "False": 28,
+    "None": 19,
+    "True": 19
+  },
+  "trial": "AI only",
+  "visible": {
+    "agreement": 1.0,
+    "kappa": 1.0,
+    "matches": 66,
+    "n": 66
+  }
+}

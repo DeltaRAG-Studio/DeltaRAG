@@ -55,6 +55,7 @@ from deltarag.platform_oauth import (
     OAUTH_FLOW_TTL_SECONDS,
     digest,
     exchange_custom_oauth,
+    flow_source,
     new_oauth_state,
     pkce_challenge,
     provider_revision,
@@ -126,11 +127,28 @@ def _oauth_error(message: str) -> RedirectResponse:
     )
 
 
+_CHALLENGES_PER_SOURCE = 16
+_CHALLENGES_PER_BUCKET = 96
+
+
+def _new_challenge(svc: DeltaRAGService, request: Request) -> tuple[str, str]:
+    source = flow_source(client_ip_from_request(request, svc.cfg.server.trusted_proxy_ips))
+    # The first base64url character selects one of 64 CAS rows. Keep 32 random bytes.
+    return b64url_encode(bytes.fromhex(source[:2]) + secrets.token_bytes(32)), source
+
+
 async def _update_challenge(
     svc: DeltaRAGService, challenge: str, replacement: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
+    if re.fullmatch(r"[A-Za-z0-9_-]{44}", challenge):
+        bucket = f"{WEBAUTHN_CHALLENGE_KEY}:{challenge[0]}"
+    elif replacement is None and re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge):
+        # Drain pre-upgrade challenges during their five-minute lifetime.
+        bucket = WEBAUTHN_CHALLENGE_KEY
+    else:
+        return None
     for _ in range(8):
-        row = await svc.storage.get_setting(WEBAUTHN_CHALLENGE_KEY)
+        row = await svc.storage.get_setting(bucket)
         state, version = row if row else ({}, None)
         now = datetime.now(UTC).isoformat()
         current = {
@@ -142,8 +160,12 @@ async def _update_challenge(
             if payload is None:
                 return None
         else:
+            if len(current) >= _CHALLENGES_PER_BUCKET or sum(
+                item.get("source") == replacement["source"] for item in current.values()
+            ) >= _CHALLENGES_PER_SOURCE:
+                raise HTTPException(status_code=429, detail="Too many pending passkey challenges.")
             current[challenge] = payload = replacement
-        if await svc.storage.compare_and_put_setting(WEBAUTHN_CHALLENGE_KEY, current, version):
+        if await svc.storage.compare_and_put_setting(bucket, current, version):
             return payload
     raise HTTPException(status_code=409, detail="Passkey challenge was updated concurrently. Try again.")
 
@@ -429,11 +451,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         origin = _passkey_origin(svc, request, await load_identity(svc.storage))
-        challenge = b64url_encode(secrets.token_bytes(32))
+        challenge, source = _new_challenge(svc, request)
         await _update_challenge(
             svc,
             challenge,
             {
+                "source": source,
                 "kind": "register",
                 "user_id": user["user_id"],
                 "origin": origin,
@@ -513,11 +536,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post("/api/v1/auth/passkeys/login/options")
     async def passkey_login_options(request: Request) -> dict[str, Any]:
         origin = _passkey_origin(svc, request, await load_identity(svc.storage))
-        challenge = b64url_encode(secrets.token_bytes(32))
+        challenge, source = _new_challenge(svc, request)
         await _update_challenge(
             svc,
             challenge,
             {
+                "source": source,
                 "kind": "login",
                 "origin": origin,
                 "rp_id": _rp_id(origin),

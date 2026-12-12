@@ -12,6 +12,22 @@ from uuid import uuid4
 from deltarag.models import IngestJobRecord, IngestJobStatus
 from deltarag.storage.bitemporal import ensure_utc
 
+# TOC jobs are eligible only once chunk jobs for the same revision have settled.
+TOC_CHUNK_DEPENDENCIES_RESOLVED = """
+    AND NOT EXISTS (
+        SELECT 1 FROM embedding_jobs AS dep
+        WHERE dep.collection_id = j.collection_id AND dep.lineage_id = j.lineage_id
+          AND dep.version = j.version AND dep.job_kind = 'chunk'
+          AND dep.status IN ('PENDING', 'RUNNING')
+    )
+"""
+
+_LEGACY_TOC_WAIT = "Waiting for pending chunk embeddings."
+_RECONCILABLE = """(
+    j.status = 'COMMITTED'
+    OR (j.status = 'FAILED' AND j.committed_at IS NOT NULL AND j.error_message = ?)
+)"""
+
 
 @dataclass(frozen=True)
 class IngestLease:
@@ -203,9 +219,9 @@ class IngestJobStore:
         row_lock = "FOR UPDATE" if self.postgres else ""
         async with self.connect(True) as conn:
             rows = await (await self.execute(conn, f"""
-                SELECT * FROM ingest_jobs
-                WHERE lineage_id = ? AND version = ? AND status = 'COMMITTED' {row_lock}
-            """, (lineage_id, version))).fetchall()
+                SELECT j.* FROM ingest_jobs j
+                WHERE j.lineage_id = ? AND j.version = ? AND {_RECONCILABLE} {row_lock}
+            """, (lineage_id, version, _LEGACY_TOC_WAIT))).fetchall()
             if not rows:
                 return 0
             live = "upper_inf(tx_period)" if self.postgres else "tx_to = '9999-12-31T23:59:59+00:00'"
@@ -218,21 +234,39 @@ class IngestJobStore:
                 (lineage_id, version) * 3,
             )).fetchall()
             embeds = await (await self.execute(conn, """
-                SELECT status, MAX(updated_at) AS updated_at, MAX(last_error) AS last_error
-                FROM embedding_jobs WHERE lineage_id = ? AND version = ? GROUP BY status
-            """, (lineage_id, version))).fetchall()
+                SELECT status, (job_kind = 'toc' AND last_error = ?) AS legacy_wait,
+                       MAX(updated_at) AS updated_at, MAX(last_error) AS last_error
+                FROM embedding_jobs WHERE lineage_id = ? AND version = ?
+                GROUP BY status, legacy_wait
+            """, (_LEGACY_TOC_WAIT, lineage_id, version))).fetchall()
             pending = sum(row["n"] for row in readiness if row["status"] == "PENDING")
-            failure = next((row["last_error"] for row in embeds if row["status"] == "FAILED"), None)
+            failure = next(
+                (row["last_error"] or "Some document embeddings could not be built."
+                 for row in embeds if row["status"] == "FAILED" and not row["legacy_wait"]),
+                None,
+            )
             if failure is None and any(row["status"] == "FAILED" for row in readiness):
                 failure = "Some document chunks could not be embedded."
             if not readiness:
                 failure = "Committed revision is no longer available."
             if failure is None and (pending or any(row["status"] != "DONE" for row in embeds)):
-                await self.execute(conn, """
-                    UPDATE ingest_jobs SET pending_embed_chunks = ?, updated_at = ?
-                    WHERE lineage_id = ? AND version = ? AND status = 'COMMITTED'
-                      AND pending_embed_chunks <> ?
-                """, (pending, datetime.now(UTC), lineage_id, version, pending))
+                now = datetime.now(UTC)
+                if any(row["status"] == "FAILED" and row["legacy_wait"] for row in embeds):
+                    # Older workers spent retry attempts waiting for chunks. Requeue only
+                    # that exact false failure; real provider failures remain terminal.
+                    await self.execute(conn, """
+                        UPDATE embedding_jobs
+                        SET status = 'PENDING', attempts = 0, next_retry_at = ?,
+                            lease_token = NULL, lease_until = NULL, last_error = '', updated_at = ?
+                        WHERE lineage_id = ? AND version = ? AND job_kind = 'toc'
+                          AND status = 'FAILED' AND last_error = ?
+                    """, (now, now, lineage_id, version, _LEGACY_TOC_WAIT))
+                await self.execute(conn, f"""
+                    UPDATE ingest_jobs AS j
+                    SET status = 'COMMITTED', error_message = '', pending_embed_chunks = ?, updated_at = ?
+                    WHERE j.lineage_id = ? AND j.version = ? AND {_RECONCILABLE}
+                      AND (j.status = 'FAILED' OR j.pending_embed_chunks <> ?)
+                """, (pending, now, lineage_id, version, _LEGACY_TOC_WAIT, pending))
                 return 0
             for row in rows:
                 await self._finish_vector_state(conn, _record(row), embeds, failure, pending)
@@ -250,22 +284,22 @@ class IngestJobStore:
         await self.execute(conn, """
             UPDATE ingest_jobs SET status = ?, error_message = ?, pending_embed_chunks = ?,
                 vector_ready_at = ?, vector_ready_ms = ?, not_ready_duration_ms = ?, updated_at = ?
-            WHERE job_id = ? AND status = 'COMMITTED'
+            WHERE job_id = ? AND status = ?
         """, (
             "FAILED" if failure is not None else "READY", failure or "", pending,
             ready_at if failure is None else None,
             _ms(job.enqueued_at, ready_at) if failure is None else None,
             _ms(committed, ready_at) if failure is None else None,
-            datetime.now(UTC), job.job_id,
+            datetime.now(UTC), job.job_id, job.status,
         ))
 
     async def pending_ingest_revisions(self) -> list[tuple[str, str, int]]:
         async with self.connect(False) as conn:
-            rows = await (await self.execute(conn, """
+            rows = await (await self.execute(conn, f"""
                 SELECT DISTINCT c.tenant_id, j.lineage_id, j.version
                 FROM ingest_jobs j JOIN collections c ON c.collection_id = j.collection_id
-                WHERE j.status = 'COMMITTED'
-            """)).fetchall()
+                WHERE {_RECONCILABLE}
+            """, (_LEGACY_TOC_WAIT,))).fetchall()
         return [(row["tenant_id"], str(row["lineage_id"]), row["version"]) for row in rows]
 
     async def has_live_ingest_payload(self, job_id: str) -> bool:

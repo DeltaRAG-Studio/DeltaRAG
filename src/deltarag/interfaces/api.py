@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -50,6 +50,7 @@ from deltarag.interfaces.routers import (
     tools,
     usage,
     versions,
+    workspace_sso,
 )
 from deltarag.models import ConcurrencyConflictError
 from deltarag.retrieval_budget import QueryBudgetError, SearchBusyError
@@ -148,6 +149,7 @@ def _create_service_app(
     app.include_router(create_terms_router(access))
     app.include_router(system.create_router(svc, access))
     app.include_router(auth.create_router(svc, access, demo=demo))
+    app.include_router(workspace_sso.create_router(svc, access))
     app.include_router(identity.create_router(svc, access))
     app.include_router(im.create_router(svc, access))
     app.include_router(team.create_router(svc, access))
@@ -162,17 +164,18 @@ def _create_service_app(
     app.include_router(chat.create_router(svc, access))
     app.include_router(chat_stream.create_router(svc, access))
     app.include_router(shares.create_router(svc, access))
-    app.include_router(collections.create_router(svc, access))
-    app.include_router(documents.create_router(svc, access))
-    app.include_router(git_http.create_router(svc, access))
+    collection_paths = [Depends(access.resolve_collection_path)]
+    app.include_router(collections.create_router(svc, access), dependencies=collection_paths)
+    app.include_router(documents.create_router(svc, access), dependencies=collection_paths)
+    app.include_router(git_http.create_router(svc, access), dependencies=collection_paths)
     app.include_router(editor.create_router(svc, access))
     app.include_router(api_keys.create_router(svc, access))
     app.include_router(benchmark.create_router(svc, access))
     app.include_router(interop.create_router(svc, access))
     app.include_router(usage.create_router(svc, access))
     app.include_router(tools.create_router(svc, access))
-    app.include_router(versions.create_router(svc, access))
-    app.include_router(retrieval.create_router(svc, access))
+    app.include_router(versions.create_router(svc, access), dependencies=collection_paths)
+    app.include_router(retrieval.create_router(svc, access), dependencies=collection_paths)
     app.include_router(blobs.create_router(svc, access))
 
     # --- Optional Built React+Vite SPA Fallback (Post-Routing 404 Handler) ---

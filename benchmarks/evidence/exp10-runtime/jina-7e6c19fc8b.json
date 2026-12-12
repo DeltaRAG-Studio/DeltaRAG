@@ -1,0 +1,4938 @@
+{
+  "cached_inputs": {
+    "document": 824,
+    "query": 70
+  },
+  "items": [
+    {
+      "arm": "pit",
+      "expected_ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "c2ff0b28f69d6f78",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2026-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "685ce926f0ffddb9",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2027-03-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "77524c6e9829e368",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2026-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "68628ae451ed0dfb",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2027-03-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "4c1009e7ce969df1",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2026-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "4f8007c1eef99b7d",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2027-03-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "57c186b3f2ac1a90",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2026-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ca9741c7e5234947",
+      "matches": [
+        [
+          1,
+          "2026-03-09",
+          "2027-03-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/duckdb.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "17a41dba13f97d5379953564aa01764249fc712c",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "9436ac20d92c9ad6",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "25a645ffa569a585",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-08-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "17a41dba13f97d5379953564aa01764249fc712c",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "7e2bc5f70f2d1efe",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "90cc53125a1cd0de",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-08-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "17a41dba13f97d5379953564aa01764249fc712c",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "ed409c7c032de085",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "25363506df7ff1ed",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-08-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "17a41dba13f97d5379953564aa01764249fc712c",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "83898ac1a2bc1b0e",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "039f8627753e0daf",
+      "matches": [
+        [
+          1,
+          "2023-07-04",
+          "2026-08-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/firefox.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "b0940cfc6276e7e3",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-10-10"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "63c098e8a3014b18",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-11-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "5826dc1e2d5f203f",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-10-10"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "eb94cc44503a8bff",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-11-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "3c9e058a13ce2f9c",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-10-10"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "97ad351fd92e350b",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-11-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "6882f087d34a8a27",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-10-10"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "26c01eb93df019c3",
+      "matches": [
+        [
+          1,
+          "2024-11-01",
+          "2034-11-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/windows-server.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "ef6007a80e8a907b",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "7975fe8942fda0b8",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2029-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "05675125b081dc16",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "912ef397db764dae",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2029-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "1f12a0405bff7909",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "76372a1a8a7b5aa6",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2029-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "1c06d4e4d408fcb0",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "96f4e8a8490680f2",
+      "matches": [
+        [
+          1,
+          "2021-11-29",
+          "2029-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/symfony.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "dd196559076af8e9973d73911d96106723f2c300",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "bb419c68b3ad6948",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2024-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "4cbcb67c03c0e4f4",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2025-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "dd196559076af8e9973d73911d96106723f2c300",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "10260c557764ec80",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2024-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ff13408368664b98",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2025-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "dd196559076af8e9973d73911d96106723f2c300",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "3ae761def9f24847",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2024-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "d34359ef11c7e9e0",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2025-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "dd196559076af8e9973d73911d96106723f2c300",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "5871083743305e0e",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2024-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "b7cb2aa051e24557",
+      "matches": [
+        [
+          1,
+          "2022-08-03",
+          "2025-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nutanix-prism.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "3ec5f97ba8a8b92b",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2024-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "a825e0accd3921aa",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2025-10-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "dd296bd3422886b1",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2024-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ecfc0eb06841f413",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2025-10-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "a4072ea0bb907e08",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2024-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "78cc9dd19d6d4490",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2025-10-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "70cf26781a4d379b",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2024-02-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "16aa642d17cfb041",
+      "matches": [
+        [
+          1,
+          "2019-10-22",
+          "2025-10-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/surface.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "155c1d4bad3b02b6",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-09-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "9296768a5f57b584",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "a29e8d97f2f85ba4",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-09-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "9b1f5258d0707bb0",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "623a16ececbf0a73",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-09-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "35d8e3b1b950819e",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "d5f86c86f1ba79ff",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-09-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c6cd474adcac8dea",
+      "matches": [
+        [
+          1,
+          "2020-09-25",
+          "2023-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "7ee62d04d7f66fd7",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "29b67a57898ed7dd",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "d25d9ddb4b8e1a7d",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "b8c62227b22bd097",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "7f1a964047e0d9e1",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "5aa2a85e49fb2c34",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "eff15023f10548fa",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "68c267e00c46edcf",
+      "matches": [
+        [
+          1,
+          "2022-06-02",
+          "2023-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "47d54afe2528b782",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "063079ef080f2983",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "a0b0ff43db8938b7",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "a6d453fe023a3e76",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "a0930766ad37cbc5",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "a90164a8b9fefd0e",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "aad6290d0ee21448",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "80275048a1de3e1c",
+      "matches": [
+        [
+          1,
+          "2022-11-30",
+          "2025-11-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "4988cfadf8c7cef4",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "adf24c8308ce1f2f",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "50f205386e5a8357",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "3695e7da20db54ba",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "8e1bea23688d2d81",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "1b7bff664d71e621",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "6152042181499905",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c93953c9add37c5d",
+      "matches": [
+        [
+          1,
+          "2023-06-30",
+          "2024-06-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/mediawiki.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "7879134e63bf0cae",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2024-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "09d617dfa2ceebab",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "d47b56f1f86738ab",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2024-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "67aa893ae89d0450",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "c59a191de475ac76",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2024-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "08d9467bc234dc63",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "8e3f1d622b680506",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2024-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "2d4b70a8120d762c",
+      "matches": [
+        [
+          1,
+          "2019-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "b923ea814fe33739",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2025-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "cf27213440314b2b",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "8347638376c80b6a",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2025-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "0e3dc7f1bde5ef11",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "6a5ac9e90f31edb5",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2025-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "8ca9d8ae4d6d238d",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "9a9be10f03c631ce",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2025-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c713194e90908f20",
+      "matches": [
+        [
+          1,
+          "2020-09-30",
+          "2026-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/fairphone.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4c1ec10d3c66a2e31c7a4529b5a1ce5a8118e8c8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "f2472f7211f20c4f",
+      "matches": [
+        [
+          1,
+          "2013-12-01",
+          "2014-12-10"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/go.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "2091197e9bcb968e",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/go.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4c1ec10d3c66a2e31c7a4529b5a1ce5a8118e8c8",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "413710fd59c54f45",
+      "matches": [
+        [
+          1,
+          "2014-12-10",
+          "2016-02-17"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/go.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "f01b1e17cdb409e8",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/go.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4c1ec10d3c66a2e31c7a4529b5a1ce5a8118e8c8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "6446e2d230c4245b",
+      "matches": [
+        [
+          1,
+          "2016-02-17",
+          "2017-02-16"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/go.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "5fc12330f4e6205b",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/go.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "4c1ec10d3c66a2e31c7a4529b5a1ce5a8118e8c8",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "365d62d69ac78cb6",
+      "matches": [
+        [
+          1,
+          "2017-02-16",
+          "2018-02-16"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/go.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "32fb8e29c6e6e9d7",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/go.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "af61c43fa6984484fe436804b17a690289c021f7",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "9f33067451f43468",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/python.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "af61c43fa6984484fe436804b17a690289c021f7",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "a8062dbd827906d9",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/python.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "af61c43fa6984484fe436804b17a690289c021f7",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "66abdfa0f69eab30",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/python.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "26a145715f75e0e1cb74349724e5573a9d3f36ec",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "482951a0543d9b77",
+      "matches": [
+        [
+          1,
+          "2004-11-30",
+          "2008-12-19"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/python.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "26a145715f75e0e1cb74349724e5573a9d3f36ec",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "d8b27069959301dd",
+      "matches": [
+        [
+          1,
+          "2006-09-19",
+          "2011-05-26"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/python.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "04eeb74b4cc78b0dcc77f20b53d69b2ddf1361e3",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 0,
+      "id": "b60592b115582938",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "3171b01040c0bf6a",
+      "matches": [
+        [
+          1,
+          "2016-09-19",
+          "2018-08-07"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "d276f14bf5c5e7f8",
+      "matches": [
+        [
+          1,
+          "2017-08-04",
+          "2018-12-05"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "69fca72a33fbc374",
+      "matches": [
+        [
+          1,
+          "2018-08-07",
+          "2020-02-24"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ce89dabcc5d5b6c6",
+      "matches": [
+        [
+          1,
+          "2018-12-05",
+          "2020-05-04"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "04eeb74b4cc78b0dcc77f20b53d69b2ddf1361e3",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 2,
+      "id": "f5bf16c0dbd6f2ef",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "524c99b705e04aa72b8ac8760bdf70964ddc6370",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "e11808953f5512c5",
+      "matches": [
+        [
+          1,
+          "2020-05-04",
+          "2022-12-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/apache-couchdb.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "4abdb33591657a79",
+      "matches": [
+        [
+          1,
+          "2007-12-18",
+          "2011-05-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "26a145715f75e0e1cb74349724e5573a9d3f36ec",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "ce2d4d60a2d66c6d",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/perl.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "37189d37f944e9d1",
+      "matches": [
+        [
+          1,
+          "2011-05-14",
+          "2014-05-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "e6313a285921fd05",
+      "matches": [
+        [
+          1,
+          "2012-05-20",
+          "2015-05-20"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c25de2c9a4a1d469",
+      "matches": [
+        [
+          1,
+          "2013-05-18",
+          "2016-05-18"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "7897b18c89aa90cb",
+      "matches": [
+        [
+          1,
+          "2014-05-27",
+          "2017-05-27"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c68a8ac0e9e32de4",
+      "matches": [
+        [
+          1,
+          "2015-06-01",
+          "2018-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "c2a653eb743de43b",
+      "matches": [
+        [
+          1,
+          "2016-05-09",
+          "2019-05-09"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "97990687bfdbe7c9361fca95267ef5216b631960",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "e33779c2923016c1",
+      "matches": [
+        [
+          1,
+          "2002-07-18",
+          "2008-12-14"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/perl.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "fbb43ee7e756e11b",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "25141aed24d37702",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "b7dbb85bd9e8ca26",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "99105dcc8c5e7aded299a0cbca32247fd2554492",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "802076d372738c02",
+      "matches": [
+        [
+          1,
+          "2018-06-05",
+          "2019-05-21"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nginx.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "bcfb1f0bc98c35f6",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "4e98fb37c7a9bdff",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "99105dcc8c5e7aded299a0cbca32247fd2554492",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "92fad219cd5d7b04",
+      "matches": [
+        [
+          1,
+          "2013-05-07",
+          "2014-04-24"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/nginx.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "b58f465d98b57c0b",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8ad4f3810a4aaf23dd7a5a923815b60470b8bc1c",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "ad47c23a4ee4e06f",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/nginx.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "e46730c3e93abc848d8c1e124c9241dcb2fdc14b",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "4e4204656710579e",
+      "matches": [
+        [
+          1,
+          "2026-01-15",
+          "2028-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/netapp-ontap.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2a9b1d9c1456c5a575789e9d35dfcbf213293805",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "4c1bc4a6731eb691",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/netapp-ontap.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "b4f658fd28299a21",
+      "matches": [
+        [
+          1,
+          "2023-07-05",
+          "2023-08-07"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "ff13081e9045896a",
+      "matches": [
+        [
+          1,
+          "2023-08-07",
+          "2023-11-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2de3483eb26d9efbb4923393719f1ef7597f1f1d",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "78f34e0bd74c9df8",
+      "matches": [
+        [
+          1,
+          "2023-11-28",
+          "2024-12-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "57c3e471626c6640",
+      "matches": [
+        [
+          1,
+          "2024-02-12",
+          "2024-05-15"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "e047088cc11db04e",
+      "matches": [
+        [
+          1,
+          "2024-05-15",
+          "2024-08-06"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "c7d82faab7ea9766",
+      "matches": [
+        [
+          1,
+          "2024-08-06",
+          "2024-12-03"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2de3483eb26d9efbb4923393719f1ef7597f1f1d",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "a36ac01fcf9cd4bb",
+      "matches": [
+        [
+          1,
+          "2024-12-03",
+          "2027-12-03"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "f71af5fcade3e675",
+      "matches": [
+        [
+          1,
+          "2025-05-06",
+          "2026-05-06"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "d5ec9804f5c384c4",
+      "matches": [
+        [
+          1,
+          "2025-10-28",
+          "2026-10-28"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8469f026191e54e6e450be5bd667950a708fa523",
+      "expected_support": null,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "51f9107e349e6996",
+      "matches": [],
+      "missing_clean": true,
+      "path": "products/zerto.md",
+      "predicted_support": null,
+      "stale": null,
+      "support_correct": null,
+      "top1": null,
+      "top5": null,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "2de3483eb26d9efbb4923393719f1ef7597f1f1d",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "3a401fc70b89c6cf",
+      "matches": [
+        [
+          1,
+          "2026-05-13",
+          "2028-05-13"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/zerto.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "e13253aadc40bd56664b2699efb8b34820a3a27b",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "9dad3b6d2fd0b0f1",
+      "matches": [
+        [
+          1,
+          "2022-04-21",
+          "2027-06-01"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/ubuntu.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "e13253aadc40bd56664b2699efb8b34820a3a27b",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "9a7e57d70aa290d5",
+      "matches": [
+        [
+          1,
+          "2026-04-23",
+          "2031-05-29"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/ubuntu.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "1c7be551c6c25f7e00868087c06063caf03b14d8",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "8a538a4ebdb37e86",
+      "matches": [
+        [
+          1,
+          "2023-11-07",
+          "2025-01-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/azure-kubernetes-service.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "345617aef6fa62f38aac3297310002108851a09c",
+      "expected_support": false,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "54ef03aaf0a92398",
+      "matches": [
+        [
+          1,
+          "2024-03-18",
+          "2025-01-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/azure-kubernetes-service.md",
+      "predicted_support": false,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "1c7be551c6c25f7e00868087c06063caf03b14d8",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ed43079955b7943e",
+      "matches": [
+        [
+          1,
+          "2024-08-05",
+          "2026-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/azure-kubernetes-service.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "67c872d14a85d9616fcd7538b496065c78bc971b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "dbf613891b165a9c",
+      "matches": [
+        [
+          1,
+          "2019-03-19",
+          "2019-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "67c872d14a85d9616fcd7538b496065c78bc971b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "4eb8c13493e8fed9",
+      "matches": [
+        [
+          1,
+          "2019-09-17",
+          "2020-03-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "28e80e3e1a47bf1f",
+      "matches": [
+        [
+          1,
+          "2020-03-17",
+          "2020-09-16"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "67c872d14a85d9616fcd7538b496065c78bc971b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "001ad1488137dc1a",
+      "matches": [
+        [
+          1,
+          "2020-09-16",
+          "2021-03-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "67c872d14a85d9616fcd7538b496065c78bc971b",
+      "expected_support": true,
+      "expected_version": 1,
+      "future": false,
+      "hit_count": 5,
+      "id": "885306a2f3049c04",
+      "matches": [
+        [
+          1,
+          "2021-03-16",
+          "2021-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": null,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "5f9bd0fae704bd9e",
+      "matches": [
+        [
+          1,
+          "2021-09-14",
+          "2029-09-30"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "4ab00e781eeb2e27",
+      "matches": [
+        [
+          1,
+          "2022-03-22",
+          "2022-09-20"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "ee773b3c368c588e",
+      "matches": [
+        [
+          1,
+          "2022-09-20",
+          "2023-03-21"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": true,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "886e2c92b5fc6638",
+      "matches": [
+        [
+          1,
+          "2011-07-07",
+          "2022-07-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": true,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    },
+    {
+      "arm": "pit",
+      "expected_ref": "8c5c7792eb286642fb548435967a907c22b20799",
+      "expected_support": false,
+      "expected_version": 2,
+      "future": null,
+      "hit_count": 5,
+      "id": "cf35355eda1c58af",
+      "matches": [
+        [
+          1,
+          "2014-03-18",
+          "2030-12-31"
+        ]
+      ],
+      "missing_clean": null,
+      "path": "products/java.md",
+      "predicted_support": false,
+      "stale": false,
+      "support_correct": true,
+      "top1": true,
+      "top5": true,
+      "versions": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "wrong_version_any": false
+    }
+  ],
+  "metrics": {
+    "future": [
+      0,
+      79
+    ],
+    "missing_clean": [
+      19,
+      19
+    ],
+    "stale": [
+      0,
+      60
+    ],
+    "support_correct": [
+      143,
+      143
+    ],
+    "top1": [
+      143,
+      143
+    ],
+    "top5": [
+      143,
+      143
+    ],
+    "wrong_version_any": [
+      0,
+      162
+    ]
+  },
+  "model": "jina-embeddings-v4"
+}

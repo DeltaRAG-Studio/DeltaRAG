@@ -129,9 +129,13 @@ class RBACManager:
     without breaking existing single-user databases.
     """
 
-    def __init__(self, storage: StorageBackend, *, session_ttl_hours: int = 168) -> None:
+    def __init__(
+        self, storage: StorageBackend, *, session_ttl_hours: int = 168,
+        allow_open_signup: bool = True,
+    ) -> None:
         self.storage = storage
         self.session_ttl_hours = session_ttl_hours
+        self._signup_default = allow_open_signup
         self._lock = asyncio.Lock()
         self._state_store = RbacStateStore(storage, RBAC_STATE_KEY, self._empty_state, self._lock)
 
@@ -149,7 +153,7 @@ class RBACManager:
             ],
             "users": [],
             "sessions": {},
-            "allow_open_signup": True,
+            "allow_open_signup": self._signup_default,
             "default_signup_role": "member",
             "min_password_length": 6,
             "session_ttl_hours": self.session_ttl_hours,
@@ -242,6 +246,31 @@ class RBACManager:
             "people_enabled": u.get("people_enabled") is not False,
         }
 
+    @staticmethod
+    def _sso_workspace_current(
+        state: dict[str, Any], session: dict[str, Any], user: dict[str, Any],
+        tenant: dict[str, Any] | None,
+    ) -> bool:
+        scope = session["sso_workspace_id"]
+        config = (state.get("workspace_sso_configs") or {}).get(scope) or {}
+        return bool(
+            tenant and tenant["tenant_id"] == scope and tenant.get("plan") == "enterprise"
+            and workspace_state(tenant) == "active" and access_state(user) == "active"
+            and user.get("role") != "pending"
+            and scope in (user.get("tenant_ids") or [user.get("tenant_id")])
+            and config.get("enabled") and config.get("revision")
+            and config["revision"] == session.get("sso_revision")
+        )
+
+    @classmethod
+    def _public_sso_user(cls, user: dict[str, Any], scope: str) -> dict[str, Any]:
+        role = "viewer" if cls._effective_role(user, scope) == "viewer" else "member"
+        scoped = {
+            **user, "role": role, "tenant_ids": [scope], "tenant_roles": {scope: role},
+            "home_tenant_id": None, "oauth_links": [], "passkeys": [], "people_enabled": False,
+        }
+        return {**cls._public_user(scoped, active_tenant_id=scope), "sso_workspace_id": scope}
+
     async def get_status(self, raw_token: str | None = None) -> dict[str, Any]:
         state = await self._load()
         initialized = len(state["users"]) > 0
@@ -256,20 +285,28 @@ class RBACManager:
             if sess and sess.get("expires_at", "") > datetime.now(UTC).isoformat():
                 u = next((x for x in state["users"] if x["user_id"] == sess["user_id"]), None)
                 if u:
-                    allowed_tids = (
-                        list(tenants_by_id.keys())
-                        if u.get("role") == "admin"
-                        else [
-                            t
-                            for t in (u.get("tenant_ids") or [u.get("tenant_id")])
-                            if t in tenants_by_id
-                        ]
-                    )
+                    sso_scope = sess.get("sso_workspace_id")
+                    if sso_scope:
+                        allowed_tids = [sso_scope] if self._sso_workspace_current(
+                            state, sess, u, tenants_by_id.get(sso_scope),
+                        ) else []
+                    else:
+                        allowed_tids = (
+                            list(tenants_by_id.keys())
+                            if u.get("role") == "admin"
+                            else [
+                                t for t in (u.get("tenant_ids") or [u.get("tenant_id")])
+                                if t in tenants_by_id
+                            ]
+                        )
                     if allowed_tids:
                         sess_tid = sess.get("tenant_id") or u.get("tenant_id")
                         eff_tid = sess_tid if sess_tid in allowed_tids else allowed_tids[0]
                         active_tenant = tenants_by_id[eff_tid]
-                        user_view = self._public_user(u, active_tenant_id=eff_tid)
+                        user_view = (
+                            self._public_sso_user(u, sso_scope) if sso_scope
+                            else self._public_user(u, active_tenant_id=eff_tid)
+                        )
                         session_is_demo = bool(sess.get("is_demo"))
                         access_block = describe_access(
                             state,
@@ -318,12 +355,13 @@ class RBACManager:
             "initialized": initialized,
             "total_users": len(state["users"]),
             "total_tenants": len(state["tenants"]),
-            "allow_open_signup": bool(state.get("allow_open_signup", True)),
+            "allow_open_signup": bool(state.get("allow_open_signup", self._signup_default)),
             "default_signup_role": state.get("default_signup_role", "member"),
             "min_password_length": int(state.get("min_password_length", 6)),
             "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
             "allowed_email_domains": list(state.get("allowed_email_domains") or []),
-            "allow_workspace_creation": bool(state.get("allow_workspace_creation", True)),
+            "allow_workspace_creation": bool(state.get("allow_workspace_creation", True))
+            and not bool(user_view and user_view.get("sso_workspace_id")),
             "current_user": user_view,
             "active_tenant": enriched_active,
             "tenants": enriched_tenants,
@@ -344,12 +382,13 @@ class RBACManager:
         render. Identity, passkey, and IM callers must not treat that view as
         authorization. Platform management reads ``get_status`` directly and
         stays available to an active platform admin whose workspace is held.
+        A workspace-issued SSO session is not a platform or personal identity.
         """
         if not raw_token:
             return None
         status = await self.get_status(raw_token)
         user = status.get("current_user")
-        if not user or status.get("access_block") or user.get("required_terms_version"):
+        if not user or status.get("access_block") or user.get("required_terms_version") or user.get("sso_workspace_id"):
             return None
         return user
 
@@ -361,6 +400,7 @@ class RBACManager:
         password: str,
         tenant_name: str = "",
         email_verified: bool = True,
+        allow_unverified_login: bool = False,
         invite_token: str = "",
         join_token: str = "",
         terms_version: str = "",
@@ -394,7 +434,7 @@ class RBACManager:
                 not is_first_user
                 and invited is None
                 and joined is None
-                and not state.get("allow_open_signup", True)
+                and not state.get("allow_open_signup", self._signup_default)
             ):
                 raise PermissionError("Open signup is disabled by the platform administrator.")
 
@@ -452,9 +492,9 @@ class RBACManager:
                 "avatar_color": _AVATAR_PALETTE[len(state["users"]) % len(_AVATAR_PALETTE)],
                 "is_active": True,
                 "created_at": now_iso,
-                "email_verified": True
-                if (is_first_user or invited is not None or joined is not None)
-                else bool(email_verified),
+                # Only the addressed invitation was matched to clean_email.
+                # A general join link grants membership, never mailbox ownership.
+                "email_verified": is_first_user or invited is not None or (joined is None and email_verified),
                 "oauth_links": [],
                 "passkeys": [],
                 "tenant_roles": tenant_roles,
@@ -467,7 +507,9 @@ class RBACManager:
             state["users"].append(user_rec)
 
             raw_token = ""
-            if user_rec["email_verified"]:
+            if allow_unverified_login and not user_rec["email_verified"]:
+                user_rec["allow_unverified_login"] = True
+            if user_rec["email_verified"] or allow_unverified_login:
                 raw_token = secrets.token_urlsafe(32)
                 state.setdefault("sessions", {})[_token_digest(raw_token)] = {
                     "user_id": user_id,
@@ -490,7 +532,11 @@ class RBACManager:
             stored_hash = user_rec.get("password_hash", "") if user_rec else ""
             if not user_rec or not stored_hash or not verify_password(password, stored_hash):
                 raise ValueError("Invalid email or password.")
-            if access_state(user_rec) == "active" and not user_rec.get("email_verified", True):
+            if (
+                access_state(user_rec) == "active"
+                and not user_rec.get("email_verified", True)
+                and not user_rec.get("allow_unverified_login", False)
+            ):
                 raise PermissionError("Verify your email before signing in.")
 
             now = datetime.now(UTC)
@@ -848,26 +894,43 @@ class RBACManager:
             if len(state["tenants"]) <= 1:
                 raise ValueError("Cannot delete the last remaining workspace.")
             state["tenants"] = [t for t in state["tenants"] if t["tenant_id"] != tenant_id]
-            fallback_id = state["tenants"][0]["tenant_id"]
-            user_fallback_by_id: dict[str, str] = {}
+            remaining = {t["tenant_id"] for t in state["tenants"]}
+            session_homes: dict[str, str] = {}
+            displaced: set[str] = set()
             for u in state["users"]:
-                tids = [tid for tid in (u.get("tenant_ids") or []) if tid != tenant_id]
-                u["tenant_ids"] = tids
-                if u.get("tenant_id") == tenant_id:
-                    u["tenant_id"] = tids[0] if tids else None
+                memberships = u.get("tenant_ids") or [u.get("tenant_id")]
                 if isinstance(u.get("tenant_roles"), dict):
                     u["tenant_roles"].pop(tenant_id, None)
-                if u.get("home_tenant_id") == tenant_id:
+                lost_home = u.get("home_tenant_id") == tenant_id
+                if u.get("role") == "admin" and u.get("home_tenant_id") in remaining:
+                    # Platform administrators can delete a team while switched into it.
+                    session_homes[u["user_id"]] = u["home_tenant_id"]
+                if not lost_home and tenant_id not in memberships and u.get("tenant_id") != tenant_id:
+                    continue
+                tids = [tid for tid in memberships if tid in remaining]
+                u["tenant_ids"] = tids
+                if u.get("tenant_id") not in tids:
+                    u["tenant_id"] = tids[0] if tids else None
+                if lost_home:
                     provision_home_workspace(state, u)
-                if not u["tenant_ids"]:
-                    u["tenant_ids"] = [fallback_id]
-                    u["tenant_id"] = fallback_id
-                user_fallback_by_id[u["user_id"]] = u["tenant_id"]
-            for sess in (state.get("sessions") or {}).values():
-                if sess.get("tenant_id") == tenant_id:
-                    sess["tenant_id"] = user_fallback_by_id.get(
-                        sess.get("user_id", ""), fallback_id
-                    )
+                    session_homes[u["user_id"]] = u["home_tenant_id"]
+                elif not tids:
+                    # A legacy account without a home gets a private one, never another team.
+                    provision_home_workspace(state, u)
+                    displaced.add(u["user_id"])
+            sessions = state.get("sessions") or {}
+            for key, sess in list(sessions.items()):
+                uid = sess.get("user_id", "")
+                if uid in displaced or sess.get("sso_workspace_id") == tenant_id:
+                    del sessions[key]
+                elif sess.get("tenant_id") == tenant_id:
+                    if uid in session_homes:
+                        sess["tenant_id"] = session_homes[uid]
+                    else:
+                        del sessions[key]
+            state["join_links"] = [
+                link for link in (state.get("join_links") or []) if link.get("tenant_id") != tenant_id
+            ]
             col_map = dict(state.get("collection_tenants") or {})
             removed_cols = [c for c, tid in col_map.items() if tid == tenant_id and c != "default"]
             for c in removed_cols:
@@ -891,6 +954,10 @@ class RBACManager:
                 for inv in (state.get("invitations") or [])
                 if inv.get("tenant_id") != tenant_id
             ]
+            (state.get("workspace_sso_configs") or {}).pop(tenant_id, None)
+            for key in ("workspace_sso_flows", "workspace_sso_links"):
+                if key in state:
+                    state[key] = {k: v for k, v in state[key].items() if v.get("tenant_id") != tenant_id}
 
             commit()
             return {
@@ -906,12 +973,16 @@ class RBACManager:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
-            if not sess:
+            if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
                 raise PermissionError("Authentication required.")
             user_rec = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
             if not user_rec:
                 raise PermissionError("User not found.")
             tenant = next((t for t in state["tenants"] if t["tenant_id"] == tenant_id), None)
+            if sess.get("sso_workspace_id"):
+                if not self._sso_workspace_current(state, sess, user_rec, tenant):
+                    raise PermissionError("This enterprise sign-in is limited to its own workspace.")
+                return tenant
             if not tenant:
                 raise KeyError("Tenant not found.")
             if user_rec["role"] != "admin" and tenant_id not in (
@@ -950,12 +1021,8 @@ class RBACManager:
     ) -> dict[str, Any]:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
-            sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
-            if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
-                raise PermissionError("Authentication required.")
-            target = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
-            if not target or not target.get("is_active", True):
-                raise PermissionError("User not found or deactivated.")
+            target = self._session_user(state, raw_token)
+            sess = state["sessions"][_token_digest(raw_token)]
             if username is not None:
                 clean = username.strip()
                 if len(clean) < 2:
@@ -1001,12 +1068,7 @@ class RBACManager:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
             digest = _token_digest(raw_token)
-            sess = (state.get("sessions") or {}).get(digest)
-            if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
-                raise PermissionError("Authentication required.")
-            target = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
-            if not target or not target.get("is_active", True):
-                raise PermissionError("User not found or deactivated.")
+            target = self._session_user(state, raw_token)
             stored_hash = target.get("password_hash") or ""
             if stored_hash:
                 if not verify_password(current_password, stored_hash):
@@ -1200,6 +1262,10 @@ class RBACManager:
             state["sessions"] = {
                 k: v for k, v in sessions.items() if v.get("user_id") != user_id
             }
+            if "workspace_sso_links" in state:
+                state["workspace_sso_links"] = {
+                    k: v for k, v in state["workspace_sso_links"].items() if v.get("user_id") != user_id
+                }
             commit()
             return {"deleted": user_id, "username": target["username"]}
 
@@ -1235,7 +1301,7 @@ class RBACManager:
                 state["allow_workspace_creation"] = allow_workspace_creation
             commit()
             return {
-                "allow_open_signup": bool(state.get("allow_open_signup", True)),
+                "allow_open_signup": bool(state.get("allow_open_signup", self._signup_default)),
                 "default_signup_role": state.get("default_signup_role", "member"),
                 "min_password_length": int(state.get("min_password_length", 6)),
                 "session_ttl_hours": int(state.get("session_ttl_hours", self.session_ttl_hours)),
@@ -1371,18 +1437,23 @@ class RBACManager:
     def _issue_session(
         self, state: dict[str, Any], user_rec: dict[str, Any], *,
         remember_me: bool = True, auth_method: str = "",
+        workspace_sso: tuple[str, str] | None = None,
     ) -> str:
         now = datetime.now(UTC)
         base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
         ttl_hours = base_ttl if remember_me else min(24, base_ttl)
         raw_token = secrets.token_urlsafe(32)
-        state.setdefault("sessions", {})[_token_digest(raw_token)] = {
+        record = {
             "user_id": user_rec["user_id"],
             "tenant_id": user_rec.get("tenant_id") or "default",
             "created_at": now.isoformat(),
-            "auth_method": auth_method,
+            "auth_method": "workspace_sso" if workspace_sso else auth_method,
             "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
         }
+        if workspace_sso:
+            scope, revision = workspace_sso
+            record.update(tenant_id=scope, sso_workspace_id=scope, sso_revision=revision)
+        state.setdefault("sessions", {})[_token_digest(raw_token)] = record
         return raw_token
 
     def _consume_invite(
@@ -1556,7 +1627,7 @@ class RBACManager:
                 state["users"]
                 and invited is None
                 and joined is None
-                and not state.get("allow_open_signup", True)
+                and not state.get("allow_open_signup", self._signup_default)
             ):
                 raise PermissionError("Open signup is disabled. Ask an administrator to invite you.")
             allowed_domains = [
@@ -1628,14 +1699,14 @@ class RBACManager:
 
     async def pending_oauth_terms(self, raw_token: str) -> str | None:
         try:
-            user = self._session_user(await self._load(), raw_token)
+            user = self._session_user(await self._load(), raw_token, allow_workspace_sso=True)
         except PermissionError:
             return None
         return required_terms(user)
 
     async def accept_oauth_terms(self, raw_token: str, version: str) -> None:
         def update(state: dict[str, Any], commit: Callable[[], None]) -> None:
-            user = self._session_user(state, raw_token)
+            user = self._session_user(state, raw_token, allow_workspace_sso=True)
             pending = required_terms(user)
             if pending is None:
                 return
@@ -1664,13 +1735,19 @@ class RBACManager:
 
         return await self._mutate(update)
 
-    def _session_user(self, state: dict[str, Any], raw_token: str) -> dict[str, Any]:
+    def _session_user(
+        self, state: dict[str, Any], raw_token: str, *, allow_workspace_sso: bool = False,
+    ) -> dict[str, Any]:
         sess = (state.get("sessions") or {}).get(_token_digest(raw_token))
         if not sess or sess.get("expires_at", "") <= datetime.now(UTC).isoformat():
             raise PermissionError("Authentication required.")
         target = next((u for u in state["users"] if u["user_id"] == sess["user_id"]), None)
         if not target or not target.get("is_active", True):
             raise PermissionError("User not found or deactivated.")
+        if scope := sess.get("sso_workspace_id"):
+            tenant = next((t for t in state["tenants"] if t["tenant_id"] == scope), None)
+            if not allow_workspace_sso or not self._sso_workspace_current(state, sess, target, tenant):
+                raise PermissionError("Sign in with your existing DeltaRAG account to continue.")
         return target
 
     @staticmethod
@@ -1907,6 +1984,11 @@ class RBACManager:
             "role": invite.get("role"),
             "tenant_name": tenant.get("name") if tenant else "",
             "expires_at": invite.get("expires_at"),
+            "sso_available": bool(
+                tenant and tenant.get("plan") == "enterprise" and workspace_state(tenant) == "active"
+                and not invite.get("declined_at")
+                and (state.get("workspace_sso_configs") or {}).get(tenant["tenant_id"], {}).get("enabled")
+            ),
         }
 
     @staticmethod
@@ -2318,9 +2400,20 @@ class RBACManager:
             "token": link.get("token") or "",
         }
 
+    @staticmethod
+    def _verified_invitee(state: dict[str, Any], actor: dict[str, Any]) -> dict[str, Any] | None:
+        # Re-read on each transaction retry; the session snapshot may be stale.
+        user = next((u for u in state["users"] if u["user_id"] == actor["user_id"]), None)
+        if not user or user.get("email_verified") is not True or not user.get("email"):
+            return None
+        return user
+
     def _incoming_invites(self, state: dict[str, Any], actor: dict[str, Any]) -> list[dict[str, Any]]:
+        user = self._verified_invitee(state, actor)
+        if user is None:
+            return []
         now = datetime.now(UTC).isoformat()
-        email = str(actor.get("email") or "").lower()
+        email = user["email"].lower()
         rows: list[dict[str, Any]] = []
         for invite in state.get("invitations") or []:
             if str(invite.get("email") or "").lower() != email:
@@ -2330,7 +2423,7 @@ class RBACManager:
             if str(invite.get("expires_at") or "") <= now:
                 continue
             tenant_id = str(invite.get("tenant_id") or "")
-            if self._member_of(actor, tenant_id):
+            if self._member_of(user, tenant_id):
                 continue
             tenant = next((t for t in state.get("tenants") or [] if t.get("tenant_id") == tenant_id), {})
             inviter = next(
@@ -2360,19 +2453,21 @@ class RBACManager:
     ) -> dict[str, Any]:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            user = self._verified_invitee(state, actor)
+            if user is None:
+                raise PermissionError("Verify your email before responding to invitations.")
             invite = next(
                 (row for row in state.get("invitations") or [] if row.get("invite_id") == invite_id),
                 None,
             )
             if not invite:
                 raise KeyError("Invitation not found.")
-            if str(invite.get("email") or "").lower() != str(actor.get("email") or "").lower():
+            if str(invite.get("email") or "").lower() != user["email"].lower():
                 raise PermissionError("This invitation is for a different account.")
             if invite.get("accepted_at") or invite.get("declined_at"):
                 raise ValueError("This invitation has already been answered.")
             if str(invite.get("expires_at") or "") <= datetime.now(UTC).isoformat():
                 raise ValueError("This invitation has expired.")
-            user = next(u for u in state["users"] if u["user_id"] == actor["user_id"])
             tenant_id = str(invite.get("tenant_id") or "")
             if accept:
                 if not self._member_of(user, tenant_id):

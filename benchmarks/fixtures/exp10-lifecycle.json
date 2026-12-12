@@ -1,0 +1,166 @@
+{
+  "repo": "endoflife-date/endoflife.date",
+  "collected": "2026-12-12",
+  "families": [
+    {
+      "path": "products/duckdb.md",
+      "parent_blob": "c8a23515af51011d31cf3e22f59cf3591816b450",
+      "versions": [
+        {
+          "ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+          "recorded": "2026-10-16T07:13:11Z",
+          "blob": "c8a23515af51011d31cf3e22f59cf3591816b450",
+          "bytes": 1806,
+          "sha256": "92a9ae0d25c22fa4fce7bdb6d7867182c7723f4f5218674e40e140846a1730e1"
+        },
+        {
+          "ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+          "recorded": "2026-10-16T09:08:00Z",
+          "blob": "4f97575af66add2647fc8dda4f3d645cd270a9a3",
+          "bytes": 1925,
+          "sha256": "f8b9c00872621659418399a89f6dabd49aedca864995c85b763a0a3dd30456c4"
+        }
+      ]
+    },
+    {
+      "path": "products/firefox.md",
+      "parent_blob": "843734d2bd3502deb958bad970a494858e881c33",
+      "versions": [
+        {
+          "ref": "17a41dba13f97d5379953564aa01764249fc712c",
+          "recorded": "2026-03-15T00:07:58Z",
+          "blob": "843734d2bd3502deb958bad970a494858e881c33",
+          "bytes": 10722,
+          "sha256": "8fe324666c091e5a6c7aff07eb3784bd42f7349ea9f4c65f31ccb041affc6ebb"
+        },
+        {
+          "ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+          "recorded": "2026-03-15T16:57:31Z",
+          "blob": "1697cc531cd17ed294b9c10b28a8a61e56628450",
+          "bytes": 10722,
+          "sha256": "5b9d5dda80d35cc08e19005977e67573861bf4e6c2f4dae3b786bd357cbe2cf4"
+        }
+      ]
+    },
+    {
+      "path": "products/windows-server.md",
+      "parent_blob": "ee99a430495d2cefd4168e7b130d7b70f60b1b93",
+      "versions": [
+        {
+          "ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+          "recorded": "2026-05-28T01:36:09Z",
+          "blob": "ee99a430495d2cefd4168e7b130d7b70f60b1b93",
+          "bytes": 8107,
+          "sha256": "0a22ed7d67f72b59ca4ed8c36d4fc22a59a5054f797722a0a5315de4f4761f36"
+        },
+        {
+          "ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+          "recorded": "2026-07-21T22:27:25Z",
+          "blob": "c9098ae1c806f5018548b7cd8abbf12f09c9b3c8",
+          "bytes": 8107,
+          "sha256": "d4197f54bbdb4030b6ebf74c1879055baa71054716c6c9958ff35c6ce8f79af6"
+        }
+      ]
+    },
+    {
+      "path": "products/symfony.md",
+      "parent_blob": "34c40863cbfb9745f591a3f915b2f6dead078cb2",
+      "versions": [
+        {
+          "ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+          "recorded": "2024-11-06T17:36:26Z",
+          "blob": "34c40863cbfb9745f591a3f915b2f6dead078cb2",
+          "bytes": 5897,
+          "sha256": "808f78123950f675d2d841a8c31fd14ec43680fb5225df57b1196fe82575eec3"
+        },
+        {
+          "ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+          "recorded": "2024-11-07T06:14:43Z",
+          "blob": "2333d762c619820806859f2211660420afce90cc",
+          "bytes": 5897,
+          "sha256": "cee7d5f5c161640d5e2221b181a5faca76c557535a23a9d32dcb18695d264330"
+        }
+      ]
+    },
+    {
+      "path": "products/nutanix-prism.md",
+      "parent_blob": "28917557b93343e3f5fee8b461e8f8f9b653e042",
+      "versions": [
+        {
+          "ref": "dd196559076af8e9973d73911d96106723f2c300",
+          "recorded": "2024-04-19T12:27:54Z",
+          "blob": "28917557b93343e3f5fee8b461e8f8f9b653e042",
+          "bytes": 4696,
+          "sha256": "5b6b4bc52377506ab7bdbc7f70b7512d46699fe14ef696a72b9e96e40443eb43"
+        },
+        {
+          "ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+          "recorded": "2024-04-19T13:30:03Z",
+          "blob": "a47164ed3aa8ce9ecaa2deb4a1f87119d22893a3",
+          "bytes": 4696,
+          "sha256": "d256e690c584c3b19619df6c37bfc2cf524ca54493af0cf0db9f97ceeaa219f1"
+        }
+      ]
+    },
+    {
+      "path": "products/surface.md",
+      "parent_blob": "75c2b1927cadc4cebea012f5765ca7b03ca9f0e8",
+      "versions": [
+        {
+          "ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+          "recorded": "2024-04-24T21:35:48Z",
+          "blob": "75c2b1927cadc4cebea012f5765ca7b03ca9f0e8",
+          "bytes": 7672,
+          "sha256": "f5c6adcbfd00f86109cc999bca08b5322ca75f74282f110be32c34ca26722483"
+        },
+        {
+          "ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+          "recorded": "2024-04-24T21:37:12Z",
+          "blob": "76cb6b15c242a468a05574f33cd004dae2908224",
+          "bytes": 7672,
+          "sha256": "f988d125050b5e52eb120b3afba314c9e5e07c81843755f0e4d31bc0dba60b37"
+        }
+      ]
+    },
+    {
+      "path": "products/mediawiki.md",
+      "parent_blob": "58324c1c3fc34a04b0ef18c68fca6450fcdf5241",
+      "versions": [
+        {
+          "ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+          "recorded": "2023-09-29T12:35:35Z",
+          "blob": "58324c1c3fc34a04b0ef18c68fca6450fcdf5241",
+          "bytes": 2742,
+          "sha256": "0a93a85fd60a4d9530f297f03ae6adb80433ed9b74622b6d2535718ad92312c1"
+        },
+        {
+          "ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+          "recorded": "2023-10-01T08:33:28Z",
+          "blob": "0ac5227da91ac11798589527c70282d16b68b4cb",
+          "bytes": 2742,
+          "sha256": "bd509cb9586faf64d7b8c57f5788dcd27b9bb2ebf6f03decd27a1225d10a93ca"
+        }
+      ]
+    },
+    {
+      "path": "products/fairphone.md",
+      "parent_blob": "103475f2a60c3f1c635bfc05625aa8372f8083fe",
+      "versions": [
+        {
+          "ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+          "recorded": "2025-03-16T02:03:04Z",
+          "blob": "103475f2a60c3f1c635bfc05625aa8372f8083fe",
+          "bytes": 3051,
+          "sha256": "0f28f29a7e96b09ad6f825a2957e3b7ce7d28662ff92b5dcdd24eae2f439391c"
+        },
+        {
+          "ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+          "recorded": "2025-03-16T12:40:37Z",
+          "blob": "8aa461e00354b942c4124d6cd99f18cee3647df6",
+          "bytes": 3063,
+          "sha256": "ce6dae120220a32974a5e48d3bc3e61c144f6ea4d68e9c3cf9a06020f19e9e2a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "A": {
+    "0ac5227da91ac11798589527c70282d16b68b4cb.md": "bd509cb9586faf64d7b8c57f5788dcd27b9bb2ebf6f03decd27a1225d10a93ca",
+    "103475f2a60c3f1c635bfc05625aa8372f8083fe.md": "0f28f29a7e96b09ad6f825a2957e3b7ce7d28662ff92b5dcdd24eae2f439391c",
+    "1697cc531cd17ed294b9c10b28a8a61e56628450.md": "5b9d5dda80d35cc08e19005977e67573861bf4e6c2f4dae3b786bd357cbe2cf4",
+    "2333d762c619820806859f2211660420afce90cc.md": "cee7d5f5c161640d5e2221b181a5faca76c557535a23a9d32dcb18695d264330",
+    "28917557b93343e3f5fee8b461e8f8f9b653e042.md": "5b6b4bc52377506ab7bdbc7f70b7512d46699fe14ef696a72b9e96e40443eb43",
+    "34c40863cbfb9745f591a3f915b2f6dead078cb2.md": "808f78123950f675d2d841a8c31fd14ec43680fb5225df57b1196fe82575eec3",
+    "4f97575af66add2647fc8dda4f3d645cd270a9a3.md": "f8b9c00872621659418399a89f6dabd49aedca864995c85b763a0a3dd30456c4",
+    "58324c1c3fc34a04b0ef18c68fca6450fcdf5241.md": "0a93a85fd60a4d9530f297f03ae6adb80433ed9b74622b6d2535718ad92312c1",
+    "75c2b1927cadc4cebea012f5765ca7b03ca9f0e8.md": "f5c6adcbfd00f86109cc999bca08b5322ca75f74282f110be32c34ca26722483",
+    "76cb6b15c242a468a05574f33cd004dae2908224.md": "f988d125050b5e52eb120b3afba314c9e5e07c81843755f0e4d31bc0dba60b37",
+    "843734d2bd3502deb958bad970a494858e881c33.md": "8fe324666c091e5a6c7aff07eb3784bd42f7349ea9f4c65f31ccb041affc6ebb",
+    "8aa461e00354b942c4124d6cd99f18cee3647df6.md": "ce6dae120220a32974a5e48d3bc3e61c144f6ea4d68e9c3cf9a06020f19e9e2a",
+    "a47164ed3aa8ce9ecaa2deb4a1f87119d22893a3.md": "d256e690c584c3b19619df6c37bfc2cf524ca54493af0cf0db9f97ceeaa219f1",
+    "blank.jsonl": "cdf1164ffe8d1c9fab0da5ec88971dc7aba6f81ead29306dc98b70e81f05a840",
+    "c8a23515af51011d31cf3e22f59cf3591816b450.md": "92a9ae0d25c22fa4fce7bdb6d7867182c7723f4f5218674e40e140846a1730e1",
+    "c9098ae1c806f5018548b7cd8abbf12f09c9b3c8.md": "d4197f54bbdb4030b6ebf74c1879055baa71054716c6c9958ff35c6ce8f79af6",
+    "ee99a430495d2cefd4168e7b130d7b70f60b1b93.md": "0a22ed7d67f72b59ca4ed8c36d4fc22a59a5054f797722a0a5315de4f4761f36",
+    "instructions.md": "fb93cd19d363689b2831f76afa5288d2f59623976872c67e264c4d7b81671846",
+    "sources.json": "14e4b1e6c502faf6b294d6890285dc8ecb50456e08657d6dcbb37dec8ceea28a"
+  },
+  "B": {
+    "0ac5227da91ac11798589527c70282d16b68b4cb.md": "bd509cb9586faf64d7b8c57f5788dcd27b9bb2ebf6f03decd27a1225d10a93ca",
+    "103475f2a60c3f1c635bfc05625aa8372f8083fe.md": "0f28f29a7e96b09ad6f825a2957e3b7ce7d28662ff92b5dcdd24eae2f439391c",
+    "1697cc531cd17ed294b9c10b28a8a61e56628450.md": "5b9d5dda80d35cc08e19005977e67573861bf4e6c2f4dae3b786bd357cbe2cf4",
+    "2333d762c619820806859f2211660420afce90cc.md": "cee7d5f5c161640d5e2221b181a5faca76c557535a23a9d32dcb18695d264330",
+    "28917557b93343e3f5fee8b461e8f8f9b653e042.md": "5b6b4bc52377506ab7bdbc7f70b7512d46699fe14ef696a72b9e96e40443eb43",
+    "34c40863cbfb9745f591a3f915b2f6dead078cb2.md": "808f78123950f675d2d841a8c31fd14ec43680fb5225df57b1196fe82575eec3",
+    "4f97575af66add2647fc8dda4f3d645cd270a9a3.md": "f8b9c00872621659418399a89f6dabd49aedca864995c85b763a0a3dd30456c4",
+    "58324c1c3fc34a04b0ef18c68fca6450fcdf5241.md": "0a93a85fd60a4d9530f297f03ae6adb80433ed9b74622b6d2535718ad92312c1",
+    "75c2b1927cadc4cebea012f5765ca7b03ca9f0e8.md": "f5c6adcbfd00f86109cc999bca08b5322ca75f74282f110be32c34ca26722483",
+    "76cb6b15c242a468a05574f33cd004dae2908224.md": "f988d125050b5e52eb120b3afba314c9e5e07c81843755f0e4d31bc0dba60b37",
+    "843734d2bd3502deb958bad970a494858e881c33.md": "8fe324666c091e5a6c7aff07eb3784bd42f7349ea9f4c65f31ccb041affc6ebb",
+    "8aa461e00354b942c4124d6cd99f18cee3647df6.md": "ce6dae120220a32974a5e48d3bc3e61c144f6ea4d68e9c3cf9a06020f19e9e2a",
+    "a47164ed3aa8ce9ecaa2deb4a1f87119d22893a3.md": "d256e690c584c3b19619df6c37bfc2cf524ca54493af0cf0db9f97ceeaa219f1",
+    "blank.jsonl": "d04e75277f6e93639112ae65fa587345a19bd59044d1622fa68979e3e9636318",
+    "c8a23515af51011d31cf3e22f59cf3591816b450.md": "92a9ae0d25c22fa4fce7bdb6d7867182c7723f4f5218674e40e140846a1730e1",
+    "c9098ae1c806f5018548b7cd8abbf12f09c9b3c8.md": "d4197f54bbdb4030b6ebf74c1879055baa71054716c6c9958ff35c6ce8f79af6",
+    "ee99a430495d2cefd4168e7b130d7b70f60b1b93.md": "0a22ed7d67f72b59ca4ed8c36d4fc22a59a5054f797722a0a5315de4f4761f36",
+    "instructions.md": "fb93cd19d363689b2831f76afa5288d2f59623976872c67e264c4d7b81671846",
+    "sources.json": "14e4b1e6c502faf6b294d6890285dc8ecb50456e08657d6dcbb37dec8ceea28a"
+  },
+  "changes": [
+    {
+      "cycle": "1.5",
+      "path": "products/duckdb.md",
+      "source_lines": [
+        {
+          "eol": 24,
+          "ref": "4a368599163d0098ee58246d1c727b772a38ff6d",
+          "releaseCycle": 21,
+          "releaseDate": 23
+        },
+        {
+          "eol": 26,
+          "ref": "6c7c1b70fd1f6c1b6fa6e484cd7ef15b7d521661",
+          "releaseCycle": 23,
+          "releaseDate": 25
+        }
+      ]
+    },
+    {
+      "cycle": "115",
+      "path": "products/firefox.md",
+      "source_lines": [
+        {
+          "eol": 234,
+          "ref": "17a41dba13f97d5379953564aa01764249fc712c",
+          "releaseCycle": 231,
+          "releaseDate": 233
+        },
+        {
+          "eol": 234,
+          "ref": "28f670bdb11118e8b66c30d2c670643d8c9af9d6",
+          "releaseCycle": 231,
+          "releaseDate": 233
+        }
+      ]
+    },
+    {
+      "cycle": "2025",
+      "path": "products/windows-server.md",
+      "source_lines": [
+        {
+          "eol": 20,
+          "ref": "027c7cc89d514c9a13ccb5a7e85c4e053163785a",
+          "releaseCycle": 17,
+          "releaseDate": 18
+        },
+        {
+          "eol": 20,
+          "ref": "90dd392453662f79c390d255b00b734a58bed5f8",
+          "releaseCycle": 17,
+          "releaseDate": 18
+        }
+      ]
+    },
+    {
+      "cycle": "5.4",
+      "path": "products/symfony.md",
+      "source_lines": [
+        {
+          "eol": 84,
+          "ref": "d837926f97fd5d07b19dd71bfd1c5b706d939676",
+          "releaseCycle": 80,
+          "releaseDate": 82
+        },
+        {
+          "eol": 84,
+          "ref": "f257f46eb38d174df9929b46f12e8f67735344ea",
+          "releaseCycle": 80,
+          "releaseDate": 82
+        }
+      ]
+    },
+    {
+      "cycle": "pc.2022.6",
+      "path": "products/nutanix-prism.md",
+      "source_lines": [
+        {
+          "eol": 53,
+          "ref": "dd196559076af8e9973d73911d96106723f2c300",
+          "releaseCycle": 50,
+          "releaseDate": 51
+        },
+        {
+          "eol": 53,
+          "ref": "25897a3be99f419f5463bd590c387d6f24dc62cb",
+          "releaseCycle": 50,
+          "releaseDate": 51
+        }
+      ]
+    },
+    {
+      "cycle": "Surface Pro 7",
+      "path": "products/surface.md",
+      "source_lines": [
+        {
+          "eol": 76,
+          "ref": "476c1ec3199d00c418cc1b7bccde4490df6262fc",
+          "releaseCycle": 74,
+          "releaseDate": 75
+        },
+        {
+          "eol": 76,
+          "ref": "2b80891a6497cb91a949e82a4ec586a7781a232f",
+          "releaseCycle": 74,
+          "releaseDate": 75
+        }
+      ]
+    },
+    {
+      "cycle": "1.35",
+      "path": "products/mediawiki.md",
+      "source_lines": [
+        {
+          "eol": 46,
+          "ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+          "releaseCycle": 44,
+          "releaseDate": 49
+        },
+        {
+          "eol": 46,
+          "ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+          "releaseCycle": 44,
+          "releaseDate": 49
+        }
+      ]
+    },
+    {
+      "cycle": "1.38",
+      "path": "products/mediawiki.md",
+      "source_lines": [
+        {
+          "eol": 30,
+          "ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+          "releaseCycle": 29,
+          "releaseDate": 33
+        },
+        {
+          "eol": 30,
+          "ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+          "releaseCycle": 29,
+          "releaseDate": 33
+        }
+      ]
+    },
+    {
+      "cycle": "1.39",
+      "path": "products/mediawiki.md",
+      "source_lines": [
+        {
+          "eol": 24,
+          "ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+          "releaseCycle": 23,
+          "releaseDate": 27
+        },
+        {
+          "eol": 24,
+          "ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+          "releaseCycle": 23,
+          "releaseDate": 27
+        }
+      ]
+    },
+    {
+      "cycle": "1.40",
+      "path": "products/mediawiki.md",
+      "source_lines": [
+        {
+          "eol": 20,
+          "ref": "5661761645d9bbf743cd7ab1f8385d75ebf0b68b",
+          "releaseCycle": 18,
+          "releaseDate": 19
+        },
+        {
+          "eol": 20,
+          "ref": "6123370137a5e9e1525ad9e760cb1441d8aadbeb",
+          "releaseCycle": 18,
+          "releaseDate": 19
+        }
+      ]
+    },
+    {
+      "cycle": "3",
+      "path": "products/fairphone.md",
+      "source_lines": [
+        {
+          "eol": 54,
+          "ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+          "releaseCycle": 48,
+          "releaseDate": 51
+        },
+        {
+          "eol": 54,
+          "ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+          "releaseCycle": 48,
+          "releaseDate": 51
+        }
+      ]
+    },
+    {
+      "cycle": "3+",
+      "path": "products/fairphone.md",
+      "source_lines": [
+        {
+          "eol": 45,
+          "ref": "c6d756263f72f321ba24e7e14ab672d3d0de7e65",
+          "releaseCycle": 39,
+          "releaseDate": 42
+        },
+        {
+          "eol": 45,
+          "ref": "615413735e175895389dce3aa2db42aa0cfd6dee",
+          "releaseCycle": 39,
+          "releaseDate": 42
+        }
+      ]
+    }
+  ],
+  "families": 8,
+  "files": 16,
+  "queries": 96,
+  "query_sha256": "06520488c6c1da595210908bb89277daea647153d1b7a6e27e39ea8e7bc348b4",
+  "source_sha256": "14e4b1e6c502faf6b294d6890285dc8ecb50456e08657d6dcbb37dec8ceea28a",
+  "status": "awaiting_independent_review"
+}

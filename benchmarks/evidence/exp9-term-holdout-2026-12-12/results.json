@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "formal_truth": false,
+  "family": "nist-sp800-53-controls",
+  "fixture_sha256": "5005cee39d4f8b6f6ffbaa4676c656c24a5c6187a6b425289660fe728035f021",
+  "protocol": {
+    "alias_rule": "Whole uppercase acronym, equal to term initials and declared as term (ACRONYM) within a single row in both editions.",
+    "minimum_extra_true_positives": 1,
+    "maximum_extra_false_positives": 0,
+    "maximum_lost_true_positives": 0,
+    "maximum_unlabeled_refreshes": 0
+  },
+  "gate": {
+    "additional_true_positives": 1,
+    "additional_false_positives": 0,
+    "lost_true_positives": 0,
+    "unlabeled_refreshes": 0,
+    "passed": true
+  },
+  "cases": [
+    {
+      "id": "public-key-infrastructure",
+      "definition": {
+        "old": {
+          "order": 1677,
+          "page": 97,
+          "section_path": "APPENDIX B \n PAGE B-16",
+          "exact_hash": "45061b940c2bb7322578aaa83391728f122e59f40c492906008f6be8c5422ffc"
+        },
+        "new": {
+          "order": 10583,
+          "page": 440,
+          "section_path": "APPENDIX A \n PAGE 412",
+          "exact_hash": "8d860df62291b4e09abf278d12b074ea51f8c9baba3a1f19a689fb0fc5cdaff0"
+        },
+        "old_fingerprint": "260774c6409cf69ee6f9032b45f1e5b7e9a59311e7b052f4a173538a18908476",
+        "new_fingerprint": "089011edad6aea07e7f27934e2ff854885491525b13d2ff65fb5f36b59c786b4",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "aliases": [
+        "PKI"
+      ],
+      "declarations": {
+        "prior": [
+          {
+            "order": 1031,
+            "page": 64,
+            "section_path": "CHAPTER 3 \n PAGE 39 > 3.3 CREATING OVERLAYS",
+            "exact_hash": "09a8e2371c53aa81f45a41c810af6c0982daf6e637b54a3f7d6a2e48ee806ae7"
+          }
+        ],
+        "current": [
+          {
+            "order": 392,
+            "page": 24,
+            "section_path": "Errata",
+            "exact_hash": "668a1191fa949824faffd34044b1c1813ed8a4ab94c07f98563c00fe4263fbbb"
+          },
+          {
+            "order": 3728,
+            "page": 166,
+            "section_path": "3. [Assignment: organization-defined frequency] thereafter; and > IA-2 \nIDENTIFICATION AND AUTHENTICATION (ORGANIZATIONAL USERS)",
+            "exact_hash": "6bec1d2e0009db558f8dacd98145b00e511b7662051813fbb44a7598b5ac97ab"
+          },
+          {
+            "order": 7833,
+            "page": 338,
+            "section_path": "2. Identifies the standards and tools used in the development process; > SC-5 \nDENIAL-OF-SERVICE PROTECTION",
+            "exact_hash": "c5c2774a209439cf89fa1c69e00fe2164453be6feb61079bb646123c12fc3adf"
+          }
+        ]
+      },
+      "literal": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 1,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 2,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 2,
+        "dependency_true_positive": 1,
+        "dependency_false_positive": 0,
+        "dependency_missed": 1,
+        "dependency_metadata_refreshes": 1,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "expanded": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 1,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 2,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 2,
+        "dependency_true_positive": 2,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 3787,
+          "page": 169,
+          "section_path": "3. [Assignment: organization-defined frequency] thereafter; and > IA-2 \nIDENTIFICATION AND AUTHENTICATION (ORGANIZATIONAL USERS)",
+          "exact_hash": "70e5f7f3f23f5578cdb43ffa845ad47092b2044c93deb4f7c70a43808acf0fea",
+          "prior_matching_orders": [
+            6689
+          ],
+          "body_reusable": true,
+          "whole_term_mention": false,
+          "prior_dependency_fingerprint": "260774c6409cf69ee6f9032b45f1e5b7e9a59311e7b052f4a173538a18908476",
+          "current_dependency_fingerprint": "089011edad6aea07e7f27934e2ff854885491525b13d2ff65fb5f36b59c786b4",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The control heading delegates the meaning of PKI trust stores to the defined infrastructure.",
+          "literal_refresh": false
+        },
+        {
+          "order": 11042,
+          "page": 453,
+          "section_path": "APPENDIX B \n PAGE 425",
+          "exact_hash": "8aeab06cc167209bd192dc1b5f9ed45643c70deb52675a352e2da408881090da",
+          "prior_matching_orders": [
+            1675
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "260774c6409cf69ee6f9032b45f1e5b7e9a59311e7b052f4a173538a18908476",
+          "current_dependency_fingerprint": "089011edad6aea07e7f27934e2ff854885491525b13d2ff65fb5f36b59c786b4",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The abbreviations appendix expands PKI to the term whose definition changed.",
+          "literal_refresh": true
+        }
+      ]
+    },
+    {
+      "id": "central-management",
+      "definition": {
+        "old": {
+          "order": 1356,
+          "page": 83,
+          "section_path": "APPENDIX B \n PAGE B-2",
+          "exact_hash": "9c7e6a005f9e24a5435c6d318033f682769323c800c9cf1b68d9f813eaf785b0"
+        },
+        "new": {
+          "order": 10123,
+          "page": 424,
+          "section_path": "APPENDIX A \n PAGE 396",
+          "exact_hash": "09bbebf80b78c58cf0a162021896c7af8d9473623cc058bd0ba7df2cba33abf4"
+        },
+        "old_fingerprint": "7238c238ee3bf06e80558e30c2da7a1c3d77dfa7fc2d1539f4a9a6e3db8ef512",
+        "new_fingerprint": "e5bf60750d11787eab3d3e5f65669868a0cf3879400f933cd6f6c24846c54476",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "aliases": [],
+      "declarations": {
+        "prior": [],
+        "current": []
+      },
+      "literal": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 2,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 2,
+        "dependency_true_positive": 2,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "expanded": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 2,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 2,
+        "dependency_true_positive": 2,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 5266,
+          "page": 227,
+          "section_path": "11. Identify any relevant control baselines or overlays, if applicable; > PL-5 \nPRIVACY IMPACT ASSESSMENT",
+          "exact_hash": "87dc4ae436eff94748fe998130320f4cac68834cb78e6e3970733c63c79c24c8",
+          "prior_matching_orders": [
+            7910
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "7238c238ee3bf06e80558e30c2da7a1c3d77dfa7fc2d1539f4a9a6e3db8ef512",
+          "current_dependency_fingerprint": "e5bf60750d11787eab3d3e5f65669868a0cf3879400f933cd6f6c24846c54476",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "PL-9 names the concept whose scope grew to include privacy controls.",
+          "literal_refresh": true
+        },
+        {
+          "order": 12590,
+          "page": 476,
+          "section_path": "APPENDIX C \n PAGE 448 > PL-1 \nPolicy and Procedures",
+          "exact_hash": "2ea22f1a3b94832c30925e41e17a5382ad2994a8a470d8875361d674caea4f50",
+          "prior_matching_orders": [
+            3314
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "7238c238ee3bf06e80558e30c2da7a1c3d77dfa7fc2d1539f4a9a6e3db8ef512",
+          "current_dependency_fingerprint": "e5bf60750d11787eab3d3e5f65669868a0cf3879400f933cd6f6c24846c54476",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The control catalog entry names the same concept.",
+          "literal_refresh": true
+        }
+      ]
+    },
+    {
+      "id": "risk-assessment",
+      "definition": {
+        "old": {
+          "order": 1699,
+          "page": 99,
+          "section_path": "APPENDIX B \n PAGE B-18",
+          "exact_hash": "370037edc56a5c39706b1827edab2d316857c0951c43d222ea5856cec71d33b4"
+        },
+        "new": {
+          "order": 10625,
+          "page": 441,
+          "section_path": "APPENDIX A \n PAGE 413",
+          "exact_hash": "717dd1e6f3bff53f3ebc6d2568585a25ec5ca1e089f11e5d9d32cf18220e425b"
+        },
+        "old_fingerprint": "cd2b9b412306343a164bef01698fe5e68c1788b40bf987502027794c3b12e0c5",
+        "new_fingerprint": "39f12a298576d2b405ed2144563a8b964bb527affbad04ecfca262eeaffb95cf",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": true,
+        "body_input_changed": true
+      },
+      "aliases": [],
+      "declarations": {
+        "prior": [],
+        "current": []
+      },
+      "literal": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 3,
+        "audited_reusable_rows": 3,
+        "audited_positive_rows": 3,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 3,
+        "dependency_true_positive": 3,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 3,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "expanded": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 3,
+        "audited_reusable_rows": 3,
+        "audited_positive_rows": 3,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 3,
+        "dependency_true_positive": 3,
+        "dependency_false_positive": 0,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 3,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 630,
+          "page": 35,
+          "section_path": "Errata > 2.2 CONTROL STRUCTURE AND ORGANIZATION",
+          "exact_hash": "0bf5a448da3d6b9376dca8cac350abf43464c14e354dd38635a5fb968dcd72fc",
+          "prior_matching_orders": [
+            1698,
+            2205,
+            12549,
+            12565,
+            12581,
+            12597,
+            12613,
+            12677,
+            12685,
+            12693
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "cd2b9b412306343a164bef01698fe5e68c1788b40bf987502027794c3b12e0c5",
+          "current_dependency_fingerprint": "39f12a298576d2b405ed2144563a8b964bb527affbad04ecfca262eeaffb95cf",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "The RA control-family entry names the revised concept.",
+          "literal_refresh": true
+        },
+        {
+          "order": 6188,
+          "page": 267,
+          "section_path": "1. Sign appropriate access agreements prior to being granted access; and > RA-2 \nSECURITY CATEGORIZATION",
+          "exact_hash": "ff36d572519e5c07f58cbda54d498588e0c1d9b9dccf2ce720d382023b8994d0",
+          "prior_matching_orders": [
+            8119
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "cd2b9b412306343a164bef01698fe5e68c1788b40bf987502027794c3b12e0c5",
+          "current_dependency_fingerprint": "39f12a298576d2b405ed2144563a8b964bb527affbad04ecfca262eeaffb95cf",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "RA-3 names the assessment process covered by the changed definition.",
+          "literal_refresh": true
+        },
+        {
+          "order": 6236,
+          "page": 269,
+          "section_path": "1. Identifying threats to and vulnerabilities in the system;",
+          "exact_hash": "51a5a82322273e6f1bce409872bf2d44cca32f7e64a018e9a634e5933a67f6d1",
+          "prior_matching_orders": [
+            8138
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "cd2b9b412306343a164bef01698fe5e68c1788b40bf987502027794c3b12e0c5",
+          "current_dependency_fingerprint": "39f12a298576d2b405ed2144563a8b964bb527affbad04ecfca262eeaffb95cf",
+          "refresh_dependency_metadata": true,
+          "expected_change": true,
+          "annotation": "RA-4 names an update to that same assessment process.",
+          "literal_refresh": true
+        }
+      ]
+    },
+    {
+      "id": "editorial-plan-of-action-and-milestones",
+      "definition": {
+        "old": {
+          "order": 1656,
+          "page": 96,
+          "section_path": "APPENDIX B \n PAGE B-15",
+          "exact_hash": "760da70e85100660fb266c1f654f1ee6c075c3b711daa0f2e47198175661d3c5"
+        },
+        "new": {
+          "order": 10537,
+          "page": 438,
+          "section_path": "APPENDIX A \n PAGE 410",
+          "exact_hash": "480ef3b831219d6f14c57ee79a84f6af71d69b5b02353b9a49941b58f82564ce"
+        },
+        "old_fingerprint": "c5c196ff2a24acbfc9e0e712912cc37c91b7ad9d54a51165d92ad5ce9329054f",
+        "new_fingerprint": "6a3d019e77dc130deacdf1e5a720b1417b6fd9e9d4f6f45aa35a0f629ecd0f95",
+        "fingerprint_changed": true,
+        "annotated_meaning_changed": false,
+        "body_input_changed": true
+      },
+      "aliases": [],
+      "declarations": {
+        "prior": [],
+        "current": []
+      },
+      "literal": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 0,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 0,
+        "dependency_true_positive": 0,
+        "dependency_false_positive": 2,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "expanded": {
+        "current_rows": 13459,
+        "reusable_body_rows": 842,
+        "reusable_mentions": 2,
+        "audited_reusable_rows": 2,
+        "audited_positive_rows": 0,
+        "audited_non_reusable_rows": 0,
+        "body_only_missed": 0,
+        "dependency_true_positive": 0,
+        "dependency_false_positive": 2,
+        "dependency_missed": 0,
+        "dependency_metadata_refreshes": 2,
+        "unlabeled_refreshes": 0,
+        "additional_body_embedding_inputs": 0
+      },
+      "rows": [
+        {
+          "order": 2474,
+          "page": 115,
+          "section_path": "2. Assessment procedures to be used to determine control effectiveness; and",
+          "exact_hash": "3658295aee05b0ed15b44f74786144afbc5fb330c2a4bd56042e3302f4bf8d62",
+          "prior_matching_orders": [
+            5612
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c5c196ff2a24acbfc9e0e712912cc37c91b7ad9d54a51165d92ad5ce9329054f",
+          "current_dependency_fingerprint": "6a3d019e77dc130deacdf1e5a720b1417b6fd9e9d4f6f45aa35a0f629ecd0f95",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "The unchanged control title refers to a definition that still lists tasks, resources, milestones, and scheduled dates.",
+          "literal_refresh": true
+        },
+        {
+          "order": 5350,
+          "page": 232,
+          "section_path": "11. Identify any relevant control baselines or overlays, if applicable; > PM-1 \nINFORMATION SECURITY PROGRAM PLAN",
+          "exact_hash": "5dc4c0635a2f916d3bf02f7c7327d6fd88e25af6b60a9fab73231245fd5b2e07",
+          "prior_matching_orders": [
+            10311
+          ],
+          "body_reusable": true,
+          "whole_term_mention": true,
+          "prior_dependency_fingerprint": "c5c196ff2a24acbfc9e0e712912cc37c91b7ad9d54a51165d92ad5ce9329054f",
+          "current_dependency_fingerprint": "6a3d019e77dc130deacdf1e5a720b1417b6fd9e9d4f6f45aa35a0f629ecd0f95",
+          "refresh_dependency_metadata": true,
+          "expected_change": false,
+          "annotation": "The process title is unaffected by the change in wording.",
+          "literal_refresh": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "change_type": {
+    "agreement": 1.0,
+    "kappa": 1.0,
+    "matches": 66,
+    "n": 66
+  },
+  "citation_macro_f1": 1.0,
+  "items": [
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "51f9107e349e6996"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "365d62d69ac78cb6"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "e33779c2923016c1"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "fbb43ee7e756e11b"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "8a538a4ebdb37e86"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4abdb33591657a79"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "482951a0543d9b77"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4eb8c13493e8fed9"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "802076d372738c02"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "886e2c92b5fc6638"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4e98fb37c7a9bdff"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "f71af5fcade3e675"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "c2a653eb743de43b"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ad47c23a4ee4e06f"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "dbf613891b165a9c"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "9a7e57d70aa290d5"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "885306a2f3049c04"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "5fc12330f4e6205b"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "d276f14bf5c5e7f8"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "b7dbb85bd9e8ca26"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4ab00e781eeb2e27"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "a36ac01fcf9cd4bb"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "6446e2d230c4245b"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "69fca72a33fbc374"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4e4204656710579e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ff13081e9045896a"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "66abdfa0f69eab30"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "25141aed24d37702"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "f01b1e17cdb409e8"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "3171b01040c0bf6a"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "bcfb1f0bc98c35f6"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "413710fd59c54f45"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "b58f465d98b57c0b"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "e11808953f5512c5"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "c68a8ac0e9e32de4"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "cf35355eda1c58af"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "d5ec9804f5c384c4"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "57c3e471626c6640"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "78f34e0bd74c9df8"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "4c1bc4a6731eb691"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "d8b27069959301dd"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "2091197e9bcb968e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "28e80e3e1a47bf1f"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "b4f658fd28299a21"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "9dad3b6d2fd0b0f1"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "a8062dbd827906d9"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "92fad219cd5d7b04"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "f2472f7211f20c4f"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "32fb8e29c6e6e9d7"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ee773b3c368c588e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "9f33067451f43468"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "f5bf16c0dbd6f2ef"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ce89dabcc5d5b6c6"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "5f9bd0fae704bd9e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ed43079955b7943e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "37189d37f944e9d1"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "c7d82faab7ea9766"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "54ef03aaf0a92398"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "e047088cc11db04e"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "e6313a285921fd05"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "c25de2c9a4a1d469"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "7897b18c89aa90cb"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "ce2d4d60a2d66c6d"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "b60592b115582938"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "001ad1488137dc1a"
+    },
+    {
+      "citation_f1": 1.0,
+      "differences": [],
+      "id": "3a401fc70b89c6cf"
+    }
+  ],
+  "visible": {
+    "agreement": 1.0,
+    "kappa": 1.0,
+    "matches": 66,
+    "n": 66
+  }
+}

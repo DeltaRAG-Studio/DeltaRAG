@@ -65,6 +65,8 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 tenant, _ = await access.require_workspace_permission(request, workspace_id, "skills:manage")
                 return SkillScope("workspace", tenant)
             tenant, user = await access.require_workspace_permission(request, None, "skills:use")
+            if user.get("sso_workspace_id"):
+                raise HTTPException(status_code=403, detail="Personal skills require a DeltaRAG account sign-in.")
             runtime = await load_effective_settings(svc, tenant, user["user_id"])
             if not runtime.personal_allowed:
                 raise HTTPException(status_code=403, detail="This workspace disables personal resources.")

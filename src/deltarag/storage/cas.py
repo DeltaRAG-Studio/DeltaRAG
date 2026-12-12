@@ -26,21 +26,24 @@ class LocalCAS:
         self.root = Path(root_dir).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
+    @staticmethod
+    def address(data: bytes, ext: str) -> tuple[str, str]:
+        sha = hashlib.sha256(data).hexdigest()
+        suffix = ext.lstrip(".").lower() or "png"
+        return f"blobs/{sha[:2]}/{sha[2:4]}/{sha}.{suffix}", sha
+
     def put_bytes(self, data: bytes, ext: str = "png") -> tuple[str, str, int]:
         """Store bytes by SHA-256 content hash. Returns (blob_uri, sha256, byte_size)."""
-        sha = hashlib.sha256(data).hexdigest()
-        ext_clean = ext.lstrip(".").lower() or "png"
-        rel = Path(sha[:2]) / sha[2:4] / f"{sha}.{ext_clean}"
-        full = self.root / rel
+        uri, sha = self.address(data, ext)
+        full = self.resolve_path(uri)
         if not full.exists():
             full.parent.mkdir(parents=True, exist_ok=True)
-            tmp = full.with_suffix(f".{ext_clean}.{uuid.uuid4().hex}.tmp")
+            tmp = full.with_suffix(f"{full.suffix}.{uuid.uuid4().hex}.tmp")
             try:
                 tmp.write_bytes(data)
                 tmp.replace(full)
             finally:
                 tmp.unlink(missing_ok=True)
-        uri = f"blobs/{rel.as_posix()}"
         return uri, sha, len(data)
 
     def resolve_path(self, blob_uri: str) -> Path:

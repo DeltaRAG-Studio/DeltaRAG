@@ -190,21 +190,12 @@ class RequestAccess:
         """Resolve (rbac_enabled, active_tenant_id, active_tenant, user) & enforce per-workspace role."""
         status = await self.service.rbac.get_status(self.extract_session_token(request))
         if not status["initialized"]:
-            # Before the first account exists there is no RBAC state to enforce. Loopback-only
-            # deployments keep the zero-config single-user experience intact. When the server is
-            # bound to a network interface, writes are refused until an administrator registers,
-            # so a reachable-but-uninitialized instance cannot be written to anonymously.
-            if (
-                required_permission
-                and not required_permission.endswith(":read")
-                and not self.service.cfg.server.is_loopback_bound()
-            ):
+            # Only a loopback listener supports zero-config workspace access.
+            # Existing data can predate the first account, even on read-only routes.
+            if not self.service.cfg.server.is_loopback_bound():
                 raise HTTPException(
                     status_code=401,
-                    detail=(
-                        "Authentication required. Register the first administrator account "
-                        "before performing write operations."
-                    ),
+                    detail="Authentication required. Register the first administrator account to access workspace data.",
                 )
             bind_request_tenant("default")
             return False, "default", status.get("active_tenant"), None

@@ -26,6 +26,7 @@ import { APP_VERSION } from "@/components/settings/aboutContent";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
+import { Switch } from "@/components/ui/Switch";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -181,8 +182,17 @@ export function LandingPage() {
   // If workspace is not yet initialized, force admin bootstrap mode
   const isBootstrap = loaded && !initialized && !demoMode;
   const canRegister = !demoMode && (allowOpenSignup || Boolean(inviteToken) || Boolean(joinToken));
-  const effectiveMode: AuthMode = isBootstrap ? "register" : canRegister ? mode : "login";
+  // A demo deployment keeps the production shape: both tabs stay, and the demo entry is a switch on
+  // top of them rather than a replacement page. Registration is still closed server-side, so the
+  // register tab states that instead of hiding.
+  const showAuthTabs = canRegister || demoMode;
+  const effectiveMode: AuthMode = isBootstrap ? "register" : showAuthTabs ? mode : "login";
   const isRegister = effectiveMode === "register";
+  // Bootstrap is the one case where registration must stay usable even though the open-signup flag
+  // is off: the first admin is created through the same form.
+  const registerBlocked = isRegister && !canRegister && !isBootstrap;
+
+  const [demoEntry, setDemoEntry] = useState(true);
 
   const handleEnterDemo = async () => {
     setDemoEntering(true);
@@ -199,6 +209,13 @@ export function LandingPage() {
     } finally {
       setDemoEntering(false);
     }
+  };
+
+  const handleDemoToggle = (next: boolean) => {
+    setDemoEntry(next);
+    // Switching the demo entry back on is the shortcut into the sandbox; switching it off only
+    // reveals the production form below and never logs anybody out.
+    if (next) void handleEnterDemo();
   };
 
   if (!loaded) {
@@ -557,119 +574,62 @@ export function LandingPage() {
                   )}
 
                   <div className="relative z-10 space-y-5">
-                    {demoMode ? (
-                      <>
-                        <div
-                          className={cn(
-                            "space-y-2.5",
-                            experimentalLoginPrism &&
-                              cn(
-                                "transition-[opacity,transform] duration-700 delay-75 ease-out motion-reduce:transition-none",
-                                authRevealed ? "translate-y-0 opacity-100" : "lg:translate-y-1.5 lg:opacity-0",
-                              ),
-                          )}
-                        >
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-delta-reused/35 bg-delta-reused/10 px-2.5 py-0.5 text-[11px] font-medium text-delta-reused">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>{t("demo.badge")}</span>
+                    {demoMode && (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-sidebar/60 px-3 py-2 dark:bg-white/[0.03]">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg">
+                              <Sparkles className="h-3.5 w-3.5 text-delta-reused" />
+                              <span>{t("demo.toggleLabel")}</span>
+                            </div>
+                            <p className="text-[11px] leading-snug text-fg-muted">
+                              {t("demo.toggleHint")}
+                            </p>
                           </div>
-                          <h1 className="text-2xl font-semibold tracking-tight text-fg">
-                            {t("demo.loginTitle")}
-                          </h1>
-                          <p className="text-[13px] leading-relaxed text-fg-muted">
-                            {t("demo.loginDesc")}
-                          </p>
+                          {/* Defaults to on: a demo deployment opens on the sandbox, and switching it
+                              off leaves a plain production sign-in page rather than a different one. */}
+                          <Switch
+                            checked={demoEntry}
+                            aria-label={t("demo.toggleLabel")}
+                            onChange={(event) => handleDemoToggle(event.target.checked)}
+                          />
                         </div>
 
-                        <div className="space-y-2 rounded-xl border border-hairline bg-sidebar/70 p-3.5 dark:bg-white/[0.03]">
-                          <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-                            {t("demo.highlightsTitle")}
-                          </div>
-                          <ul className="space-y-1.5 text-xs text-fg-secondary">
-                            {(
-                              [
-                                "demo.highlightPdf",
-                                "demo.highlightDiff",
-                                "demo.highlightMultimodal",
-                                "demo.highlightBench",
-                              ] as const
-                            ).map((key) => (
-                              <li key={key} className="flex items-start gap-2">
-                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-delta-reused" />
-                                <span>{t(key)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="lg"
-                          disabled={demoEntering}
-                          onClick={() => void handleEnterDemo()}
-                          className="h-11 w-full rounded-xl text-[13.5px] font-medium shadow-sm"
-                        >
-                          {demoEntering ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Play className="h-4 w-4 fill-current" />
-                          )}
-                          <span>{demoEntering ? t("demo.entering") : t("demo.enterBtn")}</span>
-                          {!demoEntering && <ArrowRight className="ml-0.5 h-4 w-4" />}
-                        </Button>
-
-                        <p className="text-center text-[11px] leading-relaxed text-fg-muted">
-                          {t("demo.resetNote", {
-                            hours: demoInfo?.reset_interval_hours ?? 6,
-                          })}
-                        </p>
-
-                        <details className="rounded-xl border border-hairline bg-card/50 px-3.5 py-2.5 text-xs">
-                          <summary className="cursor-pointer select-none font-medium text-fg-muted hover:text-fg">
-                            {t("demo.operatorSignIn")}
-                          </summary>
-                          <form onSubmit={handleSubmit} className="mt-3 space-y-3">
-                            <div className="space-y-1">
-                              <label className="text-xs font-medium text-fg-secondary">{t("auth.email")}</label>
-                              <Input
-                                required
-                                type="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="name@company.com"
-                                className="h-9 bg-canvas/80 dark:bg-canvas/65"
-                              />
+                        {demoEntry && (
+                          <div className="space-y-3 rounded-xl border border-delta-reused/30 bg-delta-reused/[0.06] p-3.5">
+                            <div className="inline-flex items-center gap-1.5 rounded-full border border-delta-reused/35 bg-delta-reused/10 px-2.5 py-0.5 text-[11px] font-medium text-delta-reused">
+                              <CheckCircle2 className="h-3 w-3" />
+                              <span>{t("demo.badge")}</span>
                             </div>
-                            <div className="space-y-1">
-                              <label className="text-xs font-medium text-fg-secondary">{t("auth.passwordLabel")}</label>
-                              <Input
-                                required
-                                minLength={1}
-                                type={showPassword ? "text" : "password"}
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                                className="h-9 bg-canvas/80 dark:bg-canvas/65"
-                              />
-                            </div>
+                            <p className="text-[12px] leading-relaxed text-fg-secondary">
+                              {t("demo.loginDesc")}
+                            </p>
                             <Button
-                              type="submit"
-                              variant="secondary"
-                              size="sm"
-                              disabled={submitting}
-                              className="h-9 w-full rounded-lg"
+                              type="button"
+                              variant="primary"
+                              size="lg"
+                              disabled={demoEntering}
+                              onClick={() => void handleEnterDemo()}
+                              className="h-10 w-full rounded-xl text-[13px] font-medium shadow-sm"
                             >
-                              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
-                              <span>{t("auth.signIn")}</span>
+                              {demoEntering ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Play className="h-4 w-4 fill-current" />
+                              )}
+                              <span>{demoEntering ? t("demo.entering") : t("demo.enterBtn")}</span>
+                              {!demoEntering && <ArrowRight className="ml-0.5 h-4 w-4" />}
                             </Button>
-                          </form>
-                        </details>
-                      </>
-                    ) : (
-                      <>
+                            <p className="text-center text-[11px] leading-relaxed text-fg-muted">
+                              {t("demo.resetNote", {
+                                hours: demoInfo?.reset_interval_hours ?? 6,
+                              })}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div
                       className={cn(
                         "space-y-2",
@@ -704,7 +664,7 @@ export function LandingPage() {
                     </div>
 
                     {/* Separate Login / Register Segmented Switcher with smooth sliding indicator */}
-                    {!isBootstrap && canRegister && (
+                    {!isBootstrap && showAuthTabs && (
                       <div
                         role="tablist"
                         className={cn(
@@ -746,6 +706,7 @@ export function LandingPage() {
                       </div>
                     )}
 
+                    {!registerBlocked && (
                     <form
                       onSubmit={handleSubmit}
                       className={cn(
@@ -922,6 +883,7 @@ export function LandingPage() {
                         {!submitting && <ArrowRight className="ml-0.5 h-3.5 w-3.5" />}
                       </Button>
                     </form>
+                    )}
 
                     {!isBootstrap && oauthChoices.length > 0 && (
                       <div
@@ -993,12 +955,10 @@ export function LandingPage() {
                       </div>
                     )}
 
-                    {!isBootstrap && !canRegister && (
+                    {!isBootstrap && !canRegister && (!demoMode || isRegister) && (
                       <p className="rounded-lg border border-hairline bg-sidebar/50 px-3 py-2 text-center text-[11.5px] text-fg-muted">
-                        {t("auth.inviteOnlyHint")}
+                        {demoMode ? t("demo.registerClosed") : t("auth.inviteOnlyHint")}
                       </p>
-                    )}
-                      </>
                     )}
                   </div>
                 </div>

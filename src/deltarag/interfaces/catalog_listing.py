@@ -58,10 +58,15 @@ async def list_collection_files(
     """List one knowledge base's documents, newest revision first.
 
     Raises `KeyError` when the knowledge base does not exist, so each caller can map that to its
-    own error shape (`404` over HTTP, an errored tool result over MCP).
+    own error shape (`404` over HTTP, an errored tool result over MCP). The message names the
+    rejected value and the tool that resolves it, because a caller that mistyped a knowledge base
+    name has nothing else to act on.
     """
     if await svc.get_collection(collection) is None:
-        raise KeyError(f"Collection '{collection}' not found.")
+        raise KeyError(
+            f"Collection '{collection}' not found. Call list_collections to see the knowledge "
+            "bases this credential may read."
+        )
     documents = await svc.list_documents(collection, include_deleted=include_deleted)
     start = max(0, offset)
     page = documents[start:start + max(1, min(limit, MAX_LISTING_LIMIT))]

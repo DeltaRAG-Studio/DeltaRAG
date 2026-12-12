@@ -20,8 +20,10 @@ except ImportError:
     from mcp.server.fastmcp import FastMCP as _MCPServer  # type: ignore[no-redef]
     from mcp.server.fastmcp.exceptions import ToolError
 
+from fastapi import HTTPException
 from pydantic import Field
 
+from deltarag import __version__
 from deltarag.config import load_config
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.query_media import (
@@ -55,14 +57,64 @@ from deltarag.models import (
 )
 from deltarag.retrieval_budget import QueryBudgetError, SearchBusyError, check_query
 
+#: A failed call starts with one of these, then `: `, then a sentence for the model to read.
+#: The code tells a caller what to do next: retry, resolve the name, fix the arguments, or stop
+#: and ask for a credential. Keeping the sentence after it means a model needs no parser.
+ERROR_CODES = (
+    "budget_exhausted",     # query budget or rate limit spent: retry later
+    "search_busy",          # concurrent search refusal: retry shortly
+    "not_found",            # unknown knowledge base or document: resolve with list_collections
+    "unauthorized",         # missing or invalid workspace API key
+    "forbidden",            # key lacks the scope, or a host path was sent over HTTP
+    "invalid_argument",     # rejected parameter, timestamp or collection selector
+    "request_rejected",     # any other refusal raised while authorizing the call
+)
 
-def _scoped_search_tool(func):
+_HTTP_ERROR_CODES = {
+    400: "invalid_argument",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    422: "invalid_argument",
+}
+
+
+def _tool_error(exc: Exception) -> ToolError:
+    """Name the failure class in front of the message a caller can act on.
+
+    The text is `code: message`, so a client branches on the first token while a model still
+    reads a sentence. `KeyError` carries its message in `args`, because `str()` on it would add
+    quotes around text that is already a finished sentence.
+    """
+    if isinstance(exc, QueryBudgetError):
+        return ToolError(f"budget_exhausted: {exc}")
+    if isinstance(exc, SearchBusyError):
+        return ToolError(f"search_busy: {exc}")
+    if isinstance(exc, KeyError):
+        return ToolError(f"not_found: {exc.args[0] if exc.args else 'not found'}")
+    if isinstance(exc, HTTPException):
+        code = _HTTP_ERROR_CODES.get(exc.status_code, "request_rejected")
+        return ToolError(f"{code}: {exc.detail}")
+    return ToolError(f"invalid_argument: {exc}")
+
+
+def _tool_call(func):
+    """Bind one tool call's tenant lifetime and report every anticipated failure as `ToolError`.
+
+    The MCP SDK turns any exception it does not recognise into a crash result whose text is
+    only `Error executing tool <name>`, so the actionable message never reaches the caller.
+    Everything these tools can anticipate is therefore mapped explicitly - budget and concurrency
+    refusals, an unknown knowledge base, a rejected timestamp or argument, and a denied workspace
+    scope - each behind a code from `ERROR_CODES`. An unexpected exception is left alone on
+    purpose: it is a bug, and the server should log it with its traceback.
+    """
+
     @wraps(func)
     async def run(*args, **kwargs):
         try:
             return await func(*args, **kwargs)
-        except (QueryBudgetError, SearchBusyError) as exc:
-            raise ToolError(str(exc)) from exc
+        except (QueryBudgetError, SearchBusyError, KeyError, HTTPException, ValueError) as exc:
+            raise _tool_error(exc) from exc
 
     return scoped_mcp_call(run)
 
@@ -70,13 +122,17 @@ def _scoped_search_tool(func):
 mcp = _MCPServer(
     "DeltaRAG",
     instructions=(
-        "DeltaRAG v0.2 is an LLM-free incremental multimodal RAG engine with three-partition "
-        "bi-temporal isolation (Active / Staged / History). Use `list_collections` and "
-        "`list_files` to discover which knowledge bases and documents a credential may read, "
-        "`search_latest` for current "
-        "authoritative facts (0% stale/future contamination), `time_travel_search` for bi-temporal "
-        "audits (`at_time` valid time x `as_known_at` tx time), `compare_versions` for zero-vector "
-        "Merkle TOC + SPLIT/MERGE DAG diffs, and `browse_doc_tree` for structured TOC navigation."
+        f"DeltaRAG v{__version__} is an LLM-free incremental multimodal RAG engine with "
+        "three-partition bi-temporal isolation (Active / Staged / History). Start with "
+        "`list_collections`, then `list_files`, to resolve the `collection` name and document "
+        "identifiers every other tool accepts. Read current authoritative facts with "
+        "`search_latest` (0% stale/future contamination), or `routed_search` to reach one "
+        "document through its outline. Audit history with `time_travel_search` (`at_time` valid "
+        "time x `as_known_at` tx time), `compare_versions` (zero-vector Merkle TOC + SPLIT/MERGE "
+        "DAG diffs) and `browse_doc_tree`. Write with `upsert_document` and `delete_document`, and "
+        "use `web_fetch` for public pages. A failed call returns an error result shaped "
+        "`code: message`, for example `not_found: Collection 'kb' not found. Call "
+        "list_collections ...`, so the reason is actionable without parsing prose."
     ),
 )
 
@@ -100,7 +156,7 @@ async def _get_service() -> DeltaRAGService:
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def web_fetch(url: str, ctx: Context | None = None) -> str:
     """Fetch the readable text of a public HTTP(S) page with the configured provider."""
     svc = await _get_service()
@@ -118,7 +174,7 @@ async def web_fetch(url: str, ctx: Context | None = None) -> str:
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def upsert_document(
     collection: str = "default",
     external_id: str = "",
@@ -177,7 +233,7 @@ async def upsert_document(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def delete_document(
     collection: str = "default",
     external_id: str = "",
@@ -204,7 +260,7 @@ async def delete_document(
 
 
 @mcp.tool()
-@_scoped_search_tool
+@_tool_call
 async def search_latest(
     query: str = "",
     collection: str = "default",
@@ -358,7 +414,7 @@ async def search_latest(
 
 
 @mcp.tool()
-@_scoped_search_tool
+@_tool_call
 async def routed_search(
     query: str = "",
     collection: str = "default",
@@ -437,7 +493,7 @@ async def routed_search(
 
 
 @mcp.tool()
-@_scoped_search_tool
+@_tool_call
 async def time_travel_search(
     query: str,
     at_time: str,
@@ -562,7 +618,7 @@ async def time_travel_search(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def compare_versions(
     external_id: str,
     collection: str = "default",
@@ -586,7 +642,7 @@ async def compare_versions(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def browse_doc_tree(
     external_id: str,
     collection: str = "default",
@@ -614,7 +670,7 @@ async def browse_doc_tree(
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def list_collections(ctx: Context | None = None) -> str:
     """List the knowledge bases this credential may read inside its own workspace.
 
@@ -635,7 +691,7 @@ async def list_collections(ctx: Context | None = None) -> str:
 
 
 @mcp.tool()
-@scoped_mcp_call
+@_tool_call
 async def list_files(
     collection: str = "default",
     include_deleted: bool = False,

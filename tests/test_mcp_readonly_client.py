@@ -206,7 +206,10 @@ async def test_mcp_readonly_query_over_streamable_http(query_config):
             )
             assert (paged["total"], paged["returned"], paged["files"]) == (1, 0, [])
             missing = await client.call_tool("list_files", {"collection": "no-such-kb"})
-            assert tool_text(missing, denied=True)
+            # The reason must survive the transport: an agent can only correct a mistyped name
+            # if the tool result names it, and branch on the leading code.
+            text = tool_text(missing, denied=True)
+            assert "not_found: Collection 'no-such-kb' not found." in text
             foreign_files = await client.call_tool("list_files", {"collection": foreign_collection})
             assert tool_text(foreign_files, denied=True)
 

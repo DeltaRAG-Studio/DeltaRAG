@@ -95,8 +95,21 @@ asyncio.run(main())
 没有页码的切片可能返回 `null`，此时可以只显示文档和版本。
 
 - **HTTP 401**：检查 Bearer Key 是否缺失、无效或已吊销。吊销后，已初始化的客户端也必须换 Key。
-- **工具返回 `isError`**：检查工具作用域、工作区策略和目标知识库。客户端能列出工具，并不代表
-  有权调用每个工具；未授权的写入、归档和永久删除不会执行。
+- **工具返回 `isError`**：`content` 文本形如 `code: message`，例如
+  `not_found: Collection 'kb' not found. Call list_collections …`。前面的 `code` 用来决定下一步，
+  后面的句子说明原因，可直接据此换名称或换 Key。取值：
+
+  | `code` | 含义与下一步 |
+  | :--- | :--- |
+  | `not_found` | 知识库或文档不存在，先调 `list_collections` / `list_files` 解析名称 |
+  | `invalid_argument` | 参数、时间戳或知识库选择器被拒绝，按提示改正后重试 |
+  | `unauthorized` | 缺 Key、Key 无效或已吊销，换 Key |
+  | `forbidden` | Key 缺少该项作用域，或对 HTTP 客户端传了服务端本地路径 |
+  | `budget_exhausted` | 查询预算或速率上限用尽，稍后重试 |
+  | `search_busy` | 并发检索被拒，稍后重试 |
+  | `request_rejected` | 其他授权阶段拒绝，读消息判断 |
+
+  客户端能列出工具，并不代表有权调用每个工具；未授权的写入、归档和永久删除不会执行。
 - 此路径覆盖文本和附件检索。上传的字节只用于本次查询，服务端本地路径不对 HTTP 客户端开放。
 
 ## Streamable HTTP 多模态查询

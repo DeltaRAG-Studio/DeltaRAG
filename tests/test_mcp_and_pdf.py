@@ -157,8 +157,11 @@ async def test_mcp_tools_end_to_end(tmp_path: Path):
         )
         paged = json.loads(await mcp_server.list_files(limit=1, offset=1))
         assert (paged["total"], paged["returned"], paged["files"]) == (1, 0, [])
-        with pytest.raises(KeyError):
+        # A mistyped name must reach the caller as a readable tool error, not a generic crash.
+        with pytest.raises(mcp_server.ToolError) as missing:
             await mcp_server.list_files(collection="made-up")
+        assert str(missing.value).startswith("not_found: Collection 'made-up' not found.")
+        assert "list_collections" in str(missing.value)
 
         # 7. delete_document
         d_res = json.loads(

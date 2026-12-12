@@ -41,7 +41,7 @@ def valid_browser_token(value: str) -> bool:
     return _BROWSER.fullmatch(value) is not None
 
 
-def new_oauth_state(peer: str) -> tuple[str, str]:
+def flow_source(peer: str) -> str:
     try:
         address = ipaddress.ip_address(peer)
         if isinstance(address, ipaddress.IPv6Address):
@@ -50,7 +50,11 @@ def new_oauth_state(peer: str) -> tuple[str, str]:
             peer = str(address)
     except ValueError:
         pass
-    source = digest(peer)
+    return digest(peer)
+
+
+def new_oauth_state(peer: str) -> tuple[str, str]:
+    source = flow_source(peer)
     # Every flow from a source goes through the same CAS; the remaining 124 bits are random.
     return source[0] + secrets.token_hex(16)[1:], source
 

@@ -7,22 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Signed-in platform administrators can export the current platform configuration as JSON from **Settings → About**. Imports show old and new values before confirmation and apply supported Lab, retrieval engine, parser, and existing model settings. Destination credentials are preserved. Deployment, identity, and platform resource settings are listed for manual setup.
-- Studio can show structured section changes between the current visible revision and its predecessor for a selected document in the search playground’s **Timeline** mode. The result includes the revision pair, section paths, and available page numbers.
-- Added opt-in chapter reranking to Studio and routed REST and MCP retrieval (`outline_rerank: true`). The model selects visible outline nodes from up to two documents, and the index supplies versioned citation pages. Chapter citations appear alongside the original body results.
-- `./scripts/dev.sh` starts the FastAPI API and Vite Studio with hot reload, using separate local storage for accounts and the demo sandbox. Demo is enabled by default for local preview.
-
-### Changed
-
-- The prism sign-in style is enabled by default. Platform administrators can still switch to the classic layout in Lab, and saved preferences are respected.
-- Enabling Online Demo Mode adds a default-selected **Demo** tab to the sign-in page alongside **Sign in** and **Sign up**. Visitors can enter a read-only sandbox in one click. Regular accounts keep their existing signup policy, data, and model configuration. Demo snapshots and resets apply only to sandbox data.
-
-### Fixed
-
-- Studio text search now inherits the platform Lab default for historical outline weighting. Explicit per-query overrides are still honored.
-
 ## [0.3.2] - 2026-12-12
 
 ### Added
@@ -30,12 +14,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MCP `list_collections` and `list_files` let clients discover readable knowledge bases and documents, including stable document identifiers and current versions. REST exposes the same discovery through `GET /api/v1/tools/collections` and `GET /api/v1/tools/files`. Both surfaces require `docs:read` and apply workspace and knowledge-base access controls.
 - `intent_routing: true` enables experimental routing for automatic text retrieval scoped to a single document. Exact section references use the visible outline, content questions use hybrid retrieval, and mixed questions can return both. The Exp 5 runner compares opt-in routing with the default on paired queries and records routes, citation recall, section hits, and latency. See the [benchmark runner](https://github.com/DeltaRAG-Studio/DeltaRAG/blob/v0.3.2/benchmarks/README.md#查询意图分路实验).
 - Added a reproducible Codex MCP image-query check covering page citations for current and historical document versions.
+- Signed-in platform administrators can export the current platform configuration as JSON from **Settings → About**. Imports show old and new values before confirmation and apply supported Lab, retrieval engine, parser, and existing model settings. Destination credentials are preserved. Deployment, identity, and platform resource settings are listed for manual setup.
+- Studio can show structured section changes between the current visible revision and its predecessor for a selected document in the search playground’s **Timeline** mode. The result includes the revision pair, section paths, and available page numbers.
+- Added opt-in chapter reranking to Studio and routed REST and MCP retrieval (`outline_rerank: true`). The model selects visible outline nodes from up to two documents, and the index supplies versioned citation pages. Chapter citations appear alongside the original body results.
+- `./scripts/dev.sh` starts the FastAPI API and Vite Studio with hot reload, using separate local storage for accounts and the demo sandbox. Demo is enabled by default for local preview.
 
 ### Changed
 
 - The Documents atlas gives the canvas the dialog's available space. It moves filters into a compact toolbar and opens details only when a chunk is selected. Mouse and trackpad controls support orbit, pan, cursor-centered zoom, and view presets. Filtering preserves the plot's coordinate scale.
 - Studio opens the benchmark page on research evidence. The retrieval tab labels the 10-document, 12-query built-in dataset as a smoke test and displays the actual scores, ideal-ranking count, and mock embedding status.
 - The READMEs and Studio lead with the document maintenance problem and state the evaluated limits of retrieval and version isolation. The overview cover drops its tagline badge. The roadmap prioritizes update-cost boundaries, citation identity, held-out evaluation, and external baselines.
+- The prism sign-in style is enabled by default. Platform administrators can still switch to the classic layout in Lab, and saved preferences are respected.
+- Enabling Online Demo Mode adds a default-selected **Demo** tab to the sign-in page alongside **Sign in** and **Sign up**. Visitors can enter a read-only sandbox in one click. Regular accounts keep their existing signup policy, data, and model configuration. Demo snapshots and resets apply only to sandbox data.
+
+### Fixed
+
+- Studio text search now inherits the platform Lab default for historical outline weighting. Explicit per-query overrides are still honored.
 
 ### Security
 

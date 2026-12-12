@@ -848,26 +848,43 @@ class RBACManager:
             if len(state["tenants"]) <= 1:
                 raise ValueError("Cannot delete the last remaining workspace.")
             state["tenants"] = [t for t in state["tenants"] if t["tenant_id"] != tenant_id]
-            fallback_id = state["tenants"][0]["tenant_id"]
-            user_fallback_by_id: dict[str, str] = {}
+            remaining = {t["tenant_id"] for t in state["tenants"]}
+            session_homes: dict[str, str] = {}
+            displaced: set[str] = set()
             for u in state["users"]:
-                tids = [tid for tid in (u.get("tenant_ids") or []) if tid != tenant_id]
-                u["tenant_ids"] = tids
-                if u.get("tenant_id") == tenant_id:
-                    u["tenant_id"] = tids[0] if tids else None
+                memberships = u.get("tenant_ids") or [u.get("tenant_id")]
                 if isinstance(u.get("tenant_roles"), dict):
                     u["tenant_roles"].pop(tenant_id, None)
-                if u.get("home_tenant_id") == tenant_id:
+                lost_home = u.get("home_tenant_id") == tenant_id
+                if u.get("role") == "admin" and u.get("home_tenant_id") in remaining:
+                    # Platform administrators can delete a team while switched into it.
+                    session_homes[u["user_id"]] = u["home_tenant_id"]
+                if not lost_home and tenant_id not in memberships and u.get("tenant_id") != tenant_id:
+                    continue
+                tids = [tid for tid in memberships if tid in remaining]
+                u["tenant_ids"] = tids
+                if u.get("tenant_id") not in tids:
+                    u["tenant_id"] = tids[0] if tids else None
+                if lost_home:
                     provision_home_workspace(state, u)
-                if not u["tenant_ids"]:
-                    u["tenant_ids"] = [fallback_id]
-                    u["tenant_id"] = fallback_id
-                user_fallback_by_id[u["user_id"]] = u["tenant_id"]
-            for sess in (state.get("sessions") or {}).values():
-                if sess.get("tenant_id") == tenant_id:
-                    sess["tenant_id"] = user_fallback_by_id.get(
-                        sess.get("user_id", ""), fallback_id
-                    )
+                    session_homes[u["user_id"]] = u["home_tenant_id"]
+                elif not tids:
+                    # A legacy account without a home gets a private one, never another team.
+                    provision_home_workspace(state, u)
+                    displaced.add(u["user_id"])
+            sessions = state.get("sessions") or {}
+            for key, sess in list(sessions.items()):
+                uid = sess.get("user_id", "")
+                if uid in displaced:
+                    del sessions[key]
+                elif sess.get("tenant_id") == tenant_id:
+                    if uid in session_homes:
+                        sess["tenant_id"] = session_homes[uid]
+                    else:
+                        del sessions[key]
+            state["join_links"] = [
+                link for link in (state.get("join_links") or []) if link.get("tenant_id") != tenant_id
+            ]
             col_map = dict(state.get("collection_tenants") or {})
             removed_cols = [c for c, tid in col_map.items() if tid == tenant_id and c != "default"]
             for c in removed_cols:

@@ -79,7 +79,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -163,7 +163,7 @@ Abre `http://127.0.0.1:18080` y usa `.bootstrap-token` del directorio de datos p
 
 ### Actualizar, respaldar o activar auto-actualización
 
-`scripts/deploy.sh` y `scripts/deploy.ps1` cubren **Lite (`--lite`), Full (`--full`), Demo (`--demo`) y Lite-to-Full**, con `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` y `--uninstall` (conservando datos por defecto):
+`scripts/deploy.sh` y `scripts/deploy.ps1` cubren **Lite (`--lite`), Full (`--full`), Demo (`--demo`), Demo sobre Full (`--demo-full`) y Lite-to-Full**, con `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` y `--uninstall` (conservando datos por defecto):
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
@@ -188,9 +188,15 @@ Con `DELTARAG_DEMO_MODE=true`, la página de acceso muestra **Demo** como pesta�
 
 ```sh
 ./scripts/deploy.sh --demo
+
+# Entrada demo junto a un despliegue Full (PostgreSQL/Qdrant/RustFS/Redis + sandbox SQLite)
+./scripts/deploy.sh --demo-full
+
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx
 ```
+
+`--demo` es el sandbox Lite en un solo contenedor. `--demo-full` mantiene los servicios empresariales para las cuentas reales y añade el mismo sandbox al lado: la opción cuando producción ya necesita PostgreSQL/ParadeDB, Qdrant, RustFS y Redis. `deploy.ps1 -Demo` cubre solo el sandbox Lite.
 
 Usa `./scripts/demo_reset.sh --snapshot` y `--reset` para reinicios periódicos mediante instantáneas. [Guía del modo demo](docs/ONLINE_DEMO_MODE.md)
 

@@ -79,7 +79,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ Merkle TOC & Routed Search + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -202,7 +202,7 @@ Caddy needs public DNS and inbound TCP ports 80 and 443 for automatic certificat
 
 ### Upgrade, auto-update, or extend a deployment
 
-`scripts/deploy.sh` applies to **Lite (`--lite`), Full (`--full`), Demo (`--demo`), and Lite-to-Full** deployments. Reuse the same port and data directory as the running stack (include `--full` or `--demo` when targeting those modes):
+`scripts/deploy.sh` applies to **Lite (`--lite`), Full (`--full`), Demo (`--demo`), Demo on Full (`--demo-full`), and Lite-to-Full** deployments. Reuse the same port and data directory as the running stack (include `--full` or `--demo` when targeting those modes):
 
 ```bash
 # Upgrade in place to the latest published GHCR release (or pin a tag such as --version v0.2.5)
@@ -240,6 +240,9 @@ Set `DELTARAG_DEMO_MODE=true` to add a **Demo** tab alongside **Sign in** and **
 # Local demo preview (http://127.0.0.1:18080)
 ./scripts/deploy.sh --demo
 
+# Demo entry beside a Full deployment (PostgreSQL/Qdrant/RustFS/Redis + SQLite sandbox)
+./scripts/deploy.sh --demo-full
+
 # Public demo with Caddy (automatic HTTPS) or Nginx (multi-zone rate limiting)
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx --bind 0.0.0.0
@@ -247,6 +250,8 @@ Set `DELTARAG_DEMO_MODE=true` to add a **Demo** tab alongside **Sign in** and **
 # Windows PowerShell
 .\scripts\deploy.ps1 -Demo
 ```
+
+`--demo` runs the single-container Lite sandbox. `--demo-full` keeps the enterprise backing services for real accounts and adds the same sandbox beside them, which is the choice when production already needs PostgreSQL/ParadeDB, Qdrant, RustFS and Redis. `deploy.ps1 -Demo` covers the Lite sandbox only.
 
 Capture a golden snapshot and schedule periodic resets with `./scripts/demo_reset.sh --snapshot` and `./scripts/demo_reset.sh --reset`. [Online Demo Mode guide](docs/ONLINE_DEMO_MODE.md)
 

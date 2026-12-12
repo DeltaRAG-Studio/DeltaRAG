@@ -79,7 +79,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -163,7 +163,7 @@ Ouvrez `http://127.0.0.1:18080` et utilisez `.bootstrap-token` du dossier de don
 
 ### Mettre à jour, sauvegarder ou activer la mise à jour auto
 
-`scripts/deploy.sh` et `scripts/deploy.ps1` couvrent **Lite (`--lite`), Full (`--full`), Demo (`--demo`) et Lite vers Full**, avec `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` et `--uninstall` (qui préserve les données par défaut) :
+`scripts/deploy.sh` et `scripts/deploy.ps1` couvrent **Lite (`--lite`), Full (`--full`), Demo (`--demo`), Demo sur Full (`--demo-full`) et Lite vers Full**, avec `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` et `--uninstall` (qui préserve les données par défaut) :
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
@@ -188,9 +188,15 @@ Avec `DELTARAG_DEMO_MODE=true`, l’onglet **Démo** est sélectionné par défa
 
 ```sh
 ./scripts/deploy.sh --demo
+
+# Entrée démo à côté d’un déploiement Full (PostgreSQL/Qdrant/RustFS/Redis + bac à sable SQLite)
+./scripts/deploy.sh --demo-full
+
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx
 ```
+
+`--demo` est le bac à sable Lite en un seul conteneur. `--demo-full` laisse les comptes réels sur PostgreSQL/ParadeDB, Qdrant, RustFS et Redis et ajoute le même bac à sable à côté : le choix lorsque la production a déjà besoin des services d’entreprise. `deploy.ps1 -Demo` ne couvre que le bac à sable Lite.
 
 Capturez un instantané de référence et planifiez les réinitialisations avec `./scripts/demo_reset.sh --snapshot` et `--reset`. [Guide du mode démo](docs/ONLINE_DEMO_MODE.md)
 

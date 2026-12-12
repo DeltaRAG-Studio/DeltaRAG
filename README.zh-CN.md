@@ -81,7 +81,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ Merkle 目录与路由检索 + 精排"]
   Fuse --> Studio["DeltaRAG Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
-  Fuse --> MCP["MCP Server (8 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -215,7 +215,7 @@ Caddy 需通过公网 DNS 解析，并可从公网访问 TCP 80 和 443 端口�
 
 ### 快速升级、自动更新与 Lite 转 Full
 
-`scripts/deploy.sh` 统一适用于 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）及 Lite 转 Full** 所有部署模式，沿用当前端口与数据目录即可（升级 Full / Demo 时附带 `--full` / `--demo`）：
+`scripts/deploy.sh` 统一适用于 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）、Full 上的 Demo（`--demo-full`）及 Lite 转 Full** 所有部署模式，沿用当前端口与数据目录即可（升级 Full / Demo 时附带 `--full` / `--demo`）：
 
 ```bash
 # 原地升级至最新稳定镜像（也可用 --version v0.2.5 指定版本，--latest 为 --upgrade --version latest 简写）
@@ -251,6 +251,9 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 # 本地或服务器单容器演示预览（http://127.0.0.1:18080）
 ./scripts/deploy.sh --demo
 
+# Full 企业栈上同时保留演示入口（生产 PostgreSQL/Qdrant/RustFS/Redis + SQLite 沙箱）
+./scripts/deploy.sh --demo-full
+
 # 公网部署：搭配 Caddy（自动 HTTPS）或 Nginx（多级限流反代）
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx --bind 0.0.0.0
@@ -258,6 +261,8 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 # Windows PowerShell
 .\scripts\deploy.ps1 -Demo
 ```
+
+`--demo` 是单容器 Lite 沙箱；`--demo-full` 让生产账号继续使用 PostgreSQL/ParadeDB、Qdrant、RustFS 与 Redis，并在旁边挂同一套演示沙箱——生产已经需要企业级后端时选它。`deploy.ps1 -Demo` 只覆盖 Lite 沙箱。
 
 配套 `./scripts/demo_reset.sh --snapshot` / `--reset` 支持黄金快照抓取与 Cron 定时重置。[线上演示模式文档](docs/ONLINE_DEMO_MODE.md)
 

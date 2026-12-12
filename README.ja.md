@@ -81,7 +81,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 統合\n+ 目次ツリー加点 + リランク"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
-  Fuse --> MCP["MCP Server (8 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -167,7 +167,7 @@ Full モードのコンポーネントに `docling` を加えると、公式 Doc
 
 ### 更新・自動更新とライフサイクル管理
 
-`scripts/deploy.sh` と `scripts/deploy.ps1` は **Lite（`--lite`）・Full（`--full`）・Demo（`--demo`）・Lite→Full 移行**に対応し、`--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore`、データ保持型 `--uninstall` を備えています：
+`scripts/deploy.sh` と `scripts/deploy.ps1` は **Lite（`--lite`）・Full（`--full`）・Demo（`--demo`）・Full 上の Demo（`--demo-full`）・Lite→Full 移行**に対応し、`--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore`、データ保持型 `--uninstall` を備えています：
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
@@ -190,9 +190,15 @@ sh scripts/deploy.sh --auto-update-disable
 
 ```sh
 ./scripts/deploy.sh --demo
+
+# Full 構成のままデモ入口を併設（本番 PostgreSQL/Qdrant/RustFS/Redis + SQLite サンドボックス）
+./scripts/deploy.sh --demo-full
+
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx
 ```
+
+`--demo` は単一コンテナの Lite サンドボックスです。`--demo-full` は本番アカウントに PostgreSQL/ParadeDB・Qdrant・RustFS・Redis を使わせたまま、同じサンドボックスを併設します。本番がすでにエンタープライズ構成を必要とする場合の選択肢です。`deploy.ps1 -Demo` は Lite サンドボックスのみです。
 
 定期リセットには `./scripts/demo_reset.sh --snapshot` / `--reset` を使用できます。[オンラインデモモード詳細](docs/ONLINE_DEMO_MODE.md)
 

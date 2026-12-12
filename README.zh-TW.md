@@ -81,7 +81,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ 目錄樹加權 + 精排"]
   Fuse --> Studio["DeltaRAG Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
-  Fuse --> MCP["MCP Server (8 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -167,7 +167,7 @@ Full 模式可在元件清單加入 `docling`，於 Compose 內部網路啟動�
 
 ### 快速升級、自動更新與生命周期管理
 
-`scripts/deploy.sh` 與 `scripts/deploy.ps1` 適用於 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）與 Lite 轉 Full** 所有部署模式，支援 `--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore` 與保留資料的 `--uninstall`：
+`scripts/deploy.sh` 與 `scripts/deploy.ps1` 適用於 **Lite（`--lite`）、Full（`--full`）、Demo（`--demo`）、Full 上的 Demo（`--demo-full`）與 Lite 轉 Full** 所有部署模式，支援 `--full --components postgres`、`--ollama`、`--proxy caddy|nginx --domain`、`--backup`、`--restore` 與保留資料的 `--uninstall`：
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
@@ -190,9 +190,15 @@ sh scripts/deploy.sh --auto-update-disable
 
 ```sh
 ./scripts/deploy.sh --demo
+
+# 在 Full 企業棧上保留演示入口（生產 PostgreSQL/Qdrant/RustFS/Redis + SQLite 沙箱）
+./scripts/deploy.sh --demo-full
+
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx
 ```
+
+`--demo` 是單容器 Lite 沙箱；`--demo-full` 讓正式帳號續用 PostgreSQL/ParadeDB、Qdrant、RustFS 與 Redis，並在旁邊掛同一套演示沙箱——正式環境已需要企業級後端時選它。`deploy.ps1 -Demo` 僅涵蓋 Lite 沙箱。
 
 搭配 `./scripts/demo_reset.sh --snapshot` / `--reset` 可定期重置快照。[線上演示模式說明](docs/ONLINE_DEMO_MODE.md)
 

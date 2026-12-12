@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--demo-full` keeps the demo entry on a Full deployment. Production accounts run on PostgreSQL/ParadeDB, Qdrant, RustFS and Redis while the sandbox keeps its own SQLite database, mock models and separate master key under `/app/data/demo-sandbox`. Previously the sandbox existed only on the single-container Lite stack, so a deployment that needed the enterprise backends had to give up the demo entry. vLLM and Ollama stay rejected in both demo modes. [Online demo guide](docs/ONLINE_DEMO_MODE.md)
+- MCP tool failures begin with one of seven documented codes followed by the sentence that explains them, so a caller can tell a retry (`budget_exhausted`, `search_busy`) from a fix (`not_found`, `invalid_argument`) from a credential problem (`unauthorized`, `forbidden`, `request_rejected`). [Error codes and recovery](docs/MCP_READONLY_QUERY.md)
+
+### Fixed
+
+- Every MCP tool now reports an anticipated failure as a tool result that keeps its reason, instead of an SDK crash whose text is only `Error executing tool <name>`. An unknown knowledge base name, a rejected argument or timestamp, an exhausted query budget, and a denied workspace scope all reach the calling agent with their message, and the missing-knowledge-base text names `list_collections` as the resolver.
+- The MCP `instructions` header reports the running version from the package instead of a hardcoded one, so an agent reading it cannot be told the wrong release. It now covers all ten tools and the error shape.
+- The architecture diagram in all seven READMEs states the real MCP tool count (ten).
+- Lite-to-PostgreSQL migration rejected every v0.3.x Lite database with `Unsupported SQLite tables: ingest_jobs, schema_migrations`. `ingest_jobs` is now copied after `collections`, because its `collection_id` carries a foreign key, and `schema_migrations` is skipped, because each backend owns that ledger and copying the rows would make the destination history disagree with the running version.
+
 ## [0.3.3] - 2026-12-12
 
 ### Added

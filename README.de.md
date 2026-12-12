@@ -79,7 +79,7 @@ flowchart LR
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
   Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
-  Fuse --> MCP["MCP Server (8 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
+  Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
 ---
@@ -163,7 +163,7 @@ sh scripts/deploy.sh --wizard
 
 ### Upgrade, Backup, Auto-Update & Lebenszyklus
 
-`scripts/deploy.sh` und `scripts/deploy.ps1` unterstützen **Lite (`--lite`), Full (`--full`), Demo (`--demo`) und Lite-to-Full**, inklusive `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` und datenerhaltendem `--uninstall`:
+`scripts/deploy.sh` und `scripts/deploy.ps1` unterstützen **Lite (`--lite`), Full (`--full`), Demo (`--demo`), Demo auf Full (`--demo-full`) und Lite-to-Full**, inklusive `--full --components postgres`, `--ollama`, `--proxy caddy|nginx --domain`, `--backup`, `--restore` und datenerhaltendem `--uninstall`:
 
 ```bash
 sh scripts/deploy.sh --upgrade --version latest
@@ -188,9 +188,15 @@ Mit `DELTARAG_DEMO_MODE=true` erscheint neben Anmeldung und Registrierung der st
 
 ```sh
 ./scripts/deploy.sh --demo
+
+# Demo-Einstieg neben einer Full-Bereitstellung (PostgreSQL/Qdrant/RustFS/Redis + SQLite-Sandbox)
+./scripts/deploy.sh --demo-full
+
 ./scripts/deploy.sh --demo --proxy caddy --domain demo.example.com
 ./scripts/deploy.sh --demo --proxy nginx
 ```
+
+`--demo` ist die Lite-Sandbox im Einzelcontainer. `--demo-full` lässt reguläre Konten auf PostgreSQL/ParadeDB, Qdrant, RustFS und Redis laufen und stellt dieselbe Sandbox daneben - die Wahl, wenn die Produktion die Enterprise-Backends bereits braucht. `deploy.ps1 -Demo` deckt nur die Lite-Sandbox ab.
 
 Geplante Snapshot-Resets erfolgen über `./scripts/demo_reset.sh --snapshot` und `--reset`. [Online-Demo-Dokumentation](docs/ONLINE_DEMO_MODE.md)
 

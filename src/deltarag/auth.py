@@ -360,6 +360,7 @@ class RBACManager:
         password: str,
         tenant_name: str = "",
         email_verified: bool = True,
+        allow_unverified_login: bool = False,
         invite_token: str = "",
         join_token: str = "",
         terms_version: str = "",
@@ -451,9 +452,9 @@ class RBACManager:
                 "avatar_color": _AVATAR_PALETTE[len(state["users"]) % len(_AVATAR_PALETTE)],
                 "is_active": True,
                 "created_at": now_iso,
-                "email_verified": True
-                if (is_first_user or invited is not None or joined is not None)
-                else bool(email_verified),
+                # Only the addressed invitation was matched to clean_email.
+                # A general join link grants membership, never mailbox ownership.
+                "email_verified": is_first_user or invited is not None or (joined is None and email_verified),
                 "oauth_links": [],
                 "passkeys": [],
                 "tenant_roles": tenant_roles,
@@ -466,7 +467,9 @@ class RBACManager:
             state["users"].append(user_rec)
 
             raw_token = ""
-            if user_rec["email_verified"]:
+            if allow_unverified_login and not user_rec["email_verified"]:
+                user_rec["allow_unverified_login"] = True
+            if user_rec["email_verified"] or allow_unverified_login:
                 raw_token = secrets.token_urlsafe(32)
                 state.setdefault("sessions", {})[_token_digest(raw_token)] = {
                     "user_id": user_id,
@@ -489,7 +492,11 @@ class RBACManager:
             stored_hash = user_rec.get("password_hash", "") if user_rec else ""
             if not user_rec or not stored_hash or not verify_password(password, stored_hash):
                 raise ValueError("Invalid email or password.")
-            if access_state(user_rec) == "active" and not user_rec.get("email_verified", True):
+            if (
+                access_state(user_rec) == "active"
+                and not user_rec.get("email_verified", True)
+                and not user_rec.get("allow_unverified_login", False)
+            ):
                 raise PermissionError("Verify your email before signing in.")
 
             now = datetime.now(UTC)
@@ -2306,9 +2313,20 @@ class RBACManager:
             "token": link.get("token") or "",
         }
 
+    @staticmethod
+    def _verified_invitee(state: dict[str, Any], actor: dict[str, Any]) -> dict[str, Any] | None:
+        # Re-read on each transaction retry; the session snapshot may be stale.
+        user = next((u for u in state["users"] if u["user_id"] == actor["user_id"]), None)
+        if not user or user.get("email_verified") is not True or not user.get("email"):
+            return None
+        return user
+
     def _incoming_invites(self, state: dict[str, Any], actor: dict[str, Any]) -> list[dict[str, Any]]:
+        user = self._verified_invitee(state, actor)
+        if user is None:
+            return []
         now = datetime.now(UTC).isoformat()
-        email = str(actor.get("email") or "").lower()
+        email = user["email"].lower()
         rows: list[dict[str, Any]] = []
         for invite in state.get("invitations") or []:
             if str(invite.get("email") or "").lower() != email:
@@ -2318,7 +2336,7 @@ class RBACManager:
             if str(invite.get("expires_at") or "") <= now:
                 continue
             tenant_id = str(invite.get("tenant_id") or "")
-            if self._member_of(actor, tenant_id):
+            if self._member_of(user, tenant_id):
                 continue
             tenant = next((t for t in state.get("tenants") or [] if t.get("tenant_id") == tenant_id), {})
             inviter = next(
@@ -2348,19 +2366,21 @@ class RBACManager:
     ) -> dict[str, Any]:
 
         def update(state: dict[str, Any], commit: Callable[[], None]) -> dict[str, Any]:
+            user = self._verified_invitee(state, actor)
+            if user is None:
+                raise PermissionError("Verify your email before responding to invitations.")
             invite = next(
                 (row for row in state.get("invitations") or [] if row.get("invite_id") == invite_id),
                 None,
             )
             if not invite:
                 raise KeyError("Invitation not found.")
-            if str(invite.get("email") or "").lower() != str(actor.get("email") or "").lower():
+            if str(invite.get("email") or "").lower() != user["email"].lower():
                 raise PermissionError("This invitation is for a different account.")
             if invite.get("accepted_at") or invite.get("declined_at"):
                 raise ValueError("This invitation has already been answered.")
             if str(invite.get("expires_at") or "") <= datetime.now(UTC).isoformat():
                 raise ValueError("This invitation has expired.")
-            user = next(u for u in state["users"] if u["user_id"] == actor["user_id"])
             tenant_id = str(invite.get("tenant_id") or "")
             if accept:
                 if not self._member_of(user, tenant_id):

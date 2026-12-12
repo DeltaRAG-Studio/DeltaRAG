@@ -224,6 +224,10 @@ class DeltaRAGService:
         self._reranker_cache: dict[str, Any] = {}
         self._diff_engine_cache: dict[int, DeltaDiffEngine] = {}
         self._retrieval_cache: dict[str, TemporalRetrievalEngine] = {}
+        self._cas_stats = (0, 0)
+        self._stats_task: asyncio.Task[None] | None = None
+        self._probe_lock = asyncio.Lock()
+        self._last_probe: tuple[float, object, tuple[bool, float, str]] | None = None
         self._backfill_worker_task: asyncio.Task[None] | None = None
         self._ingest_worker = IngestWorker(self, self.cas.root.with_name(f".{self.cas.root.name}-ingest-uploads"))
         self._initialized = False
@@ -322,12 +326,18 @@ class DeltaRAGService:
             self._start_backfill_worker()
             if not self.cfg.demo.enabled:
                 await self._ingest_worker.start()
+            self._stats_task = asyncio.create_task(self._sample_cas_stats())
             self._initialized = True
             if self.cfg.demo.enabled:
                 with system_rls_bypass("Bootstrap trusted demo fixtures across workspaces"):
                     await bootstrap_demo_environment(self)
 
     async def stop(self) -> None:
+        if self._stats_task is not None:
+            self._stats_task.cancel()
+            await asyncio.gather(self._stats_task, return_exceptions=True)
+            self._stats_task = None
+        self._last_probe = None
         if self._benchmark_runner is not None:
             await self._benchmark_runner.stop()
         await self._ingest_worker.stop()
@@ -3078,16 +3088,38 @@ class DeltaRAGService:
     def infrastructure_status(self) -> list[dict[str, Any]]:
         return inspect_infrastructure_readiness(self.cfg.storage)
 
+    async def _refresh_cas_stats(self) -> None:
+        try:
+            self._cas_stats = await asyncio.to_thread(self.cas.stats)
+        except OSError:
+            # A concurrent deletion can invalidate a directory entry mid-scan.
+            logger.warning("Cannot refresh CAS statistics; keeping last sample", exc_info=True)
+
+    async def _sample_cas_stats(self) -> None:
+        while True:
+            await self._refresh_cas_stats()
+            await asyncio.sleep(300)
+
+    async def _probe_embedding(self) -> tuple[bool, float, str]:
+        async with self._probe_lock:
+            cached = self._last_probe
+            embedder = self.embedder
+            if cached and cached[1] is embedder and time.monotonic() - cached[0] < 10:
+                return cached[2]
+            result = await ping_embedder(embedder)
+            self._last_probe = time.monotonic(), embedder, result
+            return result
+
     async def health(self, probe_embedder: bool = False) -> SystemHealth:
         providers = inspect_providers_config(self.cfg, self.provider_keys)
         if probe_embedder:
-            ok, ms, detail = await ping_embedder(self.embedder)
+            ok, ms, detail = await self._probe_embedding()
             for p in providers:
                 if p.role == "embedding":
                     p.latency_ms = ms
                     p.status = "ready" if ok else "error"
                     p.detail = detail
-        blob_count, blob_bytes = await asyncio.to_thread(self.cas.stats)
+        blob_count, blob_bytes = self._cas_stats
         rls_warning = getattr(self.storage, "rls_warning", "")
         rls_status = (
             {"rls_enforced": getattr(self.storage, "rls_enforced", False), "rls_warning": rls_warning}

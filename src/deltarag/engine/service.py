@@ -58,6 +58,7 @@ from deltarag.engine.demo_mode import (
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.editor_assets import parse_inline_images
+from deltarag.engine.evidence_gap import evidence_gaps
 from deltarag.engine.extensions import (
     execute_web_search,
     probe_external_mcp_server,
@@ -2757,12 +2758,28 @@ class DeltaRAGService:
         snapshot: dict[str, Any] = {}
         if historical:
             valid = at_time or datetime.now(UTC)
+            bind = self.cfg.lab.snapshot_citation_binding
+            known = at_tx_time or (datetime.now(UTC) if bind else None)
             visible = await self.storage.get_lineage_chunks_at(
-                lineage.lineage_id, valid, at_tx_time
+                lineage.lineage_id, valid, known
             )
             if not visible:
                 raise KeyError("No visible document content at the requested snapshot.")
             ver_num = max(chunk.version for chunk in visible)
+            if bind and known is not None:
+                from deltarag.engine.identifier_lookup import bind_snapshot
+
+                document = await bind_snapshot(self.storage, lineage, visible, valid, known)
+                if document.members and all(
+                    c.version == document.version or document.binding(c) for c in visible
+                ):
+                    ver_num = document.version
+                    visible = [
+                        c if c.version == ver_num else c.model_copy(
+                            update={"version": ver_num, "origin_version": c.version}
+                        )
+                        for c in visible
+                    ]
             prefix = section_path.strip().casefold()
             chunks = sorted(
                 (chunk for chunk in visible if chunk.section_path.casefold().startswith(prefix)),
@@ -2871,6 +2888,12 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if not col:
             raise KeyError(f"Collection '{collection_name}' not found.")
+
+        def with_warnings(response: SearchResponse) -> SearchResponse:
+            if self.cfg.lab.historical_evidence_warnings and temporal_mode == "point_in_time" and not image_bytes:
+                response.evidence_gaps = evidence_gaps(query, response.hits)
+            return response
+
         if (
             should_route(self.cfg.lab, query, lineage_ids, temporal_mode, latency_mode)
             and not image_bytes
@@ -2892,10 +2915,10 @@ class DeltaRAGService:
                 lineage_ids=lineage_ids,
             )
             if routed is not None:
-                return routed
+                return with_warnings(routed)
         engine = self.retrieval_for_collection(col)
         with model_usage_scope(self.usage, col.tenant_id, col.name):
-            return await engine.search(
+            response = await engine.search(
                 collection=col,
                 query=query,
                 image_bytes=image_bytes,
@@ -2912,6 +2935,7 @@ class DeltaRAGService:
                 structural_hop=structural_hop,
                 max_hop2_chunks=max_hop2_chunks,
             )
+        return with_warnings(response)
 
     async def _search_via_route(
         self, collection: CollectionInfo, *, lineage_ids: list[str] | None = None, **options: Any,

@@ -1,0 +1,2946 @@
+{
+  "before": {
+    "finance": {
+      "dense_complete_False_warning_False": 36,
+      "dense_complete_False_warning_True": 7,
+      "dense_complete_True_warning_False": 84,
+      "dense_complete_True_warning_True": 23,
+      "fusion_complete_False_warning_False": 71,
+      "fusion_complete_False_warning_True": 9,
+      "fusion_complete_True_warning_False": 56,
+      "fusion_complete_True_warning_True": 14
+    },
+    "license": {
+      "rows": [
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca",
+              "41fcbc8776fa80ee"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca",
+              "41fcbc8776fa80ee"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "When does each contributor's grant become effective?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What license notices can be corrected for known errors?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Who can publish new versions of this license?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What is the maximum charge for delivering source to executable recipients?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": false,
+            "ids": [
+              "41fcbc8776fa80ee",
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": false,
+            "ids": [
+              "41fcbc8776fa80ee",
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What patent rights are granted and what exclusion applies to removed code?",
+          "selected": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "287ae5f630435252",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "287ae5f630435252",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How must source be distributed and how can executable recipients obtain it?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Who publishes new license versions and what must change in a modified license?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "385cef0b1f5c950b",
+              "41fcbc8776fa80ee",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "385cef0b1f5c950b",
+              "41fcbc8776fa80ee",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Explain the subsequent license grant limitation and the choice of later versions.",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f8b80e4ef14517f7",
+              "42c1f5ce06637a7b",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f8b80e4ef14517f7",
+              "42c1f5ce06637a7b",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "query": "Which provision requires an annual maintenance payment?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1dc7648fd676c25a",
+              "7a950f81b806687c",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1dc7648fd676c25a",
+              "7a950f81b806687c",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How long is the refund window?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "287ae5f630435252",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "287ae5f630435252",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "query": "Does section 12.9 mandate escrow?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "5c43bea8ed30b25c",
+              "7a950f81b806687c",
+              "9553371524ef78ca",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "5c43bea8ed30b25c",
+              "7a950f81b806687c",
+              "9553371524ef78ca",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Can a contributor charge royalties in euros?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        }
+      ],
+      "sources": {
+        "10.1": "7db6b7a05de7d65fb8d499e320b8a77452dd470e5f690e9b8bd50623ea12759e",
+        "10.2": "385cef0b1f5c950b31335d43352abb3f3a776662d2b1303cf1f3830e72e57dcf",
+        "10.3": "69c5efef03891e89cf2a1d229f34b3937ffbcf07c19dd24f8b87750f4cc0dbe9",
+        "2.1": "9848f91982a93ec7fb6bd89c336f6b56151a78a424ca92a2875099128e1a58d3",
+        "2.2": "f943cc510cb669f0b28aaf28e441faad24eab35c4f5eebf798ba4227697edcb4",
+        "2.3": "7e6031451354d447895b1736b809d7af4bef6de79807d7420579b22c1907628f",
+        "2.4": "9553371524ef78ca7da52abf5206df10452e1cb7b46a6fec7b5b1b1d1121a9c6",
+        "3.1": "1dc7648fd676c25a8b421f1b7ae446a90d5e58e41c608c3d04ec5e6ee969fa4b",
+        "3.2": "3d5a94f71a20a0d496f8c80e4ef984cb894ac7fba547d6ad3aa0f91c39892dd3",
+        "3.3": "46992bb4ee5b06d568a66316541e474c1bd1d5bf041e53d53ab6cdd06a6af08f",
+        "3.4": "7c1204c5a3c54637359695d6ff932d5a9433b2584235832b2b43f4fb06e2fec1"
+      }
+    },
+    "manual": {
+      "rows": [
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which command selects portions of each line by column position?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How are shorter files handled when merging corresponding lines?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which command compares adjacent lines to suppress duplicates?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which utility can sort records separated by a NUL?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which utility merges corresponding lines and which filters adjacent duplicates?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which commands select fields and sort binary records?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How can I set a network proxy?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How many threads does paste allocate?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [
+              "supports encrypted remote backups"
+            ],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [
+              "supports encrypted remote backups"
+            ],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [
+              "supports encrypted remote backups"
+            ],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [
+              "supports encrypted remote backups"
+            ],
+            "wrong": 0
+          },
+          "query": "Which utility supports encrypted remote backups?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [
+              "supports encrypted remote backups"
+            ],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Where is a retry count specified?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        }
+      ],
+      "sources": {
+        "cut": "689175834142253a4511e9411fabc7916ea80aa5fb98f500ed621cfc9cae3d15",
+        "paste": "53dec8b2ccb03f1b897e72640c95e8be6405f8a345d5f281fcc2aa5cf0ad724c",
+        "sort": "f29af7d222a93d964cb5b76de87c2e3172e353c2a5755d05313ded01d82981b9",
+        "uniq": "4caecedd7991a3fc29d779ce2e500ae73b86ae30ea0bdd2ef2c919536cea3386"
+      }
+    },
+    "queries": "7f80754291ea1c5dbfbd676a891c882beed5fb67426859cff5394f4ee2a8eadc",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181"
+  },
+  "after": {
+    "finance": {
+      "dense_complete_False_warning_False": 43,
+      "dense_complete_True_warning_False": 107,
+      "fusion_complete_False_warning_False": 80,
+      "fusion_complete_True_warning_False": 70
+    },
+    "license": {
+      "rows": [
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca",
+              "41fcbc8776fa80ee"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca",
+              "41fcbc8776fa80ee"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "When does each contributor's grant become effective?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f943cc510cb669f0",
+              "1c516f7b0a05d8c1",
+              "5c43bea8ed30b25c",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What license notices can be corrected for known errors?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f8b80e4ef14517f7",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Who can publish new versions of this license?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What is the maximum charge for delivering source to executable recipients?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "287ae5f630435252",
+              "1dc7648fd676c25a",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": false,
+            "ids": [
+              "41fcbc8776fa80ee",
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": false,
+            "ids": [
+              "41fcbc8776fa80ee",
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "What patent rights are granted and what exclusion applies to removed code?",
+          "selected": {
+            "complete": false,
+            "ids": [
+              "42c1f5ce06637a7b",
+              "1c839ad292a4cab1",
+              "7c1204c5a3c54637",
+              "1c516f7b0a05d8c1"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "287ae5f630435252",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "287ae5f630435252",
+              "4b31178abe1751d3"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How must source be distributed and how can executable recipients obtain it?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7a950f81b806687c",
+              "1dc7648fd676c25a",
+              "f943cc510cb669f0",
+              "385cef0b1f5c950b"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Who publishes new license versions and what must change in a modified license?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "69c5efef03891e89",
+              "385cef0b1f5c950b",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "385cef0b1f5c950b",
+              "41fcbc8776fa80ee",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "385cef0b1f5c950b",
+              "41fcbc8776fa80ee",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Explain the subsequent license grant limitation and the choice of later versions.",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "9553371524ef78ca",
+              "f8b80e4ef14517f7",
+              "385cef0b1f5c950b",
+              "46992bb4ee5b06d5"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f8b80e4ef14517f7",
+              "42c1f5ce06637a7b",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f8b80e4ef14517f7",
+              "42c1f5ce06637a7b",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "query": "Which provision requires an annual maintenance payment?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1c516f7b0a05d8c1",
+              "69c5efef03891e89",
+              "1dc7648fd676c25a"
+            ],
+            "selected": true,
+            "warning": [
+              "annual maintenance payment"
+            ],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1dc7648fd676c25a",
+              "7a950f81b806687c",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "1dc7648fd676c25a",
+              "7a950f81b806687c",
+              "7c1204c5a3c54637"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How long is the refund window?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7c1204c5a3c54637",
+              "f943cc510cb669f0",
+              "5c43bea8ed30b25c",
+              "7db6b7a05de7d65f"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "287ae5f630435252",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "287ae5f630435252",
+              "1c839ad292a4cab1",
+              "7db6b7a05de7d65f",
+              "7a950f81b806687c"
+            ],
+            "selected": false,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "query": "Does section 12.9 mandate escrow?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "7db6b7a05de7d65f",
+              "287ae5f630435252",
+              "69c5efef03891e89",
+              "f8b80e4ef14517f7"
+            ],
+            "selected": true,
+            "warning": [
+              "12.9"
+            ],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "5c43bea8ed30b25c",
+              "7a950f81b806687c",
+              "9553371524ef78ca",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "5c43bea8ed30b25c",
+              "7a950f81b806687c",
+              "9553371524ef78ca",
+              "1dc7648fd676c25a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Can a contributor charge royalties in euros?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "1c516f7b0a05d8c1",
+              "fbe1f487ee94e1fb",
+              "41fcbc8776fa80ee",
+              "9553371524ef78ca"
+            ],
+            "selected": true,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        }
+      ],
+      "sources": {
+        "10.1": "7db6b7a05de7d65fb8d499e320b8a77452dd470e5f690e9b8bd50623ea12759e",
+        "10.2": "385cef0b1f5c950b31335d43352abb3f3a776662d2b1303cf1f3830e72e57dcf",
+        "10.3": "69c5efef03891e89cf2a1d229f34b3937ffbcf07c19dd24f8b87750f4cc0dbe9",
+        "2.1": "9848f91982a93ec7fb6bd89c336f6b56151a78a424ca92a2875099128e1a58d3",
+        "2.2": "f943cc510cb669f0b28aaf28e441faad24eab35c4f5eebf798ba4227697edcb4",
+        "2.3": "7e6031451354d447895b1736b809d7af4bef6de79807d7420579b22c1907628f",
+        "2.4": "9553371524ef78ca7da52abf5206df10452e1cb7b46a6fec7b5b1b1d1121a9c6",
+        "3.1": "1dc7648fd676c25a8b421f1b7ae446a90d5e58e41c608c3d04ec5e6ee969fa4b",
+        "3.2": "3d5a94f71a20a0d496f8c80e4ef984cb894ac7fba547d6ad3aa0f91c39892dd3",
+        "3.3": "46992bb4ee5b06d568a66316541e474c1bd1d5bf041e53d53ab6cdd06a6af08f",
+        "3.4": "7c1204c5a3c54637359695d6ff932d5a9433b2584235832b2b43f4fb06e2fec1"
+      }
+    },
+    "manual": {
+      "rows": [
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which command selects portions of each line by column position?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How are shorter files handled when merging corresponding lines?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which command compares adjacent lines to suppress duplicates?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which utility can sort records separated by a NUL?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 1
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which utility merges corresponding lines and which filters adjacent duplicates?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which commands select fields and sort binary records?",
+          "selected": {
+            "complete": true,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 2
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How can I set a network proxy?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "689175834142253a",
+              "4caecedd7991a3fc",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "How many threads does paste allocate?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "53dec8b2ccb03f1b",
+              "4caecedd7991a3fc",
+              "f29af7d222a93d96",
+              "689175834142253a"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Which utility supports encrypted remote backups?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "f29af7d222a93d96",
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        },
+        {
+          "bound": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "original": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 4
+          },
+          "past": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "prior": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "query": "Where is a retry count specified?",
+          "selected": {
+            "complete": null,
+            "ids": [
+              "4caecedd7991a3fc",
+              "689175834142253a",
+              "f29af7d222a93d96",
+              "53dec8b2ccb03f1b"
+            ],
+            "selected": false,
+            "warning": [],
+            "wrong": 0
+          },
+          "targets": 0
+        }
+      ],
+      "sources": {
+        "cut": "689175834142253a4511e9411fabc7916ea80aa5fb98f500ed621cfc9cae3d15",
+        "paste": "53dec8b2ccb03f1b897e72640c95e8be6405f8a345d5f281fcc2aa5cf0ad724c",
+        "sort": "f29af7d222a93d964cb5b76de87c2e3172e353c2a5755d05313ded01d82981b9",
+        "uniq": "4caecedd7991a3fc29d779ce2e500ae73b86ae30ea0bdd2ef2c919536cea3386"
+      }
+    },
+    "queries": "7f80754291ea1c5dbfbd676a891c882beed5fb67426859cff5394f4ee2a8eadc",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181"
+  }
+}

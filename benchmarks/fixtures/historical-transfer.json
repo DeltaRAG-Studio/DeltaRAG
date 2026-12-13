@@ -1,0 +1,28 @@
+{
+  "license": [
+    ["When does each contributor's grant become effective?", ["first distributes"]],
+    ["What license notices can be corrected for known errors?", ["factual inaccuracies"]],
+    ["Who can publish new versions of this license?", ["mozilla foundation"]],
+    ["What is the maximum charge for delivering source to executable recipients?", ["cost of distribution"]],
+    ["What patent rights are granted and what exclusion applies to removed code?", ["under patent claims of such contributor", "removed from covered software"]],
+    ["How must source be distributed and how can executable recipients obtain it?", ["must be under the terms", "reasonable means"]],
+    ["Who publishes new license versions and what must change in a modified license?", ["mozilla foundation","rename the license"]],
+    ["Explain the subsequent license grant limitation and the choice of later versions.", ["no contributor makes additional grants","any subsequent version published"]],
+    ["Which provision requires an annual maintenance payment?", []],
+    ["How long is the refund window?", []],
+    ["Does section 12.9 mandate escrow?", []],
+    ["Can a contributor charge royalties in euros?", []]
+  ],
+  "manual": [
+    ["Which command selects portions of each line by column position?", ["column position"]],
+    ["How are shorter files handled when merging corresponding lines?", ["endless source"]],
+    ["Which command compares adjacent lines to suppress duplicates?", ["comparing adjacent lines"]],
+    ["Which utility can sort records separated by a NUL?", ["nul"]],
+    ["Which utility merges corresponding lines and which filters adjacent duplicates?", ["concatenates the corresponding lines","comparing adjacent lines"]],
+    ["Which commands select fields and sort binary records?", ["column position","binary files"]],
+    ["How can I set a network proxy?", []],
+    ["How many threads does paste allocate?", []],
+    ["Which utility supports encrypted remote backups?", []],
+    ["Where is a retry count specified?", []]
+  ]
+}

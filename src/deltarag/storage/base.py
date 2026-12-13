@@ -447,6 +447,17 @@ class StorageBackend(ABC):
     async def get_version(self, lineage_id: str, version: int) -> DocVersion | None:
         ...
 
+    async def snapshot_version_number(
+        self, lineage_id: str, valid: datetime, tx: datetime
+    ) -> int | None:
+        """Latest eligible edition number. Callers must still verify membership."""
+        return max(
+            (v.version for v in await self.list_versions(lineage_id)
+             if v.committed_at <= tx and (not v.valid_from or v.valid_from <= valid)
+             and (not v.valid_to or valid < v.valid_to)),
+            default=None,
+        )
+
     @abstractmethod
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
         ...

@@ -711,6 +711,13 @@ export function SearchPlaygroundPage() {
             </Card>
           )}
 
+          {!!result.evidence_gaps?.length && (
+            <Card className="space-y-1 p-3 text-xs" role="status">
+              <p>{t("search.evidenceGaps")}</p>
+              <p className="break-words font-mono">{result.evidence_gaps.join(" · ")}</p>
+            </Card>
+          )}
+
           {result.hits.length === 0 && !result.section_changes ? (
             <Card className="py-10 text-center text-xs text-fg-muted">{t("search.empty")}</Card>
           ) : (

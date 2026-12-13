@@ -26,6 +26,7 @@ from pydantic import Field
 from deltarag import __version__
 from deltarag.config import load_config
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
+from deltarag.engine.evidence_gap import evidence_gaps, gap_notice
 from deltarag.engine.query_media import (
     QueryAttachment,
     QueryMedia,
@@ -540,6 +541,8 @@ async def time_travel_search(
             {
                 "collections": searched_cols,
                 "at_time": ts_v.isoformat(),
+                **(gap_notice(evidence_gaps(query, (h for _, h in merged_hits)))
+                   if svc.cfg.lab.historical_evidence_warnings and not attachments else {}),
                 "as_known_at": ts_tx.isoformat() if ts_tx else None,
                 "elapsed_ms": elapsed_ms,
                 "retrieval_health": retrieval_health_payload(health),
@@ -586,6 +589,7 @@ async def time_travel_search(
     return json.dumps(
         {
             "collection": res.collection,
+            **gap_notice(res.evidence_gaps),
             "at_time": ts_v.isoformat(),
             "as_known_at": ts_tx.isoformat() if ts_tx else None,
             "timings_ms": res.timings.model_dump(),

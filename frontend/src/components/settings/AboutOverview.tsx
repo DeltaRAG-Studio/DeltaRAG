@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Compass,
   Download,
+  Globe,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -77,6 +78,16 @@ export function AboutOverview() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://deltarag.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card/80 px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+          >
+            <Globe className="size-3.5" aria-hidden="true" />
+            deltarag.org
+            <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
+          </a>
           <RepositoryStarLink detailed />
           <Button type="button" variant="secondary" size="sm" onClick={openTour}>
             <Compass className="size-3.5" />

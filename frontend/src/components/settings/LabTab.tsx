@@ -9,6 +9,8 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { DEFAULT_LOGIN_PRISM_STAGE, useAuthStore } from "@/stores/authStore";
 
 const DEFAULT_LAB: LabSettingsView = {
+  historical_evidence_warnings: false,
+  clause_evidence_selection: false,
   snapshot_citation_binding: false,
   exact_identifier_retrieval: false,
   structural_recall_rescue: false,
@@ -43,6 +45,8 @@ const PLATFORM_EXPERIMENTS: Array<{
   descKey: MessageKey;
   hintKey?: MessageKey;
 }> = [
+  { key: "historical_evidence_warnings", titleKey: "lab.historical_evidence_warnings", descKey: "lab.historical_evidence_warningsDesc" },
+  { key: "clause_evidence_selection", titleKey: "lab.clause_evidence_selection", descKey: "lab.clause_evidence_selectionDesc" },
   { key: "snapshot_citation_binding", titleKey: "lab.snapshot_citation_binding", descKey: "lab.snapshot_citation_bindingDesc" },
   { key: "exact_identifier_retrieval", titleKey: "lab.exact_identifier_retrieval", descKey: "lab.exact_identifier_retrievalDesc" },
   { key: "structural_recall_rescue", titleKey: "lab.structural_recall_rescue", descKey: "lab.structural_recall_rescueDesc" },

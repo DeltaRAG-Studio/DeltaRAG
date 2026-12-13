@@ -129,7 +129,7 @@ Bei einer künstlichen Revision eines Markdown-Dokuments aus 40 SciFact-Abstract
 ### Auf diesem Rechner starten
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.3/deltarag-0.3.3-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.4/deltarag-0.3.4-py3-none-any.whl"
 deltarag
 ```
 

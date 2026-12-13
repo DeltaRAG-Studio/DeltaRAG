@@ -1077,6 +1077,32 @@ class TemporalRetrievalEngine:
                     version = await self.storage.get_version(*key)
                     titles[key] = snapshot_title(version.toc_tree if version else [], chunk.external_id)
                 chunk.doc_title = titles[key]
+        clause_scores = {}
+        clause_ms = 0.0
+        if (
+            lab.clause_evidence_selection and temporal_mode == "point_in_time"
+            and latency_mode == "fast" and top_k == 4 and text_only and not structural_hop
+            and not priority and not routed_snapshot and q_vec
+            and all(entry["chunk"].modality == "text" for entry in ranked)
+        ):
+            from deltarag.engine.clause_selection import rank_clauses
+
+            started = time.perf_counter()
+            pool = ranked[:24]
+            try:
+                selection = await rank_clauses(
+                    [entry["chunk"] for entry in pool], q_vec, self.embedder,
+                    self._memo if lab.search_model_cache else None, scope,
+                )
+            except Exception:
+                selection = None
+                degradations.append(SearchDegradation(
+                    code="rerank_failed", detail="Clause selection failed. Using fused order."
+                ))
+            if selection:
+                ranked = [pool[i] for i, _ in selection]
+                clause_scores = {pool[i]["chunk"].chunk_id: score for i, score in selection}
+            clause_ms = (time.perf_counter() - started) * 1000
         final_pairs, timings.rerank_ms = await self._rerank_and_finalize(
             ranked=ranked,
             modal_query=modal_query,
@@ -1088,7 +1114,11 @@ class TemporalRetrievalEngine:
             top_k=top_k,
             degradations=degradations,
         )
+        timings.rerank_ms += round(clause_ms, 2)
         hits = [hit for _, hit in final_pairs]
+        for hit in hits:
+            if hit.chunk.chunk_id in clause_scores:
+                hit.rerank_score = hit.final_score = clause_scores[hit.chunk.chunk_id]
         if structural_hop:
             hits = await self._expand_structural_hop(
                 hits,
@@ -1099,14 +1129,25 @@ class TemporalRetrievalEngine:
                 lineage_ids=lineage_ids,
                 max_hop2_chunks=max_hop2_chunks,
             )
-        if document and document.members:
+        if lab.snapshot_citation_binding and temporal_mode != "timeline_diff":
+            # Resolve each returned lineage once at the original clocks.
+            groups = {}
             for hit in hits:
-                bound = document.binding(hit.chunk)
-                if bound is not None:
-                    hit.chunk = hit.chunk.model_copy(update={
-                        "version": bound, "origin_version": hit.chunk.version,
-                    })
-                    hit.context_envelope = format_context_envelope(hit.chunk)
+                groups.setdefault(hit.chunk.lineage_id, []).append(hit)
+            for scope, group in groups.items():
+                visible = document if scoped else await visible_document(
+                    self.storage, collection, scope, snapshot_valid, snapshot_tx,
+                    strict=True, bind=True,
+                )
+                if not visible or not visible.members:
+                    continue
+                for hit in group:
+                    bound = visible.binding(hit.chunk)
+                    if bound is not None:
+                        hit.chunk = hit.chunk.model_copy(update={
+                            "version": bound, "origin_version": hit.chunk.version,
+                        })
+                        hit.context_envelope = format_context_envelope(hit.chunk)
         if lab.term_dependencies and temporal_mode != "timeline_diff":
             from deltarag.engine.term_dependencies import annotate
             await annotate(self.storage, hits, snapshot_valid, snapshot_tx)

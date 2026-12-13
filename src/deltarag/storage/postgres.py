@@ -1028,6 +1028,23 @@ class PostgresStorage(StorageBackend):
             row = await cursor.fetchone()
             return row["source_markdown"] if row else None
 
+    async def snapshot_version_number(
+        self, lineage_id: str, valid: datetime, tx: datetime
+    ) -> int | None:
+        """Latest eligible edition number. Callers must still verify membership."""
+        sql = """
+            SELECT version FROM doc_versions
+            WHERE lineage_id = %s::uuid AND committed_at <= %s
+              AND (valid_from IS NULL OR valid_from <= %s)
+              AND (valid_to IS NULL OR valid_to > %s)
+            ORDER BY version DESC LIMIT 1
+        """
+        when = ensure_utc(valid)
+        async with self.acquire_connection() as conn:
+            cur = await conn.execute(sql, (lineage_id, ensure_utc(tx), when, when))
+            row = await cur.fetchone()
+        return row["version"] if row else None
+
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
         async with self.acquire_connection() as conn:
             rows = await (

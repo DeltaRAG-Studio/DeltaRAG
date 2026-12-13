@@ -17,6 +17,7 @@ import httpx
 from deltarag.dashscope_endpoints import dashscope_host
 from deltarag.engine.chat_purposes import generate_chat_purposes
 from deltarag.engine.chat_usage import record_chat_usage
+from deltarag.engine.evidence_gap import evidence_gaps, gap_notice
 from deltarag.engine.extensions import call_external_mcp_tool, execute_web_search
 from deltarag.engine.mcp_discovery import chat_mcp_servers
 from deltarag.engine.public_transport import public_http_options
@@ -808,6 +809,9 @@ async def execute_mcp_tool(
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
                 "searched_collections": searched_cols,
                 "summary": f"{len(hits_compact)} historical hits",
+                "retrieval_health": retrieval_health_payload(health),
+                **(gap_notice(evidence_gaps(query, (h for _, h in merged_hits), limit=800))
+                   if service.cfg.lab.historical_evidence_warnings else {}),
                 "hits": hits_compact,
             }
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from deltarag.models import ChunkRecord, CollectionInfo
+from deltarag.models import ChunkRecord, CollectionInfo, DocLineage
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc
 
@@ -111,9 +111,29 @@ async def visible_document(
         )
     ):
         return None
-    version = max(c.version for c in facts)
+    if not bind:
+        return VisibleDocument(facts, max(c.version for c in facts), {})
+    return await bind_snapshot(storage, doc, facts, valid, tx)
+
+
+async def bind_snapshot(
+    storage: StorageBackend, doc: DocLineage, facts: list[ChunkRecord],
+    valid: datetime, tx: datetime,
+) -> VisibleDocument:
+    """Check the complete visible set before any section filtering or relabeling."""
+    origin = max(c.version for c in facts)
+    fallback = VisibleDocument(facts, origin, {})
+    if len(facts) > MAX_FACTS or any(
+        c.lineage_id != doc.lineage_id or c.collection_id != doc.collection_id for c in facts
+    ):
+        return fallback
+    valid, tx = ensure_utc(valid), ensure_utc(tx)
+    version = origin
+    if doc.current_version > origin:
+        # A revision can reuse every chunk, leaving no new fact to date it.
+        version = max(origin, await storage.snapshot_version_number(doc.lineage_id, valid, tx) or 0)
     members = {}
-    if bind and any(c.version < version for c in facts):
+    if any(c.version < version for c in facts):
         snapshot = await storage.get_version(doc.lineage_id, version)
         if (
             snapshot
@@ -123,6 +143,8 @@ async def visible_document(
         ):
             visible = {c.chunk_id for c in facts}
             rows = await storage.get_chunks_for_version(doc.lineage_id, version)
-            if len(rows) == len(visible) and {c.chunk_id for c in rows} == visible:
+            if len(rows) == len(visible) == len(facts) and {c.chunk_id for c in rows} == visible:
                 members = {c.chunk_id: c for c in rows}
+    if not members:
+        return fallback
     return VisibleDocument(facts, version, members)

@@ -873,6 +873,22 @@ class SqliteStorage(StorageBackend):
         row = await cursor.fetchone()
         return row["source_markdown"] if row else None
 
+    async def snapshot_version_number(
+        self, lineage_id: str, valid: datetime, tx: datetime
+    ) -> int | None:
+        """Latest eligible edition number. Callers must still verify membership."""
+        sql = """
+            SELECT version FROM doc_versions
+            WHERE lineage_id = ? AND committed_at <= ?
+              AND (valid_from IS NULL OR valid_from <= ?)
+              AND (valid_to IS NULL OR valid_to > ?)
+            ORDER BY version DESC LIMIT 1
+        """
+        when = _to_iso(valid)
+        async with self.conn.execute(sql, (lineage_id, _to_iso(tx), when, when)) as cur:
+            row = await cur.fetchone()
+        return row["version"] if row else None
+
     async def list_versions(self, lineage_id: str) -> list[DocVersion]:
         cur = await self.conn.execute(
             "SELECT version_id, lineage_id, version, committed_at, valid_from, valid_to, "

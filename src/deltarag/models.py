@@ -518,6 +518,7 @@ class DocumentSectionChanges(BaseModel):
 
 
 class SearchResponse(BaseModel):
+    evidence_gaps: list[str] = Field(default_factory=list)
     identifier_match: Literal["none", "exact", "rescued"] = "none"
     embedding_skipped_exact: bool = False
     rerank_skipped_exact: bool = False

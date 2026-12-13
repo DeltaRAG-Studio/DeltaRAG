@@ -15,7 +15,7 @@ it.each([true, false])("shows saved Exp 10 settings with demoMode=%s", (demo) =>
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}><LabTab settingsQueryKey={["lab"]} /></QueryClientProvider>,
   );
-  for (const key of ["snapshot_citation_binding", "exact_identifier_retrieval", "structural_recall_rescue", "adaptive_reranking", "search_model_cache", "intent_routing_default", "adaptive_outline_rerank", "cost_aware_ingest", "term_dependencies", "auto_index_maintenance", "adaptive_tree_weight", "exact_query_bypass", "reuse_leaf_vectors"]) {
+  for (const key of ["historical_evidence_warnings", "clause_evidence_selection", "snapshot_citation_binding", "exact_identifier_retrieval", "structural_recall_rescue", "adaptive_reranking", "search_model_cache", "intent_routing_default", "adaptive_outline_rerank", "cost_aware_ingest", "term_dependencies", "auto_index_maintenance", "adaptive_tree_weight", "exact_query_bypass", "reuse_leaf_vectors"]) {
     const input = html.match(/<input[^>]*>/g)?.find(tag => tag.includes(`aria-label="lab.${key}"`));
     expect(input).toBeDefined();
     expect(input?.includes(" disabled=")).toBe(demo);

@@ -7,17 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-13
+
 ### Added
 
-- `--demo-full` keeps the demo entry on a Full deployment. Production accounts run on PostgreSQL/ParadeDB, Qdrant, RustFS and Redis while the sandbox keeps its own SQLite database, mock models and separate master key under `/app/data/demo-sandbox`. Previously the sandbox existed only on the single-container Lite stack, so a deployment that needed the enterprise backends had to give up the demo entry. vLLM and Ollama stay rejected in both demo modes. [Online demo guide](docs/ONLINE_DEMO_MODE.md)
-- MCP tool failures begin with one of seven documented codes followed by the sentence that explains them, so a caller can tell a retry (`budget_exhausted`, `search_busy`) from a fix (`not_found`, `invalid_argument`) from a credential problem (`unauthorized`, `forbidden`, `request_rejected`). [Error codes and recovery](docs/MCP_READONLY_QUERY.md)
+- Settings → About now links directly to [deltarag.org](https://deltarag.org) alongside the GitHub repository.
+- `--demo-full` brings the demo entry to Full deployments. Production workspaces use PostgreSQL/ParadeDB, Qdrant, RustFS and Redis. The sandbox uses its own SQLite database, mock models and master key under `/app/data/demo-sandbox`. Both demo modes still exclude vLLM and Ollama. [Online demo guide](docs/ONLINE_DEMO_MODE.md)
+- Lab adds optional cross-clause evidence selection for direct, fast, point-in-time text searches with `top_k=4`. It scores up to 24 candidates with their provision openings and prioritizes explicit references between numbered English provisions. Additional embedding charges may apply. [Scope and evaluation](docs/CLAUSE_SELECTION.md)
+- Lab adds optional historical evidence warnings in Studio, chat and MCP. The `evidence_gaps` field flags missing literal references, quoted phrases and, for enumerated passages, groups of English terms. The check keeps all candidates and makes no additional model calls. An empty list does not guarantee complete evidence.
+
+### Changed
+
+- Snapshot citation binding now covers multi-document search and historical tree browsing. It checks revision membership, content and location at both query timestamps and preserves the source revision in `origin_version`. SQLite and PostgreSQL can resolve the eligible revision without loading every historical outline. Binding and both new Lab options remain off by default.
+- All ten MCP tools now return expected failures as tool errors with one of seven documented codes and a recovery message. Clients can distinguish retryable failures from invalid requests and access errors. [Error codes and recovery](docs/MCP_READONLY_QUERY.md)
+- Added reproducible checks for historical citations, cross-clause coverage and lexical warnings, with [cross-domain results](benchmarks/evidence/historical-transfer.json) for license terms, manual excerpts and archived financial evidence.
 
 ### Fixed
 
-- Every MCP tool now reports an anticipated failure as a tool result that keeps its reason, instead of an SDK crash whose text is only `Error executing tool <name>`. An unknown knowledge base name, a rejected argument or timestamp, an exhausted query budget, and a denied workspace scope all reach the calling agent with their message, and the missing-knowledge-base text names `list_collections` as the resolver.
-- The MCP `instructions` header reports the running version from the package instead of a hardcoded one, so an agent reading it cannot be told the wrong release. It now covers all ten tools and the error shape.
-- The architecture diagram in all seven READMEs states the real MCP tool count (ten).
-- Lite-to-PostgreSQL migration rejected every v0.3.x Lite database with `Unsupported SQLite tables: ingest_jobs, schema_migrations`. `ingest_jobs` is now copied after `collections`, because its `collection_id` carries a foreign key, and `schema_migrations` is skipped, because each backend owns that ledger and copying the rows would make the destination history disagree with the running version.
+- A revision that reused every chunk could still cite the earlier revision. With binding enabled, verified results now cite the eligible edition. Unverified snapshots and documents with more than 512 visible chunks retain their original citations.
+- Lite-to-PostgreSQL migration now copies `ingest_jobs` after `collections` and skips the backend-specific `schema_migrations` ledger. These tables previously blocked migration from v0.3.x Lite databases.
+- MCP instructions read the running package version and describe all ten tools. The architecture diagrams in all seven READMEs now show the same tool count.
 
 ## [0.3.3] - 2026-12-12
 
@@ -519,7 +528,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.0...v0.3.1

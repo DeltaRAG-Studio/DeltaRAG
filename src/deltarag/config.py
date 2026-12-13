@@ -419,6 +419,8 @@ class DemoConfig(BaseModel):
 
 
 class LabConfig(BaseModel):
+    historical_evidence_warnings: bool = Field(default=False, strict=True)
+    clause_evidence_selection: bool = Field(default=False, strict=True)
     snapshot_citation_binding: bool = Field(default=False, strict=True)
     exact_identifier_retrieval: bool = Field(default=False, strict=True)
     structural_recall_rescue: bool = Field(default=False, strict=True)

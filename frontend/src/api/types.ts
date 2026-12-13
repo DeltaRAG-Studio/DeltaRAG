@@ -584,6 +584,7 @@ export interface SearchChannelReport {
 }
 
 export interface SearchResponse {
+  evidence_gaps?: string[];
   identifier_match?: "none" | "exact" | "rescued";
   embedding_skipped_exact?: boolean;
   rerank_skipped_exact?: boolean;
@@ -993,6 +994,8 @@ export interface EngineDefaultsView {
 }
 
 export interface LabSettingsView {
+  historical_evidence_warnings: boolean;
+  clause_evidence_selection: boolean;
   snapshot_citation_binding: boolean;
   exact_identifier_retrieval: boolean;
   structural_recall_rescue: boolean;

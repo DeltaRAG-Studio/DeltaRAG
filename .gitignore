@@ -46,3 +46,12 @@ benchmarks/runs/
 
 # Others
 promo/
+
+# Independent local manuscript repository
+/paper/
+
+# Independent website repository
+/website/
+
+# Independent StackSprout repository
+/StackSprout/

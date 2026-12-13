@@ -104,7 +104,12 @@ preflight_start() {
 }
 
 uses_postgres() {
-  [ "$MODE" = full ] || { [ "$MODE" = transition ] && [ -s "$STATE" ] && [ "$DELTARAG_TRANSITION_STORAGE" = postgres ]; }
+  # demo-full keeps the enterprise stack for production accounts, so its
+  # backups must use pg_dump like a plain Full deployment. Treating it as
+  # SQLite makes create_backup() look for a nonexistent deltarag.db and
+  # aborts every auto-upgrade before the new image is even pulled.
+  [ "$MODE" = full ] || [ "$MODE" = demo-full ] ||
+    { [ "$MODE" = transition ] && [ -s "$STATE" ] && [ "$DELTARAG_TRANSITION_STORAGE" = postgres ]; }
 }
 
 verify_public_postgres() {

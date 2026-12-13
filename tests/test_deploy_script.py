@@ -223,6 +223,33 @@ def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
     assert (data / ".deployment-version").read_text().strip() == "v0.2.9"
 
 
+def test_demo_full_upgrade_backs_up_postgres_not_sqlite(tmp_path, docker_stub):
+    """demo-full must back up PostgreSQL; the SQLite branch aborts the upgrade.
+
+    Regression: uses_postgres() originally only matched MODE=full, so an
+    auto-upgrade of a demo-full deployment tried to back up a nonexistent
+    data/demo-full/deltarag.db and failed before pulling the new image.
+    """
+    env, log = docker_stub
+    data = tmp_path / "demo-full"
+    data.mkdir()
+    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.3.3\n")
+    (data / ".deployment-version").write_text("v0.3.3\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.3.4"}))
+    env |= {
+        "DELTARAG_RELEASE_API_URL": release.as_uri(),
+        "MOCK_EXISTING_APP": "yes",
+    }
+    result = _run("--demo-full", "--data-dir", data, "--auto-update-once", env=env)
+    assert result.returncode == 0
+    # A pg_dump was taken, not a SQLite snapshot.
+    assert list((data / "backups").glob("*/deltarag.dump"))
+    assert not list((data / "backups").glob("*/deltarag.db"))
+    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.4" in log.read_text()
+    assert (data / ".deployment-version").read_text().strip() == "v0.3.4"
+
+
 def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     env, log = docker_stub
     data = tmp_path / "full"

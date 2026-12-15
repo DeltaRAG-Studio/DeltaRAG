@@ -174,11 +174,14 @@ sh scripts/deploy.sh --lite --backup
 
 # Auto-actualización cada 60 min (respaldo previo, rollback automático y corte tras 3 fallos)
 sh scripts/deploy.sh --auto-update
+# Opcional: obtener origin/main y fusionarlo en esta copia, en el mismo calendario
+sh scripts/deploy.sh --auto-update --auto-sync
+sh scripts/deploy.sh --auto-sync
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-Sin `--version` (o con `--latest`) se descarga `latest`. La auto-actualización se adapta automáticamente a macOS (`launchd`), Linux (`systemd --user` / `crontab`) y Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Usa `--plan` para previsualizar.
+Sin `--version` (o con `--latest`) se descarga `latest`. La auto-actualización se adapta automáticamente a macOS (`launchd`), Linux (`systemd --user` / `crontab`) y Windows PowerShell (`.\scripts\deploy.ps1 -AutoUpdate`). Usa `--plan` para previsualizar. `--auto-sync` obtiene `origin/main` y lo fusiona en esta copia. Un árbol con cambios, un HEAD detached o un conflicto de fusión se deja igual. `data/lite`, `data/dev`, `data/demo`, `data/demo-production` y `data/demo-full` están fuera de Git, así que las bases, copias y claves de un despliegue en marcha no cuentan como cambios sin confirmar.
 
 En modo Full, añade `docling` a los componentes para arrancar el sidecar oficial de Docling Serve, solo en la red de Compose. La imagen de la aplicación sigue siendo la estándar. [Comandos](README.md#upgrade-auto-update-or-extend-a-deployment).
 

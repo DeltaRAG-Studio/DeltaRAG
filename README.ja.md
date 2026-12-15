@@ -178,11 +178,14 @@ sh scripts/deploy.sh --lite --backup
 
 # 60 分ごとに GitHub Release を検知して自動更新（更新前バックアップ・失敗時ロールバック・3 回失敗で自動スキップ）
 sh scripts/deploy.sh --auto-update
+# 任意: 同じスケジュールで origin/main を取得してこのチェックアウトへマージ
+sh scripts/deploy.sh --auto-update --auto-sync
+sh scripts/deploy.sh --auto-sync
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-`--version` を省略（または `--latest` を指定）すると `latest` を取得します。自動更新は OS に応じて macOS `launchd`、Linux `systemd --user` / `crontab`、Windows PowerShell タスクスケジューラ（`.\scripts\deploy.ps1 -AutoUpdate`）へ自動対応します。`--plan` で事前確認できます。
+`--version` を省略（または `--latest` を指定）すると `latest` を取得します。自動更新は OS に応じて macOS `launchd`、Linux `systemd --user` / `crontab`、Windows PowerShell タスクスケジューラ（`.\scripts\deploy.ps1 -AutoUpdate`）へ自動対応します。`--plan` で事前確認できます。`--auto-sync` は `origin/main` を取得してこのチェックアウトへマージします。未コミットの変更、detached HEAD、マージ競合がある場合はチェックアウトをそのまま残します。`data/lite`、`data/dev`、`data/demo`、`data/demo-production`、`data/demo-full` は Git の対象外なので、稼働中のデータベース、バックアップ、鍵は未コミットの変更になりません。
 
 ### オンラインデモモード（API コストゼロ・ワンクリック体験）
 

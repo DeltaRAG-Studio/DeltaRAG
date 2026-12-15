@@ -174,11 +174,14 @@ sh scripts/deploy.sh --lite --backup
 
 # Auto-Update alle 60 Min. (Pre-Upgrade-Backup, automatischer Rollback & Schutzschalter nach 3 Fehlschlägen)
 sh scripts/deploy.sh --auto-update
+# Optional: im selben Zeitplan origin/main holen und in diesen Checkout mergen
+sh scripts/deploy.sh --auto-update --auto-sync
+sh scripts/deploy.sh --auto-sync
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-Ohne `--version` (oder mit `--latest`) wird `latest` geladen. Auto-Update nutzt je nach System macOS `launchd`, Linux `systemd --user` / `crontab` oder unter Windows PowerShell den Task Scheduler (`.\scripts\deploy.ps1 -AutoUpdate`). `--plan` zeigt die Auswahl vorab an.
+Ohne `--version` (oder mit `--latest`) wird `latest` geladen. Auto-Update nutzt je nach System macOS `launchd`, Linux `systemd --user` / `crontab` oder unter Windows PowerShell den Task Scheduler (`.\scripts\deploy.ps1 -AutoUpdate`). `--plan` zeigt die Auswahl vorab an. `--auto-sync` holt `origin/main` und führt es in diesen Checkout zusammen. Ein schmutziger Arbeitsbaum, ein losgelöster HEAD oder ein Merge-Konflikt bleibt unverändert. `data/lite`, `data/dev`, `data/demo`, `data/demo-production` und `data/demo-full` sind von Git ausgenommen, damit Datenbanken, Sicherungen und Schlüssel eines laufenden Deployments nicht als uncommittete Änderungen gelten.
 
 Für Docling im Full-Modus ergänze die Komponenten um `docling`. Das startet den offiziellen Docling-Serve-Sidecar nur im Compose-Netz; das App-Image bleibt das Standard-Image. [Befehle](README.md#upgrade-auto-update-or-extend-a-deployment).
 

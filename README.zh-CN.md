@@ -234,7 +234,7 @@ sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 或使用 `--latest` 默认拉取 `latest`。Full 模式默认启用 PostgreSQL、Qdrant、RustFS 和 Redis。Lite 转 Full 会保留 SQLite 快照和本地附件。升级前自动备份，新镜像健康检查失败时会重启旧镜像。同一标签连续升级失败三次后，自动更新会跳过该标签。用 `--plan` 预览部署或自动更新计划，用 `--uninstall` 移除容器并保留数据与卷。
+省略 `--version` 或使用 `--latest` 默认拉取 `latest`。Full 模式默认启用 PostgreSQL、Qdrant、RustFS 和 Redis。Lite 转 Full 会保留 SQLite 快照和本地附件。升级前自动备份，新镜像健康检查失败时会重启旧镜像。Full 与 `--demo-full` 的备份是 PostgreSQL 转储（`deltarag.dump`），Lite 与 `--demo` 备份 SQLite 文件。同一标签连续升级失败三次后，自动更新会跳过该标签，`--auto-update-status` 会列出这些标签。`--auto-sync` 会拉取 `origin/main` 并合并到当前检出。工作区有未提交改动、处于游离 HEAD，或合并发生冲突时，检出保持原样；另一次同步会等到当前任务释放锁。`data/lite`、`data/dev`、`data/demo`、`data/demo-production` 和 `data/demo-full` 已被 Git 忽略，运行中的数据库、备份和密钥不会被当成未提交改动。用 `--plan` 预览部署或自动更新计划，用 `--uninstall` 移除容器并保留数据与卷。
 
 Full 部署可以把 `docling` 加入组件清单，启用官方 Docling Serve sidecar，而不再构建单独的应用镜像。
 

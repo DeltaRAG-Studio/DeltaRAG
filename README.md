@@ -221,7 +221,7 @@ sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-Omit `--version` (or pass `--latest`) to pull `latest`. Full mode defaults to PostgreSQL, Qdrant, RustFS and Redis. Lite-to-Full keeps a SQLite snapshot and local attachments. Upgrades save a pre-upgrade backup and restart the previous app image if the new one fails its health check. Auto-update skips a release tag after three failed attempts. Use `--plan` to preview a deployment or update schedule and `--uninstall` to remove containers while preserving data and volumes.
+Omit `--version` (or pass `--latest`) to pull `latest`. Full mode defaults to PostgreSQL, Qdrant, RustFS and Redis. Lite-to-Full keeps a SQLite snapshot and local attachments. Upgrades save a pre-upgrade backup and restart the previous app image if the new one fails its health check. Full and `--demo-full` backups are PostgreSQL dumps (`deltarag.dump`). Lite and `--demo` backups copy the SQLite file. Auto-update skips a release tag after three failed attempts, and `--auto-update-status` names those tags. `--auto-sync` fetches `origin/main` and merges it into this checkout. A dirty tree, a detached HEAD, or a merge conflict is left unchanged, and a second run waits while the first holds the lock. `data/lite`, `data/dev`, `data/demo`, `data/demo-production`, and `data/demo-full` are gitignored, so a running deployment's databases, backups, and keys do not count as uncommitted changes. Use `--plan` to preview a deployment or update schedule and `--uninstall` to remove containers while preserving data and volumes.
 
 Full deployments can opt into Docling layout parsing without a separate app image. Include `docling` alongside the backing components you want to keep:
 

@@ -178,11 +178,14 @@ sh scripts/deploy.sh --lite --backup
 
 # 開啟每 60 分鐘自動偵測 GitHub Release 並更新（升級前自動備份、失敗自動回滾，3 次失敗自動熔斷）
 sh scripts/deploy.sh --auto-update
+# 可選：同一排程拉取 origin/main 並合併到本地檢出
+sh scripts/deploy.sh --auto-update --auto-sync
+sh scripts/deploy.sh --auto-sync
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
 
-省略 `--version` 或使用 `--latest` 會拉取 `latest`。自動更新會依系統自動適配 macOS `launchd`、Linux `systemd --user` / `crontab` 及 Windows PowerShell Task Scheduler（`.\scripts\deploy.ps1 -AutoUpdate`），加上 `--plan` 可先預覽設定。
+省略 `--version` 或使用 `--latest` 會拉取 `latest`。自動更新會依系統自動適配 macOS `launchd`、Linux `systemd --user` / `crontab` 及 Windows PowerShell Task Scheduler（`.\scripts\deploy.ps1 -AutoUpdate`），加上 `--plan` 可先預覽設定。`--auto-sync` 會拉取 `origin/main` 並合併到目前檢出。工作區有未提交變更、處於分離 HEAD，或合併發生衝突時，檢出維持原樣。`data/lite`、`data/dev`、`data/demo`、`data/demo-production` 與 `data/demo-full` 已被 Git 忽略，執行中的資料庫、備份和金鑰不會被當成未提交變更。
 
 ### 線上演示模式（零 API 費用，一鍵免註冊體驗）
 

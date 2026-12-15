@@ -21,6 +21,9 @@ data/blobs/*
 !data/blobs/.gitkeep
 data/lite/
 data/dev/
+data/demo/
+data/demo-production/
+data/demo-full/
 data/*.db
 data/*.db-wal
 data/*.db-shm

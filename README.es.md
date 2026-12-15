@@ -315,7 +315,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Hoja de ruta
 
-DeltaRAG está en una fase de consolidación. La superficie de producto está congelada salvo correcciones de defectos y lo que necesite un experimento; los próximos hitos son afirmaciones verificables, no funcionalidades.
+DeltaRAG está en una fase de consolidación. Las líneas de investigación siguientes siguen siendo afirmaciones verificables. La superficie de producto ya no está congelada por completo: hasta **v0.4.0** incluye el paquete oficial de Python descrito en [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). El resto de cambios de producto se limita a correcciones de defectos y a lo que necesite un experimento.
 
 | Línea | Próximo hito | Por qué importa |
 | :--- | :--- | :--- |
@@ -323,9 +323,10 @@ DeltaRAG está en una fase de consolidación. La superficie de producto está co
 | **Identidad vs ubicación** | Reportar juntos la tasa de reutilización y la deriva de citas en una partición reservada | El 96,44 % de deriva es la tesis y necesita un número que nunca se usó para ajustar |
 | **LivingDocBench** | Ejecutar el benchmark sin DeltaRAG instalado, contra al menos dos sistemas externos | Un benchmark contra el que la implementación de referencia no puede ajustarse |
 | **Baselines** | Elevar la reconstrucción completa ingenua y un pipeline incremental hash/CDC a comparadores de primer nivel | Comparar solo con stacks de grafo costosos exagera la contribución |
-| **Producto** | Solo correcciones, empaquetado y el sandbox de demostración | Las funcionalidades no refuerzan ninguna de las afirmaciones anteriores |
+| **Paquete Python** | Antes de v0.4.0, publicar `pip install deltarag`: un motor para uso local e instancias remotas, con CLI, sincronización de directorios, MCP, Studio local y evaluación reproducible. Diseño: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un portátil y una instancia alojada deben compartir el mismo motor de conocimiento versionado. Git sigue siendo opcional |
+| **Producto** | Entregar ese paquete. Los demás cambios de superficie siguen siendo correcciones de defectos y el sandbox de demostración | Las funciones ajenas a las afirmaciones de investigación anteriores siguen fuera |
 
-Fuera de alcance hasta que alguna de estas líneas produzca un resultado verificable: nuevos conectores, nuevos modos de autenticación, destinos de despliegue adicionales y cualquier función de recuperación que no corresponda a una de las líneas anteriores.
+Hasta que alguna línea de investigación produzca un resultado verificable, queda fuera de alcance: nuevos conectores, autenticación más allá del flujo CLI del diseño del paquete, destinos de despliegue adicionales y cualquier función de recuperación que no corresponda a una línea anterior. El paquete Python está dentro del alcance y previsto antes de v0.4.0.
 
 Todos los resultados, incluidos los negativos, están indexados en [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), con el protocolo, los archivos de evidencia y los límites de cada cifra.
 

@@ -274,7 +274,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## 路線圖
 
-DeltaRAG 目前處於收斂階段。除缺陷修復與實驗所需之外，產品面凍結；接下來的里程碑是可被檢驗的結論，而不是功能。
+DeltaRAG 目前處於收斂階段。下面的研究里程碑仍然是可被檢驗的結論。產品面不再完全凍結：到 **v0.4.0** 為止，它納入 [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package。其餘產品改動仍限於缺陷修復和實驗所需。
 
 | 方向 | 下一個里程碑 | 為什麼重要 |
 | :--- | :--- | :--- |
@@ -282,9 +282,10 @@ DeltaRAG 目前處於收斂階段。除缺陷修復與實驗所需之外，產�
 | **身分與位置** | 在從未用於調參的留出集上，同時報告重用率與引文漂移率 | 96.44% 的漂移率是核心命題，需要一個沒有參與調參的數字 |
 | **LivingDocBench** | 在未安裝 DeltaRAG 的環境下，至少評測兩個外部系統 | 參考實作無法針對自己的考卷調參 |
 | **基線** | 把樸素全量重建與雜湊/CDC 增量管線提升為正式對照 | 只跟昂貴的圖方案比較，會高估貢獻 |
-| **產品** | 只做缺陷修復、打包與示範沙箱 | 新功能不會加強上面任何一條 |
+| **Python Package** | 在 v0.4.0 前交付 `pip install deltarag`：同一引擎涵蓋本機與遠端，包含 CLI、目錄同步、MCP、本機 Studio 和可重現評估。設計見 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本機和託管執行個體應共用同一套版本化知識引擎。Git 保持可選 |
+| **產品** | 交付上述套件。其餘產品面改動仍是缺陷修復和示範沙箱 | 與上面研究結論無關的功能仍不擴展 |
 
-在上述任一方向產出可檢驗結果之前，以下內容不在範圍內：新連接器、新認證方式、更多部署目標，以及任何無法對應到上述方向之一的檢索功能。
+在任一項研究里程碑產出可檢驗結果之前，以下內容仍不在範圍內：新連接器、該設計之外的認證方式、更多部署目標，以及任何無法對應到上述方向的檢索功能。Python Package 已納入範圍，計畫在 v0.4.0 前實現。
 
 所有結果（包括負面結果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，並附協定、證據檔案與每個數字的適用邊界。
 

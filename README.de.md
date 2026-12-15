@@ -315,7 +315,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Roadmap
 
-DeltaRAG befindet sich in einer Konsolidierungsphase. Die Produktoberfläche ist eingefroren, ausgenommen Fehlerbehebungen und was ein Experiment benötigt; die nächsten Meilensteine sind überprüfbare Aussagen, keine Features.
+DeltaRAG befindet sich in einer Konsolidierungsphase. Die Forschungsspuren unten bleiben überprüfbare Aussagen. Die Produktoberfläche ist nicht mehr vollständig eingefroren: bis **v0.4.0** umfasst sie das offizielle Python-Paket in [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). Weitere Produktänderungen bleiben auf Fehlerbehebungen und das beschränkt, was ein Experiment benötigt.
 
 | Spur | Nächster Meilenstein | Warum sie zählt |
 | :--- | :--- | :--- |
@@ -323,9 +323,10 @@ DeltaRAG befindet sich in einer Konsolidierungsphase. Die Produktoberfläche ist
 | **Identität vs. Position** | Wiederverwendungsquote und Zitationsdrift gemeinsam auf einem Hold-out-Split berichten | Die 96,44 %-Drift ist die These und braucht eine Zahl, die nie zum Tuning diente |
 | **LivingDocBench** | Den Benchmark ohne installiertes DeltaRAG gegen mindestens zwei externe Systeme fahren | Ein Benchmark, gegen den die Referenzimplementierung nicht tunen kann |
 | **Baselines** | Naiven Voll-Neuaufbau und eine Hash/CDC-Inkrementalpipeline zu erstklassigen Vergleichen befördern | Nur teure Graph-Stacks zu vergleichen überzeichnet den Beitrag |
-| **Produkt** | Ausschließlich Fehlerbehebungen, Packaging und Demo-Sandbox | Features stärken keine der obigen Aussagen |
+| **Python-Paket** | Vor v0.4.0 `pip install deltarag` liefern: eine Engine für lokalen Betrieb und entfernte Instanzen, mit CLI, Verzeichnissync, MCP, lokalem Studio und reproduzierbarer Evaluation. Entwurf: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Ein Laptop und eine gehostete Instanz sollen dieselbe versionierte Wissensengine nutzen. Git bleibt optional |
+| **Produkt** | Dieses Paket liefern. Weitere Änderungen der Oberfläche bleiben Fehlerbehebungen und die Demo-Sandbox | Funktionen außerhalb der Forschungsaussagen oben bleiben ausgeschlossen |
 
-Außerhalb des Umfangs, bis eine dieser Spuren ein überprüfbares Ergebnis liefert: neue Connectoren, neue Authentifizierungswege, weitere Deployment-Ziele und jede Retrieval-Funktion, die sich keiner Spur zuordnen lässt.
+Bis eine der Forschungsspuren ein überprüfbares Ergebnis liefert, bleiben folgende Punkte außerhalb des Umfangs: neue Connectoren, Authentifizierung jenseits des CLI-Ablaufs im Paketentwurf, weitere Deployment-Ziele und Retrieval-Funktionen, die sich keiner Spur zuordnen lassen. Das Python-Paket liegt im Umfang und ist vor v0.4.0 vorgesehen.
 
 Alle Ergebnisse – auch die negativen – sind in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md) indexiert, jeweils mit Protokoll, Evidenzdateien und den Grenzen der Aussage.
 

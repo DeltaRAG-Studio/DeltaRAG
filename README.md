@@ -413,7 +413,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Roadmap
 
-DeltaRAG is in a consolidation phase. The product surface is frozen except for defect fixes and whatever an experiment needs; the next milestones are claims that can be checked, not features.
+DeltaRAG is in a consolidation phase. The research tracks below remain claims that can be checked. The product surface is no longer fully frozen: through **v0.4.0** it includes the official Python package in [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). Other product changes stay limited to defect fixes and what an experiment needs.
 
 | Track | Next milestone | Why it matters |
 | :--- | :--- | :--- |
@@ -421,9 +421,10 @@ DeltaRAG is in a consolidation phase. The product surface is frozen except for d
 | **Identity vs location** | Report reuse ratio and citation drift as a pair on a held-out split | The 96.44% drift figure is the thesis, and it needs a number that was never used for tuning |
 | **LivingDocBench** | Run the benchmark with DeltaRAG uninstalled, against at least two external systems | A benchmark that the reference implementation cannot tune against |
 | **Baselines** | Promote naive full rebuild and a hash/CDC incremental pipeline to first-class comparators | Comparing only expensive graph stacks overstates the contribution |
-| **Product** | Defect fixes, packaging, and the demo sandbox only | Features do not strengthen any claim above |
+| **Python package** | Before v0.4.0, ship `pip install deltarag`: one engine for local use and remote instances, with CLI, directory sync, MCP, local Studio, and reproducible evaluation. Design: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | A laptop and a hosted instance should share the same versioned knowledge engine. Git stays optional |
+| **Product** | Deliver that package. Other surface changes remain defect fixes and the demo sandbox | Unrelated features still stay outside the research claims above |
 
-Out of scope until one of these tracks produces a checkable result: new connectors, new authentication modes, additional deployment targets, and any retrieval feature that does not map to one of the tracks above.
+Until one of the research tracks produces a checkable result, the following stay out of scope: new connectors, authentication beyond the CLI flow in the package design, further deployment targets, and retrieval features that do not map to a track above. The Python package is in scope and is planned to land before v0.4.0.
 
 Every result — including the negative ones — is indexed in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), with the protocol, evidence files and stated limits behind each number.
 

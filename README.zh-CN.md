@@ -388,7 +388,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## 路线图
 
-DeltaRAG 目前处于收敛阶段。除缺陷修复与实验所需之外，产品面冻结；接下来的里程碑是可被检验的结论，而不是功能。
+DeltaRAG 目前处于收敛阶段。下面的研究里程碑仍然是可被检验的结论。产品面不再完全冻结：到 **v0.4.0** 为止，它纳入 [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package。其余产品改动仍限于缺陷修复和实验所需。
 
 | 方向 | 下一个里程碑 | 为什么重要 |
 | :--- | :--- | :--- |
@@ -396,9 +396,10 @@ DeltaRAG 目前处于收敛阶段。除缺陷修复与实验所需之外，产�
 | **身份与位置** | 在从未用于调参的留出集上，同时报告复用率与引文漂移率 | 96.44% 的漂移率是核心命题，需要一个没有参与调参的数字 |
 | **LivingDocBench** | 在未安装 DeltaRAG 的环境下，至少评测两个外部系统 | 参考实现无法针对自己的考卷调参 |
 | **基线** | 把朴素全量重建与哈希/CDC 增量管线提升为正式对照 | 只跟昂贵的图方案比较，会高估贡献 |
-| **产品** | 只做缺陷修复、打包与演示沙箱 | 新功能不会加强上面任何一条 |
+| **Python Package** | 在 v0.4.0 前交付 `pip install deltarag`：同一引擎覆盖本地与远程，包含 CLI、目录同步、MCP、本地 Studio 和可复现评估。设计见 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本机和托管实例应共用同一套版本化知识引擎。Git 保持可选 |
+| **产品** | 交付上述软件包。其余产品面改动仍是缺陷修复和演示沙箱 | 与上面研究结论无关的功能仍不扩展 |
 
-在上述任一方面产出可检验结果之前，以下内容不在范围内：新连接器、新认证方式、更多部署目标，以及任何无法对应到上述方向之一的检索功能。
+在任一项研究里程碑产出可检验结果之前，以下内容仍不在范围内：新连接器、该设计之外的认证方式、更多部署目标，以及任何无法对应到上述方向的检索功能。Python Package 已纳入范围，计划在 v0.4.0 前实现。
 
 所有结果（包括负面结果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，并附协议、证据文件与每个数字的适用边界。
 

@@ -160,6 +160,19 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] RC 用 GitHub 实际来源验收首次导入、轮询修订和拒绝访问后停用同步。核验 Full 的 PostgreSQL、官方 Docling Serve、双时态页码、进程强杀恢复。见 [RC 验收记录](RC_PRODUCTION_ACCEPTANCE_2026-12-08.md)。
 - [ ] 其他连接器的实际账户联调，以及 S3 和外部资源 Webhook，保留为后续项。
 
+### 5. 官方 Python Package（v0.4.0 前）
+
+研究里程碑仍按可检验结论推进。产品面不再完全冻结：到 **v0.4.0** 为止，新增这一条产品主线。状态是设计已写明、代码尚未按该设计交付。
+
+功能设计：[Python Package 功能设计](design/deltarag-python-package.md)。原则是 One Engine, One Package, Local or Remote. 复用现有 `DeltaRAGService`，不另写一套 RAG 引擎。
+
+- [ ] 在 v0.4.0 前让 `pip install deltarag` 成为 PyPI 上的官方安装方式。
+- [ ] 本地模式：目录同步、版本化检索、本地 Studio、本地 MCP，不要求账号、Git 或 Docker。
+- [ ] 远程模式：浏览器授权码登录自托管或官方实例，CLI 管理远程知识库；登录不改变本地默认目标。
+- [ ] 科研入口：`deltarag eval` 在进程内调用同一引擎，并分开记录本地与远程版本。
+
+该包之外的新产品面仍不打开：新连接器、设计文档以外的认证方式、更多部署目标，以及无法对应到上面研究里程碑的检索功能。
+
 ## 发布边界与当前验证
 
 - **自动化测试**：`uv run ruff check src tests benchmarks` 通过，`uv run pytest -q --ignore=tests/test_docker_enterprise_stack.py` 为 **251 项通过、18 项跳过、0 项失败**，`git diff --check` 通过。本轮新增 5 项 RLS 离线用例，既有 SQLite 双时态路由、REST / Scoped Tools / MCP、异步解析、租约恢复及实际 PDF 测试全部通过。当前环境拒绝访问 Docker 套接字和 PostgreSQL 端口，真实 RLS 与其余在线契约由企业栈 CI 执行。Stage-0 历史验证包括三组 NIST 公开修订的 **914 项断言**和 arXiv 跨页精确复用的 **56 项检查**。

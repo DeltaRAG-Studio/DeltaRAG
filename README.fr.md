@@ -315,7 +315,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Feuille de route
 
-DeltaRAG est en phase de consolidation. La surface produit est gelée, sauf corrections de défauts et ce dont une expérience a besoin ; les prochains jalons sont des affirmations vérifiables, pas des fonctionnalités.
+DeltaRAG est en phase de consolidation. Les axes de recherche ci-dessous restent des affirmations vérifiables. La surface produit n'est plus entièrement gelée : jusqu'à **v0.4.0**, elle inclut le paquet Python officiel décrit dans [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). Les autres changements produit restent limités aux corrections de défauts et à ce dont une expérience a besoin.
 
 | Axe | Prochain jalon | Pourquoi c'est important |
 | :--- | :--- | :--- |
@@ -323,9 +323,10 @@ DeltaRAG est en phase de consolidation. La surface produit est gelée, sauf corr
 | **Identité vs emplacement** | Rapporter ensemble le taux de réutilisation et la dérive des citations sur une partition tenue à l'écart | La dérive de 96,44 % est la thèse, et elle exige un chiffre qui n'a jamais servi au réglage |
 | **LivingDocBench** | Exécuter le benchmark sans DeltaRAG installé, contre au moins deux systèmes externes | Un benchmark contre lequel l'implémentation de référence ne peut pas régler ses paramètres |
 | **Baselines** | Promouvoir la reconstruction complète naïve et un pipeline incrémental hachage/CDC au rang de comparateurs de premier plan | Ne comparer qu'à des piles de graphe coûteuses surestime la contribution |
-| **Produit** | Uniquement corrections de défauts, packaging et bac à sable de démonstration | Les fonctionnalités ne renforcent aucune des affirmations ci-dessus |
+| **Paquet Python** | Avant la v0.4.0, livrer `pip install deltarag` : un seul moteur pour l'usage local et les instances distantes, avec CLI, synchronisation de répertoire, MCP, Studio local et évaluation reproductible. Conception : [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un ordinateur portable et une instance hébergée doivent partager le même moteur de connaissances versionné. Git reste facultatif |
+| **Produit** | Livrer ce paquet. Les autres changements de surface restent les corrections de défauts et le bac à sable de démonstration | Les fonctions sans lien avec les affirmations de recherche ci-dessus restent exclues |
 
-Hors périmètre tant qu'un de ces axes n'a pas produit de résultat vérifiable : nouveaux connecteurs, nouveaux modes d'authentification, cibles de déploiement supplémentaires, et toute fonction de recherche qui ne se rattache à aucun de ces axes.
+Tant qu'un axe de recherche n'a pas produit de résultat vérifiable, restent hors périmètre : les nouveaux connecteurs, l'authentification au-delà du flux CLI du document de conception, les cibles de déploiement supplémentaires, et toute fonction de recherche qui ne se rattache à aucun axe. Le paquet Python est dans le périmètre et prévu avant la v0.4.0.
 
 Tous les résultats, y compris négatifs, sont indexés dans [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), avec le protocole, les fichiers de preuve et les limites de chaque chiffre.
 

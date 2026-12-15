@@ -1,10 +1,11 @@
 """Resolve historical cross-references using the source fact's versioned outline."""
 
 from datetime import datetime
+from typing import NamedTuple
 
 from deltarag.models import ChunkRecord, CrossRefEdge, TocNode
 from deltarag.parsers.docling_parser import extract_zero_llm_cross_refs
-from deltarag.parsers.section_refs import resolve_section, section_references
+from deltarag.parsers.section_refs import section_references
 from deltarag.storage.base import StorageBackend
 
 
@@ -39,11 +40,18 @@ def snapshot_title(nodes: list[TocNode], external_id: str) -> str:
     return nodes[0].title if nodes else external_id
 
 
+class NamedSection(NamedTuple):
+    lineage: str
+    title: str
+    token: str
+    paths: list[str]
+
+
 async def named_section_targets(
     storage: StorageBackend, collection_id: str, chunks: list[ChunkRecord],
     valid: datetime, tx: datetime, allowed: set[str],
-) -> dict[str, list[tuple[str, str, str]]]:
-    """Map source IDs to (lineage, snapshot title, path) without reading current titles."""
+) -> dict[str, list[NamedSection]]:
+    """Bind the document first; resolving a former number also needs its visible text."""
     named = [
         (chunk, token, title)
         for chunk in chunks
@@ -62,7 +70,7 @@ async def named_section_targets(
         if title.casefold() in requested:
             by_title.setdefault(title.casefold(), []).append((lineage, title, tree))
 
-    targets: dict[str, list[tuple[str, str, str]]] = {}
+    targets: dict[str, list[NamedSection]] = {}
     for chunk, token, name in named:
         matches = by_title.get(name.casefold(), [])
         if len(matches) != 1:
@@ -71,7 +79,6 @@ async def named_section_targets(
         # A sibling root is not part of the named document heading.
         if lineage == chunk.lineage_id or len(tree) != 1:
             continue
-        path = resolve_section(token, _section_paths(tree))
-        if path:
-            targets.setdefault(chunk.chunk_id, []).append((lineage, title, path))
+        target = NamedSection(lineage, title, token, _section_paths(tree))
+        targets.setdefault(chunk.chunk_id, []).append(target)
     return targets

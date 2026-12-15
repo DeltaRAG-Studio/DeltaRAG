@@ -24,7 +24,7 @@ export function Switch({ className, size = "md", ...props }: SwitchProps) {
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-0 rounded-full border border-hairline-strong bg-muted/90 transition-colors duration-200",
+          "switch-track pointer-events-none absolute inset-0 rounded-full border border-hairline-strong bg-muted/90 transition-colors duration-200",
           "peer-hover:bg-muted peer-checked:border-transparent peer-checked:bg-accent",
           "peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas",
           "peer-disabled:opacity-45 motion-reduce:transition-none",

@@ -21,6 +21,7 @@
   --color-hairline-strong: var(--border-hairline-strong);
   --color-accent: var(--brand-accent);
   --color-accent-fg: var(--brand-accent-fg);
+  --color-accent-hover: var(--brand-accent-hover);
 
   /* Strict Delta 4-State Semantics */
   --color-delta-reused: var(--delta-reused);
@@ -49,6 +50,7 @@
   /* Crisp Daylight Studio Primary Accent (adapted for Light Mode) */
   --brand-accent: oklch(0.52 0.19 258);
   --brand-accent-fg: oklch(0.99 0 0);
+  --brand-accent-hover: color-mix(in oklch, var(--brand-accent) 86%, black);
 
   /* Delta Semantics */
   --delta-reused: oklch(0.59 0.16 155);
@@ -77,6 +79,7 @@
   /* Crisp high-contrast primary action */
   --brand-accent: oklch(0.96 0.004 260);
   --brand-accent-fg: oklch(0.14 0.006 265);
+  --brand-accent-hover: color-mix(in oklch, var(--brand-accent) 86%, black);
 
   /* Delta Semantics (calibrated for dark readability) */
   --delta-reused: oklch(0.72 0.15 155);
@@ -84,6 +87,12 @@
   --delta-inserted: oklch(0.78 0.15 75);
   --delta-expired: oklch(0.64 0.015 260);
   --delta-danger: oklch(0.67 0.2 20);
+}
+
+/* Checked hover wins over the muted hover. Stacked peer variants do not refer to one control. */
+.peer:checked:hover ~ .switch-track {
+  border-color: transparent;
+  background-color: var(--brand-accent-hover);
 }
 
 @layer base {

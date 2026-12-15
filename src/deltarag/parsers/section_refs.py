@@ -5,12 +5,15 @@ from collections.abc import Iterator
 
 _NUMBER = r"[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*(?:\([A-Za-z0-9]+\))*"
 _CN_NUMBER = r"[\d一二三四五六七八九十百千万零〇两]+(?:\.\d+)*"
+EN_CLAUSE = rf"(?:Section|Clause|Article)\s+{_NUMBER}"
+CN_ARTICLE = rf"第\s*{_CN_NUMBER}\s*条(?:之{_CN_NUMBER})?"
+LABEL_END = r"(?=$|\s|[:：、。]|（原|\.(?!\w))"
 _SECTION = re.compile(
     rf"(?:参见|详见|见|依据|参照)\s*(?:《(?P<book>[^》\n]+)》\s*)?"
     rf"(?P<cn>第\s*{_CN_NUMBER}\s*[章节条款](?:之{_CN_NUMBER})?"
     rf"(?:第[（(]?{_CN_NUMBER}[）)]?[款项])*|附录\s*{_NUMBER})"
     rf"|\b(?:see|refer\s+to|pursuant\s+to)\s+"
-    rf"(?P<en>(?:Section|Clause|Article|Appendix)\s+{_NUMBER})(?![\w(-]|\.\w)",
+    rf"(?P<en>{EN_CLAUSE}|Appendix\s+{_NUMBER})(?![\w(-]|\.\w)",
     re.IGNORECASE,
 )
 _QUALIFIER = re.compile(r"\s+(?:of|in)\b\s*", re.IGNORECASE)
@@ -27,8 +30,8 @@ def section_references(text: str) -> Iterator[tuple[str, str | None]]:
         yield match["cn"] or match["en"], title
 
 
-def resolve_section(token: str, paths: list[str]) -> str:
-    """Match one complete leaf label, not a substring or a parent in the path."""
+def matching_sections(token: str, paths: list[str]) -> list[str]:
+    """Keep missing and ambiguous leaf labels distinct for renumbering."""
     label = " ".join(token.split())
     alternatives = [re.escape(label)]
     # A numbered heading such as "3.2 Keys" may omit the word "Section".
@@ -40,8 +43,12 @@ def resolve_section(token: str, paths: list[str]) -> str:
         if cn[1][0].isdigit():
             alternatives.append(re.escape(cn[1]))
     heading = re.compile(
-        rf"(?:{'|'.join(alternatives)})(?=$|\s|[:：、。]|\.(?!\w))",
+        rf"(?:{'|'.join(alternatives)}){LABEL_END}",
         re.IGNORECASE,
     )
-    matches = [path for path in paths if heading.match(path.rsplit(" > ", 1)[-1].strip())]
+    return [path for path in paths if heading.match(path.rsplit(" > ", 1)[-1].strip())]
+
+
+def resolve_section(token: str, paths: list[str]) -> str:
+    matches = matching_sections(token, paths)
     return matches[0] if len(matches) == 1 else ""

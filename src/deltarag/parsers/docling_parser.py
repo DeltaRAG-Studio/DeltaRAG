@@ -57,6 +57,7 @@ from deltarag.parsers.pdf_form_layout import (
 )
 from deltarag.parsers.pdf_heading_context import requires_full_parse
 from deltarag.parsers.pdf_snapshot_order import order_reusable_chunks
+from deltarag.parsers.section_refs import resolve_section, section_references
 
 
 def _norm_bbox(raw: tuple, page_width: float, page_height: float) -> BBox:
@@ -74,11 +75,6 @@ _MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 HeadingRec = tuple[int, str, str, int | None, float]
 
 # Zero-LLM Cross-Reference & Explicit Amendment Patterns (CJK + English)
-_INTERNAL_SEC_RE = re.compile(
-    r"(?:参见|详见|见|依据|参照)\s*(第\s*[\d一二三四五六七八九十.]+\s*[章节条条款]|附录\s*[A-Za-z\d]+)"
-    r"|(?:see|refer\s+to|pursuant\s+to)\s+((?:Section|Clause|Article|Appendix)\s+[\dA-Za-z.]+)",
-    re.IGNORECASE,
-)
 _TABLE_FIG_RE = re.compile(
     r"(?:如|见|参见)\s*([图表]\s*[\d.-]+)"
     r"|(?:see|in)\s+((?:Table|Figure|Fig\.|Chart)\s*[\d.-]+)",
@@ -110,7 +106,7 @@ def extract_zero_llm_cross_refs(
     refs: list[CrossRefEdge] = []
     seen: set[tuple[str, str]] = set()
 
-    def _resolve_section(ref_token: str) -> str:
+    def _resolve_table_figure(ref_token: str) -> str:
         low = ref_token.lower().replace(" ", "")
         # Extract numeric/letter identifier (e.g. "3.2", "B")
         id_m = re.search(r"([\d]+(?:\.[\d]+)*|[a-z])$", low)
@@ -121,15 +117,17 @@ def extract_zero_llm_cross_refs(
                 return sp
         return ""
 
-    for m in _INTERNAL_SEC_RE.finditer(text):
-        target = (m.group(1) or m.group(2) or "").strip()
+    for target, title in section_references(text):
+        # Named targets depend on the caller's snapshot, not this document's TOC.
+        if title is not None:
+            continue
         if target and ("internal_section", target) not in seen:
             seen.add(("internal_section", target))
             refs.append(
                 CrossRefEdge(
                     source_chunk_id=source_chunk_id,
                     target_ref_text=target,
-                    target_section_path=_resolve_section(target),
+                    target_section_path=resolve_section(target, known_section_paths),
                     ref_type="internal_section",
                 )
             )
@@ -142,7 +140,7 @@ def extract_zero_llm_cross_refs(
                 CrossRefEdge(
                     source_chunk_id=source_chunk_id,
                     target_ref_text=target,
-                    target_section_path=_resolve_section(target),
+                    target_section_path=_resolve_table_figure(target),
                     ref_type="table_fig",
                 )
             )

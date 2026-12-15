@@ -4,6 +4,7 @@ import asyncio
 import logging
 import math
 import time
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -12,7 +13,11 @@ import numpy as np
 from deltarag.config import DEFAULT_RERANK_CANDIDATES, LabConfig
 from deltarag.engine.field_rescue import form_field_lexical_bonus
 from deltarag.engine.historical_ranking import apply_historical_prior
-from deltarag.engine.historical_refs import historical_cross_refs, snapshot_title
+from deltarag.engine.historical_refs import (
+    historical_cross_refs,
+    named_section_targets,
+    snapshot_title,
+)
 from deltarag.engine.identifier_lookup import identifier, unique_exact, visible_document
 from deltarag.engine.model_usage import measure_model_call
 from deltarag.engine.search_memo import SearchMemo, memo_key
@@ -866,7 +871,7 @@ class TemporalRetrievalEngine:
         *,
         collection: CollectionInfo,
         valid_time: datetime,
-        tx_time: datetime | None,
+        tx_time: datetime,
         temporal_mode: SearchTemporalMode,
         lineage_ids: list[str] | None,
         max_hop2_chunks: int,
@@ -902,45 +907,54 @@ class TemporalRetrievalEngine:
             )
             return [chunk for chunk, _score in pairs]
 
-        for hit in hits:
-            if len(added) >= max_hop2_chunks:
-                break
+        named = await named_section_targets(
+            self.storage, collection.collection_id, [hit.chunk for hit in hits],
+            valid_time, tx_time, allowed,
+        )
+        visible: dict[str, list[ChunkRecord]] = {}
+
+        async def _candidates(hit: SearchHit) -> AsyncIterator[ChunkRecord]:
+            for lineage, title, path in named.get(hit.chunk.chunk_id, []):
+                if lineage not in visible:
+                    visible[lineage] = await self.storage.get_lineage_chunks_at(
+                        lineage, valid_time, tx_time,
+                    )
+                for chunk in visible[lineage]:
+                    if chunk.section_path == path:
+                        yield chunk.model_copy(update={"doc_title": title})
             for ref in hit.cross_refs:
-                if len(added) >= max_hop2_chunks:
-                    break
-                candidates: list[ChunkRecord] = []
                 if ref.ref_type in {"internal_section", "table_fig"} and ref.target_section_path:
+                    path = ref.target_section_path
                     section_chunks = await self.storage.get_section_chunks(
-                        hit.chunk.lineage_id,
-                        hit.chunk.version,
-                        section_path_prefix=ref.target_section_path,
+                        hit.chunk.lineage_id, hit.chunk.version, section_path_prefix=path,
                     )
-                    candidates = [
-                        chunk
-                        for chunk in section_chunks
-                        if chunk_in_snapshot(chunk, valid_time=valid_time, tx_time=tx_time)
-                    ]
+                    for chunk in section_chunks:
+                        if chunk.section_path == path or chunk.section_path.startswith(path + " > "):
+                            yield chunk
                 elif ref.ref_type == "amendment" and ref.target_ref_text.strip():
-                    candidates = await _lexical(ref.target_ref_text, max(4, max_hop2_chunks))
-                for chunk in candidates:
-                    if len(added) >= max_hop2_chunks:
-                        break
-                    if chunk.chunk_id in seen or not _in_scope(chunk):
-                        continue
-                    if not chunk_in_snapshot(chunk, valid_time=valid_time, tx_time=tx_time):
-                        continue
-                    seen.add(chunk.chunk_id)
-                    parent_score = hit.final_score
-                    added.append(
-                        SearchHit(
-                            chunk=chunk,
-                            rrf_score=round(parent_score * 0.5, 6),
-                            final_score=round(parent_score * 0.5, 6),
-                            context_envelope=format_context_envelope(chunk),
-                            hop_index=2,
-                            expanded_from_chunk_id=hit.chunk.chunk_id,
-                        )
+                    for chunk in await _lexical(ref.target_ref_text, max(4, max_hop2_chunks)):
+                        yield chunk
+
+        for hit in hits:
+            async for chunk in _candidates(hit):
+                if chunk.chunk_id in seen or not _in_scope(chunk):
+                    continue
+                if not chunk_in_snapshot(chunk, valid_time=valid_time, tx_time=tx_time):
+                    continue
+                seen.add(chunk.chunk_id)
+                parent_score = hit.final_score
+                added.append(
+                    SearchHit(
+                        chunk=chunk,
+                        rrf_score=round(parent_score * 0.5, 6),
+                        final_score=round(parent_score * 0.5, 6),
+                        context_envelope=format_context_envelope(chunk),
+                        hop_index=2,
+                        expanded_from_chunk_id=hit.chunk.chunk_id,
                     )
+                )
+                if len(added) >= max_hop2_chunks:
+                    return hits + added
         return hits + added
 
     async def search(

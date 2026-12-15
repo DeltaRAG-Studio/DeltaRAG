@@ -168,6 +168,20 @@ class IngestJobStore:
     async def requeue_stale_ingest_jobs(self) -> int:
         now = datetime.now(UTC)
         async with self.connect(True) as conn:
+            # A dead ingest worker cannot release its document lease. Drop that row with the
+            # expired ingest lease, and drop any other lease the database clock has expired.
+            clock = "NOW()" if self.postgres else "datetime('now')"
+            await self.execute(conn, f"DELETE FROM document_write_leases WHERE lease_until <= {clock}")
+            await self.execute(conn, """
+                DELETE FROM document_write_leases
+                WHERE EXISTS (
+                    SELECT 1 FROM ingest_jobs
+                    WHERE ingest_jobs.collection_id = document_write_leases.collection_id
+                      AND ingest_jobs.external_id = document_write_leases.external_id
+                      AND ingest_jobs.status = 'PARSING'
+                      AND (ingest_jobs.lease_until IS NULL OR ingest_jobs.lease_until <= ?)
+                )
+            """, (now,))
             cur = await self.execute(conn, """
                 UPDATE ingest_jobs SET
                     status = CASE WHEN attempts >= max_attempts THEN 'FAILED' ELSE 'QUEUED' END,

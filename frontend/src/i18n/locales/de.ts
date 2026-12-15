@@ -699,6 +699,7 @@ export const de: Record<MessageKey, string> = {
   "demo.highlightMultimodal": "Finanzdiagramme, der 3D-Raum-Zeit-Atlas und die Research-Wiedergabe",
   "demo.highlightBench": "Live-BEIR-Protokoll-Benchmark-Bericht (Offline-Kernsuite)",
   "demo.resetNote": "Reset-Intervall: {hours} Std.",
+  "demo.chatModelReset": "Chat-Modell-Einstellungen in dieser Demo werden mit der Sandbox alle {hours} Stunden zurückgesetzt.",
   "demo.operatorSignIn": "Betreiberkonto-Anmeldung",
   "demo.bannerBadge": "LIVE-DEMO",
   "demo.bannerText": "Schreibgeschützte Sandbox · Kostenlose Mock-Multimodal-Engine · Reset alle {hours} Std.",

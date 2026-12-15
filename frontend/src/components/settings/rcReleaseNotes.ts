@@ -1,31 +1,31 @@
-const release = { version: "v0.3.4", date: "2026-12-13", tag: "Current" };
+const release = { version: "v0.3.5", date: "2026-12-15", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {
     ...release,
     items: [
-      "Full 部署可通过 --demo-full 开放演示入口。演示沙箱使用独立的数据库、模型和密钥。",
-      "按快照绑定引用现支持多文档搜索和历史目录浏览。即使新版复用全部片段，也能在核验后引用对应版次并保留来源版本。",
-      "实验室新增跨条款证据补全和历史检索证据提示，默认关闭。跨条款补全可能产生额外的向量编码费用。",
-      "MCP 工具返回可识别的错误码和处理建议。修复了从 Lite 迁移至 PostgreSQL 时任务表和迁移记录导致的失败。",
+      "PostgreSQL 部署可以运行多个 API 进程。同一文档的写入使用数据库租约。Lite 仍是单写入者，同一集合的 Git 推送仍由一个进程处理。",
+      "设置页只显示当前用户可以访问的内容。演示访客可以保存自己的对话模型，并随沙箱一起重置。生产环境中的成员设置会保留在部署数据库里。",
+      "具名章节按查询当时的目录解析，显式的条款重编号会在目标快照和相邻时态快照之间被跟上。",
+      "深色模式下，打开的开关在悬停时保持强调色。Full 演示的自动升级会备份 PostgreSQL。可选的仓库同步会拉取并合并 origin/main。",
     ],
   },
   en: {
     ...release,
     items: [
-      "Full deployments can enable an isolated demo sandbox with --demo-full.",
-      "Snapshot citations now cover multi-document search and historical tree browsing, including revisions that reuse every chunk. Verified citations preserve the source version.",
-      "Lab adds optional cross-clause evidence selection and historical evidence warnings. Both default to off. Clause selection may incur extra embedding charges.",
-      "MCP tools return coded errors with recovery guidance. Lite-to-PostgreSQL migration now handles ingestion jobs and the migration ledger.",
+      "A PostgreSQL deployment can run more than one API process. Same-document writes share a database lease. Lite stays one writer, and Git pushes for one collection stay on one process.",
+      "Settings shows only the tabs the signed-in user can open. Demo visitors can save a personal chat model that resets with the sandbox. Members in a normal deployment keep theirs in the deployment database.",
+      "Named section references resolve against the queried snapshot, and explicit clause renumbering is followed within that snapshot and across adjacent bitemporal snapshots.",
+      "A checked switch keeps its accent color on hover in dark mode. Full demo auto-upgrade backs up PostgreSQL. Optional repository sync fetches and merges origin/main.",
     ],
   },
   ja: {
     ...release,
     items: [
-      "Full 構成でも --demo-full で独立したデモ環境を有効にできます。",
-      "スナップショット引用が複数文書の検索と過去の目次の閲覧に対応しました。すべての断片を再利用した改訂でも、検証後に該当する版を引用し、元の版を保持します。",
-      "実験室に条項間の根拠補完と履歴検索の根拠に関する注意を追加しました。どちらも既定では無効です。条項間の補完には追加の埋め込み料金が発生する場合があります。",
-      "MCP ツールがエラーコードと対処方法を返すようになりました。Lite から PostgreSQL への移行時に取り込みジョブと移行履歴が原因で発生するエラーを修正しました。",
+      "PostgreSQL 構成では複数の API プロセスを実行できます。同一文書の書き込みはデータベースのリースを共有します。Lite は単一ライターのままで、一つのコレクションへの Git プッシュも一つのプロセスが扱います。",
+      "設定画面には、サインイン中のユーザーが開ける項目だけを表示します。デモの訪問者は自分の対話モデルを保存でき、サンドボックスのリセットとともに消去されます。通常のデプロイではメンバーの設定がデータベースに残ります。",
+      "名前付き節は照会時点のアウトラインに対して解決され、明示的な条項番号の振り直しは対象スナップショットと隣接する時点のスナップショットをまたいで追跡されます。",
+      "ダークモードでオンのスイッチは、ホバー中もアクセント色のままです。Full デモの自動更新は PostgreSQL をバックアップします。任意のリポジトリ同期は origin/main を取得してマージします。",
     ],
   },
 };

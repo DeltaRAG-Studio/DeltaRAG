@@ -9,7 +9,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from deltarag.engine.chat_engine import _build_chat_endpoint_url, suggested_models_for_config
-from deltarag.engine.demo_mode import reject_in_demo_mode
+from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.extensions import probe_external_mcp_server
 from deltarag.engine.mcp_discovery import DISCOVERY_REVISION
 from deltarag.engine.public_transport import public_http_options
@@ -35,6 +35,20 @@ from deltarag.providers.ollama import ollama_base_url
 from deltarag.security import validate_provider_base_url
 
 Kind = Literal["models", "mcp"]
+
+
+def _demo_personal_chat(service: DeltaRAGService, scope_type: str, kind: str) -> bool:
+    """Demo visitors may save a personal chat model. The sandbox reset clears it."""
+    return bool(service.cfg.demo.enabled and scope_type == "personal" and kind in {"models", "defaults"})
+
+
+def _limit_demo_model_write(service: DeltaRAGService, request: Request, *, test: bool) -> None:
+    enforce_demo_rate_limit(
+        service, request,
+        bucket="demo_model_test" if test else "demo_model_write",
+        limit=6 if test else 30,
+        window_seconds=60 if test else 3600,
+    )
 
 
 class ResourceFields(BaseModel):
@@ -103,11 +117,12 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             permission = "settings:write" if kind in {"policy", "defaults"} else f"{kind}:manage"
             tenant, _ = await access.require_workspace_permission(request, workspace_id, permission)
             return SkillScope("workspace", tenant)
-        permission = "models:use" if kind == "defaults" else f"{kind}:use"
+        demo_chat = _demo_personal_chat(service, scope_type, kind)
+        permission = "chat:use" if demo_chat else ("models:use" if kind == "defaults" else f"{kind}:use")
         tenant, user = await access.require_workspace_permission(request, workspace_id if kind == "defaults" else None, permission)
         if user.get("sso_workspace_id"):
             raise HTTPException(status_code=403, detail="Personal settings require a DeltaRAG account sign-in.")
-        if write and user["role"] == "viewer":
+        if write and user["role"] == "viewer" and not demo_chat:
             raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
         runtime = await load_effective_settings(service, tenant, user["user_id"])
         if not runtime.personal_allowed:
@@ -123,7 +138,10 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.post(prefix)
         async def create_resource(inputs: ResourceFields, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
-            reject_in_demo_mode(service, "Scoped model and MCP configuration")
+            if _demo_personal_chat(service, scope_type, kind):
+                _limit_demo_model_write(service, request, test=False)
+            else:
+                reject_in_demo_mode(service, "Scoped model and MCP configuration")
             scope = await owner(request, workspace_id, scope_type, kind, write=True)
             try:
                 fields = await _validated_fields(service, scope, kind, inputs, {})
@@ -137,7 +155,10 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
             request: Request, workspace_id: str | None, resource_id: str, if_match: str | None,
             inputs: ResourceFields | None,
         ) -> dict[str, Any]:
-            reject_in_demo_mode(service, "Scoped model and MCP configuration")
+            if _demo_personal_chat(service, scope_type, kind):
+                _limit_demo_model_write(service, request, test=False)
+            else:
+                reject_in_demo_mode(service, "Scoped model and MCP configuration")
             scope = await owner(request, workspace_id, scope_type, kind, write=True)
             store = ResourceStore(service, scope, kind)
             version = parse_skill_version(if_match, legacy=False)
@@ -172,7 +193,10 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.post(prefix + "/{resource_id}/test")
         async def test_resource(resource_id: str, request: Request, workspace_id: str | None = None) -> dict[str, Any]:
-            reject_in_demo_mode(service, "External model and MCP testing")
+            if _demo_personal_chat(service, scope_type, kind):
+                _limit_demo_model_write(service, request, test=True)
+            else:
+                reject_in_demo_mode(service, "External model and MCP testing")
             scope = await owner(request, workspace_id, scope_type, kind, write=True)
             store = ResourceStore(service, scope, kind)
             item = next((item for item in await store.list() if item["id"] == resource_id), None)
@@ -241,7 +265,10 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
         @router.put(prefix + "/defaults")
         async def set_defaults(defaults: ScopeDefaults, request: Request, workspace_id: str | None = None) -> ScopeDefaults:
-            reject_in_demo_mode(service, "Default resource configuration")
+            if _demo_personal_chat(service, scope_type, "defaults"):
+                _limit_demo_model_write(service, request, test=False)
+            else:
+                reject_in_demo_mode(service, "Default resource configuration")
             scope = await owner(request, workspace_id, scope_type, "defaults", write=True)
             tenant = (workspace_id or "") if scope_type != "platform" else ""
             user = scope.id.split(":", 1)[0] if scope_type == "personal" else ""
@@ -283,7 +310,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
         workspace_id = request.path_params.get("workspace_id")
         if workspace_id is not None:
             tenant, user = await access.require_workspace_permission(request, workspace_id, "chat:use")
-            actor = personal_skill_owner(user)
+            actor = personal_skill_owner(user, demo=service.cfg.demo.enabled)
         else:
             await access.require_settings_access(request)
             tenant, actor = "", ""

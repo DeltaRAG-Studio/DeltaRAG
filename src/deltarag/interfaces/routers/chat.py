@@ -33,7 +33,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get("/api/v1/chat/meta")
     async def chat_meta(request: Request) -> dict[str, Any]:
         _, tenant_id, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
-        owner = personal_skill_owner(user)
+        owner = personal_skill_owner(user, demo=svc.cfg.demo.enabled)
         runtime = await load_effective_settings(svc, tenant_id, owner)
         all_skills = await list_all_chat_skills(svc, tenant_id, owner, runtime)
         all_tools, dispatch = await list_all_chat_tools(svc, runtime)
@@ -152,7 +152,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             reject_in_demo_mode(svc, "Editing the pinned demo showcase conversation")
         tenant_id = await access.assert_conversation_access(request, conversation_id, required_permission="chat:use")
         _, _, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
-        runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user))
+        runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user, demo=svc.cfg.demo.enabled))
         if runtime.model("", "title") is None:
             raise HTTPException(status_code=409, detail="Title generation is disabled or the model is unavailable.")
         messages = await svc.storage.list_chat_messages(conversation_id)

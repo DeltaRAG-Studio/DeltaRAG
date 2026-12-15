@@ -38,7 +38,7 @@ export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   const isWorkspaceAdmin = isAdmin || effectiveRole === "admin";
   let tabs: SettingsTabSlug[];
   if (input.demoMode && !isAdmin) {
-    tabs = ["profile", "mcp", "api", "about"];
+    tabs = ["profile", "models", "mcp", "api", "about"];
   } else if (isAdmin) {
     tabs = [
       "profile",
@@ -67,7 +67,14 @@ export function allowedSettingsTabs(input: SettingsActor): SettingsTabSlug[] {
   return next;
 }
 
-/** Same allow / 403 / 404 split the settings page uses for a tab slug. */
+/** Prefer Models when the actor can open it, otherwise the first visible tab. */
+export function settingsLandingTab(input: SettingsActor): SettingsTabSlug {
+  const tabs = allowedSettingsTabs(input);
+  if (tabs.includes("models")) return "models";
+  return tabs[0] ?? "profile";
+}
+
+/** Classifies a settings slug. The page redirects other slugs to the landing tab. */
 export function settingsTabGate(
   tab: string | undefined,
   input: SettingsActor,

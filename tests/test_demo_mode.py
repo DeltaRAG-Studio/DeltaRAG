@@ -699,3 +699,64 @@ def test_sandbox_config_keeps_production_backend_on_postgres(tmp_path: Path) -> 
     assert Path(cfg.storage.cas_dir).parent / ".master.key" != (
         Path(sandbox.storage.sqlite_path).parent / ".master.key"
     )
+
+
+def test_demo_visitor_can_save_a_personal_chat_model(tmp_path: Path) -> None:
+    cfg = _make_demo_config(tmp_path, seed_50p=False)
+    cfg.demo.seed_benchmark = False
+    app = create_app(DeltaRAGService(cfg))
+
+    with TestClient(app) as client:
+        assert client.post("/api/v1/auth/demo-login").status_code == 200
+        created = client.post(
+            "/api/v1/me/settings/models",
+            json={
+                "name": "Demo chat",
+                "provider": "openai_compat",
+                "model": "gpt-4o-mini",
+                "url": "https://api.openai.com/v1",
+                "secret": "sk-demo",
+            },
+        )
+        assert created.status_code == 200, created.text
+        model_id = created.json()["id"]
+        listed = client.get("/api/v1/me/settings/models")
+        assert listed.status_code == 200
+        assert model_id in {item["id"] for item in listed.json()}
+        defaults = client.put(
+            "/api/v1/me/workspaces/default/settings/defaults",
+            json={"chat": model_id},
+        )
+        assert defaults.status_code == 200, defaults.text
+        assert defaults.json()["chat"] == model_id
+        meta = client.get("/api/v1/chat/meta")
+        assert meta.status_code == 200, meta.text
+        assert meta.json()["default_model"] == model_id
+
+        local = client.post(
+            "/api/v1/me/settings/models",
+            json={"name": "Local", "provider": "ollama", "model": "qwen", "url": "http://127.0.0.1:11434"},
+        )
+        assert local.status_code == 400
+        assert client.post("/api/v1/me/settings/mcp", json={"name": "Tools", "url": "https://mcp.example.test"}).status_code == 403
+        assert client.post(
+            "/api/v1/platform/settings/models",
+            json={"name": "Platform", "provider": "openai_compat", "model": "gpt-4o-mini", "url": "https://api.openai.com/v1"},
+        ).status_code == 403
+        assert client.put("/api/v1/system/settings", json={"llm": {"model": "gpt-4o-mini"}}).status_code == 403
+        for index in range(27):
+            extra = client.post(
+                "/api/v1/me/settings/models",
+                json={
+                    "name": f"Extra {index}",
+                    "provider": "openai_compat",
+                    "model": "gpt-4o-mini",
+                    "url": "https://api.openai.com/v1",
+                },
+            )
+            assert extra.status_code == 200, extra.text
+        limited = client.post(
+            "/api/v1/me/settings/models",
+            json={"name": "Too many", "provider": "openai_compat", "model": "gpt-4o-mini", "url": "https://api.openai.com/v1"},
+        )
+        assert limited.status_code == 429

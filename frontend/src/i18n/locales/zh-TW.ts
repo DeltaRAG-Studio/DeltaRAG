@@ -699,6 +699,7 @@ export const zhTW: Record<MessageKey, string> = {
   "demo.highlightMultimodal": "財報視覺圖表、三維時空圖譜與研究回放",
   "demo.highlightBench": "BEIR 協定即時評測報告（內建離線樣本）",
   "demo.resetNote": "重設週期 {hours} 小時",
+  "demo.chatModelReset": "示範中的對話模型設定會隨沙箱一起重設，週期為 {hours} 小時。",
   "demo.operatorSignIn": "管理員帳號登入",
   "demo.bannerBadge": "線上展示",
   "demo.bannerText": "唯讀沙盒 · 零 API 費用 Mock 多模態引擎 · 每 {hours}h 自動重設",

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-15
+
+### Added
+
+- Same-document writes take a database lease shared by every API process. Deadlines use the database clock, a lost lease is acquired again before the write fails, and waiting backs off instead of polling on a fixed interval. A PostgreSQL deployment can run more than one API worker. Git pushes for one collection still use a process-local lock. Lite SQLite remains one writer per database file.
+- Deployments can optionally sync the local checkout with GitHub `main`. `scripts/deploy.sh --auto-sync` fetches `origin/main` and merges it on the auto-update schedule. A dirty tree or a merge conflict is left unchanged, and a second run waits instead of merging at the same time. Combine `--auto-sync` with `--auto-update` to sync the repository and then refresh the image.
+
+### Changed
+
+- Settings opens on a tab the signed-in user can use and hides the rest, including in demo mode.
+- Demo visitors can save a personal chat model and choose it as their conversation default. Those settings live in the demo sandbox and are cleared by the existing sandbox reset. Members in a normal deployment keep their chat models in the deployment database.
+
+### Fixed
+
+- Named section references resolve against the unique outline of the queried snapshot. Explicit renumbering is followed inside the visible target snapshot and across adjacent bitemporal snapshots.
+- A checked switch keeps the accent color when the pointer hovers over it in dark mode.
+- `--demo-full` auto-upgrade backs up PostgreSQL with `pg_dump`. It no longer looks for a SQLite file the Full demo stack does not have. Auto-update status names release tags that were held back after three failed upgrades.
+- `demo_reset.sh` treats `DELTARAG_DEMO_SANDBOX_DIR` as the reset target even when `DELTARAG_DEMO_DATA_DIR` is also set, and keeps that sandbox's snapshot beside it.
+
 ## [0.3.4] - 2026-12-13
 
 ### Added
@@ -528,7 +547,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.1...v0.3.2

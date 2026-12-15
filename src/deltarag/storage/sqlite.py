@@ -37,6 +37,7 @@ from deltarag.storage.base import (
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.chat_previews import ChatPreviewStore
+from deltarag.storage.document_leases import DocumentLeaseStore
 from deltarag.storage.ingest_jobs import (
     TOC_CHUNK_DEPENDENCIES_RESOLVED,
     IngestCommit,
@@ -181,6 +182,7 @@ class SqliteStorage(StorageBackend):
         self._conn: aiosqlite.Connection | None = None
         self._write_lock = asyncio.Lock()
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=False)
+        self.document_leases = DocumentLeaseStore(self._ingest_connection, postgres=False)
         self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=False)
 
     @property

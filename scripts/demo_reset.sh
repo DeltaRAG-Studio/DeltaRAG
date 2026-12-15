@@ -12,8 +12,16 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="${DELTARAG_DEMO_COMPOSE:-$ROOT_DIR/docker-compose.demo.yml}"
-DATA_DIR="${DELTARAG_DEMO_DATA_DIR:-$ROOT_DIR/data/demo}"
-SNAPSHOT_DIR="${DELTARAG_DEMO_SNAPSHOT_DIR:-$ROOT_DIR/data/demo-snapshot}"
+# An explicit sandbox directory is the demo-full reset target. It wins over
+# DELTARAG_DEMO_DATA_DIR so a shell that already points at the plain demo
+# database cannot wipe that database by mistake.
+if [ -n "${DELTARAG_DEMO_SANDBOX_DIR:-}" ]; then
+  DATA_DIR="$DELTARAG_DEMO_SANDBOX_DIR"
+  SNAPSHOT_DIR="${DELTARAG_DEMO_SNAPSHOT_DIR:-${DATA_DIR}-snapshot}"
+else
+  DATA_DIR="${DELTARAG_DEMO_DATA_DIR:-$ROOT_DIR/data/demo}"
+  SNAPSHOT_DIR="${DELTARAG_DEMO_SNAPSHOT_DIR:-$ROOT_DIR/data/demo-snapshot}"
+fi
 HEALTH_URL="${DELTARAG_DEMO_HEALTH_URL:-http://127.0.0.1:${DELTARAG_APP_PORT:-8080}/api/v1/system/health}"
 MODE="${1:---reset}"
 
@@ -99,6 +107,9 @@ case "$MODE" in
     ;;
   --reset)
     reset_demo
+    ;;
+  --paths)
+    printf 'data=%s\nsnapshot=%s\ncompose=%s\n' "$DATA_DIR" "$SNAPSHOT_DIR" "$COMPOSE_FILE"
     ;;
   *)
     echo "Usage: $0 [--snapshot|--reset]" >&2

@@ -23,8 +23,13 @@ from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 logger = logging.getLogger(__name__)
 
 
-def personal_skill_owner(user: dict[str, Any] | None) -> str:
-    if user and not user.get("sso_workspace_id") and has_permission(user["effective_role"], "skills:use"):
+def personal_skill_owner(user: dict[str, Any] | None, *, demo: bool = False) -> str:
+    if not user or user.get("sso_workspace_id"):
+        return ""
+    role = user.get("effective_role") or user.get("role")
+    # Members already have skills:use. Demo visitors are viewers, so chat still
+    # needs their user id to load the personal model they saved in the sandbox.
+    if has_permission(role, "skills:use") or (demo and has_permission(role, "chat:use")):
         return user["user_id"]
     return ""
 

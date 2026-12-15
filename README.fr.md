@@ -129,7 +129,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
 ### Démarrer sur cette machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.4/deltarag-0.3.4-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.5/deltarag-0.3.5-py3-none-any.whl"
 deltarag
 ```
 
@@ -219,7 +219,7 @@ Ouvrez `http://127.0.0.1:5173/login`, créez le compte administrateur initial, p
 
 Le service `app` construit Studio et le sert sur la même origine que FastAPI. La pile par défaut est ParadeDB. Le profil `enterprise` ajoute Qdrant, Redis et RustFS. Ne lancez pas un second `deltarag-api` pendant que Compose sert déjà l'API.
 
-Dans la v0.3.2, le verrou d’écriture d’un même document est local au processus. Un déploiement PostgreSQL doit utiliser un worker API et un seul réplica ; le verrou distribué est prévu pour la v0.4.0. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. L’option MinerU délègue à Docling ou PyMuPDF.
+Le verrou d’écriture d’un même document est un bail en base. PostgreSQL peut exécuter plusieurs workers API. Les poussées Git d’une collection restent locales au processus et doivent viser un seul worker. SQLite Lite reste un seul écrivain par fichier de base. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. L’option MinerU délègue à Docling ou PyMuPDF.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

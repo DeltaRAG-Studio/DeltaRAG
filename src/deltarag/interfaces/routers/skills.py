@@ -52,7 +52,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.get("/api/v1/skills")
     async def list_skills(request: Request) -> dict[str, Any]:
         _, tenant_id, _, user = await access.resolve_tenant_context(request, required_permission="chat:use")
-        runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user))
+        runtime = await load_effective_settings(svc, tenant_id, personal_skill_owner(user, demo=svc.cfg.demo.enabled))
         items = await svc.skills.effective(tenant_id, runtime.user if runtime.personal_allowed else "")
         return list_payload([item for item in items if runtime.allowed("skills", item.id, item.scope_type)])
 

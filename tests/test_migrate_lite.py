@@ -59,6 +59,13 @@ def test_ingest_jobs_is_migrated() -> None:
     assert "ingest_jobs" not in module._SKIPPED_TABLES
 
 
+def test_document_write_leases_are_not_copied() -> None:
+    module = _load_module()
+    # A copied lease would keep the destination document locked until it expired.
+    assert "document_write_leases" in module._SKIPPED_TABLES
+    assert "document_write_leases" not in module._TABLES
+
+
 def test_migration_ledger_is_never_copied() -> None:
     module = _load_module()
     # PostgreSQL applies its own ledger through run_schema_migrations(); copying

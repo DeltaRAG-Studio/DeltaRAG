@@ -152,7 +152,7 @@ flowchart LR
 ### 在本机直接启动
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.4/deltarag-0.3.4-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.5/deltarag-0.3.5-py3-none-any.whl"
 deltarag
 ```
 
@@ -227,6 +227,9 @@ sh scripts/deploy.sh --lite-to-full --components postgres,redis
 
 # 开启后台自动更新（默认每 60 分钟探测 GitHub Release 并自动升级；安装前会请求用户确认）
 sh scripts/deploy.sh --auto-update
+# 可选：同一计划里拉取 origin/main 并合并到本地检出
+sh scripts/deploy.sh --auto-update --auto-sync
+sh scripts/deploy.sh --auto-sync
 sh scripts/deploy.sh --auto-update-status
 sh scripts/deploy.sh --auto-update-disable
 ```
@@ -273,7 +276,7 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 
 `app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。默认宿主机端口已避开常见端口冲突：Studio `:18080`、ParadeDB `:15432`、Qdrant `:16333`/`:16334`、Redis `:16379`、RustFS `:19000`/`:19001`、vLLM `:18001`–`:18003`、Ollama `:21434`。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
-v0.3.2 的同文档写锁在进程内。PostgreSQL 企业栈请以单个 API worker、单个副本运行；多副本分布式锁排在 v0.4.0。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
+同文档写入使用数据库租约，PostgreSQL 可以运行多个 API worker。同一集合的 Git 推送仍使用进程内锁，请把这些推送送到同一个 worker。Lite SQLite 仍建议每个数据库文件只跑一个写入进程。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
 
 ```bash
 # 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。

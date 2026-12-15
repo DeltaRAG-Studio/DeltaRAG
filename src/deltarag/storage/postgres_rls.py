@@ -19,7 +19,7 @@ _WORKSPACE_SKILLS = "custom_skills:workspace:"
 _PERSONAL_DEFAULTS = "settings:v1:personal:"
 
 DIRECT_TABLES = ("collections", "chat_conversations", "api_keys", "usage_events", "blob_acl")
-COLLECTION_TABLES = ("doc_lineages", "ingest_jobs")
+COLLECTION_TABLES = ("doc_lineages", "ingest_jobs", "document_write_leases")
 COLLECTION_LINEAGE_TABLES = (
     "chunks_active", "chunks_staged", "chunks_history", "chunk_lineage_edges",
     "cross_ref_edges", "toc_node_vectors", "embedding_jobs",

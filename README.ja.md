@@ -127,7 +127,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 ### このマシンで直接起動
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.4/deltarag-0.3.4-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.5/deltarag-0.3.5-py3-none-any.whl"
 deltarag
 ```
 
@@ -215,7 +215,7 @@ macOS、Linux、WSL では、`uv`、Node.js、`pnpm`、`curl` をインストー
 
 本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
-v0.3.2 の同一文書書き込みロックはプロセス内です。PostgreSQL の企業構成は API ワーカー 1 つ、レプリカ 1 つで運用してください。分散ロックは v0.4.0 の予定です。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
+同一文書の書き込みはデータベースのリースで共有されます。PostgreSQL では複数の API ワーカーを動かせます。同じコレクションへの Git push はプロセス内ロックのままなので、一つのワーカーに送ってください。Lite の SQLite はデータベースファイルごとに書き込みプロセスを一つにしてください。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'

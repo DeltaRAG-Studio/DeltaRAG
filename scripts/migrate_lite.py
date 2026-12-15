@@ -27,7 +27,12 @@ _TABLES = (
 # Tables that legitimately exist in a Lite database but must never be copied.
 # The migration ledger is owned by run_schema_migrations() on each backend, so
 # the PostgreSQL destination applies its own instead of inheriting SQLite rows.
-_SKIPPED_TABLES = frozenset({"sqlite_schema", "sqlite_temp_schema", "sqlite_sequence", "schema_migrations"})
+# document_write_leases is a live exclusion lease. Copying it would block writers
+# on the destination until the source token expired.
+_SKIPPED_TABLES = frozenset({
+    "sqlite_schema", "sqlite_temp_schema", "sqlite_sequence", "schema_migrations",
+    "document_write_leases",
+})
 _RENAMED = {
     ("conversation_shares", "tenant_ids"): "tenant_ids_json",
     ("api_keys", "scopes"): "scopes_json",

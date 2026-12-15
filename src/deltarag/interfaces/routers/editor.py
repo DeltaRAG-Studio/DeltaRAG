@@ -53,7 +53,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 svc,
                 action=req.action,
                 tenant_id=tenant_id,
-                runtime=await load_effective_settings(svc, tenant_id, personal_skill_owner(user)),
+                runtime=await load_effective_settings(svc, tenant_id, personal_skill_owner(user, demo=svc.cfg.demo.enabled)),
                 text=req.text,
                 instruction=req.instruction,
                 locale=req.locale,

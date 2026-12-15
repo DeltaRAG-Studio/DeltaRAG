@@ -58,6 +58,50 @@ def test_uploaded_editor_image_commits_as_visual_chunk_and_preserves_source(tmp_
         assert client.get(asset["url"], headers=headers).is_success
 
 
+def test_member_personal_chat_model_survives_a_new_process(tmp_path):
+    database = tmp_path / "studio.db"
+
+    def open_app():
+        return create_app(DeltaRAGService(config(tmp_path)))
+
+    with TestClient(open_app()) as client:
+        login(client, "owner")
+        registered = client.post("/api/v1/auth/register", json={
+            "email": "member@example.test", "password": "test-only-password", "username": "member",
+        })
+        assert registered.is_success, registered.text
+        user = registered.json()["user"]
+        assert user["role"] == "member"
+        workspace = user["tenant_id"]
+        headers = {"Authorization": f"Bearer {registered.json()['token']}"}
+        created = client.post("/api/v1/me/settings/models", headers=headers, json={
+            "name": "Member chat", "provider": "openai_compat", "model": "gpt-4o-mini",
+            "url": "https://api.openai.com/v1", "secret": "fixture-not-a-real-key",
+        })
+        assert created.is_success, created.text
+        model_id = created.json()["id"]
+        saved = client.put(
+            f"/api/v1/me/workspaces/{workspace}/settings/defaults", headers=headers, json={"chat": model_id},
+        )
+        assert saved.is_success, saved.text
+
+    assert database.is_file()
+    with TestClient(open_app()) as client:
+        logged = client.post("/api/v1/auth/login", json={
+            "email": "member@example.test", "password": "test-only-password",
+        })
+        assert logged.is_success, logged.text
+        headers = {"Authorization": f"Bearer {logged.json()['token']}"}
+        listed = client.get("/api/v1/me/settings/models", headers=headers)
+        assert listed.is_success, listed.text
+        assert model_id in {item["id"] for item in listed.json()}
+        defaults = client.get(f"/api/v1/me/workspaces/{logged.json()['user']['tenant_id']}/settings/defaults", headers=headers)
+        assert defaults.json()["chat"] == model_id
+        meta = client.get("/api/v1/chat/meta", headers=headers)
+        assert meta.is_success, meta.text
+        assert meta.json()["default_model"] == model_id
+
+
 def test_scoped_models_defaults_mcp_and_tool_policy(tmp_path):
     with TestClient(create_app(DeltaRAGService(config(tmp_path)))) as client:
         admin = login(client, "owner")

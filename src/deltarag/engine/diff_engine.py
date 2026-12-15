@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import random
 import re
 import time
 import uuid
 from collections import deque
-from contextlib import nullcontext
+from contextlib import asynccontextmanager, nullcontext, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -55,9 +56,11 @@ from deltarag.providers.base import BaseEmbedder, ModalInput
 from deltarag.storage.base import StorageBackend
 from deltarag.storage.bitemporal import ensure_utc, intersect_valid, partition_for_valid
 from deltarag.storage.cas import LocalCAS, purge_unreferenced_blob
+from deltarag.storage.document_leases import DOCUMENT_LEASE_SECONDS
 from deltarag.storage.ingest_jobs import IngestCommit, IngestLease
 from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
+logger = logging.getLogger(__name__)
 HUNGARIAN_MATCH_THRESHOLD = 0.72
 CONTAINMENT_THRESHOLD = 0.45
 SPLIT_MERGE_COVERAGE_THRESHOLD = 0.60
@@ -65,7 +68,14 @@ SPLIT_MERGE_MAX_SIBLING_JACCARD = 0.35
 SPLIT_MERGE_MIN_MEMBER_SHARE = 0.10
 SPLIT_MERGE_MIN_INTER_TOKENS = 2
 MAX_CONCURRENCY_RETRIES = 4
+_LEASE_WAIT_MIN_SECONDS = 0.05
+_LEASE_WAIT_MAX_SECONDS = 1.0
 _document_writes: WeakValueDictionary[tuple[int, str, str], asyncio.Lock] = WeakValueDictionary()
+
+
+def _require_document_lease(lost: asyncio.Event | None, external_id: str) -> None:
+    if lost is not None and lost.is_set():
+        raise ConcurrencyConflictError(f"Document write lease lost on '{external_id}'.")
 
 _TOK_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
 
@@ -932,27 +942,76 @@ class DeltaDiffEngine:
 
         key = (id(self.storage), collection.collection_id, external_id)
         lock = _document_writes.setdefault(key, asyncio.Lock())
+        attempt = 0
         async with lock:
-            for attempt in range(MAX_CONCURRENCY_RETRIES):
-                try:
-                    return await self._upsert_once(
-                        collection=collection,
-                        external_id=external_id,
-                        title=title,
-                        file_path=file_path,
-                        text_content=text_content,
-                        source_format=source_format,
-                        parsed_override=parsed_override,
-                        valid_from=valid_from,
-                        valid_to=valid_to,
-                        async_embed=async_embed,
-                        ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
-                    )
-                except ConcurrencyConflictError:
-                    if attempt + 1 == MAX_CONCURRENCY_RETRIES:
-                        raise
-                    await asyncio.sleep(0.015 * (attempt + 1))
+            while attempt < MAX_CONCURRENCY_RETRIES:
+                async with self._hold_document_write(collection.collection_id, external_id) as lost:
+                    while not lost.is_set():
+                        try:
+                            return await self._upsert_once(
+                                collection=collection,
+                                external_id=external_id,
+                                title=title,
+                                file_path=file_path,
+                                text_content=text_content,
+                                source_format=source_format,
+                                parsed_override=parsed_override,
+                                valid_from=valid_from,
+                                valid_to=valid_to,
+                                async_embed=async_embed,
+                                ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
+                                document_lease_lost=lost,
+                            )
+                        except ConcurrencyConflictError:
+                            if lost.is_set():
+                                break
+                            attempt += 1
+                            if attempt >= MAX_CONCURRENCY_RETRIES:
+                                raise
+                            await asyncio.sleep(0.015 * attempt)
+                attempt += 1
+                if attempt >= MAX_CONCURRENCY_RETRIES:
+                    raise ConcurrencyConflictError(f"Document write lease lost on '{external_id}'.")
         raise AssertionError("Ingest retry count must be positive.")
+
+    @asynccontextmanager
+    async def _hold_document_write(self, collection_id: str, external_id: str):
+        """Wait for the shared document lease, then keep it until this write finishes."""
+        token = None
+        delay = _LEASE_WAIT_MIN_SECONDS
+        while token is None:
+            token = await self.storage.claim_document_write(
+                collection_id, external_id, DOCUMENT_LEASE_SECONDS,
+            )
+            if token is None:
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, _LEASE_WAIT_MAX_SECONDS)
+        lost = asyncio.Event()
+
+        async def renew() -> None:
+            try:
+                while True:
+                    await asyncio.sleep(DOCUMENT_LEASE_SECONDS / 3)
+                    held = await self.storage.renew_document_write(
+                        collection_id, external_id, token, DOCUMENT_LEASE_SECONDS,
+                    )
+                    if not held:
+                        lost.set()
+                        return
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Document write lease renewal failed for %s", external_id)
+                lost.set()
+
+        beater = asyncio.create_task(renew())
+        try:
+            yield lost
+        finally:
+            beater.cancel()
+            with suppress(asyncio.CancelledError):
+                await beater
+            await self.storage.release_document_write(collection_id, external_id, token)
 
     async def _upsert_once(
         self,
@@ -968,6 +1027,7 @@ class DeltaDiffEngine:
         valid_to: datetime | None,
         async_embed: bool,
         ingest_commit: IngestCommit | None,
+        document_lease_lost: asyncio.Event | None = None,
     ) -> DiffReceipt:
         t_start = time.perf_counter()
         timings = StageTimings()
@@ -1039,6 +1099,7 @@ class DeltaDiffEngine:
             )
         else:
             raise ValueError("Either file_path, text_content, or parsed_override must be provided.")
+        _require_document_lease(document_lease_lost, external_id)
 
         if collection.formal_only:
             check_cover(parsed, text_content)
@@ -1172,6 +1233,7 @@ class DeltaDiffEngine:
         ]
 
         item_counts: list[int] = []
+        _require_document_lease(document_lease_lost, external_id)
         if miss_indices and not async_embed:
             # Deduplicate identical cache-miss items in the same commit
             unique_miss_keys: list[str] = []
@@ -1662,6 +1724,7 @@ class DeltaDiffEngine:
             ingest_commit.failed_chunks = sum(
                 chunk.embed_status == "FAILED" for chunk in version_snapshot_chunks
             )
+        _require_document_lease(document_lease_lost, external_id)
         lineage, committed_ver = await self.storage.commit_delta(
             collection_id=collection.collection_id,
             external_id=external_id,

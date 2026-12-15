@@ -307,6 +307,123 @@ def test_default_deploy_url_uses_published_port(tmp_path, docker_stub):
     assert "http://localhost:18080" in result.stdout
 
 
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.email=sync-test@example.com", "-c", "user.name=Sync Test", *args],
+        check=True, capture_output=True, text=True,
+    )
+
+
+def _sync_repos(tmp_path: Path) -> tuple[Path, Path]:
+    origin = tmp_path / "origin"
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "init", "-b", "main", str(origin)], check=True, capture_output=True, text=True)
+    (origin / "README").write_text("v1\n", encoding="utf-8")
+    _git(origin, "add", "README")
+    _git(origin, "commit", "-m", "v1")
+    subprocess.run(["git", "clone", str(origin), str(clone)], check=True, capture_output=True, text=True)
+    return origin, clone
+
+
+def test_auto_sync_fast_forwards_and_skips_a_dirty_tree(tmp_path):
+    origin, clone = _sync_repos(tmp_path)
+    (origin / "README").write_text("v2\n", encoding="utf-8")
+    _git(origin, "add", "README")
+    _git(origin, "commit", "-m", "v2")
+    env = {**os.environ, "DELTARAG_SYNC_ROOT": str(clone)}
+    data = tmp_path / "data"
+    result = _run("--auto-sync-once", "--data-dir", data, env=env)
+    assert "Fast-forwarded main to origin/main." in result.stdout
+    assert (clone / "README").read_text(encoding="utf-8") == "v2\n"
+
+    (clone / "README").write_text("local edit\n", encoding="utf-8")
+    (origin / "README").write_text("v3\n", encoding="utf-8")
+    _git(origin, "add", "README")
+    _git(origin, "commit", "-m", "v3")
+    skipped = _run("--auto-sync-once", "--data-dir", data, env=env)
+    assert "uncommitted changes" in skipped.stdout
+    assert (clone / "README").read_text(encoding="utf-8") == "local edit\n"
+
+
+def test_auto_sync_merges_divergence_and_aborts_conflicts(tmp_path):
+    origin, clone = _sync_repos(tmp_path)
+    (clone / "NOTES").write_text("local\n", encoding="utf-8")
+    _git(clone, "add", "NOTES")
+    _git(clone, "commit", "-m", "local note")
+    (origin / "EXTRA").write_text("remote\n", encoding="utf-8")
+    _git(origin, "add", "EXTRA")
+    _git(origin, "commit", "-m", "remote extra")
+    env = {**os.environ, "DELTARAG_SYNC_ROOT": str(clone)}
+    data = tmp_path / "data"
+    merged = _run("--auto-sync-once", "--data-dir", data, env=env)
+    assert "Merged origin/main into main." in merged.stdout
+    assert (clone / "EXTRA").read_text(encoding="utf-8") == "remote\n"
+    assert (clone / "NOTES").read_text(encoding="utf-8") == "local\n"
+
+    (clone / "README").write_text("local readme\n", encoding="utf-8")
+    _git(clone, "add", "README")
+    _git(clone, "commit", "-m", "local readme")
+    (origin / "README").write_text("remote readme\n", encoding="utf-8")
+    _git(origin, "add", "README")
+    _git(origin, "commit", "-m", "remote readme")
+    before = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+    conflicted = _run("--auto-sync-once", "--data-dir", data, env=env)
+    after = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+    assert "conflicted" in conflicted.stdout
+    assert after == before
+    assert (clone / "README").read_text(encoding="utf-8") == "local readme\n"
+    assert subprocess.run(
+        ["git", "-C", str(clone), "rev-parse", "-q", "--verify", "MERGE_HEAD"],
+        check=False, capture_output=True,
+    ).returncode != 0
+
+
+def test_demo_reset_sandbox_directory_wins_over_demo_data_dir(tmp_path):
+    env = os.environ.copy()
+    env.pop("DELTARAG_DEMO_SNAPSHOT_DIR", None)
+    env["DELTARAG_DEMO_DATA_DIR"] = str(tmp_path / "demo")
+    env["DELTARAG_DEMO_SANDBOX_DIR"] = str(tmp_path / "sandbox")
+    env["DELTARAG_DEMO_COMPOSE"] = str(tmp_path / "demo-full.yml")
+    result = subprocess.run(
+        ["bash", "scripts/demo_reset.sh", "--paths"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=True,
+    )
+    assert f"data={tmp_path / 'sandbox'}\n" in result.stdout
+    assert f"snapshot={tmp_path / 'sandbox'}-snapshot\n" in result.stdout
+    assert f"compose={tmp_path / 'demo-full.yml'}\n" in result.stdout
+
+    env.pop("DELTARAG_DEMO_SANDBOX_DIR")
+    plain = subprocess.run(
+        ["bash", "scripts/demo_reset.sh", "--paths"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=True,
+    )
+    assert f"data={tmp_path / 'demo'}\n" in plain.stdout
+    assert f"snapshot={ROOT / 'data' / 'demo-snapshot'}\n" in plain.stdout
+
+
+def test_auto_sync_plan_and_held_back_status(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / ".deployment-version").write_text("v0.3.3\n", encoding="utf-8")
+    (data / ".autoupdate-failed").write_text("v0.3.4 3\nv0.3.2 1\n", encoding="utf-8")
+    status = _run("--auto-update-status", "--data-dir", data)
+    assert "Current version: v0.3.3" in status.stdout
+    assert "Held back:" in status.stdout
+    assert "v0.3.4" in status.stdout
+    assert "v0.3.2" not in status.stdout.split("Held back:", 1)[1].splitlines()[0]
+
+    plan = _run("--auto-sync", "--plan", "--data-dir", data)
+    assert "action=auto-sync\n" in plan.stdout
+    assert "--auto-sync-once" in plan.stdout
+    assert "--auto-update-once" not in plan.stdout
+
+    both = _run("--auto-update", "--auto-sync", "--plan", "--data-dir", data)
+    command = both.stdout.split("command=", 1)[1]
+    assert "action=auto-update\n" in both.stdout
+    assert "--auto-sync-once" in command
+    assert "--auto-update-once" in command
+
+
 def test_compose_redis_password_is_encoded_in_runtime_configuration(monkeypatch):
     monkeypatch.setenv("DELTARAG_REDIS_URL", "redis://redis:6379/0")
     monkeypatch.setenv("DELTARAG_REDIS_PASSWORD", "test:fixture@pass")

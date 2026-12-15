@@ -699,6 +699,7 @@ export const fr: Record<MessageKey, string> = {
   "demo.highlightMultimodal": "Graphiques financiers, atlas espace-temps 3D et relecture de recherche",
   "demo.highlightBench": "Rapport de benchmark au protocole BEIR en direct (suite principale hors ligne)",
   "demo.resetNote": "Réinitialisation toutes les {hours} h",
+  "demo.chatModelReset": "Les réglages du modèle de conversation de cette démo sont réinitialisés avec le bac à sable toutes les {hours} heures.",
   "demo.operatorSignIn": "Connexion compte opérateur",
   "demo.bannerBadge": "DÉMO EN DIRECT",
   "demo.bannerText": "Bac à sable en lecture seule · Moteur multimodal Mock gratuit · Réinitialisation toutes les {hours} h",

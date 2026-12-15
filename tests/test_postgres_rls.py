@@ -24,7 +24,7 @@ _TENANT_TABLES = {
     "collections", "chat_conversations", "api_keys", "usage_events", "blob_acl", "doc_lineages",
     "doc_versions", "chunks_active", "chunks_staged", "chunks_history", "chunk_lineage_edges",
     "cross_ref_edges", "toc_node_vectors", "doc_version_chunks", "embedding_jobs", "ingest_jobs",
-    "chat_messages", "conversation_shares", "system_settings",
+    "chat_messages", "conversation_shares", "system_settings", "document_write_leases",
 }
 
 

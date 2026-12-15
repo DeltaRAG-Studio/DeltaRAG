@@ -699,6 +699,7 @@ export const es: Record<MessageKey, string> = {
   "demo.highlightMultimodal": "Gráficos financieros, atlas espacio-tiempo 3D y repetición de investigación",
   "demo.highlightBench": "Informe de benchmark con protocolo BEIR en vivo (suite núcleo sin conexión)",
   "demo.resetNote": "Intervalo de reinicio: {hours} h",
+  "demo.chatModelReset": "La configuración del modelo de chat en esta demo se restablece con el entorno de pruebas cada {hours} horas.",
   "demo.operatorSignIn": "Acceso de cuenta de operador",
   "demo.bannerBadge": "DEMO EN VIVO",
   "demo.bannerText": "Entorno de solo lectura · Motor multimodal Mock sin coste · Se restablece cada {hours} h",

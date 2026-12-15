@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatDocumentTitle } from "@/components/layout/PageTitleManager";
 import { headerScopeFor } from "@/components/layout/shellScope";
 import { translate } from "@/i18n";
-import { allowedSettingsTabs, canOpenPlatformUsers, settingsTabGate } from "./settingsAccess";
+import { allowedSettingsTabs, canOpenPlatformUsers, settingsLandingTab, settingsTabGate } from "./settingsAccess";
 import type { TenantView } from "@/api/types";
 import { canDeleteTenant, filterTenants } from "./tenantDirectory";
 
@@ -49,7 +49,16 @@ describe("platform users access", () => {
     expect(settingsTabGate("nope", open)).toBe("missing");
     expect(allowedSettingsTabs(bootstrap)).toContain("models");
     expect(allowedSettingsTabs(demo)).toContain("teams");
-    expect(allowedSettingsTabs({ initialized: true, demoMode: true, currentUser: { role: "viewer" } })).not.toContain("teams");
+    const demoViewer = { initialized: true, demoMode: true, currentUser: { role: "viewer" as const } };
+    const viewer = { initialized: true, demoMode: false, currentUser: { role: "viewer" as const } };
+    expect(allowedSettingsTabs(demoViewer)).not.toContain("teams");
+    expect(allowedSettingsTabs(demoViewer)).toContain("models");
+    expect(allowedSettingsTabs(viewer)).not.toContain("models");
+    expect(settingsLandingTab(demoViewer)).toBe("models");
+    expect(settingsLandingTab(viewer)).toBe("profile");
+    expect(settingsLandingTab(member)).toBe("models");
+    expect(translate("zh", "demo.chatModelReset", { hours: 6 })).toContain("6");
+    expect(translate("en", "demo.chatModelReset", { hours: 6 })).toContain("6");
   });
 
   it("names the global scope without borrowing a tenant", () => {

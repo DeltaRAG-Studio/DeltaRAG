@@ -219,7 +219,7 @@ export function App() {
                 <Route path="/benchmark" element={<BenchmarkPage />} />
                 <Route path="/tree/:lineageId" element={<TreeExplorerPage />} />
                 <Route path="/editor" element={<EditorPage />} />
-                <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
+                <Route path="/settings" element={<SettingsMcpPage />} />
                 <Route path="/settings/:tab" element={<SettingsMcpPage />} />
               </Route>
               <Route path="/401" element={<ErrorPage status={401} />} />

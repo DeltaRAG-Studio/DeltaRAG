@@ -10,6 +10,7 @@
 #   ./scripts/deploy.sh --upgrade           # upgrade in place to latest GHCR image
 #   ./scripts/deploy.sh --upgrade --version latest
 #   ./scripts/deploy.sh --auto-update       # poll GitHub Releases every 60 min and auto-upgrade
+#   ./scripts/deploy.sh --auto-sync         # optionally fetch origin/main and merge it locally
 #   ./scripts/deploy.sh --port 9090
 #   ./scripts/deploy.sh --stop
 #   ./scripts/deploy.sh --status
@@ -19,6 +20,7 @@
 set -eu
 
 REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+SYNC_ROOT="${DELTARAG_SYNC_ROOT:-$REPO_ROOT}"
 cd "$REPO_ROOT"
 . "$REPO_ROOT/scripts/deploy_ops.sh"
 . "$REPO_ROOT/scripts/deploy_wizard.sh"
@@ -47,6 +49,7 @@ PLAN=0
 INTERVAL=60
 SCHEDULER="auto"
 ASSUME_YES=0
+AUTO_SYNC=0
 RELEASE_REPO="${DELTARAG_RELEASE_REPO:-DeltaRAG-Studio/DeltaRAG}"
 RELEASE_API_URL="${DELTARAG_RELEASE_API_URL:-}"
 DOCLING_SERVE_IMAGE="ghcr.io/docling-project/docling-serve:v1.41.0"
@@ -75,10 +78,13 @@ DeltaRAG launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
   --lite-to-full         preserve Lite data and add selected Full services
   --components <csv>     with --full or --lite-to-full: postgres,qdrant,rustfs,redis,vllm,ollama,docling
   --auto-update          install persistent background auto-update (polls GitHub Releases every 60 min)
-  --auto-update-disable  stop and remove the background auto-update schedule for this deployment
+  --auto-update-disable  stop and remove the background schedule, including repository sync
+  --auto-sync-disable    same as --auto-update-disable
   --auto-update-status   show auto-update scheduler status, current version, and recent log lines
   --auto-update-once     run a single release check and upgrade if a newer GitHub Release exists
-  --interval <minutes>   polling interval for --auto-update (default: 60)
+  --auto-sync            also install a schedule that fetches origin/main and merges it into this checkout
+  --auto-sync-once       fetch origin/main once and merge it; leave a dirty tree or a conflict unchanged
+  --interval <minutes>   polling interval for --auto-update and --auto-sync (default: 60)
   --scheduler <kind>     scheduler backend for --auto-update: auto | systemd | launchd | cron
   -y, --yes              confirm auto-update setup or --uninstall --purge-data
   --plan                 print the resulting deployment or auto-update plan without changing it
@@ -114,9 +120,11 @@ while [ $# -gt 0 ]; do
     --lite-to-full) TRANSITION=1 ;;
     --components) shift; COMPONENTS="${1:?--components needs a list}" ;;
     --auto-update) ACTION="auto-update-enable" ;;
-    --auto-update-disable) ACTION="auto-update-disable" ;;
+    --auto-update-disable|--auto-sync-disable) ACTION="auto-update-disable" ;;
     --auto-update-status) ACTION="auto-update-status" ;;
     --auto-update-once) ACTION="auto-update-once" ;;
+    --auto-sync) AUTO_SYNC=1; if [ "$ACTION" = up ]; then ACTION="auto-sync-enable"; fi ;;
+    --auto-sync-once) AUTO_SYNC=1; if [ "$ACTION" = up ]; then ACTION="auto-sync-once"; fi ;;
     --interval) shift; INTERVAL="${1:?--interval needs minutes}" ;;
     --scheduler) shift; SCHEDULER="${1:?--scheduler needs auto|systemd|launchd|cron}" ;;
     -y|--yes) ASSUME_YES=1 ;;
@@ -431,7 +439,14 @@ build_tick_command() {
   fi
   if [ "$PROFILE" = vllm ]; then cmd="$cmd --vllm"; fi
   if [ "$OLLAMA" -eq 1 ]; then cmd="$cmd --ollama"; fi
-  cmd="$cmd --port $(shell_quote "$PORT") --bind $(shell_quote "$BIND_HOST") --data-dir $(shell_quote "$DATA_DIR_ABS") --auto-update-once"
+  cmd="$cmd --port $(shell_quote "$PORT") --bind $(shell_quote "$BIND_HOST") --data-dir $(shell_quote "$DATA_DIR_ABS")"
+  if [ "$AUTO_SYNC" -eq 1 ]; then
+    cmd="$cmd --auto-sync-once"
+  fi
+  case "$ACTION" in
+    auto-sync-enable|auto-sync-once) ;;
+    *) cmd="$cmd --auto-update-once" ;;
+  esac
   printf '%s\n' "$cmd"
 }
 
@@ -571,17 +586,29 @@ confirm_background_install() {
   chosen="$1"
   target=$(scheduler_target_path "$chosen")
   tick_cmd=$(build_tick_command)
+  if [ "$ACTION" = auto-sync-enable ]; then
+    setup_title="DeltaRAG Repository Sync Setup"
+    setup_source="origin/main in $SYNC_ROOT"
+    setup_body="This will register a recurring background task that fetches origin/main and merges it into the local checkout. A dirty tree or a merge conflict is left unchanged."
+  elif [ "$AUTO_SYNC" -eq 1 ]; then
+    setup_title="DeltaRAG Auto-Update Setup"
+    setup_source="${RELEASE_API_URL:-https://github.com/$RELEASE_REPO/releases/latest} and origin/main"
+    setup_body="This will register a recurring background task that merges origin/main into the local checkout, then pulls new DeltaRAG GitHub Releases and restarts the app container."
+  else
+    setup_title="DeltaRAG Auto-Update Setup"
+    setup_source="${RELEASE_API_URL:-https://github.com/$RELEASE_REPO/releases/latest}"
+    setup_body="This will register a recurring background task on your host that automatically pulls new DeltaRAG GitHub Releases and restarts the app container when updates appear."
+  fi
   cat <<EOF
-DeltaRAG Auto-Update Setup
+$setup_title
   Mode:       $MODE (data: $DATA_DIR_ABS)
   Scheduler:  $chosen ($target)
   Schedule:   every $INTERVAL minute(s), persists across reboots/login
-  Source:     ${RELEASE_API_URL:-https://github.com/$RELEASE_REPO/releases/latest}
+  Source:     $setup_source
   Command:    $tick_cmd
   Log file:   $AUTOUPDATE_LOG
 
-This will register a recurring background task on your host that automatically
-pulls new DeltaRAG GitHub Releases and restarts the app container when updates appear.
+$setup_body
 EOF
   if [ "$ASSUME_YES" -eq 1 ]; then
     return 0
@@ -590,7 +617,11 @@ EOF
     echo "Refusing to register a background task without interactive confirmation. Re-run in a terminal or pass --yes." >&2
     exit 2
   fi
-  printf 'Allow DeltaRAG to install this background auto-update task? [y/N]: '
+  if [ "$ACTION" = auto-sync-enable ]; then
+    printf 'Allow DeltaRAG to install this background repository sync task? [y/N]: '
+  else
+    printf 'Allow DeltaRAG to install this background auto-update task? [y/N]: '
+  fi
   read -r answer || answer=""
   case "$answer" in
     y|Y|yes|YES) return 0 ;;
@@ -726,6 +757,15 @@ auto_update_status() {
   echo "Auto-update status ($AUTOUPDATE_SLUG)"
   echo "  Mode:            $MODE (data: $DATA_DIR_ABS)"
   echo "  Current version: $cur_ver"
+  if [ -f "$FAILED_TAGS" ]; then
+    held=$(awk '$2 >= 3 && !seen[$1]++ { printf "%s ", $1 }' "$FAILED_TAGS")
+    if [ -n "$held" ]; then
+      echo "  Held back:       ${held% } after three failed upgrades. Remove $FAILED_TAGS to retry."
+    fi
+  fi
+  if [ -f "$AUTOUPDATE_RUNNER" ] && grep -q -- '--auto-sync-once' "$AUTOUPDATE_RUNNER"; then
+    echo "  Repository sync: enabled (origin/main)"
+  fi
   echo "  Detected host:   $OS_NAME (default scheduler: $chosen)"
   installed=0
   if [ -f "$LAUNCHD_PLIST" ]; then
@@ -783,25 +823,36 @@ release_tag_is_newer() {
   return 1
 }
 
-auto_update_once() {
+# One non-blocking lock covers repository sync and image upgrade. The same
+# process may enter twice (sync, then upgrade). A live lock from another
+# process means this tick should leave the checkout and the containers alone.
+acquire_autoupdate_lock() {
+  AUTOUPDATE_LOCK_PID=""
   mkdir -p "$DATA_DIR_ABS"
-  # Acquire non-blocking atomic lock with stale-PID recovery
-  if ! mkdir "$AUTOUPDATE_LOCK" 2>/dev/null; then
-    if [ -f "$AUTOUPDATE_LOCK/pid" ]; then
-      lock_pid=$(cat "$AUTOUPDATE_LOCK/pid" 2>/dev/null || true)
-      if [ -n "$lock_pid" ] && ! kill -0 "$lock_pid" 2>/dev/null; then
-        rm -rf "$AUTOUPDATE_LOCK"
-        mkdir "$AUTOUPDATE_LOCK" 2>/dev/null || exit 0
-      else
-        autoupdate_log "Another auto-update run (pid=${lock_pid:-unknown}) is already in progress; skipping."
-        exit 0
-      fi
-    else
-      exit 0
-    fi
+  if mkdir "$AUTOUPDATE_LOCK" 2>/dev/null; then
+    printf '%s\n' "$$" > "$AUTOUPDATE_LOCK/pid"
+    trap 'rm -rf "$AUTOUPDATE_LOCK"' EXIT INT TERM
+    return 0
   fi
-  printf '%s\n' "$$" > "$AUTOUPDATE_LOCK/pid"
-  trap 'rm -rf "$AUTOUPDATE_LOCK"' EXIT INT TERM
+  AUTOUPDATE_LOCK_PID=$(cat "$AUTOUPDATE_LOCK/pid" 2>/dev/null || true)
+  if [ -n "$AUTOUPDATE_LOCK_PID" ] && [ "$AUTOUPDATE_LOCK_PID" = "$$" ]; then
+    return 0
+  fi
+  if [ -z "$AUTOUPDATE_LOCK_PID" ] || ! kill -0 "$AUTOUPDATE_LOCK_PID" 2>/dev/null; then
+    rm -rf "$AUTOUPDATE_LOCK"
+    mkdir "$AUTOUPDATE_LOCK" 2>/dev/null || return 1
+    printf '%s\n' "$$" > "$AUTOUPDATE_LOCK/pid"
+    trap 'rm -rf "$AUTOUPDATE_LOCK"' EXIT INT TERM
+    return 0
+  fi
+  return 1
+}
+
+auto_update_once() {
+  if ! acquire_autoupdate_lock; then
+    autoupdate_log "Another auto-update run (pid=${AUTOUPDATE_LOCK_PID:-unknown}) is already in progress; skipping."
+    exit 0
+  fi
 
   latest_tag=$(fetch_latest_release_tag || true)
   if [ -z "$latest_tag" ]; then
@@ -838,6 +889,52 @@ auto_update_once() {
   ACTION="up"
 }
 
+auto_sync_once() {
+  sync_root="$SYNC_ROOT"
+  if ! git -C "$sync_root" rev-parse --git-dir >/dev/null 2>&1; then
+    autoupdate_log "Repository sync skipped: $sync_root is not a git checkout."
+    return 0
+  fi
+  sync_branch=$(git -C "$sync_root" rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)
+  if [ "$sync_branch" = HEAD ]; then
+    autoupdate_log "Repository sync skipped: detached HEAD in $sync_root."
+    return 0
+  fi
+  if ! acquire_autoupdate_lock; then
+    autoupdate_log "Repository sync skipped: another deployment task (pid=${AUTOUPDATE_LOCK_PID:-unknown}) is already running."
+    return 0
+  fi
+  sync_dirty=$(git -C "$sync_root" status --porcelain 2>/dev/null || true)
+  if [ -n "$sync_dirty" ]; then
+    autoupdate_log "Repository sync skipped: $sync_root has uncommitted changes."
+    return 0
+  fi
+  if ! git -C "$sync_root" remote get-url origin >/dev/null 2>&1; then
+    autoupdate_log "Repository sync skipped: no origin remote in $sync_root."
+    return 0
+  fi
+  # BatchMode and a closed prompt keep a missing credential from stalling the scheduler.
+  if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" git -C "$sync_root" fetch --quiet origin main; then
+    autoupdate_log "Repository sync skipped: could not fetch origin/main."
+    return 0
+  fi
+  if git -C "$sync_root" merge-base --is-ancestor origin/main HEAD; then
+    autoupdate_log "Repository already includes origin/main ($sync_branch)."
+    return 0
+  fi
+  if git -C "$sync_root" -c merge.ff=true merge --ff-only origin/main >/dev/null 2>&1; then
+    autoupdate_log "Fast-forwarded $sync_branch to origin/main."
+    return 0
+  fi
+  if git -C "$sync_root" -c merge.ff=true -c user.name='DeltaRAG sync' -c user.email='sync@deltarag.local' merge --no-edit origin/main >/dev/null 2>&1; then
+    autoupdate_log "Merged origin/main into $sync_branch."
+    return 0
+  fi
+  git -C "$sync_root" merge --abort >/dev/null 2>&1 || true
+  autoupdate_log "Repository sync left $sync_branch unchanged: merge with origin/main conflicted."
+  return 0
+}
+
 # --- Handle planning & auto-update management actions before Docker checks ---
 
 if [ "$WIZARD" -eq 1 ]; then
@@ -847,10 +944,13 @@ fi
 
 if [ "$PLAN" -eq 1 ]; then
   case "$ACTION" in
-    auto-update-enable)
+    auto-update-enable|auto-sync-enable)
       chosen=$(detect_scheduler)
-      printf 'action=auto-update\nmode=%s\ndata=%s\ninterval=%sm\nscheduler=%s\ntarget=%s\ncommand=%s\n' \
-        "$MODE" "$DATA_DIR_ABS" "$INTERVAL" "$chosen" "$(scheduler_target_path "$chosen")" "$(build_tick_command)"
+      printf 'action=%s\nmode=%s\ndata=%s\ninterval=%sm\nscheduler=%s\ntarget=%s\ncommand=%s\n' \
+        "${ACTION%-enable}" "$MODE" "$DATA_DIR_ABS" "$INTERVAL" "$chosen" "$(scheduler_target_path "$chosen")" "$(build_tick_command)"
+      ;;
+    auto-sync-once)
+      printf 'action=auto-sync-once\nmode=%s\ndata=%s\nroot=%s\n' "$MODE" "$DATA_DIR_ABS" "$SYNC_ROOT"
       ;;
     auto-update-once)
       printf 'action=auto-update-once\nmode=%s\ndata=%s\nrepo=%s\n' "$MODE" "$DATA_DIR_ABS" "$RELEASE_REPO"
@@ -879,10 +979,14 @@ case "$ACTION" in
     uninstall_systemd
     uninstall_cron
     rm -f "$AUTOUPDATE_RUNNER"
-    echo "Auto-update disabled and removed for $AUTOUPDATE_SLUG."
+    echo "Background schedule disabled and removed for $AUTOUPDATE_SLUG."
     exit 0
     ;;
-  auto-update-enable)
+  auto-sync-once)
+    auto_sync_once
+    exit 0
+    ;;
+  auto-sync-enable|auto-update-enable)
     chosen=$(detect_scheduler)
     if [ "$chosen" = "windows-powershell" ]; then
       echo "On Windows, install native Task Scheduler auto-update via PowerShell:" >&2
@@ -903,6 +1007,9 @@ case "$ACTION" in
     exit 0
     ;;
   auto-update-once)
+    if [ "$AUTO_SYNC" -eq 1 ]; then
+      auto_sync_once
+    fi
     auto_update_once
     ;;
 esac
@@ -1103,7 +1210,7 @@ case "$ACTION" in
       echo "Capture a clean snapshot for scheduled resets with: DELTARAG_APP_PORT=$PORT ./scripts/demo_reset.sh --snapshot"
     elif [ "$MODE" = demo-full ]; then
       echo "Online Demo Mode enabled on the Full stack (production on PostgreSQL/Qdrant/RustFS/Redis, sandbox on SQLite + Mock)."
-      echo "Reset only the sandbox with: DELTARAG_DEMO_SANDBOX_DIR=$DATA_DIR_ABS/demo-sandbox ./scripts/demo_reset.sh --reset"
+      echo "Reset only the sandbox with: DELTARAG_DEMO_COMPOSE=$REPO_ROOT/docker-compose.demo-full.yml DELTARAG_DEMO_SANDBOX_DIR=$DATA_DIR_ABS/demo-sandbox ./scripts/demo_reset.sh --reset"
     elif [ -s "$DEPLOY_ENV" ]; then
       echo "For first-run registration, find DELTARAG_BOOTSTRAP_TOKEN in $DEPLOY_ENV."
     elif [ -s "$DATA_DIR/.bootstrap-token" ]; then

@@ -36,6 +36,7 @@ from deltarag.storage.base import (
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
 from deltarag.storage.chat_previews import ChatPreviewStore
+from deltarag.storage.document_leases import DocumentLeaseStore
 from deltarag.storage.ingest_jobs import (
     TOC_CHUNK_DEPENDENCIES_RESOLVED,
     IngestCommit,
@@ -103,6 +104,7 @@ class PostgresStorage(StorageBackend):
         self._pool: AsyncConnectionPool | None = None
         self.qdrant = QdrantProjection(qdrant_cfg) if qdrant_cfg else None
         self.ingest_jobs = IngestJobStore(self._ingest_connection, postgres=True)
+        self.document_leases = DocumentLeaseStore(self._ingest_connection, postgres=True)
         self.chat_previews = ChatPreviewStore(self._ingest_connection, postgres=True)
 
     @property

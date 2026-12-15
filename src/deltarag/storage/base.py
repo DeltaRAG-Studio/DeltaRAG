@@ -76,6 +76,7 @@ def compute_collection_reuse_stats(
     return None, 0, 0, "none"
 
 from deltarag.storage.chat_previews import ChatPreviewStore
+from deltarag.storage.document_leases import DOCUMENT_LEASE_SECONDS, DocumentLeaseStore
 from deltarag.storage.ingest_jobs import IngestCommit, IngestJobStore, IngestLease
 
 
@@ -84,6 +85,7 @@ class StorageBackend(ABC):
 
     backend_name: str
     ingest_jobs: IngestJobStore
+    document_leases: DocumentLeaseStore
     chat_previews: ChatPreviewStore
 
     @abstractmethod
@@ -114,6 +116,20 @@ class StorageBackend(ABC):
 
     async def requeue_stale_ingest_jobs(self) -> int:
         return await self.ingest_jobs.requeue_stale_ingest_jobs()
+
+    async def claim_document_write(
+        self, collection_id: str, external_id: str, lease_seconds: float = DOCUMENT_LEASE_SECONDS,
+    ) -> str | None:
+        return await self.document_leases.claim(collection_id, external_id, lease_seconds)
+
+    async def renew_document_write(
+        self, collection_id: str, external_id: str, token: str,
+        lease_seconds: float = DOCUMENT_LEASE_SECONDS,
+    ) -> bool:
+        return await self.document_leases.renew(collection_id, external_id, token, lease_seconds)
+
+    async def release_document_write(self, collection_id: str, external_id: str, token: str) -> None:
+        await self.document_leases.release(collection_id, external_id, token)
 
     # --- Collections ---
 

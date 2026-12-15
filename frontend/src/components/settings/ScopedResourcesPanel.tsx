@@ -62,19 +62,20 @@ export function ScopedResourcesPanel({
 }) {
   const { t, locale } = useI18n();
   const zh = locale === "zh";
-  const { currentUser, activeTenant } = useAuthStore();
+  const { currentUser, activeTenant, demoMode, demoInfo } = useAuthStore();
   const [selected, setSelected] = useState<ResourceScope | "">("");
   const [pendingScope, setPendingScope] = useState<ResourceScope | null>(null);
   const [subTab, setSubTab] = useState<PanelSubTab>("resources");
   const [preferencesDirty, setPreferencesDirty] = useState(false);
 
   const role = currentUser?.effective_role ?? currentUser?.role;
+  const personalScope = role === "admin" || role === "member" || (demoMode && kind === "models");
   const choices: { value: ResourceScope; label: string }[] = [
     ...(currentUser?.role === "admin" ? [{ value: "platform" as const, label: t("skills.scopePlatform") }] : []),
     ...(role === "admin" && activeTenant
       ? [{ value: "workspace" as const, label: t("skills.scopeWorkspace", { name: activeTenant.name }) }]
       : []),
-    ...(role === "admin" || role === "member" ? [{ value: "personal" as const, label: t("skills.scopePersonal") }] : []),
+    ...(personalScope ? [{ value: "personal" as const, label: t("skills.scopePersonal") }] : []),
   ];
   const scope = (choices.find((item) => item.value === selected)?.value ?? choices[0]?.value) as ResourceScope | undefined;
   if (!currentUser || !activeTenant || !scope) return null;
@@ -122,10 +123,19 @@ export function ScopedResourcesPanel({
             {t(kind === "models" ? "scopes.models" : "scopes.mcp")}
           </h2>
           <p className="mt-0.5 text-xs text-fg-muted">
-            {zh
-              ? "按「平台 → 工作区 → 个人」层级配置覆盖与策略，下级作用域优先生效。"
-              : "Configure overrides by scope (Platform → Workspace → Personal). Narrower scopes take precedence."}
+            {choices.length === 1 && scope === "personal"
+              ? (zh
+                ? "这里只保存你自己的对话模型。"
+                : "These settings apply only to your own chat model.")
+              : (zh
+                ? "按「平台 → 工作区 → 个人」层级配置覆盖与策略，下级作用域优先生效。"
+                : "Configure overrides by scope (Platform → Workspace → Personal). Narrower scopes take precedence.")}
           </p>
+          {demoMode && kind === "models" && (
+            <p className="mt-1 text-xs text-fg-muted">
+              {t("demo.chatModelReset", { hours: demoInfo?.reset_interval_hours ?? 6 })}
+            </p>
+          )}
         </div>
 
         {/* Smooth Sliding Scope Switcher */}

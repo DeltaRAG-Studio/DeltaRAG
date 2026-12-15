@@ -71,6 +71,15 @@ CREATE POLICY deltarag_rls_tenant ON ingest_jobs AS RESTRICTIVE
     USING (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM collections c WHERE c.collection_id = ingest_jobs.collection_id))))
     WITH CHECK (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM collections c WHERE c.collection_id = ingest_jobs.collection_id))));
 
+ALTER TABLE document_write_leases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_write_leases FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS deltarag_rls_access ON document_write_leases;
+DROP POLICY IF EXISTS deltarag_rls_tenant ON document_write_leases;
+CREATE POLICY deltarag_rls_access ON document_write_leases USING (true) WITH CHECK (true);
+CREATE POLICY deltarag_rls_tenant ON document_write_leases AS RESTRICTIVE
+    USING (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM collections c WHERE c.collection_id = document_write_leases.collection_id))))
+    WITH CHECK (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM collections c WHERE c.collection_id = document_write_leases.collection_id))));
+
 ALTER TABLE chunks_active ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunks_active FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS deltarag_rls_access ON chunks_active;

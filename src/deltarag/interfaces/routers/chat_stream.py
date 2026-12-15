@@ -104,7 +104,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     )
 
         svc.stream_broker.require_idle(conversation_id)
-        skill_owner = personal_skill_owner(user)
+        skill_owner = personal_skill_owner(user, demo=svc.cfg.demo.enabled)
         if model and (await load_effective_settings(svc, active_tid, skill_owner)).model(model) is None:
             raise HTTPException(status_code=403, detail="This model is unavailable in the current scope.")
 

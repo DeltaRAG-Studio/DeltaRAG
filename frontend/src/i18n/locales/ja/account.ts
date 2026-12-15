@@ -41,6 +41,7 @@ export const jaAccount = {
   "demo.highlightMultimodal": "財務チャート、3D 時空地図、研究の再生",
   "demo.highlightBench": "ライブの BEIR 手順によるベンチマーク報告（オフラインのコアスイート）",
   "demo.resetNote": "リセット間隔：{hours} 時間",
+  "demo.chatModelReset": "デモの対話モデル設定はサンドボックスとともに {hours} 時間ごとにリセットされます。",
   "demo.operatorSignIn": "運用者アカウントでログイン",
   "demo.bannerBadge": "ライブデモ",
   "demo.bannerText": "読み取り専用サンドボックス · 費用ゼロの Mock マルチモーダルエンジン · {hours} 時間ごとにリセット",

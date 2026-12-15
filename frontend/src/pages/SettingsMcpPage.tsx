@@ -56,7 +56,7 @@ import { RbacTab } from "@/components/settings/RbacTab";
 import {
   allowedSettingsTabs,
   isValidSettingsTab,
-  settingsTabGate,
+  settingsLandingTab,
   type SettingsTabSlug,
 } from "@/components/settings/settingsAccess";
 import { RoleConfigSection } from "@/components/settings/RoleConfigSection";
@@ -85,7 +85,6 @@ import {
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
-import { ErrorPage } from "@/pages/ErrorPage";
 import { SettingsSkeleton } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -98,23 +97,20 @@ export function SettingsMcpPage() {
 
   const isAdmin = !rbacInitialized || currentUser?.role === "admin";
 
-  const allowedTabs = useMemo(
-    () => allowedSettingsTabs({ initialized: rbacInitialized, demoMode, currentUser }),
+  const settingsActor = useMemo(
+    () => ({ initialized: rbacInitialized, demoMode, currentUser }),
     [rbacInitialized, demoMode, currentUser],
   );
-
-  const fallbackTab = isAdmin ? "models" : "profile";
-  const gate = settingsTabGate(tab, { initialized: rbacInitialized, demoMode, currentUser });
-  const tabIsForbidden = gate === "forbidden";
-  const tabIsNotFound = gate === "missing";
+  const allowedTabs = useMemo(() => allowedSettingsTabs(settingsActor), [settingsActor]);
+  const landingTab = settingsLandingTab(settingsActor);
   const activeTab: SettingsTabSlug =
-    gate === "allow" && isValidSettingsTab(tab) ? tab : fallbackTab;
+    isValidSettingsTab(tab) && allowedTabs.includes(tab) ? tab : landingTab;
 
   useEffect(() => {
-    if (!tab) {
-      navigate(`/settings/${fallbackTab}`, { replace: true });
+    if (tab !== activeTab) {
+      navigate(`/settings/${activeTab}`, { replace: true });
     }
-  }, [tab, fallbackTab, navigate]);
+  }, [tab, activeTab, navigate]);
 
   const handleTabChange = (nextTab: string) => {
     if (isValidSettingsTab(nextTab) && allowedTabs.includes(nextTab)) {
@@ -454,20 +450,6 @@ export function SettingsMcpPage() {
           ? "openai_compat"
           : draft.embedding.provider === "mock" ? "mock" : null
     : null;
-
-  if (tabIsForbidden) {
-    return (
-      <ErrorPage
-        status={403}
-        compact
-        detail={t("error.adminRequiredDetail")}
-      />
-    );
-  }
-
-  if (tabIsNotFound) {
-    return <ErrorPage status={404} compact />;
-  }
 
   if (settingsError && settingsError.message.toLowerCase().includes("admin token")) {
     return (

@@ -258,6 +258,8 @@ async def _seed_workspace(storage, tenant):
                 ("usage_events(event_id,tenant_id,source)", "%s,%s,'test'", (tenant, tenant)),
                 ("blob_acl(blob_uri,resource_kind,resource_id,tenant_id)", "%s,'test',%s,%s", (tenant,) * 3),
                 ("system_settings(key)", "%s", (f"settings:v1:workspace:{tenant}:policy",)),
+                ("document_write_leases(collection_id,external_id,token,lease_until)",
+                 "%s,%s,%s,now()", (cid, tenant, tenant)),
             )
             for columns, values, params in statements:
                 await conn.execute(f"INSERT INTO {columns} VALUES ({values})", params)

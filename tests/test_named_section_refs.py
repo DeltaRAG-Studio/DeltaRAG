@@ -1,12 +1,13 @@
 """Explicit section references should not jump to a same-numbered local decoy."""
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 import pytest
 import test_storage_contract
 
 from deltarag.engine.historical_refs import NamedSection
-from deltarag.engine.section_renumbering import named_section_chunks
+from deltarag.engine.section_renumbering import MAX_FACTS, SectionHistory, named_section_chunks
 from deltarag.models import ChunkRecord
 from deltarag.parsers.docling_parser import extract_zero_llm_cross_refs
 
@@ -307,3 +308,144 @@ def test_only_missing_numbers_can_follow_a_unique_visible_note():
     assert not named_section_chunks(
         target, [evidence.model_copy(update={"needs_visual_verification": True})]
     )
+
+
+async def test_multiple_renumbers_are_bound_to_both_clocks(storage_service, monkeypatch):
+    svc = storage_service
+    start = datetime.now(UTC) - timedelta(days=90)
+    day = timedelta(days=1)
+
+    async def add(key, text, offset=0, end=None):
+        return await svc.upsert_text(
+            collection_name="default",
+            external_id=key,
+            text_content=text,
+            valid_from=start + offset * day,
+            valid_to=start + end * day if end is not None else None,
+        )
+
+    source = await add(
+        "a", "# Alpha\n\nORCHID_KEY See Section 12 of Birch Policy.\n\n## Section 12\n\nLOCAL_DECOY"
+    )
+    await add("b", "# Birch Policy\n\n## Section 12\n\n30 days.")
+    first = await add("b", "# Birch Policy\n\n## Section 15\n\n45 days. Formerly Section 12.", 10)
+    second = await add("b", "# Birch Policy\n\n## Section 18\n\n60 days. Formerly Section 15.", 20)
+    third = await add("b", "# Birch Policy\n\n## Section 21\n\n90 days. Formerly Section 18.", 30)
+    staged = await add("b", "# Birch Policy\n\n## Section 24\n\nFuture. Formerly Section 21.", 120)
+
+    async def follow(offset, known, budget=1, scope=None):
+        result = await svc.search(
+            collection_name="default",
+            query="ORCHID_KEY",
+            top_k=1,
+            latency_mode="fast",
+            temporal_mode="point_in_time",
+            at_time=start + offset * day,
+            at_tx_time=known.committed_at,
+            structural_hop=True,
+            max_hop2_chunks=budget,
+            lineage_ids=scope,
+        )
+        entry, *extra = result.hits
+        assert entry.chunk.lineage_id == source.lineage_id
+        for hit in extra:
+            assert hit.hop_index == 2 and hit.expanded_from_chunk_id == entry.chunk.chunk_id
+            assert hit.chunk.lineage_id == first.lineage_id
+        return [(h.chunk.version, h.chunk.section_path, h.chunk.text_content) for h in extra]
+
+    old = [(2, "Birch Policy > Section 15", "45 days. Formerly Section 12.")]
+    mid = [(3, "Birch Policy > Section 18", "60 days. Formerly Section 15.")]
+    new = [(4, "Birch Policy > Section 21", "90 days. Formerly Section 18.")]
+    assert await follow(9, staged) == [(1, "Birch Policy > Section 12", "30 days.")]
+    assert await follow(10, staged) == old
+    assert await follow(20, first) == old
+    assert await follow(20, second) == mid
+    with monkeypatch.context() as limited:
+        limited.setattr("deltarag.engine.section_renumbering.MAX_HISTORY_READS", 1)
+        assert await follow(20, second) == mid
+        assert await follow(30, third) == []  # Never return a partial chain on exhaustion.
+    assert await follow(30, third, budget=4) == new
+    assert await follow(30, staged, budget=0) == []
+    assert await follow(30, staged, scope=["a"]) == []
+    assert await follow(30, staged, scope=["a", "b"]) == new
+
+    # Backfill only the middle interval; latest version number is not business order.
+    correction = await add("b", "# Birch Policy\n\n## Section 15\n\n45 days.", 10, 20)
+    assert await follow(30, correction) == []
+    assert await follow(30, third) == new
+    restored = await add(
+        "b", "# Birch Policy\n\n## Section 15\n\n47 days. Formerly Section 12.", 10, 20
+    )
+    assert await follow(30, restored) == new
+    assert await follow(30, correction) == []
+
+
+async def test_chinese_renumber_chain_stops_on_conflict_gap_or_cycle(storage_service):
+    svc = storage_service
+    start = datetime.now(UTC) - timedelta(days=90)
+    day = timedelta(days=1)
+    await svc.upsert_text(
+        collection_name="default",
+        external_id="a",
+        valid_from=start,
+        text_content="# 甲手册\n\nJADE_KEY 参见《白桦办法》第十二条。",
+    )
+
+    async def revise(offset, body, end=None):
+        await svc.upsert_text(
+            collection_name="default",
+            external_id="b",
+            valid_from=start + offset * day,
+            valid_to=start + end * day if end is not None else None,
+            text_content="# 白桦办法\n\n" + body,
+        )
+
+    async def follow():
+        response = await svc.search(
+            collection_name="default",
+            query="JADE_KEY",
+            top_k=1,
+            latency_mode="fast",
+            structural_hop=True,
+        )
+        return [h.chunk.text_content for h in response.hits if h.hop_index == 2]
+
+    await revise(0, "## 第十二条\n\n原文。", 10)
+    await revise(10, "## 第十五条（原第十二条）\n\n首次改号。", 20)
+    await revise(21, "## 第十八条\n\n原第十五条改为第十八条。")
+    assert await follow() == []  # No visible facts during day 20.
+    await revise(20, "## 第十五条（原第十二条）\n\n补齐。", 21)
+    assert await follow() == ["原第十五条改为第十八条。"]
+    await revise(30, "## 第二十一条（原第十八条）\n\n最终条款。")
+    assert await follow() == ["最终条款。"]
+    await revise(25, "## 第十八条\n\n仅修改正文，沿用条号。", 30)
+    assert await follow() == ["最终条款。"]
+    await revise(25, "## 第十八条\n\n原第十七条。", 30)
+    assert await follow() == []  # A reused number is not continuous evidence.
+    await revise(25, "## 第十八条\n\n原第十五条。", 30)
+    assert await follow() == ["最终条款。"]
+    await revise(40, "## 第十五条（原第二十一条）\n\n循环。")
+    assert await follow() == []
+    await revise(40, "## 第二十四条\n\n原第二十一条。\n\n## 第二十五条\n\n原第二十一条。")
+    assert await follow() == []
+
+
+async def test_history_never_infers_uniqueness_from_truncated_facts():
+    storage = AsyncMock()
+    now = datetime(2025, 6, 1, tzinfo=UTC)
+    history = SectionHistory(storage, "c", now)
+    path = "Handbook > Section 18"
+    target = NamedSection("b", "Handbook", "Section 12", [path])
+    current = _fact(path, "Formerly Section 15.")
+    previous = _fact("Handbook > Section 15", "Formerly Section 12.")
+    previous.valid_from = now - timedelta(days=1)
+    storage.get_lineage_chunks_at.return_value = [previous] * (MAX_FACTS + 1)
+    assert not await history.resolve(target, [current])
+    assert not await history.resolve(target, [current])
+    storage.get_lineage_chunks_at.assert_awaited_once_with(
+        "b",
+        now - timedelta(microseconds=1),
+        now,
+        limit=MAX_FACTS + 1,
+    )
+    storage.get_version.assert_not_awaited()

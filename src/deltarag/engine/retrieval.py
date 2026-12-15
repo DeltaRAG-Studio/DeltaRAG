@@ -21,7 +21,7 @@ from deltarag.engine.historical_refs import (
 from deltarag.engine.identifier_lookup import identifier, unique_exact, visible_document
 from deltarag.engine.model_usage import measure_model_call
 from deltarag.engine.search_memo import SearchMemo, memo_key
-from deltarag.engine.section_renumbering import named_section_chunks
+from deltarag.engine.section_renumbering import SectionHistory
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
 from deltarag.models import (
     ChunkRecord,
@@ -913,6 +913,7 @@ class TemporalRetrievalEngine:
             valid_time, tx_time, allowed,
         )
         visible: dict[str, list[ChunkRecord]] = {}
+        history = SectionHistory(self.storage, collection.collection_id, tx_time)
 
         async def _candidates(hit: SearchHit) -> AsyncIterator[ChunkRecord]:
             for target in named.get(hit.chunk.chunk_id, []):
@@ -921,7 +922,7 @@ class TemporalRetrievalEngine:
                     visible[lineage] = await self.storage.get_lineage_chunks_at(
                         lineage, valid_time, tx_time,
                     )
-                for chunk in named_section_chunks(target, visible[lineage]):
+                for chunk in await history.resolve(target, visible[lineage]):
                     yield chunk.model_copy(update={"doc_title": target.title})
             for ref in hit.cross_refs:
                 if ref.ref_type in {"internal_section", "table_fig"} and ref.target_section_path:

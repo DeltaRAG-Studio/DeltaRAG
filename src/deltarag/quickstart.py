@@ -67,6 +67,7 @@ def serve_process(
         cfg.server.port = port
     if listen_host == "0.0.0.0":
         sys.stderr.write("deltarag: listening on 0.0.0.0. This process is not limited to loopback.\n")
+    previous_owner = os.environ.get("DELTARAG_LOOPBACK_OWNER")
     if cfg.server.is_loopback_bound():
         os.environ["DELTARAG_LOOPBACK_OWNER"] = "1"
     else:
@@ -93,6 +94,10 @@ def serve_process(
             proxy_headers=False,
         )
     finally:
+        if previous_owner is None:
+            os.environ.pop("DELTARAG_LOOPBACK_OWNER", None)
+        else:
+            os.environ["DELTARAG_LOOPBACK_OWNER"] = previous_owner
         pid_path.unlink(missing_ok=True)
 
 

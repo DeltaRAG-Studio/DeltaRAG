@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
@@ -291,3 +292,4 @@ def test_serve_port_overrides_the_config_file(tmp_path, monkeypatch) -> None:
     with pytest.raises(SystemExit):
         serve_process(port=8123, no_browser=True, home=str(tmp_path / "home"))
     assert captured["port"] == 8123
+    assert os.environ.get("DELTARAG_LOOPBACK_OWNER") is None

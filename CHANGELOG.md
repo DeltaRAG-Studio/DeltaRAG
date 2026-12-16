@@ -38,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The published lockfile records 0.3.6, matching `pyproject.toml`, so the PyPI workflow can install the package it verifies.
-- `deltarag serve --port` (and `-p`) sets the local listen port after the config file is loaded, so a `deltarag.yaml` port does not keep the old value.
+- `deltarag serve --port` (and `-p`) sets the local listen port after the config file is loaded, so a `deltarag.yaml` port does not keep the old value. When the process stops, it clears the loopback-owner flag it set for that process.
 - CLI login stores the one-time authorization code in the database, so another API worker can redeem it. Creating the API key runs inside that workspace, which PostgreSQL row-level security requires. The consent page uses the Studio surface instead of an unstyled form.
 
 ## [0.3.5] - 2026-12-15

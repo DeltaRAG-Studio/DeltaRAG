@@ -7,20 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.3.7] - 2026-12-16
-
-### Fixed
-
-- The lockfile records the same version as the package, so the PyPI publish workflow can install it.
-
 ## [0.3.6] - 2026-12-16
 
 ### Added
 
-- The `deltarag` command uses the same version as the service. It covers local and remote libraries, browser OAuth login, sync, and eval. Login without `--host` uses `https://app.deltarag.org`.
-- Studio can store an API key for the official MinerU cloud. A container MinerU address does not ask for one. A connected MinerU service and demo mode appear in the infrastructure list.
-- Workspace SSO accepts the extra admin options, and the owner can still sign in with a password.
-- Snapshot search can filter on document metadata.
+- `pip install deltarag` installs the service and the `deltarag` command together. The command reports `deltarag.__version__`, the same version as the running service. With no arguments it still starts Studio on `http://127.0.0.1:8000` and stores SQLite in `~/.deltarag`.
+- Local and remote libraries share one command:
+  - `context list`, `use`, `show`, `create`, and `delete` select a local home directory or a remote host. Login does not switch the current context. `--host` applies to one invocation and is not written into `contexts.json`.
+  - `kb`, `doc`, `search`, and `sync` follow the current context. `sync` leaves files in place and uses the relative path as the document id. A file whose bytes match the stored source digest does not create a new version, so a second sync of an unchanged tree uploads nothing. `sync --pull` writes text files back and refuses to overwrite a local file that has also changed. `--prune` requires `--yes`. Pull and prune cannot be combined.
+  - `doc` adds, updates, reads one version, lists history, diffs two versions, restores an older version as a newer one, and deletes. `--purge` is separate from a soft delete.
+  - `search` accepts `--kb`, `--top-k`, `--version`, `--lineage`, `--at-time`, and `--as-known-at`.
+  - `login` without `--host` opens a browser against the official cloud `https://app.deltarag.org`. `--host` is the self-hosted address and must be HTTPS, except for `127.0.0.1`, `localhost`, and `::1`. DeltaRAG is the authorization server for this command: PKCE S256, a loopback callback, and a one-time code. The consent page does not ask for a password. A non-interactive shell passes `--api-key` or `DELTARAG_API_KEY`. An old server without the authorize endpoint tells the user to pass an API key.
+  - `logout` revokes the key on the server when the server answers, then deletes the local copy. A network failure still removes the local key.
+  - `whoami`, `doctor`, `version`, `serve`, and `mcp`. `mcp --print-config` prints a client configuration and does not print the key. `version --host` also prints the server version and whether a read is compatible.
+  - `eval CORPUS QUESTIONS` writes `./deltarag-eval.json` with the package version, server version, corpus and question fingerprints, parser, chunking, embedding, reranker, retrieval settings, and metrics. On a remote context the host must be passed explicitly. Uploading a remote corpus requires a terminal or `DELTARAG_EVAL_UPLOAD=1`.
+- Human errors go to stderr as `error: <code>: <sentence>`. `--json` writes `{"ok":false,"error":{"code","message"}}` to stdout. Exit codes are 0 success, 1 invalid argument, 2 not found, 3 conflict, 4 unauthorized, 5 forbidden, 6 unavailable, 7 partial, and 8 incompatible.
+- Saved API keys use the system keychain when it is available. Otherwise they are stored in `~/.deltarag/credentials/keys.json` with mode `0600`. `doctor` warns when that file store is in use. `DELTARAG_API_KEY` overrides the saved key for the current process and is not written to disk.
+- Remote library calls use the tools API and do not fall back to the local database. Writes read `GET /api/v1/system/health` and require the same major.minor as this package unless `--allow-version-skew` is set. A dead host exits 6 and leaves the local document version unchanged. When both the local file and the remote document have changed, sync exits 3 before any upload and before saving the manifest.
+- Tool routes can create, rename, and delete a collection, read one document, and read its history. Text ingest accepts `source_digest` and `expect_version`. A version conflict returns HTTP 409. Collection delete refuses the name `default`.
+- Snapshot search can filter attributes stored on the queried document version. Keyword fields accept `eq` and `in`. Date fields accept `gte` and `lt`. A revision that omits metadata keeps the previous version's attributes. Schema migration 6 stores those attributes, migration 7 indexes them, and migration 8 stores `source_digest` on each document lineage.
+- Parser settings can call the official MinerU cloud at `https://mineru.net/api/v4` or a MinerU container. The cloud API key is saved encrypted and is never returned by the settings API. A container address does not ask for a key. A cloud call without a key falls back to Docling and records that fallback. `DELTARAG_MINERU_URL` overrides the base URL. A connected MinerU service, and demo mode when it is enabled, appear in the infrastructure list without embedding credentials in the displayed address.
+- Workspace SSO settings add a display name, scopes, authentication method, prompt, email claim, username claim, allowed email domains, a verified-email requirement, force SSO, and a switch that lets the owner keep password sign-in. The owner can still sign in with a password when that switch is on. The new controls use the existing switch and select components.
+
+### Changed
+
+- Health, MCP client info, and `deltarag version` read the package version. `SystemHealth.version` no longer defaults to `0.2.1`.
+- A directory binding writes Studio and MCP edits back to the source file, skips the Git mirror for that binding, and sends the expected document version. SQLite waits up to 5 seconds on a busy lock so the command and `serve` can share one database file.
+- `deltarag mcp` drops `DELTARAG_API_KEY` before starting, so a saved remote login does not point the local MCP server at the remote workspace.
+
+### Fixed
+
+- The published lockfile records 0.3.6, matching `pyproject.toml`, so the PyPI workflow can install the package it verifies.
+- `deltarag serve --port` (and `-p`) sets the local listen port after the config file is loaded, so a `deltarag.yaml` port does not keep the old value.
+- CLI login stores the one-time authorization code in the database, so another API worker can redeem it. Creating the API key runs inside that workspace, which PostgreSQL row-level security requires. The consent page uses the Studio surface instead of an unstyled form.
 
 ## [0.3.5] - 2026-12-15
 
@@ -562,8 +581,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...HEAD
-[0.3.7]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...v0.3.7
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...HEAD
 [0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4

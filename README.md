@@ -139,6 +139,7 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
   - **Retrieval Playground (`/playground`)**: Live multi-channel recall & stacked score-attribution breakdown across Text Vector, Visual Multimodal, and BM25 channels.
 - **Multi-Tenant RBAC, Optional PostgreSQL RLS & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), optional 19-table PostgreSQL Row-Level Security (`DELTARAG_POSTGRES_RLS_ENABLED=true`, [RLS design](docs/POSTGRES_RLS_DESIGN.md)), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
 - **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
+- **Command line**: `deltarag` manages a local library or a remote server with `kb`, `doc`, `search`, `sync`, `context`, `login`, `mcp`, and `eval`. It uses the same version as the service. `pip install deltarag` is the install command.
 - **MCP Ecosystem**: Built-in 10-tool MCP server (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
 - **Enterprise workspace SSO (Preview)**: Add optional OIDC login with a customer-managed identity provider. Existing accounts link explicitly; new accounts require an invitation. [Set up enterprise SSO](docs/ENTERPRISE_OIDC.md)
 - **Document connectors**: Bring documents into a knowledge base from GitHub, Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud. Select files or folders and optionally follow source revisions. [Configure connectors](docs/CONNECTORS.md)
@@ -153,11 +154,53 @@ Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted 
 ### Start on this machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.7/deltarag-0.3.7-py3-none-any.whl"
+pip install deltarag
 deltarag
 ```
 
-This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists.
+This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6).
+
+### Use the command line
+
+`deltarag` is the package command and uses the same version as the service. Every command accepts `--json` and `--quiet`.
+
+```sh
+deltarag kb create notes
+deltarag sync ./docs --kb notes
+deltarag search "lease timeout" --kb notes
+deltarag doc history docs/lease.md --kb notes
+deltarag version
+deltarag mcp --print-config
+```
+
+`sync` leaves each file where it is and uses the relative path as the document id. A file whose bytes match the stored source digest does not create a new version. `sync --pull` writes text files back and will not overwrite a local file that has also changed. If both sides changed, the command exits 3 and uploads nothing. `--prune` requires `--yes`.
+
+Sign in to the official cloud, or point one command at a self-hosted server:
+
+```sh
+deltarag login
+deltarag --host https://rag.example.com login
+deltarag context create team --host https://rag.example.com
+deltarag context use team
+deltarag kb list
+deltarag logout
+```
+
+`login` without `--host` uses `https://app.deltarag.org`. `--host` must be HTTPS except for `127.0.0.1`, `localhost`, and `::1`. A browser opens only in an interactive terminal. Otherwise pass `--api-key` or set `DELTARAG_API_KEY`. The key is stored in the system keychain, or in a mode `0600` file under `~/.deltarag/credentials/` when the keychain is unavailable. It is not written into `contexts.json`. Login does not change the current context.
+
+`deltarag serve --port 8080` is the same local Studio as a bare `deltarag`, on the port you choose. `--host` sets the listen address. `deltarag mcp` speaks MCP to the local library even after a remote login. `deltarag eval CORPUS QUESTIONS` writes `./deltarag-eval.json`. Remote writes require the same major.minor as this package. Pass `--allow-version-skew` to override that check.
+
+| Exit code | Meaning |
+| ---: | :--- |
+| 0 | Success |
+| 1 | Invalid argument |
+| 2 | Not found |
+| 3 | Conflict |
+| 4 | Unauthorized |
+| 5 | Forbidden |
+| 6 | Server unavailable |
+| 7 | Partial result |
+| 8 | Incompatible server version |
 
 ### Run the published image with Docker
 
@@ -278,7 +321,7 @@ From **Sample Datasets** on the Overview page, normal accounts can import BEIR S
 
 **Storage note:** RBAC state writes use database-level CAS optimistic locking (`compare_and_put_setting`). Same-document writes take a database lease, so a Full PostgreSQL deployment can run more than one API worker against one database. Git pushes for a collection still use a process-local lock, so deliver those pushes to one worker. Lite SQLite mode should run a single API writer per database file. Schema evolution is tracked in `schema_migrations`.
 
-GitHub document import is generally available. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud are Beta: responses are capped at 8 MB, polling defaults to five minutes, and deleting a source file keeps the imported copy and its history. WeChat iLink is Preview until a real-account round trip is recorded. The MinerU option delegates production parsing to Docling or PyMuPDF; native MinerU is for standalone benchmarks. See [Document connectors](docs/CONNECTORS.md).
+GitHub document import is generally available. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark, and Confluence Cloud are Beta: responses are capped at 8 MB, polling defaults to five minutes, and deleting a source file keeps the imported copy and its history. WeChat iLink is Preview until a real-account round trip is recorded. Parser settings can use Docling, PyMuPDF, a MinerU container, or the official MinerU cloud at `https://mineru.net/api/v4`. The cloud API key is saved in Settings and is not shown again. See [Document connectors](docs/CONNECTORS.md).
 
 The `app` service builds the React Studio and serves it alongside FastAPI on
 the same origin. ParadeDB is the default storage. The `enterprise` profile
@@ -385,7 +428,8 @@ DeltaRAG/
 │   ├── models.py             # API & domain schemas
 │   ├── engine/               # Delta diff, retrieval, TOC semantics, chat engine, demo seeding
 │   ├── interfaces/           # FastAPI REST/SSE API & FastMCP server
-│   ├── parsers/              # Stage-0 page skip, Docling & PyMuPDF parsers (MinerU adapter planned)
+│   ├── parsers/              # Stage-0 page skip, Docling, PyMuPDF, and remote MinerU
+│   ├── cli/                  # deltarag command: local library, remote client, sync, and eval
 │   ├── providers/            # DashScope, Jina AI, vLLM, Ollama, OpenAI-compatible & mock providers
 │   └── storage/              # SQLite, PostgreSQL/pgvector, CAS, Qdrant/Redis/S3 adapters
 ├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS v4 Studio UI
@@ -413,7 +457,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Roadmap
 
-DeltaRAG is in a consolidation phase. The research tracks below remain claims that can be checked. The product surface is no longer fully frozen: through **v0.4.0** it includes the official Python package in [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). Other product changes stay limited to defect fixes and what an experiment needs.
+DeltaRAG is in a consolidation phase. The research tracks below remain claims that can be checked. The product surface is no longer fully frozen: the official Python package in [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) shipped in **v0.3.6**. Other product changes stay limited to defect fixes and what an experiment needs.
 
 | Track | Next milestone | Why it matters |
 | :--- | :--- | :--- |
@@ -421,10 +465,10 @@ DeltaRAG is in a consolidation phase. The research tracks below remain claims th
 | **Identity vs location** | Report reuse ratio and citation drift as a pair on a held-out split | The 96.44% drift figure is the thesis, and it needs a number that was never used for tuning |
 | **LivingDocBench** | Run the benchmark with DeltaRAG uninstalled, against at least two external systems | A benchmark that the reference implementation cannot tune against |
 | **Baselines** | Promote naive full rebuild and a hash/CDC incremental pipeline to first-class comparators | Comparing only expensive graph stacks overstates the contribution |
-| **Python package** | Before v0.4.0, ship `pip install deltarag`: one engine for local use and remote instances, with CLI, directory sync, MCP, local Studio, and reproducible evaluation. Design: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | A laptop and a hosted instance should share the same versioned knowledge engine. Git stays optional |
-| **Product** | Deliver that package. Other surface changes remain defect fixes and the demo sandbox | Unrelated features still stay outside the research claims above |
+| **Python package** | Done in v0.3.6: `pip install deltarag`, one engine for local and remote use, with the CLI, directory sync, browser login, MCP, local Studio, and `deltarag eval`. Still open: Windows keychain and path checks. Design: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | A laptop and a hosted instance share the same versioned knowledge engine. Git stays optional |
+| **Product** | The package above shipped in v0.3.6. Other surface changes remain defect fixes and the demo sandbox | Unrelated features still stay outside the research claims above |
 
-Until one of the research tracks produces a checkable result, the following stay out of scope: new connectors, authentication beyond the CLI flow in the package design, further deployment targets, and retrieval features that do not map to a track above. The Python package is in scope and is planned to land before v0.4.0.
+Until one of the research tracks produces a checkable result, the following stay out of scope: new connectors, authentication beyond the CLI flow in the package design, further deployment targets, and retrieval features that do not map to a track above. The Python package shipped in v0.3.6. Windows credential and path checks remain open.
 
 Every result — including the negative ones — is indexed in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), with the protocol, evidence files and stated limits behind each number.
 

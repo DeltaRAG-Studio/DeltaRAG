@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import time
 import urllib.error
 import urllib.request
 import webbrowser
@@ -67,7 +68,7 @@ def exchange(
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raise CliError("unauthorized", "The server refused the login code.") from exc
+        raise CliError("unauthorized", _refused(exc)) from exc
     except (OSError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise CliError("unavailable", "The remote service did not answer.") from exc
     token = str(payload.get("access_token") or "")
@@ -107,6 +108,7 @@ def browser_login(host: str) -> dict:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     port = server.server_address[1]
     redirect_uri = f"http://127.0.0.1:{port}/callback"
+    deadline = time.monotonic() + 180
     query = urlencode({
         "response_type": "code",
         "client_id": CLIENT_ID,
@@ -117,8 +119,9 @@ def browser_login(host: str) -> dict:
         "scope": "docs:read,tree:read,search:read,time_travel:read,ingest:write,docs:delete",
     })
     webbrowser.open(host.rstrip("/") + "/api/v1/oauth/cli/authorize?" + query)
-    server.timeout = 180
-    server.handle_request()
+    while "code" not in box and time.monotonic() < deadline:
+        server.timeout = max(1, int(deadline - time.monotonic()))
+        server.handle_request()
     server.server_close()
     if "code" not in box:
         raise CliError("unauthorized", "The browser login did not finish. No key was issued.")
@@ -137,6 +140,20 @@ def browser_login(host: str) -> dict:
         "key_prefix": _prefix(payload["access_token"]),
         "workspace": payload.get("workspace", ""),
     }
+
+
+def _refused(exc: urllib.error.HTTPError) -> str:
+    raw = exc.read().decode("utf-8", errors="replace")
+    detail = ""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, dict) and isinstance(payload.get("detail"), str):
+        detail = payload["detail"]
+    if detail:
+        return f"The server refused the login code. {detail}"
+    return "The server refused the login code."
 
 
 def _oauth_available(host: str) -> bool:

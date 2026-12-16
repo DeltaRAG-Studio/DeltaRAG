@@ -3159,6 +3159,56 @@ class PostgresStorage(StorageBackend):
         assert row is not None
         return self._row_to_api_key(row)
 
+    async def put_cli_auth_code(
+        self,
+        *,
+        code: str,
+        user_id: str,
+        tenant_id: str,
+        redirect_uri: str,
+        challenge: str,
+        scopes: list[str],
+        state: str,
+        expires_at: str,
+    ) -> None:
+        async with self.acquire_connection() as conn:
+            now = datetime.now(UTC).isoformat()
+            await conn.execute("DELETE FROM cli_auth_codes WHERE expires_at <= %s", (now,))
+            await conn.execute(
+                """
+                INSERT INTO cli_auth_codes (
+                    code, user_id, tenant_id, redirect_uri, challenge, scopes_json, state, expires_at
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    code, user_id, tenant_id, redirect_uri, challenge,
+                    json.dumps(scopes), state, expires_at,
+                ),
+            )
+            await conn.commit()
+
+    async def pop_cli_auth_code(self, code: str) -> dict[str, Any] | None:
+        async with self.acquire_connection() as conn:
+            cur = await conn.execute(
+                "DELETE FROM cli_auth_codes WHERE code = %s RETURNING *",
+                (code,),
+            )
+            row = await cur.fetchone()
+            await conn.commit()
+        if row is None or str(row["expires_at"]) <= datetime.now(UTC).isoformat():
+            return None
+        scopes = row["scopes_json"]
+        if isinstance(scopes, str):
+            scopes = json.loads(scopes or "[]")
+        return {
+            "user_id": row["user_id"],
+            "tenant_id": row["tenant_id"],
+            "redirect_uri": row["redirect_uri"],
+            "challenge": row["challenge"],
+            "scopes": list(scopes or []),
+            "state": row["state"],
+        }
+
     @staticmethod
     def _row_to_api_key(row: dict[str, Any]) -> dict[str, Any]:
         scopes = row["scopes"]

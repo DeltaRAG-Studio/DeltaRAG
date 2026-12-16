@@ -81,6 +81,8 @@ def test_pkce_consent_issues_one_key_and_rejects_a_bad_callback(tmp_path: Path) 
         assert page.status_code == 200
         assert "password" not in page.text.lower()
         assert 'type="password"' not in page.text
+        assert "Approve and return to the terminal" in page.text
+        assert 'class="switch"' in page.text
         form = urlencode([
             ("redirect_uri", redirect_uri),
             ("state", state),
@@ -242,3 +244,50 @@ def test_remote_documents_match_versions_and_stay_in_their_workspace(tmp_path, m
             "--host", read_host, "doc", "add", str(note), "--kb", "notes",
         ]) == 5
         assert "error: forbidden:" in capsys.readouterr().err
+
+
+async def test_cli_login_code_is_shared_across_connections(tmp_path: Path) -> None:
+    from deltarag.storage.sqlite import SqliteStorage
+
+    database = tmp_path / "codes.db"
+    first = SqliteStorage(database)
+    second = SqliteStorage(database)
+    await first.init()
+    await second.init()
+    try:
+        await first.put_cli_auth_code(
+            code="one-time",
+            user_id="user",
+            tenant_id="workspace",
+            redirect_uri="http://127.0.0.1:9/callback",
+            challenge="challenge",
+            scopes=["docs:read"],
+            state="state",
+            expires_at="2099-01-01T00:00:00+00:00",
+        )
+        shared = await second.pop_cli_auth_code("one-time")
+        assert shared is not None
+        assert shared["tenant_id"] == "workspace"
+        assert await first.pop_cli_auth_code("one-time") is None
+    finally:
+        await first.close()
+        await second.close()
+
+
+def test_serve_port_overrides_the_config_file(tmp_path, monkeypatch) -> None:
+    from deltarag.quickstart import serve_process
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DELTARAG_CONFIG", raising=False)
+    monkeypatch.delenv("DELTARAG_PORT", raising=False)
+    (tmp_path / "deltarag.yaml").write_text("server:\n  port: 8000\n", encoding="utf-8")
+    captured: dict[str, int] = {}
+
+    def run(_app, **kwargs):
+        captured["port"] = kwargs["port"]
+        raise SystemExit(0)
+
+    monkeypatch.setattr("uvicorn.run", run)
+    with pytest.raises(SystemExit):
+        serve_process(port=8123, no_browser=True, home=str(tmp_path / "home"))
+    assert captured["port"] == 8123

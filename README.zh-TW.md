@@ -127,11 +127,53 @@ flowchart LR
 ### 在本機直接啟動
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.7/deltarag-0.3.7-py3-none-any.whl"
+pip install deltarag
 deltarag
 ```
 
-預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6)。
+
+### 使用命令列
+
+`deltarag` 是套件自帶的命令，版本與服務相同。每條命令都可以加 `--json` 和 `--quiet`。
+
+```sh
+deltarag kb create notes
+deltarag sync ./docs --kb notes
+deltarag search "租約逾時" --kb notes
+deltarag doc history docs/lease.md --kb notes
+deltarag version
+deltarag mcp --print-config
+```
+
+`sync` 不移動原檔，相對路徑就是文件編號。檔案位元組與已儲存的來源摘要一致時，不會產生新版本。`sync --pull` 把文字寫回本機，並且不會覆蓋本機也改過的檔案。兩邊都改過時結束代碼為 3，不會上傳。`--prune` 必須同時帶 `--yes`。
+
+登入官方雲，或讓這一次命令指向自建服務：
+
+```sh
+deltarag login
+deltarag --host https://rag.example.com login
+deltarag context create team --host https://rag.example.com
+deltarag context use team
+deltarag kb list
+deltarag logout
+```
+
+不帶 `--host` 的 `login` 使用 `https://app.deltarag.org`。`--host` 必須是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有互動式終端會開啟瀏覽器，否則傳入 `--api-key` 或設定 `DELTARAG_API_KEY`。金鑰放在系統鑰匙圈；沒有鑰匙圈時，寫到 `~/.deltarag/credentials/` 下權限為 `0600` 的檔案。金鑰不會寫進 `contexts.json`。登入不會切換目前的 context。
+
+`deltarag serve --port 8080` 與不帶參數的 `deltarag` 一樣，在本機開啟 Studio，並改用指定的連接埠。`--host` 設定監聽位址。`deltarag mcp` 即使已經登入遠端，也只連接本機庫。`deltarag eval CORPUS QUESTIONS` 寫出 `./deltarag-eval.json`。遠端寫入要求主版本和次版本與本套件一致，可以用 `--allow-version-skew` 跳過這個檢查。
+
+| 結束代碼 | 含義 |
+| ---: | :--- |
+| 0 | 成功 |
+| 1 | 參數無效 |
+| 2 | 找不到 |
+| 3 | 衝突 |
+| 4 | 未認證 |
+| 5 | 無權限 |
+| 6 | 服務不可用 |
+| 7 | 部分完成 |
+| 8 | 服務版本不相容 |
 
 ### 一鍵啟動（輕量模式）
 
@@ -222,7 +264,7 @@ sh scripts/deploy.sh --auto-update-disable
 
 `app` 服務會建置 Studio，並與 FastAPI 同源提供。預設棧是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 與 RustFS。Compose 已提供 API 時，不要再另外執行 `deltarag-api`。
 
-同一文件寫入使用資料庫租約，PostgreSQL 可以執行多個 API worker。同一集合的 Git 推送仍使用行程內鎖，請把這些推送送到同一個 worker。Lite SQLite 仍建議每個資料庫檔案只跑一個寫入行程。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。MinerU 選項在生產中委託給 Docling 或 PyMuPDF。
+同一文件寫入使用資料庫租約，PostgreSQL 可以執行多個 API worker。同一集合的 Git 推送仍使用行程內鎖，請把這些推送送到同一個 worker。Lite SQLite 仍建議每個資料庫檔案只跑一個寫入行程。GitHub 文件匯入為正式可用。Google Drive、SharePoint、OneDrive、Notion、飛書/Lark 與 Confluence Cloud 為 Beta：回應上限 8 MB，輪詢預設 5 分鐘，來源刪除仍保留已匯入副本和歷史。微信 iLink 為 Preview。解析設定可以使用 Docling、PyMuPDF、MinerU 容器，或官方 MinerU 雲 `https://mineru.net/api/v4`。雲服務的 API Key 在設定裡儲存，之後不再回顯。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -274,7 +316,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## 路線圖
 
-DeltaRAG 目前處於收斂階段。下面的研究里程碑仍然是可被檢驗的結論。產品面不再完全凍結：到 **v0.4.0** 為止，它納入 [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package。其餘產品改動仍限於缺陷修復和實驗所需。
+DeltaRAG 目前處於收斂階段。下面的研究里程碑仍然是可被檢驗的結論。產品面不再完全凍結：[docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package 已在 **v0.3.6** 交付。其餘產品改動仍限於缺陷修復和實驗所需。
 
 | 方向 | 下一個里程碑 | 為什麼重要 |
 | :--- | :--- | :--- |
@@ -282,10 +324,10 @@ DeltaRAG 目前處於收斂階段。下面的研究里程碑仍然是可被檢�
 | **身分與位置** | 在從未用於調參的留出集上，同時報告重用率與引文漂移率 | 96.44% 的漂移率是核心命題，需要一個沒有參與調參的數字 |
 | **LivingDocBench** | 在未安裝 DeltaRAG 的環境下，至少評測兩個外部系統 | 參考實作無法針對自己的考卷調參 |
 | **基線** | 把樸素全量重建與雜湊/CDC 增量管線提升為正式對照 | 只跟昂貴的圖方案比較，會高估貢獻 |
-| **Python Package** | 在 v0.4.0 前交付 `pip install deltarag`：同一引擎涵蓋本機與遠端，包含 CLI、目錄同步、MCP、本機 Studio 和可重現評估。設計見 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本機和託管執行個體應共用同一套版本化知識引擎。Git 保持可選 |
-| **產品** | 交付上述套件。其餘產品面改動仍是缺陷修復和示範沙箱 | 與上面研究結論無關的功能仍不擴展 |
+| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎涵蓋本機與遠端，包含 CLI、目錄同步、瀏覽器登入、MCP、本機 Studio 和 `deltarag eval`。仍待完成：Windows 鑰匙圈與路徑驗證。設計見 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本機和託管執行個體共用同一套版本化知識引擎。Git 保持可選 |
+| **產品** | 上述套件已在 v0.3.6 交付。其餘產品面改動仍是缺陷修復和示範沙箱 | 與上面研究結論無關的功能仍不擴展 |
 
-在任一項研究里程碑產出可檢驗結果之前，以下內容仍不在範圍內：新連接器、該設計之外的認證方式、更多部署目標，以及任何無法對應到上述方向的檢索功能。Python Package 已納入範圍，計畫在 v0.4.0 前實現。
+在任一項研究里程碑產出可檢驗結果之前，以下內容仍不在範圍內：新連接器、該設計之外的認證方式、更多部署目標，以及任何無法對應到上述方向的檢索功能。Python Package 已在 v0.3.6 交付。Windows 憑證與路徑驗證仍待完成。
 
 所有結果（包括負面結果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，並附協定、證據檔案與每個數字的適用邊界。
 

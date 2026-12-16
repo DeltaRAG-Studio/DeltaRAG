@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-LATEST_SCHEMA_VERSION = 8
+LATEST_SCHEMA_VERSION = 9
 
 CREATE_LEDGER = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -83,6 +83,18 @@ CREATE INDEX IF NOT EXISTS idx_doc_version_attributes_lookup
     ON doc_version_attributes (attr_key, value_kind, value_text)
 """
     source_digest = "ALTER TABLE doc_lineages ADD COLUMN source_digest TEXT NOT NULL DEFAULT ''"
+    cli_auth_codes = """
+CREATE TABLE IF NOT EXISTS cli_auth_codes (
+    code TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    redirect_uri TEXT NOT NULL,
+    challenge TEXT NOT NULL,
+    scopes_json TEXT NOT NULL,
+    state TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+)
+"""
     migrations = (
         Migration(1, "001_initial_schema", base_schema.read_text(encoding="utf-8")),
         Migration(2, "002_history_bitemporal_indexes", history),
@@ -92,6 +104,7 @@ CREATE INDEX IF NOT EXISTS idx_doc_version_attributes_lookup
         Migration(6, "006_version_attributes", attributes),
         Migration(7, "007_version_attribute_lookup", attribute_index),
         Migration(8, "008_lineage_source_digest", source_digest),
+        Migration(9, "009_cli_auth_codes", cli_auth_codes),
     )
     if migrations[-1].version != LATEST_SCHEMA_VERSION:
         raise RuntimeError("LATEST_SCHEMA_VERSION does not match the last migration.")

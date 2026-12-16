@@ -2730,6 +2730,52 @@ class SqliteStorage(StorageBackend):
             "revoked_at": None,
         }
 
+    async def put_cli_auth_code(
+        self,
+        *,
+        code: str,
+        user_id: str,
+        tenant_id: str,
+        redirect_uri: str,
+        challenge: str,
+        scopes: list[str],
+        state: str,
+        expires_at: str,
+    ) -> None:
+        async with self._write_lock:
+            now = datetime.now(UTC).isoformat()
+            await self.conn.execute("DELETE FROM cli_auth_codes WHERE expires_at <= ?", (now,))
+            await self.conn.execute(
+                """
+                INSERT INTO cli_auth_codes (
+                    code, user_id, tenant_id, redirect_uri, challenge, scopes_json, state, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    code, user_id, tenant_id, redirect_uri, challenge,
+                    json.dumps(scopes), state, expires_at,
+                ),
+            )
+            await self.conn.commit()
+
+    async def pop_cli_auth_code(self, code: str) -> dict[str, Any] | None:
+        async with self._write_lock:
+            row = await (await self.conn.execute(
+                "SELECT * FROM cli_auth_codes WHERE code = ?", (code,),
+            )).fetchone()
+            await self.conn.execute("DELETE FROM cli_auth_codes WHERE code = ?", (code,))
+            await self.conn.commit()
+        if row is None or str(row["expires_at"]) <= datetime.now(UTC).isoformat():
+            return None
+        return {
+            "user_id": row["user_id"],
+            "tenant_id": row["tenant_id"],
+            "redirect_uri": row["redirect_uri"],
+            "challenge": row["challenge"],
+            "scopes": json.loads(row["scopes_json"] or "[]"),
+            "state": row["state"],
+        }
+
     @staticmethod
     def _row_to_api_key(row: Any) -> dict[str, Any]:
         return {

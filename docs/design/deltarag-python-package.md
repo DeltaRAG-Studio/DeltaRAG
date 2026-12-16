@@ -1,6 +1,6 @@
 # DeltaRAG Python Package 功能设计
 
-状态：设计文档。描述的是以仓库 `v0.3.5`（2026-12-16 审计）为基线的目标行为。凡未在「当前系统架构及实现现状」标为已实现的能力，都还没有落地。
+状态：Phase 0 至 Phase 6 已在 `v0.3.6` 落地，PyPI 发行也已完成。下文保留 `v0.3.5`（2026-12-16）审计时的目标描述；第 25 节标明各阶段状态。Windows 凭据与路径、设备码流程、二进制文件的远程 pull 仍未做。
 
 基线代码：`pyproject.toml`、`src/deltarag/`、`frontend/`、`Dockerfile`、`docker-compose.yml`、`docker-compose.lite.yml`、`.github/workflows/release.yml`。
 
@@ -20,7 +20,7 @@
 
 ## 1. Executive Summary
 
-`pip install deltarag` 今天已经能安装这个仓库打出的 wheel，但发行渠道是 GitHub Release，不是 PyPI。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。它还不是本设计所要求的统一命令、目录同步、远程客户端和科研入口。
+`pip install deltarag` 从 PyPI 安装 `v0.3.6`。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。同一命令已经覆盖目录同步、远程客户端和科研入口，版本与服务相同。
 
 后续实现应把现有引擎原样留下来：
 
@@ -115,7 +115,7 @@ API 组装在 `interfaces/api.py`。与本包直接相关的现有路由：
 - 工作区 API Key 前缀 `dr_`，只存 SHA-256，明文只显示一次。作用域是固定集合：`search:read`、`docs:read`、`tree:read`、`time_travel:read`、`ingest:write`、`docs:delete`、`docs:purge`、`web:fetch`、`benchmark:run`、`usage:read`。创建参数没有过期时间。
 - 平台 OAuth（`platform_oauth.py`、`docs/PLATFORM_CUSTOM_OAUTH.md`）里，DeltaRAG 是第三方 IdP 的客户端。
 - 工作区 OIDC（`workspace_oidc.py`、`docs/ENTERPRISE_OIDC.md`）里，DeltaRAG 仍是企业 IdP 的客户端。
-- 不存在把 DeltaRAG 当作授权服务器、向 CLI 发放授权码的实现。
+- CLI 授权码与 PKCE 在 `interfaces/routers/oauth_cli.py`。DeltaRAG 是 `deltarag` 命令的授权服务器，不是通用第三方 IdP。同意页不接收密码，回调只接受回环地址。
 - 回环地址上、还没有用户时，注册第一个管理员不需要 bootstrap token。一旦有用户，数据面要求会话或 API Key。非回环地址创建第一个管理员需要 `DELTARAG_BOOTSTRAP_TOKEN`。容器在没有该变量时把它写到数据目录的 `.bootstrap-token`（`interfaces/container_startup.py`）。
 - MCP stdio 只在「未初始化且配置绑定回环」时免密钥（`interfaces/mcp_access.py`）。HTTP MCP 始终要求工作区 API Key。远程客户端传 `file_path` 会被拒绝。
 
@@ -811,8 +811,8 @@ flowchart LR
 | 入口 | 现状 | 目标语义 |
 | --- | --- | --- |
 | Git 推送 | 已实现。路径即 `external_id`，SHA 相同则跳过，消失则归档 | 保持。它是可选通道 |
-| 目录同步 | 不存在 | 原文件留在原地。相对路径即 `external_id` |
-| CLI / SDK | 不存在 | 与 MCP、HTTP 共用 upsert |
+| 目录同步 | 已实现。`deltarag sync`，清单在数据目录，源摘要相同则不产生新版本 | 原文件留在原地。相对路径即 `external_id` |
+| CLI | 已实现。`deltarag` 与服务同版本，本地库与远程 tools API 共用命令 | 与 MCP、HTTP 共用 upsert |
 | Studio / REST | 已实现 | 继续。目录绑定的文档写回原文件 |
 | MCP | 已实现入库，不写回 | 有绑定时写回原文件再入库 |
 
@@ -1304,13 +1304,13 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 顺序按依赖重排。已有能力不重复建设。
 
-### Phase 0：边界确认
+### Phase 0：边界确认（v0.3.6 已完成）
 
 目标：把本文作为实施基线。无代码变更也算完成。
 
 交付：本文。验收：第 3 节的「已实现」条目能在代码中找到。
 
-### Phase 1：CLI 骨架与本地后端
+### Phase 1：CLI 骨架与本地后端（v0.3.6 已完成）
 
 复用：`DeltaRAGService`、`quickstart`、`load_config`。
 
@@ -1320,7 +1320,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：A 的服务启动部分；`whoami` 在离线时只报告本地；无参数 `deltarag` 仍能打开服务。
 
-### Phase 2：目录同步与版本化检索
+### Phase 2：目录同步与版本化检索（v0.3.6 已完成）
 
 复用：`upsert_file`、`upsert_text`、页指纹、`compare_versions`、检索。
 
@@ -1330,7 +1330,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：A2、A4、A5、A6、A7，以及重复 sync 的幂等。
 
-### Phase 3：本地 Web 与 MCP 写回
+### Phase 3：本地 Web 与 MCP 写回（v0.3.6 已完成）
 
 复用：`create_app`、Studio、`mcp_server` 工具。
 
@@ -1338,7 +1338,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：A1、A3、A8、A9、A10。本地 MCP 不读取远程密钥。
 
-### Phase 4：远程客户端与 OAuth
+### Phase 4：远程客户端与 OAuth（v0.3.6 已完成）
 
 复用：REST、API Key 生成与作用域、现有登录页。
 
@@ -1346,7 +1346,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：C1、C2、C3、C5、C7、C9。旧服务器没有 OAuth 时退回到手动 API Key 的说明。
 
-### Phase 5：远程同步与多 context
+### Phase 5：远程同步与多 context（v0.3.6 已完成）
 
 复用：文档列表与 upsert。
 
@@ -1354,7 +1354,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：C4、C6、C8、C10，以及 pull 不覆盖脏文件。
 
-### Phase 6：评估
+### Phase 6：评估（v0.3.6 已完成）
 
 复用：`benchmark_metrics.py`、`dataset_fingerprint`、upsert 与 search。
 
@@ -1362,7 +1362,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 验收：B1–B7。
 
-### Phase 7：发行
+### Phase 7：发行（v0.3.6 已发布到 PyPI；Windows 凭据与路径仍未验证）
 
 复用：`release.yml` 的 wheel 与 Studio 复制。
 
@@ -1388,12 +1388,12 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 | 基础包体积 | FastAPI 与 PyMuPDF 对纯远程用户偏重 | 保持单包。extra 只剥离 torch、Docling、Postgres |
 | 评估被误当成 LivingDocBench 复现 | HTTP 基准与研究脚本的口径不同 | 回执使用独立 `schema_version`，引用指标函数，不打印「等价于 Exp N」 |
 | 远程删除不可靠 | 备份仍在管理员处 | 回执与帮助文本写明 |
-| PyPI 名字竞争 | 2026-12-16 为 404 | 发布当天再查 |
+| PyPI 名字竞争 | `deltarag` 已由本项目在 2026-12-16 注册并发布 v0.3.6 | 发布前再确认该版本未被占用 |
 | Windows 凭据与路径 | 尚未在本审计中运行 | Phase 7 之前不把 Windows 标成已验证 |
 
 ### 26.2 技术债务
 
-- `SystemHealth.version` 的模型默认值 `"0.2.1"` 与运行值不一致，容易误导客户端。
+- `SystemHealth.version` 的模型默认值已在 v0.3.6 改为空字符串，运行值来自 `deltarag.__version__`。
 - Git 同步的 200 文件上限与「push 成功但 ingest 失败只记日志」是服务端债务。目录同步不继承这两处，但 Git 通道本身要另开修复，不属于本包的表面工作。
 - `BenchmarkRunner` 内存态与自定义集体积上限不适合作为 CLI 评估的存储。保留给 Studio 的交互式基准。
 - MCP 在未初始化时整站免密钥，与「永久删除需要额外开关」的目标并存期间，以 `deltarag mcp` 新入口的更严规则为准；旧 `deltarag-mcp` 的免密钥窗口保持到 Phase 3 明确改动它的测试为止，避免同一阶段偷偷改变旧入口。

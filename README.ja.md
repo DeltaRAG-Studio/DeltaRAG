@@ -127,11 +127,53 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 ### このマシンで直接起動
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.7/deltarag-0.3.7-py3-none-any.whl"
+pip install deltarag
 deltarag
 ```
 
-既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6) にも付いています。
+
+### コマンドライン
+
+`deltarag` はパッケージのコマンドで、サービスと同じバージョンを使います。どのコマンドも `--json` と `--quiet` を受け取れます。
+
+```sh
+deltarag kb create notes
+deltarag sync ./docs --kb notes
+deltarag search "lease timeout" --kb notes
+deltarag doc history docs/lease.md --kb notes
+deltarag version
+deltarag mcp --print-config
+```
+
+`sync` はファイルを動かさず、相対パスを文書 ID にします。バイト列が保存済みのソースダイジェストと一致すれば、新しい版は作りません。`sync --pull` はテキストを書き戻し、ローカル側も変わっているファイルは上書きしません。双方が変更していると終了コード 3 で、アップロードしません。`--prune` には `--yes` が必要です。
+
+公式クラウドへログインするか、その一回だけ自前のサーバを指定します。
+
+```sh
+deltarag login
+deltarag --host https://rag.example.com login
+deltarag context create team --host https://rag.example.com
+deltarag context use team
+deltarag kb list
+deltarag logout
+```
+
+`--host` のない `login` は `https://app.deltarag.org` を使います。`--host` は HTTPS である必要があり、例外は `127.0.0.1`、`localhost`、`::1` です。ブラウザを開くのは対話端末だけです。それ以外は `--api-key` を渡すか `DELTARAG_API_KEY` を設定します。鍵はシステムキーチェーンへ、使えないときは `~/.deltarag/credentials/` のモード `0600` のファイルへ保存します。`contexts.json` には書きません。ログインは現在の context を切り替えません。
+
+`deltarag serve --port 8080` は引数なしの `deltarag` と同じローカル Studio を、指定したポートで開きます。`--host` は待受アドレスです。`deltarag mcp` はリモートにログインしたあとでもローカルライブラリだけを話します。`deltarag eval CORPUS QUESTIONS` は `./deltarag-eval.json` を書きます。リモートへの書き込みは、このパッケージと同じメジャーとマイナーが必要です。`--allow-version-skew` でその確認を飛ばせます。
+
+| 終了コード | 意味 |
+| ---: | :--- |
+| 0 | 成功 |
+| 1 | 引数が無効 |
+| 2 | 見つからない |
+| 3 | 競合 |
+| 4 | 未認証 |
+| 5 | 権限がない |
+| 6 | サーバに到達できない |
+| 7 | 部分的な結果 |
+| 8 | サーバのバージョンが非互換 |
 
 ### 軽量モードで起動
 
@@ -218,7 +260,7 @@ macOS、Linux、WSL では、`uv`、Node.js、`pnpm`、`curl` をインストー
 
 本番構成。`app` が Studio をビルドし、FastAPI と同一オリジンで配信します。既定は ParadeDB です。`enterprise` profile は Qdrant、Redis、RustFS を追加します。Compose が API を提供しているときは、別途 `deltarag-api` を起動しません。
 
-同一文書の書き込みはデータベースのリースで共有されます。PostgreSQL では複数の API ワーカーを動かせます。同じコレクションへの Git push はプロセス内ロックのままなので、一つのワーカーに送ってください。Lite の SQLite はデータベースファイルごとに書き込みプロセスを一つにしてください。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。MinerU の選択肢は Docling または PyMuPDF に委譲します。
+同一文書の書き込みはデータベースのリースで共有されます。PostgreSQL では複数の API ワーカーを動かせます。同じコレクションへの Git push はプロセス内ロックのままなので、一つのワーカーに送ってください。Lite の SQLite はデータベースファイルごとに書き込みプロセスを一つにしてください。GitHub 取り込みは一般提供です。Google Drive、SharePoint、OneDrive、Notion、Feishu/Lark、Confluence Cloud は Beta です。応答は 8 MB まで、ポーリングは既定 5 分、ソースを削除しても取り込んだ複製と履歴は残ります。WeChat iLink は Preview です。解析設定では Docling、PyMuPDF、MinerU コンテナ、または公式 MinerU クラウド `https://mineru.net/api/v4` を使えます。クラウドの API キーは設定に保存され、再度は表示されません。
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -258,7 +300,7 @@ uv run deltarag-mcp --transport streamable-http --port 8001
 
 ## ロードマップ
 
-DeltaRAG は現在、収束フェーズにあります。以下の研究トラックは、検証可能な主張のままです。製品面は完全には凍結しません。**v0.4.0** までに、[docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) の公式 Python パッケージを含めます。それ以外の製品変更は、欠陥修正と実験に必要な範囲に限られます。
+DeltaRAG は現在、収束フェーズにあります。以下の研究トラックは、検証可能な主張のままです。製品面は完全には凍結しません。[docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) の公式 Python パッケージは **v0.3.6** で届いています。それ以外の製品変更は、欠陥修正と実験に必要な範囲に限られます。
 
 | トラック | 次のマイルストーン | なぜ重要か |
 | :--- | :--- | :--- |
@@ -266,10 +308,10 @@ DeltaRAG は現在、収束フェーズにあります。以下の研究トラ�
 | **同一性と位置** | 調整に使っていないホールドアウト分割で、再利用率と引用ドリフト率を同時に報告する | 96.44% というドリフト率が中心命題であり、調整に使われていない数値が必要 |
 | **LivingDocBench** | DeltaRAG をインストールしていない環境で、少なくとも 2 つの外部システムを評価する | リファレンス実装が自分の試験問題に合わせて調整できないようにする |
 | **ベースライン** | 素朴な全量再構築とハッシュ/CDC 増分パイプラインを正式な比較対象に昇格させる | 高価なグラフ構成との比較だけでは貢献を過大評価する |
-| **Python パッケージ** | v0.4.0 より前に `pip install deltarag` を届ける。ローカルとリモートインスタンスで同一エンジンを使い、CLI、ディレクトリ同期、MCP、ローカル Studio、再現可能な評価を含む。設計: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | ノート PC とホストされたインスタンスは、同じバージョン付き知識エンジンを共有する。Git は任意のまま |
-| **製品** | 上記パッケージを届ける。それ以外の製品面の変更は、欠陥修正とデモサンドボックスに限る | 上記の研究上の主張と無関係な機能は、引き続き対象外 |
+| **Python パッケージ** | v0.3.6 で完了: `pip install deltarag`。ローカルとリモートで同一エンジンを使い、CLI、ディレクトリ同期、ブラウザログイン、MCP、ローカル Studio、`deltarag eval` を含む。未了: Windows のキーチェーンとパスの確認。設計: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | ノート PC とホストされたインスタンスは、同じバージョン付き知識エンジンを共有する。Git は任意のまま |
+| **製品** | 上記パッケージは v0.3.6 で届いた。それ以外の製品面の変更は、欠陥修正とデモサンドボックスに限る | 上記の研究上の主張と無関係な機能は、引き続き対象外 |
 
-いずれかの研究トラックが検証可能な結果を出すまで、次は対象外です。新しいコネクタ、パッケージ設計の CLI フローを超える認証、追加の配備先、および上記トラックに対応しない検索機能。Python パッケージは対象に含まれ、v0.4.0 より前の実装を予定しています。
+いずれかの研究トラックが検証可能な結果を出すまで、次は対象外です。新しいコネクタ、パッケージ設計の CLI フローを超える認証、追加の配備先、および上記トラックに対応しない検索機能。Python パッケージは v0.3.6 で届きました。Windows の資格情報とパスの確認は未了です。
 
 すべての結果（否定的な結果を含む）は [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md) に索引され、各数値のプロトコル・証拠ファイル・適用限界が添えられています。
 

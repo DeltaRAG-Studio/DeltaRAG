@@ -88,8 +88,11 @@ def _parser() -> _Parser:
     evaluated.add_argument("--top-k", type=int, default=5)
     evaluated.add_argument("--seed", default="")
     serve = commands.add_parser("serve", parents=[flags])
-    serve.add_argument("--host", dest="listen_host", default="")
-    serve.add_argument("--port", type=int, default=0)
+    serve.add_argument("--host", dest="listen_host", default="", help="Local listen address.")
+    serve.add_argument(
+        "--port", "-p", type=int, default=0,
+        help="Local listen port. Overrides the config file.",
+    )
     serve.add_argument("--no-browser", action="store_true")
     serve.add_argument("--home", default="")
     return parser

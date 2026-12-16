@@ -56,10 +56,15 @@ def serve_process(
     if listen_host:
         os.environ["DELTARAG_HOST"] = listen_host
     if port:
+        if not 1 <= port <= 65535:
+            sys.stderr.write("error: invalid_argument: --port must be between 1 and 65535.\n")
+            raise SystemExit(1)
         os.environ["DELTARAG_PORT"] = str(port)
     prepare_local_environment()
     cfg = load_config(apply_demo_lockdown=False)
     configure_container_startup(cfg)
+    if port:
+        cfg.server.port = port
     if listen_host == "0.0.0.0":
         sys.stderr.write("deltarag: listening on 0.0.0.0. This process is not limited to loopback.\n")
     if cfg.server.is_loopback_bound():

@@ -141,6 +141,7 @@ flowchart LR
   - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
 - **多租户 RBAC、可选 PostgreSQL RLS 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、可选 19 张表 PostgreSQL 行级安全隔离（`DELTARAG_POSTGRES_RLS_ENABLED=true`，见[RLS 设计](docs/POSTGRES_RLS_DESIGN.md)）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
 - **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) 检查新版本。
+- **命令行**：`deltarag` 管理本地库或远程服务，包括 `kb`、`doc`、`search`、`sync`、`context`、`login`、`mcp` 和 `eval`。版本与服务相同。安装命令是 `pip install deltarag`。
 - **MCP 生态集成**：内置 10 个标准 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
 
 ---
@@ -152,11 +153,53 @@ flowchart LR
 ### 在本机直接启动
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.7/deltarag-0.3.7-py3-none-any.whl"
+pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6)。
+
+### 使用命令行
+
+`deltarag` 是安装包自带的命令，版本与服务相同。每条命令都可以加 `--json` 和 `--quiet`。
+
+```sh
+deltarag kb create notes
+deltarag sync ./docs --kb notes
+deltarag search "租约超时" --kb notes
+deltarag doc history docs/lease.md --kb notes
+deltarag version
+deltarag mcp --print-config
+```
+
+`sync` 不移动原文件，相对路径就是文档编号。文件字节与已保存的源摘要一致时，不会产生新版本。`sync --pull` 把文本写回本地，并且不会覆盖本地也改过的文件。两边都改过时退出码为 3，不会上传。`--prune` 必须同时带 `--yes`。
+
+登录官方云，或让这一次命令指向自建服务：
+
+```sh
+deltarag login
+deltarag --host https://rag.example.com login
+deltarag context create team --host https://rag.example.com
+deltarag context use team
+deltarag kb list
+deltarag logout
+```
+
+不带 `--host` 的 `login` 使用 `https://app.deltarag.org`。`--host` 必须是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有交互式终端会打开浏览器，否则传入 `--api-key` 或设置 `DELTARAG_API_KEY`。密钥放在系统钥匙串里；没有钥匙串时，写到 `~/.deltarag/credentials/` 下权限为 `0600` 的文件。密钥不会写进 `contexts.json`。登录不会切换当前 context。
+
+`deltarag serve --port 8080` 与不带参数的 `deltarag` 一样，在本机打开 Studio，并改用你指定的端口。`--host` 设置监听地址。`deltarag mcp` 即使已经登录远程，也只连接本地库。`deltarag eval CORPUS QUESTIONS` 写出 `./deltarag-eval.json`。远程写入要求主版本和次版本与本包一致，可以用 `--allow-version-skew` 跳过这个检查。
+
+| 退出码 | 含义 |
+| ---: | :--- |
+| 0 | 成功 |
+| 1 | 参数无效 |
+| 2 | 找不到 |
+| 3 | 冲突 |
+| 4 | 未认证 |
+| 5 | 无权限 |
+| 6 | 服务不可用 |
+| 7 | 部分完成 |
+| 8 | 服务版本不兼容 |
 
 ### 一条 Docker 命令启动（无需克隆）
 
@@ -276,7 +319,7 @@ sh scripts/deploy.sh --full --components postgres,qdrant,rustfs,redis,docling --
 
 `app` 服务会构建 Studio，并与 FastAPI 同源提供页面。默认栈是 ParadeDB。`enterprise` profile 另起 Qdrant、Redis 与 RustFS。默认宿主机端口已避开常见端口冲突：Studio `:18080`、ParadeDB `:15432`、Qdrant `:16333`/`:16334`、Redis `:16379`、RustFS `:19000`/`:19001`、vLLM `:18001`–`:18003`、Ollama `:21434`。不要在 Compose 已经提供 API 时再另起一个 `deltarag-api`。
 
-同文档写入使用数据库租约，PostgreSQL 可以运行多个 API worker。同一集合的 Git 推送仍使用进程内锁，请把这些推送送到同一个 worker。Lite SQLite 仍建议每个数据库文件只跑一个写入进程。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。MinerU 选项在生产中委托给 Docling 或 PyMuPDF，原生 MinerU 只用于独立基准。详见 [连接器说明](docs/CONNECTORS.md)。
+同文档写入使用数据库租约，PostgreSQL 可以运行多个 API worker。同一集合的 Git 推送仍使用进程内锁，请把这些推送送到同一个 worker。Lite SQLite 仍建议每个数据库文件只跑一个写入进程。GitHub 文档导入为正式可用。Google Drive、SharePoint、OneDrive、Notion、飞书/Lark 与 Confluence Cloud 为 Beta：响应上限 8 MB，轮询默认 5 分钟，源端删除仍保留已导入副本和历史。微信 iLink 为 Preview。解析设置可以使用 Docling、PyMuPDF、MinerU 容器，或官方 MinerU 云 `https://mineru.net/api/v4`。云服务的 API Key 在设置里保存，之后不再回显。详见 [连接器说明](docs/CONNECTORS.md)。
 
 ```bash
 # 全新数据库可设置一次性令牌，用于创建第一位管理员。已有用户后不再需要。
@@ -358,7 +401,8 @@ DeltaRAG/
 │   ├── models.py             # API 与领域数据模型
 │   ├── engine/               # 增量差分、多路检索、目录语义、对话引擎与示例导入
 │   ├── interfaces/           # FastAPI REST/SSE 接口与 FastMCP Server
-│   ├── parsers/              # Stage-0 页跳过、Docling 与 PyMuPDF 解析器（MinerU 生产适配规划中）
+│   ├── parsers/              # Stage-0 页跳过、Docling、PyMuPDF 与远程 MinerU
+│   ├── cli/                  # deltarag 命令：本地库、远程客户端、同步与评测
 │   ├── providers/            # DashScope、Jina AI、vLLM、Ollama、OpenAI 兼容与 Mock 适配器
 │   └── storage/              # SQLite、PostgreSQL/pgvector、CAS、Qdrant/Redis/S3 适配层
 ├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS v4 工作台
@@ -388,7 +432,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## 路线图
 
-DeltaRAG 目前处于收敛阶段。下面的研究里程碑仍然是可被检验的结论。产品面不再完全冻结：到 **v0.4.0** 为止，它纳入 [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package。其余产品改动仍限于缺陷修复和实验所需。
+DeltaRAG 目前处于收敛阶段。下面的研究里程碑仍然是可被检验的结论。产品面不再完全冻结：[docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) 中的官方 Python Package 已在 **v0.3.6** 交付。其余产品改动仍限于缺陷修复和实验所需。
 
 | 方向 | 下一个里程碑 | 为什么重要 |
 | :--- | :--- | :--- |
@@ -396,10 +440,10 @@ DeltaRAG 目前处于收敛阶段。下面的研究里程碑仍然是可被检�
 | **身份与位置** | 在从未用于调参的留出集上，同时报告复用率与引文漂移率 | 96.44% 的漂移率是核心命题，需要一个没有参与调参的数字 |
 | **LivingDocBench** | 在未安装 DeltaRAG 的环境下，至少评测两个外部系统 | 参考实现无法针对自己的考卷调参 |
 | **基线** | 把朴素全量重建与哈希/CDC 增量管线提升为正式对照 | 只跟昂贵的图方案比较，会高估贡献 |
-| **Python Package** | 在 v0.4.0 前交付 `pip install deltarag`：同一引擎覆盖本地与远程，包含 CLI、目录同步、MCP、本地 Studio 和可复现评估。设计见 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本机和托管实例应共用同一套版本化知识引擎。Git 保持可选 |
-| **产品** | 交付上述软件包。其余产品面改动仍是缺陷修复和演示沙箱 | 与上面研究结论无关的功能仍不扩展 |
+| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎覆盖本地与远程，包含 CLI、目录同步、浏览器登录、MCP、本地 Studio 和 `deltarag eval`。仍待完成：Windows 钥匙串与路径验证。设计见 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本机和托管实例共用同一套版本化知识引擎。Git 保持可选 |
+| **产品** | 上述软件包已在 v0.3.6 交付。其余产品面改动仍是缺陷修复和演示沙箱 | 与上面研究结论无关的功能仍不扩展 |
 
-在任一项研究里程碑产出可检验结果之前，以下内容仍不在范围内：新连接器、该设计之外的认证方式、更多部署目标，以及任何无法对应到上述方向的检索功能。Python Package 已纳入范围，计划在 v0.4.0 前实现。
+在任一项研究里程碑产出可检验结果之前，以下内容仍不在范围内：新连接器、该设计之外的认证方式、更多部署目标，以及任何无法对应到上述方向的检索功能。Python Package 已在 v0.3.6 交付。Windows 凭据与路径验证仍待完成。
 
 所有结果（包括负面结果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，并附协议、证据文件与每个数字的适用边界。
 

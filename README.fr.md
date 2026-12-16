@@ -129,11 +129,53 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
 ### Démarrer sur cette machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.7/deltarag-0.3.7-py3-none-any.whl"
+pip install deltarag
 deltarag
 ```
 
-Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent.
+Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.6](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6).
+
+### Ligne de commande
+
+`deltarag` est la commande du paquet et utilise la même version que le service. Chaque commande accepte `--json` et `--quiet`.
+
+```sh
+deltarag kb create notes
+deltarag sync ./docs --kb notes
+deltarag search "lease timeout" --kb notes
+deltarag doc history docs/lease.md --kb notes
+deltarag version
+deltarag mcp --print-config
+```
+
+`sync` laisse les fichiers en place et utilise le chemin relatif comme identifiant. Si les octets correspondent au condensé source enregistré, aucune nouvelle version n’est créée. `sync --pull` réécrit les fichiers texte et n’écrase pas un fichier local qui a aussi changé. Si les deux côtés ont changé, la commande se termine avec le code 3 et n’envoie rien. `--prune` exige `--yes`.
+
+Connexion au cloud officiel, ou une invocation vers un serveur auto-hébergé :
+
+```sh
+deltarag login
+deltarag --host https://rag.example.com login
+deltarag context create team --host https://rag.example.com
+deltarag context use team
+deltarag kb list
+deltarag logout
+```
+
+`login` sans `--host` utilise `https://app.deltarag.org`. `--host` doit être en HTTPS, sauf pour `127.0.0.1`, `localhost` et `::1`. Le navigateur ne s’ouvre que dans un terminal interactif. Sinon, passer `--api-key` ou définir `DELTARAG_API_KEY`. La clé va dans le trousseau du système, ou dans un fichier de mode `0600` sous `~/.deltarag/credentials/` si le trousseau est indisponible. Elle n’est pas écrite dans `contexts.json`. La connexion ne change pas le contexte courant.
+
+`deltarag serve --port 8080` est le même Studio local qu’un `deltarag` sans argument, sur le port choisi. `--host` fixe l’adresse d’écoute. `deltarag mcp` parle à la bibliothèque locale même après une connexion distante. `deltarag eval CORPUS QUESTIONS` écrit `./deltarag-eval.json`. Les écritures distantes exigent le même majeur.mineur. `--allow-version-skew` passe outre cette vérification.
+
+| Code de sortie | Sens |
+| ---: | :--- |
+| 0 | Succès |
+| 1 | Argument invalide |
+| 2 | Introuvable |
+| 3 | Conflit |
+| 4 | Non authentifié |
+| 5 | Interdit |
+| 6 | Serveur injoignable |
+| 7 | Résultat partiel |
+| 8 | Version de serveur incompatible |
 
 ### Mode léger en une commande
 
@@ -222,7 +264,7 @@ Ouvrez `http://127.0.0.1:5173/login`, créez le compte administrateur initial, p
 
 Le service `app` construit Studio et le sert sur la même origine que FastAPI. La pile par défaut est ParadeDB. Le profil `enterprise` ajoute Qdrant, Redis et RustFS. Ne lancez pas un second `deltarag-api` pendant que Compose sert déjà l'API.
 
-Le verrou d’écriture d’un même document est un bail en base. PostgreSQL peut exécuter plusieurs workers API. Les poussées Git d’une collection restent locales au processus et doivent viser un seul worker. SQLite Lite reste un seul écrivain par fichier de base. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. L’option MinerU délègue à Docling ou PyMuPDF.
+Le verrou d’écriture d’un même document est un bail en base. PostgreSQL peut exécuter plusieurs workers API. Les poussées Git d’une collection restent locales au processus et doivent viser un seul worker. SQLite Lite reste un seul écrivain par fichier de base. L’import GitHub est généralement disponible. Google Drive, SharePoint, OneDrive, Notion, Feishu/Lark et Confluence Cloud sont en bêta : réponses limitées à 8 Mo, interrogation toutes les 5 minutes, la suppression à la source conserve la copie importée et son historique. WeChat iLink est en Preview. Les réglages d’analyse peuvent utiliser Docling, PyMuPDF, un conteneur MinerU ou le cloud officiel MinerU `https://mineru.net/api/v4`. La clé d’API du cloud est enregistrée dans les réglages et n’est plus affichée.
 
 ```bash
 export DELTARAG_BOOTSTRAP_TOKEN='replace-with-your-private-token'
@@ -285,7 +327,8 @@ DeltaRAG/
 │   ├── models.py             # Schémas API & domaine
 │   ├── engine/               # Delta diff, recherche, sémantique TOC, moteur de chat, données d'exemple
 │   ├── interfaces/           # API REST/SSE FastAPI & serveur FastMCP
-│   ├── parsers/              # Stage-0 page skip, parseurs Docling & PyMuPDF (adaptateur MinerU planifié)
+│   ├── parsers/              # Stage-0 page skip, Docling, PyMuPDF et MinerU distant
+│   ├── cli/                  # commande deltarag : bibliothèque locale, client distant, sync et eval
 │   ├── providers/            # Fournisseurs DashScope, vLLM, compatibles OpenAI & mock
 │   └── storage/              # Adaptateurs SQLite, PostgreSQL/pgvector, CAS, Qdrant/Redis/S3
 ├── frontend/                 # Interface Studio React 19 + Vite + TypeScript + Tailwind CSS v4
@@ -315,7 +358,7 @@ pnpm --dir frontend typecheck && pnpm --dir frontend build
 
 ## Feuille de route
 
-DeltaRAG est en phase de consolidation. Les axes de recherche ci-dessous restent des affirmations vérifiables. La surface produit n'est plus entièrement gelée : jusqu'à **v0.4.0**, elle inclut le paquet Python officiel décrit dans [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md). Les autres changements produit restent limités aux corrections de défauts et à ce dont une expérience a besoin.
+DeltaRAG est en phase de consolidation. Les axes de recherche ci-dessous restent des affirmations vérifiables. La surface produit n'est plus entièrement gelée : le paquet Python officiel décrit dans [docs/design/deltarag-python-package.md](docs/design/deltarag-python-package.md) est livré en **v0.3.6**. Les autres changements produit restent limités aux corrections de défauts et à ce dont une expérience a besoin.
 
 | Axe | Prochain jalon | Pourquoi c'est important |
 | :--- | :--- | :--- |
@@ -323,10 +366,10 @@ DeltaRAG est en phase de consolidation. Les axes de recherche ci-dessous restent
 | **Identité vs emplacement** | Rapporter ensemble le taux de réutilisation et la dérive des citations sur une partition tenue à l'écart | La dérive de 96,44 % est la thèse, et elle exige un chiffre qui n'a jamais servi au réglage |
 | **LivingDocBench** | Exécuter le benchmark sans DeltaRAG installé, contre au moins deux systèmes externes | Un benchmark contre lequel l'implémentation de référence ne peut pas régler ses paramètres |
 | **Baselines** | Promouvoir la reconstruction complète naïve et un pipeline incrémental hachage/CDC au rang de comparateurs de premier plan | Ne comparer qu'à des piles de graphe coûteuses surestime la contribution |
-| **Paquet Python** | Avant la v0.4.0, livrer `pip install deltarag` : un seul moteur pour l'usage local et les instances distantes, avec CLI, synchronisation de répertoire, MCP, Studio local et évaluation reproductible. Conception : [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un ordinateur portable et une instance hébergée doivent partager le même moteur de connaissances versionné. Git reste facultatif |
-| **Produit** | Livrer ce paquet. Les autres changements de surface restent les corrections de défauts et le bac à sable de démonstration | Les fonctions sans lien avec les affirmations de recherche ci-dessus restent exclues |
+| **Paquet Python** | Fait en v0.3.6 : `pip install deltarag`, un seul moteur pour l'usage local et distant, avec CLI, synchronisation de répertoire, connexion par navigateur, MCP, Studio local et `deltarag eval`. Encore ouvert : trousseau et chemins Windows. Conception : [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un ordinateur portable et une instance hébergée partagent le même moteur de connaissances versionné. Git reste facultatif |
+| **Produit** | Le paquet ci-dessus est livré en v0.3.6. Les autres changements de surface restent les corrections de défauts et le bac à sable de démonstration | Les fonctions sans lien avec les affirmations de recherche ci-dessus restent exclues |
 
-Tant qu'un axe de recherche n'a pas produit de résultat vérifiable, restent hors périmètre : les nouveaux connecteurs, l'authentification au-delà du flux CLI du document de conception, les cibles de déploiement supplémentaires, et toute fonction de recherche qui ne se rattache à aucun axe. Le paquet Python est dans le périmètre et prévu avant la v0.4.0.
+Tant qu'un axe de recherche n'a pas produit de résultat vérifiable, restent hors périmètre : les nouveaux connecteurs, l'authentification au-delà du flux CLI du document de conception, les cibles de déploiement supplémentaires, et toute fonction de recherche qui ne se rattache à aucun axe. Le paquet Python est livré en v0.3.6. Les identifiants et chemins Windows restent à vérifier.
 
 Tous les résultats, y compris négatifs, sont indexés dans [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), avec le protocole, les fichiers de preuve et les limites de chaque chiffre.
 

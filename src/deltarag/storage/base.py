@@ -370,6 +370,25 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def put_cli_auth_code(
+        self,
+        *,
+        code: str,
+        user_id: str,
+        tenant_id: str,
+        redirect_uri: str,
+        challenge: str,
+        scopes: list[str],
+        state: str,
+        expires_at: str,
+    ) -> None:
+        """Store a one-time CLI login code where every API worker can read it."""
+
+    @abstractmethod
+    async def pop_cli_auth_code(self, code: str) -> dict[str, Any] | None:
+        """Remove and return a CLI login code. Missing or expired codes return None."""
+
+    @abstractmethod
     async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
         ...
 

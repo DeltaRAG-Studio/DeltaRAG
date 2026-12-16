@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-16
+
+### Added
+
+- The `deltarag` command uses the same version as the service. It covers local and remote libraries, browser OAuth login, sync, and eval. Login without `--host` uses `https://app.deltarag.org`.
+- Studio can store an API key for the official MinerU cloud. A container MinerU address does not ask for one. A connected MinerU service and demo mode appear in the infrastructure list.
+- Workspace SSO accepts the extra admin options, and the owner can still sign in with a password.
+- Snapshot search can filter on document metadata.
+
 ## [0.3.5] - 2026-12-15
 
 ### Added
@@ -547,7 +556,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.2...v0.3.3

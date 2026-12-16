@@ -153,7 +153,7 @@ Recent releases (`v0.2.5–v0.2.8`) added three-tier scoped settings, encrypted 
 ### Start on this machine
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.5/deltarag-0.3.5-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.6/deltarag-0.3.6-py3-none-any.whl"
 deltarag
 ```
 

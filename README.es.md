@@ -129,7 +129,7 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
 ### Arrancar en esta máquina
 
 ```sh
-pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.5/deltarag-0.3.5-py3-none-any.whl"
+pip install "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/download/v0.3.6/deltarag-0.3.6-py3-none-any.whl"
 deltarag
 ```
 

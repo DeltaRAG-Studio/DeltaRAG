@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-16
+
+### Fixed
+
+- The lockfile records the same version as the package, so the PyPI publish workflow can install it.
+
 ## [0.3.6] - 2026-12-16
 
 ### Added
@@ -556,7 +562,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4

@@ -1,4 +1,4 @@
-const release = { version: "v0.3.6", date: "2026-12-16", tag: "Current" };
+const release = { version: "v0.3.7", date: "2026-12-16", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {

@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from deltarag.config import StorageConfig, validate_postgres_rls_role
+from deltarag.metadata_filter import MetadataFilter, exists_clause
 from deltarag.models import (
     BBox,
     ChunkRecord,
@@ -840,6 +841,7 @@ class PostgresStorage(StorageBackend):
             external_id=row["external_id"],
             title=row["title"],
             source_format=row["source_format"],
+            source_digest=str(row.get("source_digest") or ""),
             current_version=int(row["current_version"]),
             is_deleted=bool(row["is_deleted"]),
             page_fingerprints=row["page_fingerprints"] or {},
@@ -866,6 +868,22 @@ class PostgresStorage(StorageBackend):
                 await conn.execute("SELECT * FROM doc_lineages WHERE lineage_id = %s", (lineage_id,))
             ).fetchone()
             return await self._row_to_lineage(conn, row) if row else None
+
+    async def rename_lineage_external_id(
+        self, collection_id: str, lineage_id: str, external_id: str,
+    ) -> None:
+        other = await self.get_lineage_by_external_id(collection_id, external_id)
+        if other is not None and other.lineage_id != lineage_id:
+            raise ConcurrencyConflictError(f"'{external_id}' already exists.")
+        async with self.acquire_connection() as conn, conn.transaction():
+            await conn.execute(
+                """
+                UPDATE doc_lineages
+                SET external_id = %s
+                WHERE lineage_id = %s::uuid AND collection_id = %s::uuid
+                """,
+                (external_id, lineage_id, collection_id),
+            )
 
     async def list_lineages(self, collection_id: str, include_deleted: bool = True) -> list[DocLineage]:
         sql = "SELECT * FROM doc_lineages WHERE collection_id = %s"
@@ -1029,6 +1047,23 @@ class PostgresStorage(StorageBackend):
             )
             row = await cursor.fetchone()
             return row["source_markdown"] if row else None
+
+    async def version_attributes(self, lineage_id: str, version: int) -> list[tuple[str, str, str]]:
+        async with self.acquire_connection() as conn:
+            cursor = await conn.execute(
+                """
+                SELECT a.attr_key, a.value_text, a.value_kind
+                FROM doc_version_attributes a
+                JOIN doc_versions v ON v.version_id = a.version_id
+                WHERE v.lineage_id = %s::uuid AND v.version = %s
+                ORDER BY a.attr_key
+                """,
+                (lineage_id, version),
+            )
+            return [
+                (row["attr_key"], row["value_text"], row["value_kind"])
+                for row in await cursor.fetchall()
+            ]
 
     async def snapshot_version_number(
         self, lineage_id: str, valid: datetime, tx: datetime
@@ -1430,6 +1465,8 @@ class PostgresStorage(StorageBackend):
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
         ingest_commit: IngestCommit | None = None,
+        attributes: list[tuple[str, str, str]] | None = None,
+        source_digest: str = "",
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1487,11 +1524,11 @@ class PostgresStorage(StorageBackend):
                                 UPDATE doc_lineages
                                 SET title = %s, source_format = %s, current_version = %s,
                                     is_deleted = FALSE, page_fingerprints = %s::jsonb,
-                                    active_toc = %s::jsonb, updated_at = %s
+                                    active_toc = %s::jsonb, updated_at = %s, source_digest = %s
                                 WHERE lineage_id = %s::uuid
                                 RETURNING *
                                 """,
-                                (title, source_format, new_ver, fps_json, toc_json, ts_tx, lineage_id),
+                                (title, source_format, new_ver, fps_json, toc_json, ts_tx, source_digest, lineage_id),
                             )
                         ).fetchone()
                     else:
@@ -1499,11 +1536,11 @@ class PostgresStorage(StorageBackend):
                             await conn.execute(
                                 """
                                 UPDATE doc_lineages
-                                SET title = %s, current_version = %s, updated_at = %s
+                                SET title = %s, current_version = %s, updated_at = %s, source_digest = %s
                                 WHERE lineage_id = %s::uuid
                                 RETURNING *
                                 """,
-                                (title, new_ver, ts_tx, lineage_id),
+                                (title, new_ver, ts_tx, source_digest, lineage_id),
                             )
                         ).fetchone()
                 else:
@@ -1512,12 +1549,13 @@ class PostgresStorage(StorageBackend):
                             """
                             INSERT INTO doc_lineages (
                                 collection_id, external_id, title, source_format,
-                                current_version, is_deleted, page_fingerprints, active_toc, updated_at
-                            ) VALUES (%s::uuid, %s, %s, %s, 1, FALSE, %s::jsonb, %s::jsonb, %s)
+                                current_version, is_deleted, page_fingerprints, active_toc, updated_at,
+                                source_digest
+                            ) VALUES (%s::uuid, %s, %s, %s, 1, FALSE, %s::jsonb, %s::jsonb, %s, %s)
                             ON CONFLICT (collection_id, external_id) DO NOTHING
                             RETURNING *
                             """,
-                            (collection_id, external_id, title, source_format, fps_json, toc_json, ts_tx),
+                            (collection_id, external_id, title, source_format, fps_json, toc_json, ts_tx, source_digest),
                         )
                     ).fetchone()
                     if lrow is None:
@@ -1696,6 +1734,7 @@ class PostgresStorage(StorageBackend):
                         ),
                     )
 
+                version_id = str(uuid.uuid4())
                 await conn.execute(
                     """
                     INSERT INTO doc_versions (
@@ -1704,7 +1743,7 @@ class PostgresStorage(StorageBackend):
                     ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s)
                     """,
                     (
-                        str(uuid.uuid4()),
+                        version_id,
                         lineage_id,
                         new_ver,
                         ts_tx,
@@ -1717,6 +1756,14 @@ class PostgresStorage(StorageBackend):
                         source_markdown,
                     ),
                 )
+                for key, value, kind in attributes or ():
+                    await conn.execute(
+                        """
+                        INSERT INTO doc_version_attributes (version_id, attr_key, value_text, value_kind)
+                        VALUES (%s::uuid, %s, %s, %s)
+                        """,
+                        (version_id, key, value, kind),
+                    )
 
                 if new_blobs:
                     col_row = await (
@@ -2174,9 +2221,10 @@ class PostgresStorage(StorageBackend):
         *,
         modality: Modality | None = None,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         ts_now = _utc(as_of_valid or datetime.now(UTC))
-        if self.qdrant is not None:
+        if self.qdrant is not None and metadata_filter is None:
             try:
                 result = await self.qdrant.search(self, collection_id, query_vec, top_k, modality, ts_now)
                 if result is not None:
@@ -2185,11 +2233,21 @@ class PostgresStorage(StorageBackend):
                 logger.warning("Qdrant recall unavailable; falling back to PostgreSQL: %s", exc)
         vlit = vector_literal(query_vec)
         async with self.acquire_connection() as conn, conn.transaction():
-            await conn.execute("SET LOCAL hnsw.iterative_scan = 'relaxed_order'")
+            if metadata_filter is not None:
+                # The HNSW scan applies LIMIT before a versioned EXISTS predicate,
+                # which drops every match that is not already in the global top ranks.
+                await conn.execute("SET LOCAL enable_indexscan = off")
+                await conn.execute("SET LOCAL enable_bitmapscan = off")
+            else:
+                await conn.execute("SET LOCAL hnsw.iterative_scan = 'relaxed_order'")
             mod_clause = "AND c.modality = %s" if modality else ""
             params: list[Any] = [vlit, collection_id, ts_now]
             if modality:
                 params.append(modality)
+            filter_sql = ""
+            if metadata_filter is not None:
+                filter_sql, extra = exists_clause(metadata_filter, "c", "%s")
+                params.extend(extra)
             params.extend([vlit, top_k])
             cur = await conn.execute(
                 f"""
@@ -2201,6 +2259,7 @@ class PostgresStorage(StorageBackend):
                   AND c.embed_status = 'READY'
                   AND c.valid_period @> %s::timestamptz
                   {mod_clause}
+                  {filter_sql}
                 ORDER BY c.embedding <=> %s::vector
                 LIMIT %s
                 """,
@@ -2218,9 +2277,14 @@ class PostgresStorage(StorageBackend):
         top_k: int = 20,
         *,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         # Search words as literals so field syntax, wildcards, and Boolean operators
         # from user input cannot change the Tantivy query grammar.
+        if metadata_filter is not None:
+            return await self._bm25_filtered(
+                collection_id, query_text, top_k, as_of_valid=as_of_valid, metadata_filter=metadata_filter,
+            )
         lexical_query = postgres_lexical_query(query_text)
         if not lexical_query:
             return []
@@ -2245,6 +2309,55 @@ class PostgresStorage(StorageBackend):
                 for r in await cur.fetchall()
             ]
 
+    async def _bm25_filtered(
+        self,
+        collection_id: str,
+        query_text: str,
+        top_k: int,
+        *,
+        as_of_valid: datetime | None,
+        metadata_filter: MetadataFilter,
+    ) -> list[tuple[ChunkRecord, float]]:
+        """Score the attribute match in Python.
+
+        ParadeDB applies the Tantivy top-k before a SQL EXISTS predicate, so a
+        filtered ``@@@`` query can discard the only matching document.
+        """
+        check_query(query_text)
+        if not query_text.strip():
+            return []
+        ts_now = _utc(as_of_valid or datetime.now(UTC))
+        clause, extra = exists_clause(metadata_filter, "c", "%s")
+        async with self.acquire_connection() as conn:
+            cur = await conn.execute(
+                f"""
+                SELECT c.chunk_id, c.collection_id, c.lineage_id, c.anchor_id, c.version,
+                       c.generation, c.modality, c.exact_hash, c.perceptual_hash, c.section_path,
+                       c.text_content, c.blob_uri, c.hi_res_blob_uri, c.page_num, c.bbox,
+                       c.valid_period, c.tx_period, c.embed_status, c.ocr_model, c.ocr_confidence,
+                       c.needs_visual_verification, l.title AS doc_title, l.external_id AS external_id
+                FROM chunks_active c
+                JOIN doc_lineages l ON c.lineage_id = l.lineage_id
+                WHERE c.collection_id = %s::uuid
+                  AND c.valid_period @> %s::timestamptz
+                  {clause}
+                """,
+                (collection_id, ts_now, *extra),
+            )
+            rows = await cur.fetchall()
+
+        def rank_rows():
+            pairs = [
+                (
+                    self._row_to_chunk(row, status="CURRENT"),
+                    f"{row['section_path'] or ''} {row['text_content'] or ''}",
+                )
+                for row in rows
+            ]
+            return _bm25_score_rows(query_text, pairs)[:top_k]
+
+        return await asyncio.to_thread(rank_rows)
+
     @bounded_scan
     async def search_point_in_time(
         self,
@@ -2255,6 +2368,7 @@ class PostgresStorage(StorageBackend):
         *,
         at_tx_time: datetime | None = None,
         top_k: int = 20,
+        metadata_filter: MetadataFilter | None = None,
     ) -> tuple[
         list[tuple[ChunkRecord, float]],
         list[tuple[ChunkRecord, float]],
@@ -2284,8 +2398,14 @@ class PostgresStorage(StorageBackend):
                 WHERE collection_id = %s::uuid AND valid_period @> %s::timestamptz {tx_filter}
             )
         """
+        filter_sql, filter_params = ("", [])
+        if metadata_filter is not None:
+            filter_sql, filter_params = exists_clause(metadata_filter, "p", "%s")
 
         async with self.acquire_connection() as conn:
+            if metadata_filter is not None:
+                await conn.execute("SET LOCAL enable_indexscan = off")
+                await conn.execute("SET LOCAL enable_bitmapscan = off")
             text_hits: list[tuple[ChunkRecord, float]] = []
             vis_hits: list[tuple[ChunkRecord, float]] = []
             if query_vec:
@@ -2298,10 +2418,11 @@ class PostgresStorage(StorageBackend):
                     FROM pit p
                     JOIN doc_lineages l ON p.lineage_id = l.lineage_id
                     WHERE p.modality = 'text' AND p.embed_status = 'READY' AND p.embedding IS NOT NULL
+                    {filter_sql}
                     ORDER BY p.embedding <=> %s::vector
                     LIMIT %s
                     """,
-                    [*params_union, vlit, vlit, top_k],
+                    [*params_union, vlit, *filter_params, vlit, top_k],
                 )
                 text_hits = [
                     (self._row_to_chunk(r, status=r["status"]), round(float(r["score"]), 6))
@@ -2317,10 +2438,11 @@ class PostgresStorage(StorageBackend):
                     FROM pit p
                     JOIN doc_lineages l ON p.lineage_id = l.lineage_id
                     WHERE p.modality = 'visual_region' AND p.embed_status = 'READY' AND p.embedding IS NOT NULL
+                    {filter_sql}
                     ORDER BY p.embedding <=> %s::vector
                     LIMIT %s
                     """,
-                    [*params_union, vlit, vlit, top_k],
+                    [*params_union, vlit, *filter_params, vlit, top_k],
                 )
                 vis_hits = [
                     (self._row_to_chunk(r, status=r["status"]), round(float(r["score"]), 6))
@@ -2341,8 +2463,10 @@ class PostgresStorage(StorageBackend):
                            l.title AS doc_title, l.external_id AS external_id
                     FROM pit p
                     JOIN doc_lineages l ON p.lineage_id = l.lineage_id
+                    WHERE TRUE
+                    {filter_sql}
                     """,
-                    params_union,
+                    [*params_union, *filter_params],
                 )
                 rows = await l_cur.fetchall()
 

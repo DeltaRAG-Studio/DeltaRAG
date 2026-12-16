@@ -8,6 +8,7 @@ tenant or user views.
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -26,6 +27,137 @@ if TYPE_CHECKING:
 Purpose = Literal["test", "bind", "login"]
 FLOW_TTL = timedelta(minutes=10)
 MAX_PENDING_WORKSPACE = 128
+_SCOPE = re.compile(r"[A-Za-z][A-Za-z0-9_.:/-]{0,63}")
+_CLAIM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+_DOMAIN = re.compile(
+    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+"
+)
+_AUTH_METHODS = {"auto", "client_secret_basic", "client_secret_post"}
+_PROMPTS = {"", "login", "select_account", "consent"}
+
+
+def default_options() -> dict:
+    return {
+        "display_name": "",
+        "scopes": "openid email",
+        "auth_method": "auto",
+        "prompt": "",
+        "email_claim": "email",
+        "username_claim": "",
+        "allowed_domains": [],
+        "require_email_verified": True,
+        "force_sso": False,
+        "admins_keep_password": True,
+    }
+
+
+def _flag(raw: dict, key: str, default: bool) -> bool:
+    if key not in raw or raw[key] is None:
+        return default
+    if isinstance(raw[key], bool):
+        return raw[key]
+    raise OIDCError(f"{key} must be true or false.")
+
+
+def normalize_options(raw: dict | None) -> dict:
+    """Validate the administrator-facing OIDC options. Missing fields keep defaults."""
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise OIDCError("SSO options must be an object.")
+    unknown = set(raw) - set(default_options())
+    if unknown:
+        raise OIDCError(f"Unsupported SSO option: {min(unknown)}.")
+    display = str(raw.get("display_name") or "").strip()
+    if len(display) > 40 or any(ord(char) < 32 for char in display):
+        raise OIDCError("The sign-in label must be at most 40 characters and contain no control characters.")
+    scopes = str(raw.get("scopes") or "openid email").split()
+    if (
+        not scopes or "openid" not in scopes or len(scopes) > 8
+        or any(not _SCOPE.fullmatch(item) for item in scopes)
+    ):
+        raise OIDCError("Scopes must include openid and use at most eight short tokens.")
+    auth_method = raw.get("auth_method") or "auto"
+    prompt = raw.get("prompt") or ""
+    if auth_method not in _AUTH_METHODS or prompt not in _PROMPTS:
+        raise OIDCError("Choose a supported client authentication method and prompt.")
+    email_claim = str(raw.get("email_claim") or "email")
+    username_claim = str(raw.get("username_claim") or "")
+    if not _CLAIM.fullmatch(email_claim) or (username_claim and not _CLAIM.fullmatch(username_claim)):
+        raise OIDCError("Claim names must start with a letter and use letters, digits, or underscores.")
+    domains_raw = raw.get("allowed_domains") or []
+    if isinstance(domains_raw, str):
+        domains_raw = [part.strip() for part in domains_raw.split(",") if part.strip()]
+    if not isinstance(domains_raw, list) or len(domains_raw) > 20:
+        raise OIDCError("Provide at most 20 email domains.")
+    domains: list[str] = []
+    for item in domains_raw:
+        domain = str(item).strip().lower().lstrip("@")
+        if not _DOMAIN.fullmatch(domain):
+            raise OIDCError("An allowed domain must be a hostname such as example.com.")
+        if domain not in domains:
+            domains.append(domain)
+    options = default_options()
+    options.update(
+        display_name=display,
+        scopes=" ".join(dict.fromkeys(scopes)),
+        auth_method=auth_method,
+        prompt=prompt,
+        email_claim=email_claim,
+        username_claim=username_claim,
+        allowed_domains=domains,
+        require_email_verified=_flag(raw, "require_email_verified", True),
+        force_sso=_flag(raw, "force_sso", False),
+        admins_keep_password=_flag(raw, "admins_keep_password", True),
+    )
+    return options
+
+
+def options_of(config: dict) -> dict:
+    stored = config.get("options")
+    return normalize_options(stored if isinstance(stored, dict) else None)
+
+
+def identity_from_claims(claims: dict, options: dict) -> tuple[str, str]:
+    raw = claims.get(options["email_claim"])
+    email = raw.strip().lower() if isinstance(raw, str) else ""
+    if options["require_email_verified"] and claims.get("email_verified") is not True:
+        raise PermissionError("The identity provider must return email_verified=true.")
+    if "@" not in email:
+        raise PermissionError("The identity provider did not return the configured email claim.")
+    domain = email.split("@", 1)[1]
+    if options["allowed_domains"] and domain not in options["allowed_domains"]:
+        raise PermissionError("This email domain is not allowed for the workspace.")
+    raw_name = claims.get(options["username_claim"]) if options["username_claim"] else ""
+    username = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else email.split("@", 1)[0]
+    if any(ord(char) < 32 for char in username):
+        username = email.split("@", 1)[0]
+    return email, username[:48]
+
+
+def local_sign_in_allowed(state: dict, user: dict) -> None:
+    """Password, passkey and platform OAuth stay available unless an admin forces SSO."""
+    configs = state.get("workspace_sso_configs") or {}
+    tenant_ids = user.get("tenant_ids") or [user.get("tenant_id")]
+    for tenant_id in tenant_ids:
+        config = configs.get(tenant_id) or {}
+        if not config.get("enabled"):
+            continue
+        options = config.get("options") if isinstance(config.get("options"), dict) else {}
+        if not options.get("force_sso"):
+            continue
+        if options.get("admins_keep_password", True) and (
+            user.get("role") == "admin" or (user.get("tenant_roles") or {}).get(tenant_id) == "admin"
+        ):
+            continue
+        owner = next(
+            (item.get("owner_user_id") for item in state.get("tenants") or [] if item.get("tenant_id") == tenant_id),
+            None,
+        )
+        if owner and owner == user.get("user_id"):
+            continue
+        label = str(options.get("display_name") or "").strip() or "enterprise SSO"
+        raise PermissionError(f"This workspace requires {label}. Use the workspace sign-in link.")
 
 
 class SSOConflict(OIDCError):
@@ -100,6 +232,10 @@ def _view(state: dict, tenant_id: str, user: dict) -> dict:
         "has_secret": bool(config.get("secret")) and manage,
         "revision": config.get("revision", "") if manage else "",
         "tested_at": config.get("tested_at") if manage else None,
+        "options": options_of(config) if manage else {
+            "display_name": options_of(config)["display_name"],
+            "force_sso": bool(enabled and options_of(config)["force_sso"]),
+        },
     }
 
 
@@ -127,6 +263,7 @@ class WorkspaceSSO:
 
     async def save(
         self, tenant_id: str, session: str, *, revision: str, issuer: str, client_id: str, secret: str,
+        options: dict | None = None,
     ) -> dict:
         # Wrap in JSON so a literal 'enc:v1:' in a customer's value is still encrypted.
         next_revision = secrets.token_urlsafe(18)
@@ -145,6 +282,7 @@ class WorkspaceSSO:
             state.setdefault("workspace_sso_configs", {})[tenant_id] = {
                 "revision": next_revision, "issuer": issuer, "client_id": client_id,
                 "secret": stored, "enabled": False, "tested_at": None,
+                "options": normalize_options(options if options is not None else current.get("options")),
             }
             commit()
             return _view(state, tenant_id, user)
@@ -268,10 +406,12 @@ class WorkspaceSSO:
                 raise PermissionError("This SSO attempt expired.")
             config = self._flow_config(state, flow, session)
             if purpose == "test":
+                identity_from_claims(claims, options_of(config))
                 config["tested_at"] = now
                 commit()
                 return ""
             issuer = config["issuer"]
+            email, username = identity_from_claims(claims, options_of(config))
             link_key = _link_key(tenant_id, issuer, subject)
             links = state.setdefault("workspace_sso_links", {})
             link = links.get(link_key)
@@ -298,16 +438,14 @@ class WorkspaceSSO:
                 if not invite_digest:
                     raise PermissionError("Use a workspace invitation, or sign in locally and explicitly link your account.")
                 invitation = _invite(state, tenant_id, invite_digest)
-                raw_email = claims.get("email")
-                email = raw_email.strip().lower() if isinstance(raw_email, str) else ""
-                if claims.get("email_verified") is not True or not email or email != invitation["email"]:
+                if email != invitation["email"]:
                     raise PermissionError("The identity provider must verify the email on this invitation.")
                 if any(str(item.get("email") or "").lower() == email for item in state["users"]):
                     raise PermissionError("An existing account must accept the invitation and explicitly link its identity.")
                 role = "viewer" if invitation.get("role") == "viewer" else "member"
                 user = {
                     "user_id": "usr_" + uuid.uuid4().hex[:12], "email": email,
-                    "username": email.split("@", 1)[0][:48], "password_hash": "",
+                    "username": username, "password_hash": "",
                     "role": role, "tenant_id": tenant_id, "tenant_ids": [tenant_id],
                     "tenant_roles": {tenant_id: role}, "avatar_color": "#18181b",
                     "is_active": True, "created_at": now, "email_verified": True,

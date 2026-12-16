@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from fastapi.routing import APIRoute
 
 from deltarag.connectors.importing.sources import attach_document_sources
+from deltarag.directory_binding import CommitPendingError
 from deltarag.engine.api_keys import document_delete_scope
 from deltarag.engine.demo_mode import reject_in_demo_mode
 from deltarag.engine.service import DeltaRAGService
@@ -21,6 +22,7 @@ from deltarag.interfaces.requests import (
     UpsertTextRequest,
 )
 from deltarag.interfaces.routers import connector_imports
+from deltarag.metadata_filter import KEEP_METADATA
 from deltarag.models import (
     ConcurrencyConflictError,
     DeleteReceipt,
@@ -159,6 +161,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         reject_in_demo_mode(svc, "Document ingestion")
         await access.assert_collection_access(request, name, required_permission="docs:write")
         _, _, _, user = await access.resolve_tenant_context(request)
+        if "metadata" in req.model_fields_set and req.metadata is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Send metadata as an object, omit it to keep the previous version, or send {} to clear it.",
+            )
         try:
             return await svc.upsert_text(
                 collection_name=name,
@@ -171,7 +178,10 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 valid_from=req.valid_from,
                 valid_to=req.valid_to,
                 async_embed=req.async_embed,
+                metadata=req.metadata if "metadata" in req.model_fields_set else KEEP_METADATA,
             )
+        except CommitPendingError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from deltarag.config import (
     DEFAULT_RERANK_CANDIDATES,
+    MINERU_CLOUD_BASE_URL,
     LabConfig,
     ModelPurpose,
     PurposeModelConfig,
@@ -205,6 +206,7 @@ class DocLineage(BaseModel):
     external_id: str
     title: str
     source_format: str = "md"
+    source_digest: str = ""
     current_version: int = 0
     is_deleted: bool = False
     page_fingerprints: dict[str, str] = Field(default_factory=dict)
@@ -456,6 +458,7 @@ SearchDegradationCode = Literal[
     "tree_boost_unavailable",
     "rerank_failed",
     "lexical_search_failed",
+    "external_vector_index_skipped",
     "rerank_image_unsupported",
     "visual_candidates_unranked",
     "index_empty",
@@ -668,7 +671,7 @@ class ProviderHealth(BaseModel):
 
 class SystemHealth(BaseModel):
     status: Literal["ok", "degraded"] = "ok"
-    version: str = "0.2.1"
+    version: str = ""
     storage_backend: str
     parser_backend: str
     docling_available: bool
@@ -739,6 +742,13 @@ class WebFetchSettingsUpdate(BaseModel):
 
 class ParserSettingsView(BaseModel):
     backend: Literal["docling", "mineru"] = "docling"
+    mineru_base_url: str = MINERU_CLOUD_BASE_URL
+    mineru_api_key: str = ""
+    clear_mineru_api_key: bool = False
+    mineru_has_api_key: bool = False
+    mineru_api_key_masked: str = ""
+    mineru_api_key_source: Literal["ui", "env", "none"] = "none"
+    mineru_requires_api_key: bool = False
     enable_page_skip: bool = True
     render_dpi: int = 150
     min_text_chunk_chars: int = 60

@@ -143,6 +143,25 @@ async def test_workspace_sso_optional_sign_in_is_scoped_and_requires_intent(quer
         assert malformed.status_code == 422 and FIXTURE_SECRET not in malformed.text
         draft = await save_workspace_sso(owner, tenant)
         assert draft["has_secret"] and not draft["enabled"] and not draft["tested_at"]
+        assert draft["options"]["scopes"] == "openid email" and draft["options"]["force_sso"] is False
+        custom = await owner.put(path, json={
+            **approved, "revision": draft["revision"], "client_secret": "",
+            "options": {
+                "display_name": "Acme", "scopes": "openid profile email",
+                "allowed_domains": ["Example.COM"], "force_sso": True,
+            },
+        })
+        assert custom.is_success, custom.text
+        assert FIXTURE_SECRET not in custom.text
+        assert custom.json()["options"]["display_name"] == "Acme"
+        assert custom.json()["options"]["allowed_domains"] == ["example.com"]
+        assert custom.json()["options"]["force_sso"] is True
+        restored = await owner.put(path, json={
+            **approved, "revision": custom.json()["revision"], "client_secret": "",
+        })
+        assert restored.is_success, restored.text
+        draft = restored.json()
+        assert draft["options"]["force_sso"] is False
         prerequisites = {"enabled": True, "revision": draft["revision"]}
         assert (await owner.post(path + "/enabled", json=prerequisites)).status_code == 400
         test = provider.authorize(await begin_signed_in(owner, path, "test"))
@@ -225,7 +244,7 @@ async def test_workspace_sso_optional_sign_in_is_scoped_and_requires_intent(quer
             await external.get(CALLBACK, params=provider.authorize(
                 attempt, sub="new-employee", email=employee, email_verified=False,
             )),
-            "verify the email",
+            "email_verified",
         )
         attempt = (await external.get(start_invite, params={"invite": token})).headers["location"]
         from_callback(await external.get(
@@ -241,6 +260,7 @@ async def test_workspace_sso_optional_sign_in_is_scoped_and_requires_intent(quer
         })).is_success
         member = (await external.get(path)).json()
         assert member["linked"] and not member["can_manage"] and not member["has_secret"]
+        assert member["options"] == {"display_name": "", "force_sso": False}
         assert (await external.get(other_path)).status_code == 403
         assert (await external.put(path, json=approved, headers={"Origin": url})).status_code == 403
         assert (await external.get("/api/v1/auth/invitations/preview", params={"token": token})).status_code == 400

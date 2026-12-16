@@ -243,6 +243,7 @@ class UpsertTextRequest(BaseModel):
     valid_from: datetime | None = None
     valid_to: datetime | None = None
     async_embed: bool = False
+    metadata: dict[str, str] | None = None
 
 
 class SearchRequest(BaseModel):
@@ -256,6 +257,7 @@ class SearchRequest(BaseModel):
     at_time: datetime | None = None
     at_tx_time: datetime | None = None
     top_k: int = Field(default=5, ge=1, le=30)
+    metadata_filter: dict[str, Any] | None = None
 
 
 class RoutedSearchRequest(RoutedSearchFields):

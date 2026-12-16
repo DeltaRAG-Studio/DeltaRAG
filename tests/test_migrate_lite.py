@@ -81,3 +81,4 @@ def test_tables_are_copied_after_their_foreign_key_parents() -> None:
     assert order.index("collections") < order.index("ingest_jobs")
     # chunk tables reference collections and doc_lineages.
     assert order.index("doc_lineages") < order.index("doc_versions")
+    assert order.index("doc_versions") < order.index("doc_version_attributes")

@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import yaml
 
+from deltarag import __version__
 from deltarag.config import WEB_SEARCH_URLS, WebSearchConfig
 from deltarag.engine.mcp_http import initialize_http, list_http_tools, mcp_http_rpc, mcp_result
 from deltarag.providers.local_net import runtime_model_http_options
@@ -309,7 +310,7 @@ async def probe_external_mcp_server(
                         "params": {
                             "protocolVersion": "2024-11-05",
                             "capabilities": {},
-                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
+                            "clientInfo": {"name": "DeltaRAG", "version": __version__},
                         },
                     },
                     {"jsonrpc": "2.0", "method": "notifications/initialized"},
@@ -375,7 +376,7 @@ async def call_external_mcp_tool(
                         "params": {
                             "protocolVersion": "2024-11-05",
                             "capabilities": {},
-                            "clientInfo": {"name": "DeltaRAG", "version": "0.2.1"},
+                            "clientInfo": {"name": "DeltaRAG", "version": __version__},
                         },
                     },
                     {"jsonrpc": "2.0", "method": "notifications/initialized"},

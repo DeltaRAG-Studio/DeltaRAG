@@ -9,7 +9,7 @@ from fastapi import HTTPException, Request
 
 from deltarag.engine.api_keys import looks_like_api_key
 from deltarag.engine.service import DeltaRAGService
-from deltarag.interfaces.deps import RequestAccess
+from deltarag.interfaces.deps import RequestAccess, loopback_owner_enabled, loopback_owner_request
 from deltarag.interfaces.request_tenant import bind_request_tenant
 
 MCP_TOOL_SCOPES = {
@@ -24,6 +24,19 @@ MCP_TOOL_SCOPES = {
     "list_collections": ("docs:read",),
     "list_files": ("docs:read",),
 }
+
+
+def _local_owner(scope: str) -> dict[str, Any]:
+    if scope == "docs:purge" and os.getenv("DELTARAG_ALLOW_PURGE") != "1":
+        raise HTTPException(
+            status_code=403,
+            detail="Permanent deletion requires DELTARAG_ALLOW_PURGE=1.",
+        )
+    bind_request_tenant("default")
+    return {
+        "tenant_id": "default", "actor": "local", "user": None,
+        "key_actor": None, "scopes": [], "api_key_id": "",
+    }
 
 
 async def authorize_mcp_tool(
@@ -45,6 +58,10 @@ async def authorize_mcp_tool(
         header = request.headers.get("authorization", "")
         if header.lower().startswith("bearer "):
             token = header[7:].strip()
+        if not token and loopback_owner_request(service, request):
+            return _local_owner(scope)
+    elif loopback_owner_enabled(service):
+        return _local_owner(scope)
     else:
         token = os.getenv("DELTARAG_API_KEY", "").strip()
         if not token and service.cfg.server.is_loopback_bound():

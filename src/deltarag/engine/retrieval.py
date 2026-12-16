@@ -23,6 +23,7 @@ from deltarag.engine.model_usage import measure_model_call
 from deltarag.engine.search_memo import SearchMemo, memo_key
 from deltarag.engine.section_renumbering import SectionHistory
 from deltarag.engine.toc_semantics import score_toc_soft_scoping, select_toc_recall_sections
+from deltarag.metadata_filter import MetadataFilter
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -376,10 +377,12 @@ class TemporalRetrievalEngine:
     async def _search_lexical(
         self, collection_id: str, query: str, *, top_k: int, as_of_valid: datetime,
         degradations: list[SearchDegradation] | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
+        filter_kw = {} if metadata_filter is None else {"metadata_filter": metadata_filter}
         try:
             return await self.storage.bm25_search_active(
-                collection_id, query, top_k=top_k, as_of_valid=as_of_valid,
+                collection_id, query, top_k=top_k, as_of_valid=as_of_valid, **filter_kw,
             )
         except Exception:
             logger.warning("Active lexical retrieval failed", exc_info=True)
@@ -409,6 +412,7 @@ class TemporalRetrievalEngine:
         strict_lineage_scope: bool = False,
         degradations: list[SearchDegradation] | None = None,
         channels: SearchChannelReport | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> tuple[list[dict[str, Any]], float, float]:
         # Guard against embedding dimension mismatch between collection and active embedder
         eff_q_vec = q_vec
@@ -460,6 +464,7 @@ class TemporalRetrievalEngine:
                 return True
             return ch.lineage_id in allowed_scope or (not strict_lineage_scope and ch.external_id in allowed_scope)
 
+        filter_kw = {} if metadata_filter is None else {"metadata_filter": metadata_filter}
         if temporal_mode == "point_in_time":
             target_valid = at_time or now
             text_vec_hits, vis_vec_hits, lex_hits = await self.storage.search_point_in_time(
@@ -469,12 +474,14 @@ class TemporalRetrievalEngine:
                 target_valid,
                 at_tx_time=at_tx_time,
                 top_k=recall_k,
+                **filter_kw,
             )
             toc_recall_chunks: list[ChunkRecord] = []
         else:
             if eff_q_vec is not None:
                 text_vec_hits = await self.storage.vector_search_active(
-                    collection.collection_id, eff_q_vec, top_k=recall_k, modality="text", as_of_valid=now
+                    collection.collection_id, eff_q_vec, top_k=recall_k, modality="text", as_of_valid=now,
+                    **filter_kw,
                 )
                 vis_vec_hits = await self.storage.vector_search_active(
                     collection.collection_id,
@@ -482,6 +489,7 @@ class TemporalRetrievalEngine:
                     top_k=recall_k,
                     modality="visual_region",
                     as_of_valid=now,
+                    **filter_kw,
                 )
             else:
                 text_vec_hits = []
@@ -490,11 +498,13 @@ class TemporalRetrievalEngine:
             lex_hits = await self._search_lexical(
                 collection.collection_id, query, top_k=recall_k, as_of_valid=now,
                 degradations=degradations,
+                metadata_filter=metadata_filter,
             )
 
             # Bounded TOC Supplementary Recall. Weak outlines (low structure_confidence) add nothing.
+            # A metadata filter must not be widened by section lookup that ignores attributes.
             toc_recall_chunks = []
-            if toc_priors:
+            if toc_priors and metadata_filter is None:
                 top_sections = select_toc_recall_sections(
                     toc_priors,
                     toc_vecs,
@@ -523,7 +533,11 @@ class TemporalRetrievalEngine:
                 | {ch.chunk_id for ch, _ in lex_hits}
             )
             historical_scope = strict_lineage_scope and temporal_mode == "point_in_time"
-            if (historical_scope or temporal_mode != "point_in_time") and len(unique_seen) < top_k:
+            if (
+                metadata_filter is None
+                and (historical_scope or temporal_mode != "point_in_time")
+                and len(unique_seen) < top_k
+            ):
                 seen_vec_ids = {ch.chunk_id for ch, _ in text_vec_hits} | {
                     ch.chunk_id for ch, _ in vis_vec_hits
                 }
@@ -979,6 +993,7 @@ class TemporalRetrievalEngine:
         max_hop2_chunks: int = 4,
         query_embedding: tuple[list[float] | None, float, str] | None = None,
         routed_snapshot: bool = False,
+        metadata_filter: MetadataFilter | None = None,
     ) -> SearchResponse:
         check_query(query)
         scope = self.cache_scope(collection)
@@ -987,6 +1002,17 @@ class TemporalRetrievalEngine:
         timings = SearchTimings()
         degradations: list[SearchDegradation] = []
         channels = SearchChannelReport()
+        if metadata_filter is not None and getattr(self.storage, "qdrant", None) is not None:
+            degradations.append(
+                SearchDegradation(
+                    code="external_vector_index_skipped",
+                    severity="info",
+                    detail=(
+                        "The external vector index does not apply versioned metadata filters, "
+                        "so this query used filtered SQL recall."
+                    ),
+                )
+            )
         if image_bytes and not self.embedder.supports_vision:
             degradations.append(
                 SearchDegradation(
@@ -1023,6 +1049,8 @@ class TemporalRetrievalEngine:
             )
             if identifier_key and document:
                 exact = unique_exact(identifier_key, document.facts)
+        if metadata_filter is not None:
+            exact = None
         lookup_ms = round((time.perf_counter() - lookup_started) * 1000, 2) if checked_scope else 0
         bypass = bool(
             exact and lab.exact_query_bypass and top_k == 1 and not structural_hop
@@ -1062,6 +1090,7 @@ class TemporalRetrievalEngine:
                 strict_lineage_scope=routed_snapshot,
                 degradations=degradations,
                 channels=channels,
+                metadata_filter=metadata_filter,
             )
         timings.recall_ms += lookup_ms
         match = "none"

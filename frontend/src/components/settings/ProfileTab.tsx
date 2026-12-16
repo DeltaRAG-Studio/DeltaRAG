@@ -389,14 +389,9 @@ export function ProfileTab() {
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={revokeOthers}
-              onChange={(e) => setRevokeOthers(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-fg"
-            />
+          <label className="flex items-center justify-between gap-4 text-xs text-fg-secondary">
             <span>{t("profile.revokeOtherSessions")}</span>
+            <Switch checked={revokeOthers} onChange={(e) => setRevokeOthers(e.target.checked)} />
           </label>
 
           <div>

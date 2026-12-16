@@ -547,9 +547,19 @@ def _public_endpoint(value: str) -> str:
     return ""
 
 
-def inspect_infrastructure_readiness(cfg: StorageConfig) -> list[dict[str, Any]]:
-    """Summarize pluggable infra connectors (PostgreSQL, RustFS, Qdrant, Redis) for Settings UI."""
-    return [
+def inspect_infrastructure_readiness(
+    cfg: StorageConfig,
+    *,
+    parser_backend: str = "",
+    mineru_endpoint: str = "",
+    demo_enabled: bool = False,
+    demo_workspace: str = "",
+) -> list[dict[str, Any]]:
+    """Summarize pluggable infra connectors for the engine settings page.
+
+    MinerU and demo mode appear only while this process is actually using them.
+    """
+    items = [
         {
             "id": "postgresql",
             "name": "PostgreSQL + ParadeDB",
@@ -579,3 +589,28 @@ def inspect_infrastructure_readiness(cfg: StorageConfig) -> list[dict[str, Any]]
             "endpoint": _public_endpoint(cfg.redis_url),
         },
     ]
+    mineru = mineru_endpoint.strip()
+    if parser_backend == "mineru" or mineru:
+        host = (urlparse(mineru).hostname or "").lower() if mineru else ""
+        if host == "mineru.net" or host.endswith(".mineru.net"):
+            mode = "Official cloud"
+        elif mineru:
+            mode = "Remote parser"
+        else:
+            mode = "Parser backend"
+        items.append({
+            "id": "mineru",
+            "name": "MinerU",
+            "active": True,
+            "mode": mode,
+            "endpoint": _public_endpoint(mineru),
+        })
+    if demo_enabled:
+        items.append({
+            "id": "demo",
+            "name": "Demo mode",
+            "active": True,
+            "mode": demo_workspace.strip() or "Sandbox workspace",
+            "endpoint": "",
+        })
+    return items

@@ -25,6 +25,7 @@ _TENANT_TABLES = {
     "doc_versions", "chunks_active", "chunks_staged", "chunks_history", "chunk_lineage_edges",
     "cross_ref_edges", "toc_node_vectors", "doc_version_chunks", "embedding_jobs", "ingest_jobs",
     "chat_messages", "conversation_shares", "system_settings", "document_write_leases",
+    "doc_version_attributes",
 }
 
 
@@ -230,7 +231,17 @@ async def _seed_workspace(storage, tenant):
                 "INSERT INTO doc_lineages(lineage_id,collection_id,external_id,title) VALUES (%s,%s,%s,%s)",
                 (lid, cid, tenant, tenant),
             )
-            await conn.execute("INSERT INTO doc_versions(lineage_id,version) VALUES (%s,1)", (lid,))
+            version = await (
+                await conn.execute(
+                    "INSERT INTO doc_versions(lineage_id,version) VALUES (%s,1) RETURNING version_id",
+                    (lid,),
+                )
+            ).fetchone()
+            await conn.execute(
+                "INSERT INTO doc_version_attributes(version_id,attr_key,value_text,value_kind) "
+                "VALUES (%s,'department',%s,'keyword')",
+                (version["version_id"], tenant),
+            )
             for table in ("chunks_active", "chunks_staged", "chunks_history"):
                 await conn.execute(
                     f"INSERT INTO {table}(chunk_id,collection_id,lineage_id,anchor_id,version,"

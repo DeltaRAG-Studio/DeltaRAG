@@ -334,7 +334,11 @@ export function buildDraftFromServer(s: SystemSettingsResponse): SettingsDraft {
       api_key: "",
       clear_api_key: false,
     },
-    parser: { ...s.parser },
+    parser: {
+      ...s.parser,
+      mineru_api_key: "",
+      clear_mineru_api_key: false,
+    },
     engine: { ...s.engine },
     model_profiles: (s.model_profiles ?? []).map((p) => ({
       id: p.id,

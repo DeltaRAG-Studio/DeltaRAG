@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
+from deltarag.metadata_filter import MetadataFilter
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -427,6 +428,12 @@ class StorageBackend(ABC):
         ...
 
     @abstractmethod
+    async def rename_lineage_external_id(
+        self, collection_id: str, lineage_id: str, external_id: str,
+    ) -> None:
+        """Keep the lineage and versions while changing its path. Conflict if the path is taken."""
+
+    @abstractmethod
     async def list_lineages(
         self, collection_id: str, include_deleted: bool = True
     ) -> list[DocLineage]:
@@ -545,8 +552,16 @@ class StorageBackend(ABC):
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
         ingest_commit: IngestCommit | None = None,
+        attributes: list[tuple[str, str, str]] | None = None,
+        source_digest: str = "",
     ) -> tuple[DocLineage, int]:
         ...
+
+    @abstractmethod
+    async def version_attributes(
+        self, lineage_id: str, version: int,
+    ) -> list[tuple[str, str, str]]:
+        """Return ``(key, value, kind)`` stored on one document version."""
 
     @abstractmethod
     async def get_version_markdown(self, lineage_id: str, version: int) -> str | None:
@@ -673,6 +688,7 @@ class StorageBackend(ABC):
         *,
         modality: Modality | None = None,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         ...
 
@@ -684,6 +700,7 @@ class StorageBackend(ABC):
         top_k: int = 20,
         *,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         ...
 
@@ -697,6 +714,7 @@ class StorageBackend(ABC):
         *,
         at_tx_time: datetime | None = None,
         top_k: int = 20,
+        metadata_filter: MetadataFilter | None = None,
     ) -> tuple[
         list[tuple[ChunkRecord, float]],
         list[tuple[ChunkRecord, float]],

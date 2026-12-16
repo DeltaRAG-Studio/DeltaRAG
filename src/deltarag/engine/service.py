@@ -31,6 +31,7 @@ from deltarag.config import (
     enforce_demo_config,
     jina_vision_capable,
     load_config,
+    normalize_mineru_base_url,
 )
 from deltarag.dashscope_endpoints import (
     compatible_model_base,
@@ -83,11 +84,13 @@ from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anc
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.im_channels import rekey_channels
+from deltarag.metadata_filter import KEEP_METADATA, KeepMetadata, parse_filter
 from deltarag.model_catalog import catalog_service
 from deltarag.models import (
     ChunkRecord,
     CollectionCompatibilityWarning,
     CollectionInfo,
+    ConcurrencyConflictError,
     DeleteReceipt,
     DiffReceipt,
     DocLineage,
@@ -782,6 +785,15 @@ class DeltaRAGService:
                 self.cfg.parser.min_text_chunk_chars = int(parser_data["min_text_chunk_chars"])
             if parser_data.get("max_text_chunk_chars") is not None:
                 self.cfg.parser.max_text_chunk_chars = int(parser_data["max_text_chunk_chars"])
+            if parser_data.get("mineru_base_url"):
+                try:
+                    self.cfg.parser.mineru_base_url = normalize_mineru_base_url(
+                        str(parser_data["mineru_base_url"])
+                    )
+                except ValueError:
+                    logger.warning("Ignoring a stored MinerU base URL that is not an http(s) address.")
+            enc_key = parser_data.get("mineru_api_key_enc")
+            self.cfg.parser.mineru_api_key = self.secret_box.decrypt(enc_key) or ""
 
         engine_data = data.get("engine")
         if isinstance(engine_data, dict):
@@ -961,6 +973,31 @@ class DeltaRAGService:
             api_key_source="ui" if ui_key else ("env" if env_key else "none"),
         )
 
+    def _parser_settings_view(self) -> ParserSettingsView:
+        from deltarag.parsers.mineru_remote import mineru_api_token, uses_cloud_api
+
+        stored = (self.cfg.parser.mineru_api_key or "").strip()
+        env_key = mineru_api_token()
+        resolved = stored or env_key
+        if stored:
+            source = "ui"
+        elif env_key:
+            source = "env"
+        else:
+            source = "none"
+        return ParserSettingsView(
+            backend=self.cfg.parser.backend,
+            mineru_base_url=self.cfg.parser.mineru_base_url,
+            mineru_has_api_key=bool(resolved),
+            mineru_api_key_masked=mask_secret(resolved) if resolved else "",
+            mineru_api_key_source=source,
+            mineru_requires_api_key=uses_cloud_api(self.cfg.parser.mineru_base_url),
+            enable_page_skip=self.cfg.parser.enable_page_skip,
+            render_dpi=self.cfg.parser.render_dpi,
+            min_text_chunk_chars=self.cfg.parser.min_text_chunk_chars,
+            max_text_chunk_chars=self.cfg.parser.max_text_chunk_chars,
+        )
+
     async def get_masked_settings(
         self, *, warning_tenant_id: str | None = None
     ) -> SystemSettingsResponse:
@@ -972,13 +1009,7 @@ class DeltaRAGService:
             llm=self._mask_role_view("llm"),
             web_search=self._mask_web_search_view(),
             web_fetch=self._mask_web_fetch_view(),
-            parser=ParserSettingsView(
-                backend=self.cfg.parser.backend,
-                enable_page_skip=self.cfg.parser.enable_page_skip,
-                render_dpi=self.cfg.parser.render_dpi,
-                min_text_chunk_chars=self.cfg.parser.min_text_chunk_chars,
-                max_text_chunk_chars=self.cfg.parser.max_text_chunk_chars,
-            ),
+            parser=self._parser_settings_view(),
             engine=EngineDefaultsView(
                 default_fusion_mode=self.cfg.engine.default_fusion_mode,
                 default_tree_boost=self.cfg.engine.default_tree_boost,
@@ -1261,13 +1292,19 @@ class DeltaRAGService:
 
         if req.parser is not None:
             self.cfg.parser.backend = req.parser.backend
+            self.cfg.parser.mineru_base_url = normalize_mineru_base_url(req.parser.mineru_base_url)
             self.cfg.parser.enable_page_skip = req.parser.enable_page_skip
             self.cfg.parser.render_dpi = max(72, min(400, req.parser.render_dpi))
             self.cfg.parser.min_text_chunk_chars = max(20, req.parser.min_text_chunk_chars)
             self.cfg.parser.max_text_chunk_chars = max(
                 self.cfg.parser.min_text_chunk_chars + 100, req.parser.max_text_chunk_chars
             )
+            if req.parser.clear_mineru_api_key:
+                self.cfg.parser.mineru_api_key = ""
+            elif req.parser.mineru_api_key.strip():
+                self.cfg.parser.mineru_api_key = req.parser.mineru_api_key.strip()
             stored["parser"] = self.cfg.parser.model_dump()
+            stored["parser"]["mineru_api_key_enc"] = self.secret_box.encrypt(self.cfg.parser.mineru_api_key)
 
         if req.engine is not None:
             self.cfg.engine.default_fusion_mode = req.engine.default_fusion_mode
@@ -2466,7 +2503,17 @@ class DeltaRAGService:
         valid_from: datetime | None = None,
         valid_to: datetime | None = None,
         async_embed: bool = False,
+        source_digest: str = "",
+        source_format: str = "",
+        expect_version: int | None = None,
     ) -> DiffReceipt:
+        if expect_version:
+            existing = await self.get_document_by_external_id(collection_name, external_id)
+            current = 0 if existing is None or existing.is_deleted else existing.current_version
+            if current != expect_version:
+                raise ConcurrencyConflictError(
+                    f"Document {external_id} is version {current}, not {expect_version}."
+                )
         col = await self.ensure_collection(
             collection_name, tenant_id=current_tenant_context().tenant_id or "default"
         )
@@ -2485,10 +2532,15 @@ class DeltaRAGService:
                 valid_from=valid_from,
                 valid_to=valid_to,
                 async_embed=async_embed,
+                source_digest=source_digest,
+                source_format=source_format or "md",
             )
-        payload = _git_file_bytes(path)
-        if payload is not None:
-            await self._mirror_git_document(collection_name, external_id, payload)
+        from deltarag.directory_binding import bound_target
+
+        if bound_target(self.cfg, collection_name, external_id) is None:
+            payload = _git_file_bytes(path)
+            if payload is not None:
+                await self._mirror_git_document(collection_name, external_id, payload)
         return receipt
 
     async def upsert_text(
@@ -2504,27 +2556,57 @@ class DeltaRAGService:
         valid_to: datetime | None = None,
         async_embed: bool = False,
         editor_actor: str = "",
+        metadata: dict[str, str] | KeepMetadata = KEEP_METADATA,
+        source_digest: str = "",
+        expect_version: int | None = None,
     ) -> DiffReceipt:
-        col = await self.ensure_collection(
-            collection_name, tenant_id=current_tenant_context().tenant_id or "default"
-        )
-        self._assert_vision_capable(col)
-        check_publication(col, publication_status, valid_from, title or external_id)
-        parsed = await parse_inline_images(self, col, text_content, title or external_id, source_format, editor_actor)
-        with model_usage_scope(self.usage, col.tenant_id, col.name):
-            receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
-                collection=col,
-                external_id=external_id,
-                title=title or external_id,
-                text_content=text_content,
-                parsed_override=parsed,
-                source_format=source_format,
-                publication_status=publication_status,
-                valid_from=valid_from,
-                valid_to=valid_to,
-                async_embed=async_embed,
+        from deltarag.directory_binding import CommitPendingError, bound_target, replace_text
+        from deltarag.engine.hasher import compute_blake3_bytes
+
+        if expect_version:
+            existing = await self.get_document_by_external_id(collection_name, external_id)
+            current = 0 if existing is None or existing.is_deleted else existing.current_version
+            if current != expect_version:
+                raise ConcurrencyConflictError(
+                    f"Document {external_id} is version {current}, not {expect_version}."
+                )
+        target = bound_target(self.cfg, collection_name, external_id)
+        digest = source_digest
+        if target is not None:
+            replace_text(target, text_content)
+            digest = compute_blake3_bytes(target.read_bytes())
+        try:
+            col = await self.ensure_collection(
+                collection_name, tenant_id=current_tenant_context().tenant_id or "default"
             )
-        await self._mirror_git_document(collection_name, external_id, text_content.encode("utf-8"))
+            self._assert_vision_capable(col)
+            check_publication(col, publication_status, valid_from, title or external_id)
+            parsed = await parse_inline_images(
+                self, col, text_content, title or external_id, source_format, editor_actor,
+            )
+            with model_usage_scope(self.usage, col.tenant_id, col.name):
+                receipt = await self.diff_engine_for(self.embedder_for_collection(col)).upsert(
+                    collection=col,
+                    external_id=external_id,
+                    title=title or external_id,
+                    text_content=text_content,
+                    parsed_override=parsed,
+                    source_format=source_format,
+                    publication_status=publication_status,
+                    valid_from=valid_from,
+                    valid_to=valid_to,
+                    async_embed=async_embed,
+                    metadata=metadata,
+                    source_digest=digest,
+                )
+        except Exception as exc:
+            if target is not None:
+                raise CommitPendingError(
+                    "The file is updated and the version was not confirmed. Retry the ingest."
+                ) from exc
+            raise
+        if target is None:
+            await self._mirror_git_document(collection_name, external_id, text_content.encode("utf-8"))
         return receipt
 
     async def upsert_parsed(
@@ -2880,8 +2962,16 @@ class DeltaRAGService:
         frozen_now: datetime | None = None,
         structural_hop: bool = False,
         max_hop2_chunks: int = 4,
+        metadata_filter: dict | None = None,
     ) -> SearchResponse:
         check_query(query)
+        parsed_filter = parse_filter(metadata_filter)
+        if parsed_filter is not None and (
+            image_bytes is not None or temporal_mode == "timeline_diff" or structural_hop
+        ):
+            raise ValueError(
+                "Metadata filters apply only to single-collection text search without structural hops."
+            )
         fusion_mode = fusion_mode or self.cfg.engine.default_fusion_mode
         if historical_tree_boost is None:
             historical_tree_boost = self.cfg.lab.historical_tree_boost_default
@@ -2895,7 +2985,8 @@ class DeltaRAGService:
             return response
 
         if (
-            should_route(self.cfg.lab, query, lineage_ids, temporal_mode, latency_mode)
+            parsed_filter is None
+            and should_route(self.cfg.lab, query, lineage_ids, temporal_mode, latency_mode)
             and not image_bytes
             and frozen_now is None
             and not structural_hop
@@ -2934,6 +3025,7 @@ class DeltaRAGService:
                 frozen_now=frozen_now,
                 structural_hop=structural_hop,
                 max_hop2_chunks=max_hop2_chunks,
+                metadata_filter=parsed_filter,
             )
         return with_warnings(response)
 
@@ -3257,7 +3349,16 @@ class DeltaRAGService:
         return await self.storage.compact_index(col.collection_id)
 
     def infrastructure_status(self) -> list[dict[str, Any]]:
-        return inspect_infrastructure_readiness(self.cfg.storage)
+        endpoint = self.cfg.parser.mineru_base_url if self.cfg.parser.backend == "mineru" else ""
+        if os.getenv("DELTARAG_MINERU_URL", "").strip():
+            endpoint = self.cfg.parser.mineru_base_url
+        return inspect_infrastructure_readiness(
+            self.cfg.storage,
+            parser_backend=self.cfg.parser.backend,
+            mineru_endpoint=endpoint,
+            demo_enabled=self.cfg.demo.enabled,
+            demo_workspace=self.cfg.demo.workspace_name,
+        )
 
     async def _refresh_cas_stats(self) -> None:
         try:

@@ -101,16 +101,22 @@ class Provider:
     token_auth: str
 
 
-async def discover(issuer: str) -> Provider:
+async def discover(issuer: str, auth_method: str = "auto") -> Provider:
     document = await _json_request(issuer.rstrip("/") + "/.well-known/openid-configuration")
     if document.get("issuer") != issuer:
         raise OIDCError("The discovery issuer does not exactly match the configured Issuer URL.")
     methods = document.get("token_endpoint_auth_methods_supported", ["client_secret_basic"])
     if not isinstance(methods, list):
         raise OIDCError("Invalid token endpoint authentication metadata.")
-    auth = next((item for item in ("client_secret_basic", "client_secret_post") if item in methods), None)
+    supported = [item for item in ("client_secret_basic", "client_secret_post") if item in methods]
+    if auth_method == "auto":
+        auth = supported[0] if supported else None
+    elif auth_method in supported:
+        auth = auth_method
+    else:
+        auth = None
     if not auth:
-        raise OIDCError("The IdP must support a confidential client with a client secret.")
+        raise OIDCError("The IdP must support the selected confidential client authentication method.")
     algorithms = document.get("id_token_signing_alg_values_supported")
     if not isinstance(algorithms, list) or "RS256" not in algorithms:
         raise OIDCError("The IdP must support RS256 ID tokens.")
@@ -130,12 +136,12 @@ def _b64url(value: bytes) -> str:
 
 def authorize_url(
     provider: Provider, *, client_id: str, redirect_uri: str, state: str, nonce: str, verifier: str,
-    prompt_login: bool = False,
+    prompt_login: bool = False, scope: str = "openid email", prompt: str = "",
 ) -> str:
     params = {
         "response_type": "code",
         "response_mode": "query",
-        "scope": "openid email",
+        "scope": scope or "openid email",
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "state": state,
@@ -143,8 +149,9 @@ def authorize_url(
         "code_challenge": _b64url(hashlib.sha256(verifier.encode("ascii")).digest()),
         "code_challenge_method": "S256",
     }
-    if prompt_login:
-        params["prompt"] = "login"
+    selected_prompt = "login" if prompt_login else prompt
+    if selected_prompt:
+        params["prompt"] = selected_prompt
     return str(https_url(provider.authorize).copy_merge_params(params))
 
 

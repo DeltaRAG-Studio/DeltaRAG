@@ -69,6 +69,7 @@ import type {
   UserView,
   WorkspaceInvite,
   WorkspaceInviteResult,
+  WorkspaceSsoOptions,
   WorkspaceSsoSettings,
   VersionCompareResult,
 } from "./types";
@@ -336,7 +337,14 @@ export const api = {
     request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId)),
 
   saveWorkspaceSso: (
-    tenantId: string, payload: { revision: string; issuer: string; client_id: string; client_secret: string },
+    tenantId: string,
+    payload: {
+      revision: string;
+      issuer: string;
+      client_id: string;
+      client_secret: string;
+      options?: WorkspaceSsoOptions;
+    },
   ) =>
     request<WorkspaceSsoSettings>(workspaceSsoPath(tenantId), {
       method: "PUT",

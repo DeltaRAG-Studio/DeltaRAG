@@ -33,6 +33,9 @@ async def test_sqlite_migrations_bootstrap_and_are_idempotent(tmp_path, legacy):
             (1, "001_initial_schema"), (2, "002_history_bitemporal_indexes"),
             (3, "003_formal_collections"), (4, "004_ingest_declaration"),
             (5, "005_document_write_leases"),
+            (6, "006_version_attributes"),
+            (7, "007_version_attribute_lookup"),
+            (8, "008_lineage_source_digest"),
         ]
         assert all(len(row["checksum"]) == 64 and row["applied_at"] for row in dates)
         columns = await (await storage.conn.execute("PRAGMA index_info(idx_hist_bi_time)")).fetchall()
@@ -151,7 +154,7 @@ async def test_postgres_migrations_bootstrap_and_are_idempotent(legacy):
                         assert "USING gist (collection_id, valid_period, tx_period)" in (await cursor.fetchone())["indexdef"]
                 finally:
                     await storage.close()
-            assert [row["version"] for row in records[0]] == [1, 2, 3, 4, 5]
+            assert [row["version"] for row in records[0]] == [1, 2, 3, 4, 5, 6, 7, 8]
             assert records[0] == records[1]
         finally:
             await admin.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(database)))

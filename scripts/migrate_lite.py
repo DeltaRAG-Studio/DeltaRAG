@@ -18,7 +18,7 @@ from deltarag.storage.postgres_vectors import vector_literal
 from deltarag.storage.cas import MirroredRustFSCAS, create_cas
 
 _TABLES = (
-    "collections", "doc_lineages", "doc_versions", "chunks_active", "chunks_staged",
+    "collections", "doc_lineages", "doc_versions", "doc_version_attributes", "chunks_active", "chunks_staged",
     "chunks_history", "chunk_lineage_edges", "cross_ref_edges", "toc_node_vectors",
     "blob_refs", "system_settings", "chat_conversations", "chat_messages",
     "conversation_shares", "api_keys", "usage_events", "doc_version_chunks",

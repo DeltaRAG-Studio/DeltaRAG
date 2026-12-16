@@ -56,5 +56,6 @@ promo/
 # Independent website repository
 /website/
 
-# Independent StackSprout repository
-/StackSprout/
+# Independent DeltaSeed repository
+/DeltaSeed/
+/改名StackSprout为DeltaSeed.miora

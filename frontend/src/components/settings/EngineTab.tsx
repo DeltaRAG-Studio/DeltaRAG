@@ -22,6 +22,90 @@ interface EngineTabProps {
   onUpdateDraft: (updater: (prev: SettingsDraft) => SettingsDraft) => void;
 }
 
+function mineruNeedsApiKey(url: string): boolean {
+  const value = url.trim() || "https://mineru.net/api/v4";
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.replace(/\/$/, "");
+    return host === "mineru.net" || host.endsWith(".mineru.net") || path.endsWith("/api/v4");
+  } catch {
+    return true;
+  }
+}
+
+function MinerUConnection({
+  draft,
+  onUpdateDraft,
+}: {
+  draft: SettingsDraft;
+  onUpdateDraft: EngineTabProps["onUpdateDraft"];
+}) {
+  const { t } = useI18n();
+  const baseUrl = draft.parser.mineru_base_url || "https://mineru.net/api/v4";
+  const needsKey = mineruNeedsApiKey(baseUrl);
+  const savedKey = Boolean(draft.parser.mineru_has_api_key) && !draft.parser.clear_mineru_api_key;
+  return (
+    <div className="space-y-3 sm:col-span-3">
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-medium text-fg-secondary">
+          {t("settings.mineruBaseUrl")}
+        </label>
+        <Input
+          value={baseUrl}
+          spellCheck={false}
+          onChange={(e) =>
+            onUpdateDraft((prev) => ({
+              ...prev,
+              parser: { ...prev.parser, mineru_base_url: e.target.value },
+            }))
+          }
+        />
+        <p className="text-[11px] text-fg-muted">
+          {needsKey ? t("settings.mineruBaseUrlHint") : t("settings.mineruDockerHint")}
+        </p>
+      </div>
+      {needsKey && (
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-medium text-fg-secondary">
+            {t("settings.mineruApiKey")}
+          </label>
+          <Input
+            type="password"
+            autoComplete="off"
+            value={draft.parser.mineru_api_key ?? ""}
+            placeholder={savedKey ? draft.parser.mineru_api_key_masked : undefined}
+            onChange={(e) =>
+              onUpdateDraft((prev) => ({
+                ...prev,
+                parser: { ...prev.parser, mineru_api_key: e.target.value, clear_mineru_api_key: false },
+              }))
+            }
+          />
+          <p className="text-[11px] text-fg-muted">{t("settings.mineruApiKeyHint")}</p>
+          {savedKey && draft.parser.mineru_api_key_source === "ui" && (
+            <button
+              type="button"
+              className="text-[11px] text-delta-danger hover:underline"
+              onClick={() =>
+                onUpdateDraft((prev) => ({
+                  ...prev,
+                  parser: { ...prev.parser, mineru_api_key: "", clear_mineru_api_key: true },
+                }))
+              }
+            >
+              {t("settings.clearKey")}
+            </button>
+          )}
+          {draft.parser.clear_mineru_api_key && (
+            <p className="text-[11px] text-fg-muted">{t("settings.willClear")}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function EngineTab({ draft, health, onUpdateDraft, adminToken, canInspect }: EngineTabProps) {
   const { t } = useI18n();
   const activeCollection = useWorkspaceStore((s) => s.activeCollection);
@@ -92,6 +176,10 @@ export function EngineTab({ draft, health, onUpdateDraft, adminToken, canInspect
               }))}
             />
           </div>
+
+          {draft.parser.backend === "mineru" && (
+            <MinerUConnection draft={draft} onUpdateDraft={onUpdateDraft} />
+          )}
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-medium text-fg-secondary">

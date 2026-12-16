@@ -25,6 +25,7 @@ from pydantic import Field
 
 from deltarag import __version__
 from deltarag.config import load_config
+from deltarag.directory_binding import CommitPendingError, bound_target
 from deltarag.engine.demo_mode import enforce_demo_rate_limit, reject_in_demo_mode
 from deltarag.engine.evidence_gap import evidence_gaps, gap_notice
 from deltarag.engine.query_media import (
@@ -48,6 +49,7 @@ from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES, authorize_mcp_tool
 from deltarag.interfaces.mcp_routed_output import routed_tool_payload
 from deltarag.interfaces.request_tenant import scoped_mcp_call
 from deltarag.models import (
+    ConcurrencyConflictError,
     FusionMode,
     PublicationStatus,
     RetrievalRouteMode,
@@ -67,6 +69,8 @@ ERROR_CODES = (
     "not_found",            # unknown knowledge base or document: resolve with list_collections
     "unauthorized",         # missing or invalid workspace API key
     "forbidden",            # key lacks the scope, or a host path was sent over HTTP
+    "conflict",             # the caller's expected version is no longer current
+    "commit_pending",       # the vault file changed and the version commit did not finish
     "invalid_argument",     # rejected parameter, timestamp or collection selector
     "request_rejected",     # any other refusal raised while authorizing the call
 )
@@ -76,6 +80,7 @@ _HTTP_ERROR_CODES = {
     401: "unauthorized",
     403: "forbidden",
     404: "not_found",
+    409: "conflict",
     422: "invalid_argument",
 }
 
@@ -93,6 +98,10 @@ def _tool_error(exc: Exception) -> ToolError:
         return ToolError(f"search_busy: {exc}")
     if isinstance(exc, KeyError):
         return ToolError(f"not_found: {exc.args[0] if exc.args else 'not found'}")
+    if isinstance(exc, CommitPendingError):
+        return ToolError(f"commit_pending: {exc}")
+    if isinstance(exc, ConcurrencyConflictError):
+        return ToolError(f"conflict: {exc}")
     if isinstance(exc, HTTPException):
         code = _HTTP_ERROR_CODES.get(exc.status_code, "request_rejected")
         return ToolError(f"{code}: {exc.detail}")
@@ -114,7 +123,10 @@ def _tool_call(func):
     async def run(*args, **kwargs):
         try:
             return await func(*args, **kwargs)
-        except (QueryBudgetError, SearchBusyError, KeyError, HTTPException, ValueError) as exc:
+        except (
+            QueryBudgetError, SearchBusyError, KeyError, HTTPException, ValueError,
+            CommitPendingError, ConcurrencyConflictError,
+        ) as exc:
             raise _tool_error(exc) from exc
 
     return scoped_mcp_call(run)
@@ -186,6 +198,7 @@ async def upsert_document(
     valid_to: str | None = None,
     async_embed: bool = False,
     publication_status: PublicationStatus | None = None,
+    expected_version: int = 0,
     ctx: Context | None = None,
 ) -> str:
     """Incrementally ingest or update a document (inline text/Markdown or local file path).
@@ -214,6 +227,7 @@ async def upsert_document(
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,
+            expect_version=expected_version or None,
         )
     elif content:
         if not external_id:
@@ -227,6 +241,7 @@ async def upsert_document(
             valid_from=vf,
             valid_to=vt,
             async_embed=async_embed,
+            expect_version=expected_version or None,
         )
     else:
         raise ValueError("Provide either `file_path` or `content`.")
@@ -239,6 +254,7 @@ async def delete_document(
     collection: str = "default",
     external_id: str = "",
     hard_delete: bool = False,
+    remove_file: bool = False,
     ctx: Context | None = None,
 ) -> str:
     """Delete a document from the active knowledge base with zero ghost residue.
@@ -257,7 +273,15 @@ async def delete_document(
         external_id=external_id,
         hard_delete=hard_delete,
     )
-    return receipt.model_dump_json(indent=2)
+    removed = False
+    if hard_delete and remove_file:
+        target = bound_target(svc.cfg, collection, external_id)
+        if target is not None and target.is_file():
+            target.unlink()
+            removed = True
+    payload = json.loads(receipt.model_dump_json())
+    payload["file_removed"] = removed
+    return json.dumps(payload, indent=2)
 
 
 @mcp.tool()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,27 @@ def test_enterprise_infrastructure_adapters_and_sigv4() -> None:
     items = inspect_infrastructure_readiness(cfg.storage)
     ids = [i["id"] for i in items]
     assert ids == ["postgresql", "rustfs", "qdrant", "redis"]
+    connected = inspect_infrastructure_readiness(
+        cfg.storage,
+        parser_backend="mineru",
+        mineru_endpoint="http://mineru-user:secret@mineru:8000/api",
+        demo_enabled=True,
+        demo_workspace="Live Demo",
+    )
+    extra = {item["id"]: item for item in connected}
+    assert extra["mineru"]["active"] is True
+    assert extra["mineru"]["mode"] == "Remote parser"
+    assert extra["mineru"]["endpoint"] == "http://mineru:8000"
+    assert extra["demo"]["mode"] == "Live Demo"
+    assert "secret" not in json.dumps(connected)
+    official = inspect_infrastructure_readiness(
+        cfg.storage,
+        parser_backend="mineru",
+        mineru_endpoint="https://mineru.net/api/v4",
+    )
+    assert official[-1]["id"] == "mineru"
+    assert official[-1]["mode"] == "Official cloud"
+    assert official[-1]["endpoint"] == "https://mineru.net"
 
     # RustFS SigV4 signing produces deterministic valid AWS4 headers
     rustfs = RustFSBlobStore(

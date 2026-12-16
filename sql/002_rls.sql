@@ -161,6 +161,15 @@ CREATE POLICY deltarag_rls_tenant ON doc_version_chunks AS RESTRICTIVE
     USING (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM doc_lineages l WHERE l.lineage_id = doc_version_chunks.lineage_id))))
     WITH CHECK (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM doc_lineages l WHERE l.lineage_id = doc_version_chunks.lineage_id))));
 
+ALTER TABLE doc_version_attributes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE doc_version_attributes FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS deltarag_rls_access ON doc_version_attributes;
+DROP POLICY IF EXISTS deltarag_rls_tenant ON doc_version_attributes;
+CREATE POLICY deltarag_rls_access ON doc_version_attributes USING (true) WITH CHECK (true);
+CREATE POLICY deltarag_rls_tenant ON doc_version_attributes AS RESTRICTIVE
+    USING (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM doc_versions v JOIN doc_lineages l ON l.lineage_id = v.lineage_id WHERE v.version_id = doc_version_attributes.version_id))))
+    WITH CHECK (((current_setting('app.rls_bypass', true) = 'on') OR (EXISTS (SELECT 1 FROM doc_versions v JOIN doc_lineages l ON l.lineage_id = v.lineage_id WHERE v.version_id = doc_version_attributes.version_id))));
+
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS deltarag_rls_access ON chat_messages;

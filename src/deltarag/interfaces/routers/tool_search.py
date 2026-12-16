@@ -64,6 +64,7 @@ def _hits_payload(pairs: list[tuple[str, Any]]) -> list[dict[str, Any]]:
         {
             "collection": collection,
             "lineage_id": hit.chunk.lineage_id,
+            "external_id": hit.chunk.external_id,
             "document": hit.chunk.doc_title or hit.chunk.external_id,
             "version": hit.chunk.version,
             "section": hit.chunk.section_path,

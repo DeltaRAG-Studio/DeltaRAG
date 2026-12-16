@@ -33,6 +33,7 @@ from deltarag.engine.model_usage import (
 from deltarag.engine.publication import check_cover, check_publication
 from deltarag.engine.toc_semantics import build_toc_node_vectors
 from deltarag.engine.usage import UsageRecorder
+from deltarag.metadata_filter import KEEP_METADATA, KeepMetadata, normalize_attributes
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -929,6 +930,8 @@ class DeltaDiffEngine:
         valid_to: datetime | None = None,
         async_embed: bool = False,
         ingest_lease: IngestLease | None = None,
+        metadata: dict[str, str] | KeepMetadata = KEEP_METADATA,
+        source_digest: str = "",
     ) -> DiffReceipt:
         check_publication(
             collection, publication_status, valid_from, title, source_filename or "",
@@ -961,6 +964,8 @@ class DeltaDiffEngine:
                                 async_embed=async_embed,
                                 ingest_commit=IngestCommit(ingest_lease) if ingest_lease else None,
                                 document_lease_lost=lost,
+                                metadata=metadata,
+                                source_digest=source_digest,
                             )
                         except ConcurrencyConflictError:
                             if lost.is_set():
@@ -1028,6 +1033,8 @@ class DeltaDiffEngine:
         async_embed: bool,
         ingest_commit: IngestCommit | None,
         document_lease_lost: asyncio.Event | None = None,
+        metadata: dict[str, str] | KeepMetadata = KEEP_METADATA,
+        source_digest: str = "",
     ) -> DiffReceipt:
         t_start = time.perf_counter()
         timings = StageTimings()
@@ -1052,6 +1059,38 @@ class DeltaDiffEngine:
             collection.collection_id, external_id
         )
         expected_base_version = prev_lineage.current_version if prev_lineage else 0
+        previous_attributes = (
+            await self.storage.version_attributes(prev_lineage.lineage_id, prev_lineage.current_version)
+            if prev_lineage is not None else []
+        )
+        if metadata is KEEP_METADATA:
+            attributes = previous_attributes
+        elif isinstance(metadata, dict):
+            attributes = normalize_attributes(metadata)
+        else:
+            raise ValueError("metadata must be an object or omitted.")
+        attributes_changed = sorted(attributes) != sorted(previous_attributes)
+        if (
+            source_digest
+            and prev_lineage is not None
+            and not prev_lineage.is_deleted
+            and prev_lineage.source_digest == source_digest
+            and valid_from is None
+            and valid_to is None
+            and title == prev_lineage.title
+            and source_format == prev_lineage.source_format
+            and not attributes_changed
+        ):
+            return DiffReceipt(
+                collection=collection.name,
+                lineage_id=prev_lineage.lineage_id,
+                external_id=external_id,
+                title=prev_lineage.title,
+                version=prev_lineage.current_version,
+                committed_at=prev_lineage.updated_at,
+                valid_from=prev_lineage.updated_at,
+                summary=DiffSummary(),
+            )
 
         # Load ALL current-truth (`tx_to = INF`) facts across active/staged/history for exact overlap
         all_live_facts: list[ChunkRecord] = []
@@ -1177,6 +1216,12 @@ class DeltaDiffEngine:
         expired_chunks: list[ChunkRecord] = []
         for rem in old_buckets.values():
             expired_chunks.extend(rem)
+        # A visible chunk joins attributes through its own version. An attribute
+        # change therefore closes the reused row and writes a new version that
+        # copies the existing embedding instead of calling the model again.
+        if attributes_changed and reused_pairs:
+            interval_reuse_pairs.extend(reused_pairs)
+            reused_pairs = []
 
         timings.diff_ms = round((time.perf_counter() - t_diff) * 1000.0, 2)
 
@@ -1757,6 +1802,8 @@ class DeltaDiffEngine:
             toc_backfill_spec=toc_backfill_spec,
             source_markdown=text_content,
             ingest_commit=ingest_commit,
+            attributes=attributes,
+            source_digest=source_digest,
         )
         timings.commit_ms = round((time.perf_counter() - t_commit) * 1000.0, 2)
         timings.total_ms = round((time.perf_counter() - t_start) * 1000.0, 2)

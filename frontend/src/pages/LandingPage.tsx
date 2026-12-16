@@ -131,6 +131,10 @@ export function LandingPage() {
   const goNext = useCallback(() => {
     const next = searchParams.get("next");
     const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/overview";
+    if (dest.startsWith("/api/")) {
+      window.location.assign(dest);
+      return;
+    }
     navigate(dest, { replace: true });
   }, [navigate, searchParams]);
 

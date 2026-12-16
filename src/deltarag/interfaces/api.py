@@ -38,6 +38,7 @@ from deltarag.interfaces.routers import (
     im,
     interop,
     mcp_config,
+    oauth_cli,
     provider_keys,
     retrieval,
     scoped_settings,
@@ -170,6 +171,7 @@ def _create_service_app(
     app.include_router(git_http.create_router(svc, access), dependencies=collection_paths)
     app.include_router(editor.create_router(svc, access))
     app.include_router(api_keys.create_router(svc, access))
+    app.include_router(oauth_cli.create_router(svc, access))
     app.include_router(benchmark.create_router(svc, access))
     app.include_router(interop.create_router(svc, access))
     app.include_router(usage.create_router(svc, access))

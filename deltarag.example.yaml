@@ -13,10 +13,13 @@ storage:
   qdrant_vacuum_min_vector_number: 256
 
 parser:
-  # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (预留插件)
+  # 可选: "docling" (默认，MIT，支持 PDF/DOCX/PPTX/MD 与 page_range) | "mineru" (远程 MinerU)
   # 若未安装 docling 依赖，且未设置 DELTARAG_DOCLING_SERVE_URL，自动回退到 PyMuPDF。
   # Full 部署的 docling 组件会把该变量设为 http://docling:5001（仅容器网络）。
+  # mineru_base_url 默认是官方云。容器直连改成容器地址，不需要 API Key。
+  # 官方云的 API Key 在 Studio 的解析设置里填写，或放在环境变量 MINERU_API_TOKEN。
   backend: "docling"
+  mineru_base_url: "https://mineru.net/api/v4"
   enable_page_skip: true
   render_dpi: 150
   min_text_chunk_chars: 60

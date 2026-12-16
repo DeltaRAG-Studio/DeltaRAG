@@ -81,9 +81,12 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 at_time=req.at_time,
                 at_tx_time=req.at_tx_time,
                 top_k=req.top_k,
+                metadata_filter=req.metadata_filter,
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.post(
         "/api/v1/collections/{name}/search-multimodal", response_model=SearchResponse,

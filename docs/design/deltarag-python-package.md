@@ -26,7 +26,7 @@
 
 - 文档解析、BLAKE3 增量差异、三分区双时态提交、检索、版本对比和 MCP 工具都在 `src/deltarag/engine/`、`src/deltarag/storage/`、`src/deltarag/interfaces/mcp_server.py`。
 - 本地模式直接调用 `DeltaRAGService`，使用 SQLite WAL 与本地 CAS，不要求账号、Docker 或 Git。
-- 远程模式调用目标实例已经存在的 `/api/v1` 与 `/mcp`。官方云与自托管实例使用同一套客户端。仓库里没有官方云地址，在地址被正式发布前，`login` 不猜测主机。
+- 远程模式调用目标实例已经存在的 `/api/v1` 与 `/mcp`。官方云与自托管实例使用同一套客户端。`login` 省略 `--host` 时连接官方云 `https://app.deltarag.org`；`--host` 指定自建实例。
 - Git 继续作为可选的智能 HTTP 远端（`src/deltarag/git_ingest.py`），不作为本地知识库的运行前提。本地目录同步是另一条摄入路径，默认只推送变更，不承诺双向合并。
 - 科研评估在进程内调用同一引擎，把包版本、语料指纹、解析器、分块、模型、检索参数和证据命中写入本地回执。远程评估分开记录客户端版本与服务端版本。
 
@@ -186,7 +186,7 @@ Release 工作流构建多架构镜像和 GitHub Release 附件（wheel、sdist�
 | MCP 绑定当前 context、与远程登录隔离 | 需扩展 | stdio 会读取 `DELTARAG_API_KEY` |
 | 进程内评估与实验回执 | 需扩展 | 指标与指纹可复用；版本化问题格式、持久回执、远程执行位置都没有 |
 | PyPI 发布 | 需新增 | 只有 GitHub Release |
-| 官方云默认主机 | 待决策 | 仓库没有该 URL |
+| 官方云默认主机 | 已定 | `https://app.deltarag.org`。`--host` 覆盖为自建地址 |
 
 ---
 
@@ -496,23 +496,23 @@ stdout 与 stderr：成功的机器输出只在 `--json` 时进入 stdout。进�
 
 | 项 | 约定 |
 | --- | --- |
-| 参数 | `--host URL`。省略时使用当前远程 context 的主机。内置 `local` 没有主机 |
+| 参数 | `--host URL` 指定自建实例。省略时：当前 context 已是远程则用它的主机，否则用官方云 `https://app.deltarag.org` |
 | 默认 | 不改变当前 context。默认作用域：`docs:read`、`tree:read`、`search:read`、`time_travel:read`、`ingest:write`、`docs:delete` |
 | 选项 | `--scopes a,b` 覆盖默认。拒绝未知作用域。`docs:purge` 必须显式出现 |
-| 本地 | 对 `local` 执行 login 退出 1，提示本地不需要账号 |
-| 远程 | 支持官方云与自托管。主机必须是用户给出的 https URL；回环允许 http |
+| 本地 | 当前 context 为 `local` 时，`login` 仍登录官方云，不把 context 改成远程 |
+| 远程 | 官方云与自托管使用同一客户端。主机必须是 https URL；回环允许 http |
 | 输出 | 人读：主机、用户名、工作区、密钥前缀。`--json` 含这些字段，不含密钥明文 |
 | 权限 | 浏览器里完成该实例已有的登录。同意页再签发密钥 |
 | 错误 | 用户关闭浏览器、state 不匹配、实例不是 DeltaRAG、非 https：退出 4 或 1。不落盘半成品密钥 |
 | 示例 | `deltarag login --host https://kb.example.com` |
 
-无官方云 URL 发布之前，不带 `--host` 且当前 context 也没有主机时退出 1。不存在隐式默认云。
+`deltarag login` 不带 `--host` 时登录 `https://app.deltarag.org`。自建实例写 `--host`。登录不改当前 context。
 
 #### `deltarag logout`
 
 | 项 | 约定 |
 | --- | --- |
-| 参数 | `--host URL`，默认当前远程 context |
+| 参数 | `--host URL` 指定自建实例。省略时与 `login` 相同：远程 context 用它的主机，否则官方云 |
 | 行为 | 调用 `DELETE /api/v1/api-keys/{id}`，然后删除本地副本。服务器已撤销时本地仍删除，退出 0 |
 | 隔离 | 不修改本地数据库，不改当前 context |
 | 示例 | `deltarag logout --host https://kb.example.com` |
@@ -1400,7 +1400,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 ### 26.3 待决策
 
-1. 官方云主机名。仓库没有 URL。决定公布之前，`login` 不设默认 `--host`。
+1. 官方云主机名已定为 `https://app.deltarag.org`。`login` 省略 `--host` 时使用它；`--host` 只表示自建地址。
 2. 设备码流程是否在 Phase 4 一并做。本设计建议不做，CI 使用 API Key。
 3. 二进制文件的远程 pull。首批只保证文本 `source_markdown`。
 4. 是否在未来大版本把 FastAPI 从基础依赖挪到 `[serve]`。这会让「`pip install deltarag` 后立刻 `serve`」依赖 extra，与故事 A 的一句安装冲突。在故事 A 仍要求一句安装时，不拆。

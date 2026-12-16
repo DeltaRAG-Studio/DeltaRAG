@@ -43,11 +43,25 @@ class _SSORoute(APIRoute):
         return validate
 
 
+class SsoOptions(BaseModel):
+    display_name: str = Field(default="", max_length=40)
+    scopes: str = Field(default="openid email", max_length=200)
+    auth_method: Literal["auto", "client_secret_basic", "client_secret_post"] = "auto"
+    prompt: Literal["", "login", "select_account", "consent"] = ""
+    email_claim: str = Field(default="email", max_length=64)
+    username_claim: str = Field(default="", max_length=64)
+    allowed_domains: list[str] = Field(default_factory=list, max_length=20)
+    require_email_verified: bool = True
+    force_sso: bool = False
+    admins_keep_password: bool = True
+
+
 class SsoSettings(BaseModel):
     revision: str = Field(default="", max_length=80)
     issuer: str = Field(min_length=1, max_length=2048)
     client_id: str = Field(min_length=1, max_length=256)
     client_secret: SecretStr = Field(default=SecretStr(""), max_length=4096)
+    options: SsoOptions = Field(default_factory=SsoOptions)
 
 
 class SsoEnable(BaseModel):
@@ -146,6 +160,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             data = await store.save(
                 tenant_id, session(request), issuer=oidc.validate_issuer(body.issuer), client_id=client_id,
                 secret=body.client_secret.get_secret_value(), revision=body.revision,
+                options=body.options.model_dump(),
             )
         except (PermissionError, KeyError, oidc.OIDCError) as exc:
             raise _http_error(exc) from exc
@@ -172,11 +187,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         flow, config, state, browser = await store.begin(
             tenant_id, session(request), purpose=purpose, redirect_uri=base + CALLBACK, invite=invite,
         )
-        provider = await oidc.discover(config["issuer"])
+        chosen = config.get("options") if isinstance(config.get("options"), dict) else {}
+        provider = await oidc.discover(config["issuer"], str(chosen.get("auth_method") or "auto"))
         url = oidc.authorize_url(
             provider, client_id=config["client_id"], redirect_uri=flow["redirect_uri"],
             state=state, nonce=flow["nonce"], verifier=flow["verifier"],
             prompt_login=purpose in {"test", "bind"},
+            scope=str(chosen.get("scopes") or "openid email"),
+            prompt=str(chosen.get("prompt") or ""),
         )
         return url, browser
 
@@ -239,7 +257,9 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 failure = "/settings/profile"
             if error or not code or (iss and iss != config["issuer"]):
                 raise oidc.OIDCError("The configured identity provider did not complete this sign-in.")
-            provider = await oidc.discover(config["issuer"])
+            provider = await oidc.discover(
+                config["issuer"], str((config.get("options") or {}).get("auth_method") or "auto"),
+            )
             try:
                 secret = json.loads(svc.secret_box.decrypt(config["secret"]))
                 if not isinstance(secret, str) or not secret:

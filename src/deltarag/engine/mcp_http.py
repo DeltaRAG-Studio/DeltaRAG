@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from deltarag import __version__
 from deltarag.engine.public_transport import public_http_options
 
 _ids = itertools.count(1)
@@ -95,7 +96,7 @@ async def initialize_http(url: str, **options: Any) -> dict[str, Any]:
         url, "initialize",
         {
             "protocolVersion": "2025-03-26", "capabilities": {},
-            "clientInfo": {"name": "DeltaRAG", "version": "0.2.5"},
+            "clientInfo": {"name": "DeltaRAG", "version": __version__},
         },
         **options,
     )

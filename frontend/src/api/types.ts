@@ -981,6 +981,13 @@ export interface WebFetchSettingsView extends Pick<WebFetchSettingsUpdate, "prov
 
 export interface ParserSettingsView {
   backend: "docling" | "mineru";
+  mineru_base_url: string;
+  mineru_api_key?: string;
+  clear_mineru_api_key?: boolean;
+  mineru_has_api_key?: boolean;
+  mineru_api_key_masked?: string;
+  mineru_api_key_source?: "ui" | "env" | "none";
+  mineru_requires_api_key?: boolean;
   enable_page_skip: boolean;
   render_dpi: number;
   min_text_chunk_chars: number;
@@ -1282,6 +1289,19 @@ export interface CustomSkillCreateRequest {
 
 export type UserRole = "admin" | "member" | "viewer" | "pending";
 
+export interface WorkspaceSsoOptions {
+  display_name?: string;
+  scopes?: string;
+  auth_method?: "auto" | "client_secret_basic" | "client_secret_post";
+  prompt?: "" | "login" | "select_account" | "consent";
+  email_claim?: string;
+  username_claim?: string;
+  allowed_domains?: string[];
+  require_email_verified?: boolean;
+  force_sso?: boolean;
+  admins_keep_password?: boolean;
+}
+
 export interface WorkspaceSsoSettings {
   issuer: string;
   client_id: string;
@@ -1293,6 +1313,7 @@ export interface WorkspaceSsoSettings {
   can_manage: boolean;
   callback_url: string;
   login_url: string;
+  options?: WorkspaceSsoOptions;
 }
 
 export interface TenantView {

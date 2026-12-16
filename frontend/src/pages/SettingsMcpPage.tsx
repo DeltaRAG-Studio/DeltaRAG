@@ -179,6 +179,7 @@ export function SettingsMcpPage() {
       setTestResults({});
       queryClient.invalidateQueries({ queryKey: ["system-settings"] });
       queryClient.invalidateQueries({ queryKey: ["system-health"] });
+      queryClient.invalidateQueries({ queryKey: ["system-infrastructure"] });
       queryClient.invalidateQueries({ queryKey: ["collections"] });
       queryClient.invalidateQueries({ queryKey: ["mcp-config"] });
       queryClient.invalidateQueries({ queryKey: ["chat-meta"] });

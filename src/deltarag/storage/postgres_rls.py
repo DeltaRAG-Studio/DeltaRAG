@@ -25,6 +25,7 @@ COLLECTION_LINEAGE_TABLES = (
     "cross_ref_edges", "toc_node_vectors", "embedding_jobs",
 )
 LINEAGE_TABLES = ("doc_versions", "doc_version_chunks")
+VERSION_TABLES = ("doc_version_attributes",)
 CONVERSATION_TABLES = ("chat_messages", "conversation_shares")
 
 
@@ -42,6 +43,12 @@ def _predicates() -> dict[str, str]:
     for table in LINEAGE_TABLES:
         predicates[table] = (
             f"EXISTS (SELECT 1 FROM doc_lineages l WHERE l.lineage_id = {table}.lineage_id)"
+        )
+    for table in VERSION_TABLES:
+        predicates[table] = (
+            "EXISTS (SELECT 1 FROM doc_versions v "
+            "JOIN doc_lineages l ON l.lineage_id = v.lineage_id "
+            f"WHERE v.version_id = {table}.version_id)"
         )
     for table in CONVERSATION_TABLES:
         owner = f"c.conversation_id = {table}.conversation_id"

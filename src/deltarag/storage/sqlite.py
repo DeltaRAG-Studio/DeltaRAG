@@ -14,6 +14,7 @@ from typing import Any
 import aiosqlite
 import numpy as np
 
+from deltarag.metadata_filter import MetadataFilter, exists_clause
 from deltarag.models import (
     BBox,
     ChunkRecord,
@@ -212,6 +213,7 @@ class SqliteStorage(StorageBackend):
         try:
             await self.conn.execute("PRAGMA journal_mode=WAL;")
             await self.conn.execute("PRAGMA foreign_keys=ON;")
+            await self.conn.execute("PRAGMA busy_timeout=5000;")
             async with self._ingest_connection(write=True):
                 await run_schema_migrations(self.conn, postgres=False, bootstrap=self._initialize_schema)
         except BaseException:
@@ -694,6 +696,7 @@ class SqliteStorage(StorageBackend):
             external_id=row["external_id"],
             title=row["title"],
             source_format=row["source_format"],
+            source_digest=str(row["source_digest"] or "") if "source_digest" in set(row.keys()) else "",
             current_version=row["current_version"],
             is_deleted=bool(row["is_deleted"]),
             page_fingerprints=json.loads(row["page_fingerprints"] or "{}"),
@@ -720,6 +723,19 @@ class SqliteStorage(StorageBackend):
         )
         row = await cur.fetchone()
         return await self._row_to_lineage(row) if row else None
+
+    async def rename_lineage_external_id(
+        self, collection_id: str, lineage_id: str, external_id: str,
+    ) -> None:
+        other = await self.get_lineage_by_external_id(collection_id, external_id)
+        if other is not None and other.lineage_id != lineage_id:
+            raise ConcurrencyConflictError(f"'{external_id}' already exists.")
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE doc_lineages SET external_id = ? WHERE lineage_id = ? AND collection_id = ?",
+                (external_id, lineage_id, collection_id),
+            )
+            await self.conn.commit()
 
     async def list_lineages(
         self, collection_id: str, include_deleted: bool = True
@@ -874,6 +890,19 @@ class SqliteStorage(StorageBackend):
         )
         row = await cursor.fetchone()
         return row["source_markdown"] if row else None
+
+    async def version_attributes(self, lineage_id: str, version: int) -> list[tuple[str, str, str]]:
+        cursor = await self.conn.execute(
+            """
+            SELECT a.attr_key, a.value_text, a.value_kind
+            FROM doc_version_attributes a
+            JOIN doc_versions v ON v.version_id = a.version_id
+            WHERE v.lineage_id = ? AND v.version = ?
+            ORDER BY a.attr_key
+            """,
+            (lineage_id, version),
+        )
+        return [(row["attr_key"], row["value_text"], row["value_kind"]) for row in await cursor.fetchall()]
 
     async def snapshot_version_number(
         self, lineage_id: str, valid: datetime, tx: datetime
@@ -1240,6 +1269,8 @@ class SqliteStorage(StorageBackend):
         toc_backfill_spec: dict[str, Any] | None = None,
         source_markdown: str | None = None,
         ingest_commit: IngestCommit | None = None,
+        attributes: list[tuple[str, str, str]] | None = None,
+        source_digest: str = "",
     ) -> tuple[DocLineage, int]:
         _ = is_staged
         toc_json = json.dumps([n.model_dump() for n in toc_tree], ensure_ascii=False)
@@ -1295,19 +1326,20 @@ class SqliteStorage(StorageBackend):
                             """
                             UPDATE doc_lineages
                             SET title = ?, source_format = ?, current_version = ?, is_deleted = 0,
-                                page_fingerprints = ?, active_toc = ?, updated_at = ?
+                                page_fingerprints = ?, active_toc = ?, updated_at = ?,
+                                source_digest = ?
                             WHERE lineage_id = ?
                             """,
-                            (title, source_format, new_ver, fps_json, toc_json, ts_tx, lineage_id),
+                            (title, source_format, new_ver, fps_json, toc_json, ts_tx, source_digest, lineage_id),
                         )
                     else:
                         await self.conn.execute(
                             """
                             UPDATE doc_lineages
-                            SET title = ?, current_version = ?, updated_at = ?
+                            SET title = ?, current_version = ?, updated_at = ?, source_digest = ?
                             WHERE lineage_id = ?
                             """,
-                            (title, new_ver, ts_tx, lineage_id),
+                            (title, new_ver, ts_tx, source_digest, lineage_id),
                         )
                 else:
                     lineage_id = str(uuid.uuid4())
@@ -1316,8 +1348,9 @@ class SqliteStorage(StorageBackend):
                         """
                         INSERT INTO doc_lineages (
                             lineage_id, collection_id, external_id, title, source_format,
-                            current_version, is_deleted, page_fingerprints, active_toc, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, ?)
+                            current_version, is_deleted, page_fingerprints, active_toc, updated_at,
+                            source_digest
+                        ) VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?)
                         """,
                         (
                             lineage_id,
@@ -1328,6 +1361,7 @@ class SqliteStorage(StorageBackend):
                             fps_json,
                             toc_json,
                             ts_tx,
+                            source_digest,
                         ),
                     )
 
@@ -1500,6 +1534,7 @@ class SqliteStorage(StorageBackend):
                     )
 
                 # 7. Immutable version audit snapshot (including page_fingerprints for staged activation sync!)
+                version_id = str(uuid.uuid4())
                 await self.conn.execute(
                     """
                     INSERT INTO doc_versions (
@@ -1508,7 +1543,7 @@ class SqliteStorage(StorageBackend):
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        str(uuid.uuid4()),
+                        version_id,
                         lineage_id,
                         new_ver,
                         ts_tx,
@@ -1521,6 +1556,14 @@ class SqliteStorage(StorageBackend):
                         source_markdown,
                     ),
                 )
+                for key, value, kind in attributes or ():
+                    await self.conn.execute(
+                        """
+                        INSERT INTO doc_version_attributes (version_id, attr_key, value_text, value_kind)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (version_id, key, value, kind),
+                    )
 
                 # 8. Record document blob ACLs in same transaction
                 if new_blobs:
@@ -1959,6 +2002,7 @@ class SqliteStorage(StorageBackend):
         *,
         modality: Modality | None = None,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         ts_now = _to_iso(as_of_valid or datetime.now(UTC))
         sql = """
@@ -1973,6 +2017,10 @@ class SqliteStorage(StorageBackend):
         if modality is not None:
             sql += " AND c.modality = ?"
             params.append(modality)
+        if metadata_filter is not None:
+            clause, extra = exists_clause(metadata_filter, "c", "?")
+            sql += "\n" + clause
+            params.extend(extra)
         cur = await self.conn.execute(sql, params)
         rows = await cur.fetchall()
         pairs = [(self._row_to_chunk(r, status="CURRENT"), r["embedding"]) for r in rows]
@@ -1986,13 +2034,13 @@ class SqliteStorage(StorageBackend):
         top_k: int = 20,
         *,
         as_of_valid: datetime | None = None,
+        metadata_filter: MetadataFilter | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         check_query(query_text)
         if not query_text.strip():
             return []
         ts_now = _to_iso(as_of_valid or datetime.now(UTC))
-        cur = await self.conn.execute(
-            """
+        sql = """
             SELECT c.chunk_id, c.collection_id, c.lineage_id, c.anchor_id, c.version,
                    c.generation, c.modality, c.exact_hash, c.perceptual_hash, c.section_path,
                    c.text_content, c.blob_uri, c.hi_res_blob_uri, c.page_num, c.bbox,
@@ -2002,9 +2050,13 @@ class SqliteStorage(StorageBackend):
             JOIN doc_lineages l ON c.lineage_id = l.lineage_id
             WHERE c.collection_id = ?
               AND c.valid_from <= ? AND c.valid_to > ?
-            """,
-            (collection_id, ts_now, ts_now),
-        )
+        """
+        params: list[Any] = [collection_id, ts_now, ts_now]
+        if metadata_filter is not None:
+            clause, extra = exists_clause(metadata_filter, "c", "?")
+            sql += "\n" + clause
+            params.extend(extra)
+        cur = await self.conn.execute(sql, params)
         rows = await cur.fetchall()
         def rank_rows():
             pairs = [
@@ -2028,6 +2080,7 @@ class SqliteStorage(StorageBackend):
         *,
         at_tx_time: datetime | None = None,
         top_k: int = 20,
+        metadata_filter: MetadataFilter | None = None,
     ) -> tuple[
         list[tuple[ChunkRecord, float]],
         list[tuple[ChunkRecord, float]],
@@ -2068,6 +2121,10 @@ class SqliteStorage(StorageBackend):
                       AND c.tx_to = ?
                 """
                 params = [collection_id, ts_v, ts_v, _INF_ISO]
+            if metadata_filter is not None:
+                clause, extra = exists_clause(metadata_filter, "c", "?")
+                sql += "\n" + clause
+                params.extend(extra)
 
             cur = await self.conn.execute(sql, params)
             for r in await cur.fetchall():

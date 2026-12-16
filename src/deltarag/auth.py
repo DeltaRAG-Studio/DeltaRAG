@@ -505,6 +505,9 @@ class RBACManager:
             provision_home_workspace(state, user_rec, name=tenant_name, use_default=is_first_user)
             tenant_id = user_rec["tenant_id"]
             state["users"].append(user_rec)
+            from deltarag.workspace_sso import local_sign_in_allowed
+
+            local_sign_in_allowed(state, user_rec)
 
             raw_token = ""
             if allow_unverified_login and not user_rec["email_verified"]:
@@ -538,6 +541,9 @@ class RBACManager:
                 and not user_rec.get("allow_unverified_login", False)
             ):
                 raise PermissionError("Verify your email before signing in.")
+            from deltarag.workspace_sso import local_sign_in_allowed
+
+            local_sign_in_allowed(state, user_rec)
 
             now = datetime.now(UTC)
             base_ttl = max(1, int(state.get("session_ttl_hours", self.session_ttl_hours)))
@@ -1453,6 +1459,10 @@ class RBACManager:
         if workspace_sso:
             scope, revision = workspace_sso
             record.update(tenant_id=scope, sso_workspace_id=scope, sso_revision=revision)
+        else:
+            from deltarag.workspace_sso import local_sign_in_allowed
+
+            local_sign_in_allowed(state, user_rec)
         state.setdefault("sessions", {})[_token_digest(raw_token)] = record
         return raw_token
 

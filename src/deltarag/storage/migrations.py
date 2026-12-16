@@ -10,6 +10,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+LATEST_SCHEMA_VERSION = 8
+
 CREATE_LEDGER = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,
@@ -66,13 +68,33 @@ CREATE TABLE IF NOT EXISTS document_write_leases (
     PRIMARY KEY (collection_id, external_id)
 )
 """
+    version_id = "UUID" if postgres else "TEXT"
+    attributes = f"""
+CREATE TABLE IF NOT EXISTS doc_version_attributes (
+    version_id {version_id} NOT NULL REFERENCES doc_versions(version_id) ON DELETE CASCADE,
+    attr_key TEXT NOT NULL,
+    value_text TEXT NOT NULL,
+    value_kind TEXT NOT NULL CHECK (value_kind IN ('keyword', 'date')),
+    PRIMARY KEY (version_id, attr_key)
+)
+"""
+    attribute_index = """
+CREATE INDEX IF NOT EXISTS idx_doc_version_attributes_lookup
+    ON doc_version_attributes (attr_key, value_kind, value_text)
+"""
+    source_digest = "ALTER TABLE doc_lineages ADD COLUMN source_digest TEXT NOT NULL DEFAULT ''"
     migrations = (
         Migration(1, "001_initial_schema", base_schema.read_text(encoding="utf-8")),
         Migration(2, "002_history_bitemporal_indexes", history),
         Migration(3, "003_formal_collections", f"ALTER TABLE collections ADD COLUMN formal_only {flag}"),
         Migration(4, "004_ingest_declaration", "ALTER TABLE ingest_jobs ADD COLUMN publication_status TEXT"),
         Migration(5, "005_document_write_leases", document_leases),
+        Migration(6, "006_version_attributes", attributes),
+        Migration(7, "007_version_attribute_lookup", attribute_index),
+        Migration(8, "008_lineage_source_digest", source_digest),
     )
+    if migrations[-1].version != LATEST_SCHEMA_VERSION:
+        raise RuntimeError("LATEST_SCHEMA_VERSION does not match the last migration.")
     columns = ("version", "name", "checksum")
     select = "SELECT version, name, checksum FROM schema_migrations ORDER BY version"
     if postgres:

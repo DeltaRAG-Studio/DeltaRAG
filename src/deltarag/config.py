@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from deltarag.dashscope_endpoints import dashscope_key_env
 
 JINA_BASE_URL = "https://api.jina.ai/v1"
+MINERU_CLOUD_BASE_URL = "https://mineru.net/api/v4"
 DEFAULT_RERANK_CANDIDATES = 8
 DEFAULT_QDRANT_DELETED_THRESHOLD = 0.1
 DEFAULT_QDRANT_VACUUM_MIN_VECTOR_NUMBER = 256
@@ -83,8 +84,28 @@ class AuthConfig(BaseModel):
     session_ttl_hours: int = 168  # 7 days
 
 
+def normalize_mineru_base_url(value: str) -> str:
+    """Keep a MinerU service address as an http(s) origin plus path, without secrets."""
+    raw = (value or "").strip()
+    if not raw:
+        return MINERU_CLOUD_BASE_URL
+    parsed = urlsplit(raw)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username
+        or parsed.password
+    ):
+        raise ValueError("MinerU base URL must be an http(s) URL without credentials.")
+    path = parsed.path.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{path}"
+
+
 class ParserConfig(BaseModel):
     backend: Literal["docling", "mineru"] = "docling"
+    mineru_base_url: str = MINERU_CLOUD_BASE_URL
+    # Filled from Studio or the environment. Excluded so YAML and settings dumps stay free of the secret.
+    mineru_api_key: str = Field(default="", exclude=True)
     enable_page_skip: bool = True
     render_dpi: int = 150
     min_text_chunk_chars: int = 60
@@ -594,6 +615,8 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
 
     if v := os.getenv("DELTARAG_PARSER_BACKEND"):
         cfg.parser.backend = v  # type: ignore[assignment]
+    if v := os.getenv("DELTARAG_MINERU_URL"):
+        cfg.parser.mineru_base_url = normalize_mineru_base_url(v)
     if v := os.getenv("DELTARAG_HOST"):
         cfg.server.host = v
     if v := os.getenv("DELTARAG_PORT"):

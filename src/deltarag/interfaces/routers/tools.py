@@ -34,7 +34,7 @@ from deltarag.interfaces.routers.tool_search import (
     ToolTimeTravel,
     run_tool_search,
 )
-from deltarag.models import PublicationStatus, RoutedSearchResponse
+from deltarag.models import ConcurrencyConflictError, PublicationStatus, RoutedSearchResponse
 from deltarag.retrieval_budget import MAX_SEARCH_JSON_BYTES
 
 TOOL_CATALOG: list[dict[str, str]] = [
@@ -119,10 +119,17 @@ class ToolRoutedSearch(RoutedSearchRequest):
 
 class ToolIngestText(UpsertTextRequest):
     collection: str = Field(min_length=1)
+    source_digest: str = ""
+    expect_version: int | None = None
 
 
 class FetchRequest(BaseModel):
     url: str = Field(min_length=1, max_length=4096)
+
+
+class ToolCollectionBody(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    description: str = ""
 
 
 def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
@@ -185,6 +192,48 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             "as_known_at": body.at_tx_time.isoformat() if body.at_tx_time else None,
         }
 
+    @router.post("/api/v1/tools/collections")
+    async def create_tool_collection(body: ToolCollectionBody, request: Request) -> dict[str, Any]:
+        ctx = await access.authorize_programmatic(request, scope="ingest:write")
+        owner = await access.lookup_collection_owner(body.name)
+        if owner is not None:
+            raise HTTPException(status_code=409, detail=f"Knowledge base {body.name} already exists.")
+        actor = ctx.get("key_actor") or ctx.get("user") or {}
+        created = await svc.ensure_collection(
+            body.name,
+            description=body.description,
+            tenant_id=ctx["tenant_id"],
+            created_by=str(actor.get("user_id") or ""),
+        )
+        await svc.rbac.assign_collection(created.name, ctx["tenant_id"])
+        return {
+            "name": created.name,
+            "description": created.description,
+            "document_count": created.document_count,
+        }
+
+    @router.patch("/api/v1/tools/collections")
+    async def update_tool_collection(body: ToolCollectionBody, request: Request) -> dict[str, Any]:
+        ctx = await access.authorize_programmatic(
+            request, scope="ingest:write", collection=body.name,
+        )
+        updated = await svc.update_collection(body.name, description=body.description)
+        if updated.tenant_id != ctx["tenant_id"]:
+            raise HTTPException(status_code=403, detail="The API key belongs to a different workspace.")
+        return {
+            "name": updated.name,
+            "description": updated.description,
+            "document_count": updated.document_count,
+        }
+
+    @router.delete("/api/v1/tools/collections")
+    async def delete_tool_collection(request: Request, name: str = Query(...)) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="ingest:write", collection=name)
+        if name == "default":
+            raise HTTPException(status_code=400, detail="Cannot delete the default collection.")
+        await svc.delete_collection(name)
+        return {"deleted": name}
+
     @router.get("/api/v1/tools/collections")
     async def tool_collections(request: Request) -> dict[str, Any]:
         ctx = await access.authorize_programmatic(request, scope="docs:read")
@@ -208,6 +257,51 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @router.get("/api/v1/tools/document")
+    async def tool_document(
+        request: Request,
+        collection: str = Query(...),
+        external_id: str = Query(...),
+        version: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        try:
+            content = await svc.document_editor_content(collection, external_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if version and version != content["version"]:
+            lineage = await svc.get_document_by_external_id(collection, external_id)
+            if lineage is None:
+                raise HTTPException(status_code=404, detail="Document not found.")
+            markdown = await svc.storage.get_version_markdown(lineage.lineage_id, version)
+            content = {**content, "version": version, "content": markdown or ""}
+        return content
+
+    @router.get("/api/v1/tools/history")
+    async def tool_history(
+        request: Request,
+        collection: str = Query(...),
+        external_id: str = Query(...),
+    ) -> dict[str, Any]:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        lineage = await svc.get_document_by_external_id(collection, external_id)
+        if lineage is None:
+            raise HTTPException(status_code=404, detail=f"Document {external_id} does not exist.")
+        versions = await svc.list_versions(lineage.lineage_id, collection_name=collection)
+        return {
+            "external_id": lineage.external_id,
+            "lineage_id": lineage.lineage_id,
+            "versions": [
+                {
+                    "version": item.version,
+                    "committed_at": item.committed_at.isoformat(),
+                    "valid_from": item.valid_from.isoformat() if item.valid_from else "",
+                    "valid_to": item.valid_to.isoformat() if item.valid_to else "",
+                }
+                for item in versions
+            ],
+        }
+
     @router.get("/api/v1/tools/documents")
     async def tool_documents(
         request: Request,
@@ -225,6 +319,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     "title": doc.title,
                     "version": doc.current_version,
                     "format": doc.source_format,
+                    "source_digest": doc.source_digest,
                     "deleted": doc.is_deleted,
                     "updated_at": doc.updated_at.isoformat()
                     if getattr(doc, "updated_at", None)
@@ -274,7 +369,11 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 title=body.title, text_content=body.content, source_format=body.source_format,
                 publication_status=body.publication_status,
                 valid_from=body.valid_from, valid_to=body.valid_to, async_embed=body.async_embed,
+                source_digest=body.source_digest,
+                expect_version=body.expect_version,
             )
+        except ConcurrencyConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return receipt.model_dump(mode="json")

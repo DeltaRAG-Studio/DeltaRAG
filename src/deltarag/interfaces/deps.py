@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import ipaddress
 import logging
+import os
 import secrets
 from hashlib import sha256
 from typing import Any, ClassVar
@@ -21,6 +23,27 @@ from deltarag.models import (
 from deltarag.storage.tenant_context import system_rls_bypass, tenant_scope
 
 logger = logging.getLogger(__name__)
+
+
+def loopback_owner_enabled(service: DeltaRAGService) -> bool:
+    """True only for a loopback `deltarag serve` that opted into the local owner."""
+    return os.getenv("DELTARAG_LOOPBACK_OWNER") == "1" and service.cfg.server.is_loopback_bound()
+
+
+def client_is_loopback(request: Request) -> bool:
+    """Use the connection peer. Forwarded headers do not make a remote client local."""
+    client = request.client
+    if client is None:
+        return False
+    host = client.host.removeprefix("::ffff:")
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def loopback_owner_request(service: DeltaRAGService, request: Request) -> bool:
+    return loopback_owner_enabled(service) and client_is_loopback(request)
 
 
 def personal_skill_owner(user: dict[str, Any] | None, *, demo: bool = False) -> str:
@@ -206,6 +229,10 @@ class RequestAccess:
             bind_request_tenant("default")
             return False, "default", status.get("active_tenant"), None
         user = status.get("current_user")
+        if not user and loopback_owner_request(self.service, request):
+            bind_request_tenant("default")
+            tenant = status.get("active_tenant") or {"tenant_id": "default", "slug": "default"}
+            return False, "default", tenant, None
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         self._raise_saved_block(status)

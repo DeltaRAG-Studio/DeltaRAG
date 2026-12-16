@@ -334,28 +334,23 @@ async def _sync_repository(
     updated = 0
     skipped = 0
     errors: list[dict[str, str]] = []
-    seen: dict[str, str] = {}
+    # Presence comes from the full tree, not the import window. Keep the last
+    # indexed SHA for deferred or failed updates until an upsert succeeds.
+    seen = {relative: known[relative] for relative, _, _ in supported if relative in known}
     for relative, sha, payload in supported[:MAX_GIT_FILES]:
         if known.get(relative) == sha:
-            seen[relative] = sha
             skipped += 1
             continue
         if len(payload) > MAX_GIT_FILE_BYTES:
             errors.append({"path": relative, "error": "File is larger than 100 MiB."})
-            if relative in known:
-                seen[relative] = known[relative]
             continue
         if not payload:
             skipped += 1
-            if relative in known:
-                seen[relative] = known[relative]
             continue
         try:
             await _upsert(service, collection, relative, payload)
         except Exception as exc:
             errors.append({"path": relative, "error": str(exc) or exc.__class__.__name__})
-            if relative in known:
-                seen[relative] = known[relative]
             continue
         seen[relative] = sha
         updated += 1

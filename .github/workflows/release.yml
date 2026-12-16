@@ -64,6 +64,10 @@ jobs:
   build-and-release:
     name: Build and Publish GitHub Release
     needs: [publish-image]
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      release_id: ${{ steps.release.outputs.id }}
+      package_digest: ${{ steps.python.outputs.digest }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -114,7 +118,18 @@ jobs:
           tar -czf "dist/deltarag-studio-${{ steps.meta.outputs.tag }}.tar.gz" -C frontend dist
 
       - name: Build Python sdist & wheel
-        run: uv build
+        id: python
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          scripts/build_python_dist.sh python-dist
+          if [[ "$TAG" != *-* ]]; then
+            scripts/verify_python_dist.sh "$TAG" python-dist
+            digest=$(cd python-dist && sha256sum *.whl *.tar.gz | sha256sum | cut -d' ' -f1)
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          fi
+          mv python-dist/* dist/
 
       - name: Package GHCR deployment configuration
         env:
@@ -178,6 +193,7 @@ jobs:
           fi
 
       - name: Publish GitHub Release
+        id: release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -190,3 +206,23 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/SHA256SUMS
+
+  dispatch-pypi:
+    needs: build-and-release
+    if: >-
+      github.repository == 'DeltaRAG-Studio/DeltaRAG' &&
+      needs.build-and-release.outputs.package_digest != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Releases created with GITHUB_TOKEN do not start release.published workflows.
+      - name: Start Trusted Publishing on the released tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build-and-release.outputs.tag }}
+          RELEASE_ID: ${{ needs.build-and-release.outputs.release_id }}
+          DIGEST: ${{ needs.build-and-release.outputs.package_digest }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/publish-pypi.yml/dispatches" \
+            -f "ref=$TAG" -f "inputs[release_id]=$RELEASE_ID" -f "inputs[package_digest]=$DIGEST"

@@ -648,6 +648,13 @@ def _apply_env_overrides(cfg: DeltaRAGConfig) -> DeltaRAGConfig:
     return cfg
 
 
+def discover_config_file(config_path: str | Path | None = None) -> Path | None:
+    """Return the YAML file load_config would read, if that file exists."""
+    explicit = config_path or os.getenv("DELTARAG_CONFIG")
+    path = Path(explicit) if explicit else Path("deltarag.yaml")
+    return path.resolve() if path.is_file() else None
+
+
 def load_config(
     config_path: str | Path | None = None, *, apply_demo_lockdown: bool = True
 ) -> DeltaRAGConfig:

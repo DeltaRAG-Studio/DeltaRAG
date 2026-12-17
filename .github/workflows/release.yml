@@ -171,6 +171,18 @@ jobs:
               print(f"## Changelog\n\nRelease v{ver} of DeltaRAG. See CHANGELOG.md for details.")
           PY
 
+      - name: Record package sizes
+        run: |
+          set -euo pipefail
+          uv run python - <<'PY'
+          from pathlib import Path
+          from deltarag.dist_size import package_size_notes
+          extra = package_size_notes(Path("dist"))
+          if extra:
+              notes = Path("release_notes.md")
+              notes.write_text(notes.read_text(encoding="utf-8").rstrip() + "\n\n" + extra + "\n", encoding="utf-8")
+          PY
+
       - name: Credit commit authors in Release notes
         env:
           GH_TOKEN: ${{ github.token }}

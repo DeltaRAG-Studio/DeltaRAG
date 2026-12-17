@@ -157,7 +157,7 @@ pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.7 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.7)。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8)。
 
 ### 使用命令行
 
@@ -440,10 +440,10 @@ DeltaRAG 目前处于收敛阶段。下面的研究里程碑仍然是可被检�
 | **身份与位置** | 在从未用于调参的留出集上，同时报告复用率与引文漂移率 | 96.44% 的漂移率是核心命题，需要一个没有参与调参的数字 |
 | **LivingDocBench** | 在未安装 DeltaRAG 的环境下，至少评测两个外部系统 | 参考实现无法针对自己的考卷调参 |
 | **基线** | 把朴素全量重建与哈希/CDC 增量管线提升为正式对照 | 只跟昂贵的图方案比较，会高估贡献 |
-| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎覆盖本地与远程，包含 CLI、目录同步、浏览器登录、MCP、本地 Studio 和 `deltarag eval`。v0.3.7 已完成：`deltarag login --device`，以及在服务保存了原始字节时把文件（含二进制）拉回本地。仍待完成：Windows 钥匙串与路径验证。设计见 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本机和托管实例共用同一套版本化知识引擎。Git 保持可选 |
+| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎覆盖本地与远程，包含 CLI、目录同步、浏览器登录、MCP、本地 Studio 和 `deltarag eval`。v0.3.7 已完成：`deltarag login --device`，以及在服务保存了原始字节时把文件（含二进制）拉回本地。v0.3.8 已完成：Git 一次导入全部受支持文件并拒绝超过 5000 个文件的仓库，入库失败会返回给客户端，相同文本或只改行尾不产生新版本，提交未确认时退出码 7，拒绝指向目录外的符号链接，`deltarag eval` 拒绝使用 DeltaRAG 主目录，`deltarag doctor` 报告配置文件、备份提示和凭据文件权限，发布说明记录安装包大小。仍待完成：Windows 钥匙串与路径验证。设计见 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本机和托管实例共用同一套版本化知识引擎。Git 保持可选 |
 | **产品** | 上述软件包已在 v0.3.6 交付。其余产品面改动仍是缺陷修复和演示沙箱 | 与上面研究结论无关的功能仍不扩展 |
 
-在任一项研究里程碑产出可检验结果之前，以下内容仍不在范围内：新连接器、该设计之外的认证方式、更多部署目标，以及任何无法对应到上述方向的检索功能。Python Package 已在 v0.3.6 交付。设备码登录和原始字节 pull 已在 v0.3.7 交付。Windows 凭据与路径验证仍待完成。
+在任一项研究里程碑产出可检验结果之前，以下内容仍不在范围内：新连接器、该设计之外的认证方式、更多部署目标，以及任何无法对应到上述方向的检索功能。Python Package 已在 v0.3.6 交付。设备码登录和原始字节 pull 已在 v0.3.7 交付。v0.3.8 的 Git、同步和 doctor 检查见上面的 Python Package 行。Windows 凭据与路径验证仍待完成。四条研究里程碑仍待完成。
 
 所有结果（包括负面结果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，并附协议、证据文件与每个数字的适用边界。
 

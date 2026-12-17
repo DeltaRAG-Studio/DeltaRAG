@@ -52,3 +52,33 @@ async def test_git_response_boundary(service, monkeypatch, failure, status):
         assert result.status_code == status
         assert "private" not in result.text and "Traceback" not in result.text
         assert "X-Partial" not in result.headers
+
+
+async def test_ingest_failure_is_not_a_successful_push(service, monkeypatch):
+    await service.ensure_collection("default")
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("secret token")
+
+    monkeypatch.setattr("deltarag.interfaces.routers.git_http.sync_repository", broken)
+    monkeypatch.setattr(
+        "deltarag.interfaces.routers.git_http._call_git",
+        lambda *_args, **_kwargs: ("200 OK", {}, b"unpack ok"),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app(service), raise_app_exceptions=False),
+        base_url="http://test",
+    ) as client:
+        await _register_admin(client)
+        issued = await client.post("/api/v1/workspaces/default/api-keys", json={
+            "name": "Writer", "scopes": ["ingest:write"],
+        })
+        assert issued.status_code == 200, issued.text
+        result = await client.post(
+            "/git/default.git/git-receive-pack",
+            content=b"pack",
+            auth=httpx.BasicAuth("git", issued.json()["plaintext"]),
+        )
+    assert result.status_code == 500
+    assert "did not finish" in result.text
+    assert "secret" not in result.text

@@ -60,7 +60,7 @@ def test_local_library_sync_and_historical_search(tmp_path, monkeypatch, capsys)
         capsys,
         main(["--json", "doc", "update", "keep.md", "--text", "# Keep\n\nAlpha token stays.\n", "--kb", "notes"]),
     )
-    assert updated["version"] == 2
+    assert updated["version"] == 1
 
     first = _json(capsys, main(["--json", "sync", str(vault), "--kb", "notes"]))
     assert first["updated"] >= 1
@@ -114,6 +114,63 @@ def test_local_library_sync_and_historical_search(tmp_path, monkeypatch, capsys)
     assert "error: unauthorized:" in err
     assert _version(home, "renamed.md") == before
     assert LATEST_SCHEMA_VERSION >= 8
+
+
+def test_symlink_outside_the_directory_is_rejected(tmp_path, monkeypatch, capsys):
+    _prepare(monkeypatch, tmp_path)
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "note.md").write_text("inside\n", encoding="utf-8")
+    outside = tmp_path / "secret.md"
+    outside.write_text("outside\n", encoding="utf-8")
+    (vault / "linked.md").symlink_to(outside)
+    assert main(["kb", "create", "notes"]) == 0
+    capsys.readouterr()
+    assert main(["sync", str(vault), "--kb", "notes"]) == 1
+    assert "points outside the directory" in capsys.readouterr().err
+
+
+def test_commit_pending_exits_partial_and_keeps_the_manifest(tmp_path, monkeypatch, capsys):
+    from deltarag.directory_binding import CommitPendingError
+    from deltarag.engine.service import DeltaRAGService
+
+    _prepare(monkeypatch, tmp_path)
+    home = tmp_path / "home"
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    note = vault / "note.md"
+    note.write_text("one\n", encoding="utf-8")
+    assert main(["kb", "create", "notes"]) == 0
+    capsys.readouterr()
+    assert main(["sync", str(vault), "--kb", "notes"]) == 0
+    capsys.readouterr()
+    version, lineage = _version(home, "note.md")
+    note.write_text("two\n", encoding="utf-8")
+
+    async def pending(self, **_kwargs):
+        raise CommitPendingError("stored")
+
+    monkeypatch.setattr(DeltaRAGService, "upsert_file", pending)
+    assert main(["sync", str(vault), "--kb", "notes"]) == 7
+    assert "version was not confirmed" in capsys.readouterr().err
+    assert _version(home, "note.md") == (version, lineage)
+
+
+def test_line_endings_do_not_create_a_version(tmp_path, monkeypatch, capsys):
+    _prepare(monkeypatch, tmp_path)
+    home = tmp_path / "home"
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "note.md").write_bytes(b"Hello\n")
+    assert main(["kb", "create", "notes"]) == 0
+    capsys.readouterr()
+    assert main(["sync", str(vault), "--kb", "notes"]) == 0
+    capsys.readouterr()
+    version, lineage = _version(home, "note.md")
+    (vault / "note.md").write_bytes(b"Hello\r\n")
+    assert main(["sync", str(vault), "--kb", "notes"]) == 0
+    capsys.readouterr()
+    assert _version(home, "note.md") == (version, lineage)
 
 
 def test_pull_restores_the_stored_original_file(tmp_path, monkeypatch, capsys):

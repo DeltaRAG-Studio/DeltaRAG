@@ -23,7 +23,7 @@ from deltarag.config import DeltaRAGConfig
 from deltarag.engine.service import DeltaRAGService
 
 MAX_GIT_FILE_BYTES = 100 * 1024 * 1024
-MAX_GIT_FILES = 200
+MAX_GIT_FILES = 5000
 _TEXT = {".md", ".markdown", ".txt"}
 _FILES = {".pdf", ".docx", ".pptx", ".png", ".jpg", ".jpeg", ".webp"}
 _LOCKS: dict[str, threading.Lock] = {}
@@ -331,13 +331,28 @@ async def _sync_repository(
         if _safe_path(item[0]) and PurePosixPath(item[0]).suffix.lower() in _TEXT | _FILES
     ]
     supported.sort(key=lambda item: item[0])
+    if len(supported) > MAX_GIT_FILES:
+        return {
+            "at": datetime.now(UTC).isoformat(),
+            "updated": 0,
+            "removed": 0,
+            "skipped": 0,
+            "errors": [{
+                "path": "",
+                "error": (
+                    f"This repository has {len(supported)} supported files. "
+                    f"The limit is {MAX_GIT_FILES}. Nothing was imported."
+                ),
+            }],
+            "materialized": False,
+        }
     updated = 0
     skipped = 0
     errors: list[dict[str, str]] = []
-    # Presence comes from the full tree, not the import window. Keep the last
-    # indexed SHA for deferred or failed updates until an upsert succeeds.
+    # A failed upsert keeps the last indexed SHA. Over the file limit, the
+    # caller returns before this loop, so nothing is imported or deleted.
     seen = {relative: known[relative] for relative, _, _ in supported if relative in known}
-    for relative, sha, payload in supported[:MAX_GIT_FILES]:
+    for relative, sha, payload in supported:
         if known.get(relative) == sha:
             skipped += 1
             continue
@@ -354,11 +369,6 @@ async def _sync_repository(
             continue
         seen[relative] = sha
         updated += 1
-    if len(supported) > MAX_GIT_FILES:
-        errors.append({
-            "path": "",
-            "error": f"Only the first {MAX_GIT_FILES} supported files were imported.",
-        })
     removed = 0
     for relative in sorted(set(known) - set(seen)):
         try:
@@ -394,12 +404,15 @@ async def _upsert(
         text = payload.decode("utf-8")
         if not text.strip():
             raise ValueError("Text file is empty.")
+        from deltarag.engine.hasher import compute_text_exact_hash
+
         await service.upsert_text(
             collection_name=collection,
             external_id=relative,
             text_content=text,
             title=title,
             source_format=suffix.lstrip(".") or "md",
+            source_digest=compute_text_exact_hash(text),
             async_embed=True,
         )
         return

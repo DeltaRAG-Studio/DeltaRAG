@@ -12,7 +12,8 @@ from typing import Any
 
 from deltarag.cli.context import data_dir, database_path
 from deltarag.cli.errors import CliError
-from deltarag.engine.hasher import compute_blake3_bytes
+from deltarag.directory_binding import CommitPendingError
+from deltarag.engine.hasher import file_source_digest
 from deltarag.models import ConcurrencyConflictError
 
 _SKIP_DIRS = {".git", ".obsidian", ".deltarag", "node_modules"}
@@ -222,7 +223,7 @@ async def _add_document(service, args: argparse.Namespace, kb: str) -> dict[str,
     existing = await service.get_document_by_external_id(kb, external_id) if await service.get_collection(kb) else None
     if existing is not None and not existing.is_deleted and not args.upsert:
         raise CliError("conflict", f"Document {external_id} already exists. Pass --upsert to replace it.")
-    digest = compute_blake3_bytes(path.read_bytes())
+    digest = file_source_digest(path.read_bytes(), path.suffix)
     receipt = await service.upsert_file(
         collection_name=kb, external_id=external_id, file_path=path,
         title=path.stem, source_digest=digest, source_format=path.suffix[1:].lower() or "md",
@@ -242,7 +243,7 @@ async def _update_document(service, args: argparse.Namespace, kb: str) -> dict[s
         )
     if args.file:
         path = Path(args.file)
-        digest = compute_blake3_bytes(path.read_bytes())
+        digest = file_source_digest(path.read_bytes(), path.suffix)
         receipt = await service.upsert_file(
             collection_name=kb, external_id=args.external_id, file_path=path,
             title=lineage.title, source_digest=digest, source_format=lineage.source_format,
@@ -337,10 +338,17 @@ def _scan(root: Path) -> dict[str, Path]:
     if not root.is_dir():
         raise CliError("not_found", f"{root} is not a directory.")
     for path in root.rglob("*"):
-        if not path.is_file():
-            continue
         relative = path.relative_to(root)
         if any(part.startswith(".") or part in _SKIP_DIRS for part in relative.parts):
+            continue
+        if path.is_symlink():
+            try:
+                path.resolve().relative_to(root.resolve())
+            except ValueError as exc:
+                raise CliError(
+                    "invalid_argument", f"{relative.as_posix()} points outside the directory.",
+                ) from exc
+        if not path.is_file():
             continue
         if path.suffix.lower() not in _SUFFIXES:
             continue
@@ -367,7 +375,7 @@ async def _sync(service, record: dict, args: argparse.Namespace) -> dict[str, An
         if path.stat().st_size > _MAX_BYTES:
             counts["errors"].append(f"{relative} is larger than 100 MiB.")
             continue
-        digests[relative] = compute_blake3_bytes(path.read_bytes())
+        digests[relative] = file_source_digest(path.read_bytes(), path.suffix)
     if args.pull:
         await _pull(service, kb, root, present, files, digests, counts, args.dry_run)
     else:
@@ -430,6 +438,11 @@ async def _push(service, kb, root, present, files, digests, counts, args) -> Non
                 source_digest=digest,
                 source_format=source_format or "md",
             )
+        except CommitPendingError:
+            counts["errors"].append(
+                f"{relative}: The file is updated and the version was not confirmed."
+            )
+            continue
         except (OSError, ValueError, ConcurrencyConflictError) as exc:
             counts["errors"].append(f"{relative}: {exc}")
             continue
@@ -477,7 +490,7 @@ async def _pull(service, kb, _root, present, files, digests, counts, dry_run: bo
             temporary = path.with_suffix(path.suffix + ".deltarag-tmp")
             temporary.write_bytes(original)
             temporary.replace(path)
-            written = compute_blake3_bytes(path.read_bytes())
+            written = file_source_digest(path.read_bytes(), path.suffix)
             files[relative] = {**recorded, "digest": written, "version": lineage.current_version}
             counts["updated"] += 1
             continue
@@ -494,7 +507,7 @@ async def _pull(service, kb, _root, present, files, digests, counts, dry_run: bo
         temporary = path.with_suffix(path.suffix + ".deltarag-tmp")
         temporary.write_text(markdown, encoding="utf-8")
         temporary.replace(path)
-        written = compute_blake3_bytes(path.read_bytes())
+        written = file_source_digest(path.read_bytes(), path.suffix)
         files[relative] = {**recorded, "digest": written, "version": lineage.current_version}
         counts["updated"] += 1
 

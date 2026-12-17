@@ -1,4 +1,4 @@
-"""The import budget is not a deletion boundary."""
+"""A push imports every supported file, and a repository over the limit changes nothing."""
 
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -15,50 +15,63 @@ def _files(path: Path) -> dict[str, str]:
     return manifest["files"]
 
 
-async def test_sync_preserves_live_documents_outside_import_window(
+async def test_sync_imports_every_supported_file(tmp_path: Path) -> None:
+    path = tmp_path / "notes.git"
+    git.apply_worktree(path, "a.md", b"Alpha")
+    git.apply_worktree(path, "m.md", b"Middle")
+    git.apply_worktree(path, "z.md", b"Zed")
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        report = await git.sync_repository(svc, "default", path)
+        assert report["updated"] == 3
+        assert report["errors"] == []
+        live = await svc.list_documents("default", include_deleted=False)
+        assert {doc.external_id for doc in live} == {"a.md", "m.md", "z.md"}
+    finally:
+        await svc.stop()
+
+
+async def test_sync_over_the_limit_changes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(git, "MAX_GIT_FILES", 2)
     path = tmp_path / "notes.git"
-    last = "note-002.md"
-    git.apply_worktree(path, "note-001.md", b"First note")
-    git.apply_worktree(path, last, b"Last note")
+    git.apply_worktree(path, "a.md", b"Alpha")
+    git.apply_worktree(path, "m.md", b"Middle")
     svc = _make_service(tmp_path)
     await svc.start()
     try:
-        initial = await git.sync_repository(svc, "default", path)
-        assert initial["updated"] == git.MAX_GIT_FILES
-        original = _files(path)[last]
-
-        git.apply_worktree(path, "a.md", b"First")
-        overflow = await git.sync_repository(svc, "default", path)
-        assert overflow["removed"] == 0
-        assert overflow["updated"] == 1
-        assert overflow["skipped"] == git.MAX_GIT_FILES - 1
-        assert any("Only the first" in e["error"] for e in overflow["errors"])
-        assert _files(path)[last] == original
+        first = await git.sync_repository(svc, "default", path)
+        assert first["updated"] == 2
+        changed = git.apply_worktree(path, "a.md", b"Changed")
+        git.apply_worktree(path, "z.md", b"Zed")
+        refused = await git.sync_repository(svc, "default", path)
+        assert refused["updated"] == refused["removed"] == 0
+        assert "Nothing was imported." in refused["errors"][0]["error"]
+        assert _files(path)["a.md"] != changed
+        text = await svc.document_editor_content("default", "a.md")
+        assert text["content"] == "Alpha"
         live = await svc.list_documents("default", include_deleted=False)
-        assert last in {doc.external_id for doc in live}
+        assert "z.md" not in {doc.external_id for doc in live}
+    finally:
+        await svc.stop()
 
-        new_sha = git.apply_worktree(path, last, b"Deferred update")
-        git.apply_worktree(path, "z.md", b"Deferred addition")
-        repeat = await git.sync_repository(svc, "default", path)
-        assert repeat["removed"] == repeat["updated"] == 0
-        assert _files(path)[last] == original != new_sha
-        assert "z.md" not in _files(path)
 
-        # Still over budget: one real deletion frees a slot for the modified file.
-        git.apply_worktree(path, "a.md", None)
-        resumed = await git.sync_repository(svc, "default", path)
-        assert resumed["removed"] == resumed["updated"] == 1
-        assert _files(path)[last] == new_sha
-        assert "a.md" not in _files(path)
-        assert "z.md" not in _files(path)
-        docs = await svc.list_documents("default", include_deleted=True)
-        assert {doc.external_id for doc in docs if doc.is_deleted} == {"a.md"}
-        assert (await svc.document_editor_content("default", last))["content"] == "Deferred update"
-        again = await git.sync_repository(svc, "default", path)
-        assert again["updated"] == again["removed"] == 0
+async def test_line_ending_only_change_keeps_the_document_version(tmp_path: Path) -> None:
+    path = tmp_path / "notes.git"
+    git.apply_worktree(path, "note.md", b"Hello\n")
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        await git.sync_repository(svc, "default", path)
+        first = await svc.get_document_by_external_id("default", "note.md")
+        git.apply_worktree(path, "note.md", b"Hello\r\n")
+        report = await git.sync_repository(svc, "default", path)
+        second = await svc.get_document_by_external_id("default", "note.md")
+        assert report["errors"] == []
+        assert second is not None and first is not None
+        assert second.current_version == first.current_version
     finally:
         await svc.stop()
 

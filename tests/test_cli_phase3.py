@@ -79,6 +79,29 @@ async def test_sqlite_waits_for_the_other_writer(tmp_path):
         await other.close()
 
 
+async def test_same_text_does_not_create_a_version(tmp_path):
+    service = DeltaRAGService(_config(tmp_path))
+    await service.start()
+    try:
+        with tenant_scope("default"):
+            first = await service.upsert_text(
+                collection_name="notes", external_id="note.md", title="Note",
+                text_content="# Note\n\nSame.\n", source_format="md",
+            )
+            second = await service.upsert_text(
+                collection_name="notes", external_id="note.md", title="Note",
+                text_content="# Note\r\n\nSame.\n", source_format="md",
+            )
+            third = await service.upsert_text(
+                collection_name="notes", external_id="note.md", title="Note",
+                text_content="# Note\n\nChanged.\n", source_format="md",
+            )
+        assert second.version == first.version
+        assert third.version == first.version + 1
+    finally:
+        await service.stop()
+
+
 def test_forwarded_header_is_not_a_loopback_peer():
     from starlette.requests import Request
 

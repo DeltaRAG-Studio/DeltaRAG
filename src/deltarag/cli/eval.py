@@ -109,8 +109,7 @@ async def _local(args, corpus, documents, questions, corpus_sha: str, questions_
     from deltarag.engine.service import DeltaRAGService
     from deltarag.storage.tenant_context import tenant_scope
 
-    keep = (args.keep_home or "").strip()
-    root = Path(keep).expanduser() if keep else Path(tempfile.mkdtemp(prefix="deltarag-eval-"))
+    root = _eval_directory((args.keep_home or "").strip())
     cfg = load_config(apply_demo_lockdown=False)
     root.mkdir(parents=True, exist_ok=True)
     (root / "blobs").mkdir(exist_ok=True)
@@ -158,10 +157,30 @@ async def _local(args, corpus, documents, questions, corpus_sha: str, questions_
         receipt = _receipt(args, questions, hits, corpus_sha, questions_sha, __version__, _profile(cfg))
     finally:
         await service.stop()
-        if not keep:
+        if not (args.keep_home or "").strip():
             _remove_tree(root)
     _write(args.output, receipt)
     return receipt
+
+
+def _eval_directory(keep: str) -> Path:
+    """Evaluation deletes the benchmark tenant on startup, so it cannot open the user's home."""
+    if not keep:
+        return Path(tempfile.mkdtemp(prefix="deltarag-eval-"))
+    from deltarag.cli.context import home_root
+
+    root = Path(keep).expanduser().resolve()
+    if root == home_root().resolve() or root == Path.home().resolve():
+        raise CliError(
+            "invalid_argument",
+            "Evaluation needs an empty directory. It will not use the DeltaRAG home.",
+        )
+    if (root / "deltarag.db").is_file():
+        raise CliError(
+            "invalid_argument",
+            "Evaluation needs an empty directory. This one already has a database.",
+        )
+    return root
 
 
 def _profile(cfg) -> dict[str, Any]:

@@ -119,6 +119,7 @@ def test_whoami_is_offline_and_remote_host_is_not_saved(tmp_path, monkeypatch, c
 
 
 def test_doctor_reads_schema_without_migrating(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DELTARAG_HOME", str(tmp_path))
     monkeypatch.delenv("DELTARAG_SQLITE_PATH", raising=False)
     monkeypatch.delenv("DELTARAG_API_KEY", raising=False)
@@ -138,6 +139,8 @@ def test_doctor_reads_schema_without_migrating(tmp_path, monkeypatch, capsys):
     report = _json(capsys, main(["doctor", "--json"]))
     assert report["schema_version"] == LATEST_SCHEMA_VERSION
     assert report["home_writable"] is True
+    assert report["config_file"] == ""
+    assert any("online backup" in item for item in report["warnings"])
     assert "secret" not in json.dumps(report)
 
     connection = sqlite3.connect(database)
@@ -197,3 +200,21 @@ def test_version_command_does_not_start_studio(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         start()
     assert exc.value.code == 0
+
+
+def test_keychain_failure_writes_an_owner_only_file(tmp_path, monkeypatch):
+    from deltarag.cli import credentials
+
+    monkeypatch.setenv("DELTARAG_HOME", str(tmp_path))
+    monkeypatch.delenv("DELTARAG_CREDENTIAL_STORE", raising=False)
+
+    class BrokenKeychain:
+        def set_password(self, *_args):
+            raise OSError("keychain unavailable")
+
+    monkeypatch.setattr(credentials, "_keychain", lambda: BrokenKeychain())
+    credentials.save_key("https://example.test", "dr_test")
+    path = tmp_path / "credentials" / "keys.json"
+    assert path.is_file()
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert credentials.load_key("https://example.test") == "dr_test"

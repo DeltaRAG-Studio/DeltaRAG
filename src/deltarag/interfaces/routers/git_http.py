@@ -86,9 +86,13 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
             if writing and status.startswith("200"):
                 try:
-                    await sync_repository(svc, collection, path)
+                    report = await sync_repository(svc, collection, path)
                 except Exception:
                     logger.exception("Git push was stored but ingest failed for %s", collection)
+                    return _ingest_incomplete()
+                if report.get("errors"):
+                    logger.error("Git ingest left errors for %s: %s", collection, report["errors"][:5])
+                    return _ingest_incomplete()
             code = int(status.split(" ", 1)[0])
             return Response(content=payload, status_code=code, headers=headers)
         finally:
@@ -99,6 +103,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
 
 def _remote_url(request: Request, collection: str) -> str:
     return f"{str(request.base_url).rstrip('/')}/git/{quote(collection, safe='')}.git"
+
+
+def _ingest_incomplete() -> Response:
+    return Response(
+        "The Git push was stored, but ingest did not finish.",
+        status_code=500,
+        media_type="text/plain",
+    )
 
 
 def _unauthorized() -> Response:

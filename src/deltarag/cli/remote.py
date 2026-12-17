@@ -21,7 +21,7 @@ from deltarag.cli.library import (
     _save_manifest,
     _scan,
 )
-from deltarag.engine.hasher import compute_blake3_bytes
+from deltarag.engine.hasher import file_source_digest
 
 _TEXT = {".md", ".markdown", ".txt"}
 
@@ -393,7 +393,7 @@ def _sync(client: RemoteClient, record: dict, args) -> dict[str, Any]:
         if path.stat().st_size > _MAX_BYTES:
             counts["errors"].append(f"{relative} is larger than 100 MiB.")
             continue
-        digests[relative] = compute_blake3_bytes(path.read_bytes())
+        digests[relative] = file_source_digest(path.read_bytes(), path.suffix)
     remote = _remote_documents(client, kb)
     if args.pull:
         _pull_remote(client, kb, present, files, digests, remote, counts, args.dry_run)
@@ -525,7 +525,7 @@ def _pull_remote(client, kb, present, files, digests, remote, counts, dry_run: b
         temporary = path.with_suffix(path.suffix + ".deltarag-tmp")
         temporary.write_bytes(payload)
         temporary.replace(path)
-        written = compute_blake3_bytes(path.read_bytes())
+        written = file_source_digest(path.read_bytes(), path.suffix)
         files[relative] = {
             **(files.get(relative) or {}),
             "digest": written,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -106,6 +107,27 @@ def test_local_eval_is_deterministic_and_names_an_external_model(tmp_path, monke
     assert external["limits"]["deterministic"] is False
     assert external["embedding"]["model"] == "text-embedding-3-small"
     assert external["embedding"]["provider"] == "openai_compat"
+
+
+def test_eval_refuses_the_user_home(tmp_path, monkeypatch, capsys):
+    _prepare(monkeypatch, tmp_path)
+    corpus, questions = _corpus(tmp_path)
+    assert main(["kb", "create", "notes"]) == 0
+    capsys.readouterr()
+    note = tmp_path / "note.md"
+    note.write_text("keep me\n", encoding="utf-8")
+    assert main(["doc", "add", str(note), "--kb", "notes"]) == 0
+    capsys.readouterr()
+    code = main(["eval", str(corpus), str(questions), "--keep-home", str(tmp_path / "home")])
+    assert code == 1
+    assert "DeltaRAG home" in capsys.readouterr().err
+    database = sqlite3.connect(tmp_path / "home" / "deltarag.db")
+    row = database.execute(
+        "SELECT current_version FROM doc_lineages WHERE external_id = ?",
+        ("note.md",),
+    ).fetchone()
+    database.close()
+    assert row == (1,)
 
 
 def test_remote_eval_confirms_upload_and_records_the_server_version(tmp_path, monkeypatch, capsys):

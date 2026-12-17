@@ -162,14 +162,14 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 
 ### 5. 官方 Python Package（v0.4.0 前）
 
-研究里程碑仍按可检验结论推进。产品面不再完全冻结：到 **v0.4.0** 为止，新增这一条产品主线。状态是设计已写明、代码尚未按该设计交付。
+研究里程碑仍按可检验结论推进。产品面不再完全冻结：到 **v0.4.0** 为止，新增这一条产品主线。本地与远程命令已在 v0.3.6 和 v0.3.7 交付。v0.3.8 交付完整 Git 导入、相同文本不升版、提交未确认时退出码 7、目录外符号链接拒绝，以及 doctor 的配置、备份和凭据检查。Windows 凭据与路径仍未验证。
 
 功能设计：[Python Package 功能设计](design/deltarag-python-package.md)。原则是 One Engine, One Package, Local or Remote. 复用现有 `DeltaRAGService`，不另写一套 RAG 引擎。
 
-- [ ] 在 v0.4.0 前让 `pip install deltarag` 成为 PyPI 上的官方安装方式。
-- [ ] 本地模式：目录同步、版本化检索、本地 Studio、本地 MCP，不要求账号、Git 或 Docker。
-- [ ] 远程模式：浏览器授权码登录自托管或官方实例，CLI 管理远程知识库；登录不改变本地默认目标。
-- [ ] 科研入口：`deltarag eval` 在进程内调用同一引擎，并分开记录本地与远程版本。
+- [x] 在 v0.4.0 前让 `pip install deltarag` 成为 PyPI 上的官方安装方式。v0.3.6 已发布。v0.3.7 的文件名曾被删除，PyPI 不能再次接收这个版本号。v0.3.8 用新的文件名发布 CLI 与服务的同一个包。
+- [x] 本地模式：目录同步、版本化检索、本地 Studio、本地 MCP，不要求账号、Git 或 Docker。
+- [x] 远程模式：浏览器授权码登录自托管或官方实例，CLI 管理远程知识库；登录不改变本地默认目标。`login --device` 在 v0.3.7 提供。
+- [x] 科研入口：`deltarag eval` 在进程内调用同一引擎，并分开记录本地与远程版本。评估目录不能是用户的 DeltaRAG 主目录。
 
 该包之外的新产品面仍不打开：新连接器、设计文档以外的认证方式、更多部署目标，以及无法对应到上面研究里程碑的检索功能。
 

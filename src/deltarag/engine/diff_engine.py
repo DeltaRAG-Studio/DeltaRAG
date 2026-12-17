@@ -1070,11 +1070,30 @@ class DeltaDiffEngine:
         else:
             raise ValueError("metadata must be an object or omitted.")
         attributes_changed = sorted(attributes) != sorted(previous_attributes)
+        same_text = False
+        text_format = (source_format or "").lower().lstrip(".") in {"md", "markdown", "txt"}
         if (
-            source_digest
-            and prev_lineage is not None
+            prev_lineage is not None
             and not prev_lineage.is_deleted
-            and prev_lineage.source_digest == source_digest
+            and text_content is not None
+            and text_format
+            and valid_from is None
+            and valid_to is None
+            and title == prev_lineage.title
+            and source_format == prev_lineage.source_format
+            and not attributes_changed
+        ):
+            previous = await self.storage.get_version_markdown(
+                prev_lineage.lineage_id, prev_lineage.current_version,
+            )
+            same_text = (
+                previous is not None
+                and compute_text_exact_hash(previous) == compute_text_exact_hash(text_content)
+            )
+        if (
+            prev_lineage is not None
+            and not prev_lineage.is_deleted
+            and (same_text or (source_digest and prev_lineage.source_digest == source_digest))
             and valid_from is None
             and valid_to is None
             and title == prev_lineage.title

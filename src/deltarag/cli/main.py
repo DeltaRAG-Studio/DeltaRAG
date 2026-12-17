@@ -324,8 +324,10 @@ def _doctor(name: str, record: dict) -> dict[str, Any]:
     writable = os.access(root if root.exists() else root.parent, os.W_OK)
     if not writable:
         raise CliError("invalid_argument", "The DeltaRAG home directory is not writable.")
+    from deltarag.config import discover_config_file
     from deltarag.interfaces.api import resolve_studio_dist
 
+    found = discover_config_file()
     report: dict[str, Any] = {
         "ok": True,
         "version": __version__,
@@ -334,6 +336,7 @@ def _doctor(name: str, record: dict) -> dict[str, Any]:
         "kind": record["kind"],
         "home_writable": True,
         "studio": resolve_studio_dist() is not None,
+        "config_file": str(found) if found else "",
     }
     if record["kind"] == "local":
         profile = _local_profile()
@@ -350,11 +353,17 @@ def _doctor(name: str, record: dict) -> dict[str, Any]:
 
 
 def _credential_warnings() -> list[str]:
-    from deltarag.cli.credentials import using_file_store
+    from deltarag.cli.credentials import credential_file_mode, keychain_available, using_file_store
 
-    if using_file_store():
-        return ["API keys are stored in a local file because the system keychain is unavailable."]
-    return []
+    warnings: list[str] = []
+    if using_file_store() and not keychain_available():
+        warnings.append("API keys are stored in a local file because the system keychain is unavailable.")
+    elif using_file_store():
+        warnings.append("A local credential file is present. The system keychain is checked first.")
+    mode = credential_file_mode()
+    if mode is not None and mode & 0o077:
+        warnings.append("The credential file is readable by users other than the owner.")
+    return warnings
 
 
 def _local_warnings(record: dict) -> list[str]:
@@ -371,6 +380,10 @@ def _local_warnings(record: dict) -> list[str]:
                 warnings.append(
                     f"{manifest.stem} has both a directory sync and a Git mirror. They are not merged."
                 )
+    if database_path(record).is_file():
+        warnings.append(
+            "Back up this home while no command is writing, or use SQLite's online backup API."
+        )
     pid_file = root / "serve.pid"
     if pid_file.is_file():
         try:

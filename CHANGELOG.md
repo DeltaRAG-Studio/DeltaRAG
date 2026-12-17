@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-17
+
+### Added
+
+- A Git push imports every supported file. A repository with more than 5000 supported files is refused as a whole: nothing is imported and nothing is deleted.
+- The GitHub Release notes record the byte size of each wheel and archive. Optional extras are not separate wheels.
+
+### Changed
+
+- Text file identity uses normalized line endings and whitespace. A directory sync or a Git update that only changes line endings keeps the current document version. A text file whose saved digest is still the raw file hash is imported once more, then stays stable.
+- `deltarag eval` refuses `--keep-home` when that directory is the DeltaRAG home or already contains `deltarag.db`. Omitting the option still uses a new temporary directory.
+- Repeating the same Markdown, including a line-ending-only change, keeps the current document version. A metadata, title, format, or validity change still creates a version.
+- `deltarag doctor` reports the config file it found, suggests a SQLite backup when a database exists, and warns when the credential file is readable by other users. A keychain write failure stores the key in a mode 0600 file.
+
+### Fixed
+
+- A directory sync whose bound file was written but whose version was not confirmed exits 7. That file's manifest entry stays unchanged.
+- A symlink that points outside the synced directory stops the sync before any upload.
+- A Git push whose ingest fails, or whose report contains file errors, returns HTTP 500. The body says ingest did not finish and does not include the internal exception.
+
 ## [0.3.7] - 2026-12-17
 
 ### Added
@@ -595,7 +615,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5

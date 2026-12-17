@@ -1,6 +1,6 @@
 # DeltaRAG Python Package 功能设计
 
-状态：Phase 0 至 Phase 6 已在 `v0.3.6` 落地，PyPI 发行也已完成。`v0.3.7` 补上设备码登录（`deltarag login --device`）和原始字节 pull（文本与二进制）。下文保留 `v0.3.5`（2026-12-16）审计时的目标描述；第 25 节标明各阶段状态。Windows 凭据与路径仍未验证。
+状态：Phase 0 至 Phase 6 已在 `v0.3.6` 落地。`v0.3.7` 补上设备码登录（`deltarag login --device`）和原始字节 pull（文本与二进制）。`v0.3.8` 落地这些产品项：Git 一次导入全部受支持文件、推送后的入库失败会返回给客户端、仅换行符不同或文本相同不再产生新版本、`deltarag eval` 拒绝使用用户的 DeltaRAG 主目录、发布说明记录安装包字节数、绑定文件提交失败以退出码 7 结束且清单不前进、指向目录外的符号链接被拒绝、`doctor` 报告配置文件、备份提示和凭据文件权限。下文保留 `v0.3.5`（2026-12-16）审计时的目标描述；第 25 节标明各阶段状态。Windows 凭据与路径仍未验证。研究里程碑仍未完成。
 
 基线代码：`pyproject.toml`、`src/deltarag/`、`frontend/`、`Dockerfile`、`docker-compose.yml`、`docker-compose.lite.yml`、`.github/workflows/release.yml`。
 
@@ -20,7 +20,7 @@
 
 ## 1. Executive Summary
 
-`pip install deltarag` 从 PyPI 安装 `v0.3.7`。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。同一命令已经覆盖目录同步、远程客户端和科研入口，版本与服务相同。
+`pip install deltarag` 安装 `v0.3.8`。CLI 与服务是同一个包。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。同一命令已经覆盖目录同步、远程客户端和科研入口，版本与服务相同。
 
 后续实现应把现有引擎原样留下来：
 
@@ -83,11 +83,11 @@ Git 同步适合把一个知识库当成远端仓库推送。`git_ingest.py` 在
 
 `DeltaDiffEngine.upsert` 的路径是：领取文档写租约、按页指纹跳过未变 PDF 页、BLAKE3 精确集合差异、复用未变向量、原子 `commit_delta`。文本身份哈希在 `engine/hasher.py` 的 `compute_text_exact_hash`。PDF 页指纹在 `parsers/page_skip.py`。
 
-已核实的提交语义：`storage/sqlite.py` 与 `storage/postgres.py` 的 `commit_delta` 在乐观并发检查通过后执行 `new_ver = actual_base + 1`。内容完全相同也会产生新版本。幂等必须发生在调用 `upsert` 之前，或在 `upsert` 入口增加摘要短路。今天只有 Git 清单在调用前比较 blob SHA。
+已核实的提交语义：`storage/sqlite.py` 与 `storage/postgres.py` 的 `commit_delta` 在乐观并发检查通过后执行 `new_ver = actual_base + 1`。文本在 `upsert` 入口按 `normalize_text` 比较，内容相同则保持当前版本。源摘要相同也会短路。元数据、标题、格式或有效期变化仍会产生新版本。
 
 版本正文：`doc_versions.source_markdown`，由 `get_version_markdown` 读出。Studio 编辑器优先返回这份原文，而不是从分块反推。分块反推只是原文缺失时的降级。
 
-并发：`document_write_leases` 是迁移 5，租约 60 秒，按 `(collection_id, external_id)` 互斥，SQLite 与 PostgreSQL 共用 `storage/document_leases.py`。冲突类型是 `ConcurrencyConflictError`，比较 `expected_base_version`。SQLite 打开时设置 `journal_mode=WAL`。代码里没有 `busy_timeout`。进程内还有一把 `_write_lock`，它不跨进程。
+并发：`document_write_leases` 是迁移 5，租约 60 秒，按 `(collection_id, external_id)` 互斥，SQLite 与 PostgreSQL 共用 `storage/document_leases.py`。冲突类型是 `ConcurrencyConflictError`，比较 `expected_base_version`。SQLite 打开时设置 `journal_mode=WAL` 和 `busy_timeout=5000`。进程内还有一把 `_write_lock`，它不跨进程。
 
 存储后端由 `StorageConfig.backend` 选择，默认 `sqlite`，路径默认 `./data/deltarag.db`，CAS 默认 `./data/blobs`。`quickstart.prepare_local_environment` 在没有 `deltarag.yaml` 且没有 `DELTARAG_CONFIG` 时，把二者改到 `~/.deltarag/`（可用 `DELTARAG_HOME` 覆盖）。向量默认嵌在 SQLite 或 pgvector，Qdrant 与 RustFS 是可选后端。
 
@@ -1159,7 +1159,7 @@ flowchart LR
 
 远程评估中断：保留临时库名称供用户删除，不把不完整分数写成最终回执。
 
-Git 入库今天在「push 已接收但 ingest 失败」时只记日志。该行为保持在服务端，本包的目录同步不复制这个「成功响应但索引未更新」的缺口。目录同步以 `DiffReceipt` 作为该文件成功的条件。
+Git 入库在 push 已接收但 ingest 失败时返回 HTTP 500，正文只说明入库没有完成，不附带内部异常。目录同步以 `DiffReceipt` 作为该文件成功的条件。一次同步导入全部受支持文件；超过 5000 个时整次拒绝，不导入也不删除。文本文件的源摘要经过 `normalize_text`，只改行尾不会产生新版本。
 
 ---
 
@@ -1366,7 +1366,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 
 复用：`release.yml` 的 wheel 与 Studio 复制。
 
-新增：PyPI OIDC、3.11/3.13 与 Windows 冒烟、安装体积记录。
+新增：PyPI OIDC、3.11/3.13 与 Windows 冒烟、安装体积记录。安装包字节数会写进 GitHub Release 说明。Windows 冒烟仍未做。
 
 验收：干净环境的 `pip install deltarag` 跑通 A1 与 B1。性能数字以测量记录归档，不作为本阶段的失败阈值，除非出现功能回退（例如未变化同步仍增加版本）。
 
@@ -1382,7 +1382,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 | --- | --- | --- |
 | 门面过重 | `DeltaRAGService.start()` 会加载设置、清理基准租户、启动嵌入工人 | Phase 1 接受。评估使用临时目录。若启动时间不可接受，再延迟构造对话与外部 MCP，而不是复制引擎 |
 | 相同内容产生新版本 | 已核实 | 源摘要短路是 Phase 2 的阻断项 |
-| SQLite 多进程 | 无 `busy_timeout`，写锁不跨进程 | Phase 3 补忙等，并用双进程测试 |
+| SQLite 多进程 | `busy_timeout` 已是 5000 毫秒 | 双连接测试确认第二个写会等待 |
 | 回环所有者被隧道暴露 | 对端仍像本机 | 文档与 `doctor` 警告。网络部署继续走 Docker 与账号 |
 | Git 与目录双写 | 两边都会 `upsert` 同一 `external_id` | 目录绑定跳过镜像；同时配置时 `doctor` 警告；冲突不自动合并 |
 | 基础包体积 | FastAPI 与 PyMuPDF 对纯远程用户偏重 | 保持单包。extra 只剥离 torch、Docling、Postgres |
@@ -1394,7 +1394,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 ### 26.2 技术债务
 
 - `SystemHealth.version` 的模型默认值已在 v0.3.6 改为空字符串，运行值来自 `deltarag.__version__`。
-- Git 同步的 200 文件上限与「push 成功但 ingest 失败只记日志」是服务端债务。目录同步不继承这两处，但 Git 通道本身要另开修复，不属于本包的表面工作。
+- Git 同步不再在 200 个文件处截断。超过 5000 个受支持文件时整次拒绝。push 已接收但入库失败时，客户端收到 HTTP 500。
 - `BenchmarkRunner` 内存态与自定义集体积上限不适合作为 CLI 评估的存储。保留给 Studio 的交互式基准。
 - MCP 在未初始化时整站免密钥，与「永久删除需要额外开关」的目标并存期间，以 `deltarag mcp` 新入口的更严规则为准；旧 `deltarag-mcp` 的免密钥窗口保持到 Phase 3 明确改动它的测试为止，避免同一阶段偷偷改变旧入口。
 
@@ -1409,7 +1409,7 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 ### 26.4 待验证假设
 
 - 5000 毫秒的 SQLite `busy_timeout` 足以让 CLI 与 `serve` 的租约串行，而不会在大 PDF 解析期间误超时。租约是 60 秒，忙等只覆盖获取数据库锁，不覆盖整个解析。
-- `normalize_text` 后的文件级 BLAKE3 与「用户认为没改过的 Obsidian 保存」一致。若 Obsidian 只改了行尾，短路会视为未变化。这符合 `hasher.py` 的现有规范化；验收夹具要包含「仅行尾不同」的用例并写成期望。
-- 钥匙串库在 CI 无头环境会失败并正确降级。需要在 macOS 有钥匙串和 Linux 无钥匙串各跑一次。
+- `normalize_text` 后的文件级 BLAKE3 与「用户认为没改过的 Obsidian 保存」一致。仅行尾不同的目录同步和 Git 入库都保持原版本。验收在 `test_line_endings_do_not_create_a_version` 与 `test_line_ending_only_change_keeps_the_document_version`。
+- 钥匙串写入失败时降级到权限 `0600` 的 `credentials/keys.json`，`doctor` 会说明这一点。Windows 的 DPAPI 与路径仍未在实机验证。
 - 本地回环所有者打开后，现有测试里「初始化之后必须 401」的用例仍针对默认配置通过。新开关只由 `serve` 打开，默认配置保持关闭。
-- 临时评估库调用 `service.start()` 时删除基准租户的行为不会删到用户家目录。实现必须把评估 `home` 指到空目录后再验证。
+- 临时评估库调用 `service.start()` 时会删除基准租户。`deltarag eval` 拒绝 `--keep-home` 指向 DeltaRAG 主目录或任何已有 `deltarag.db` 的目录。省略该参数时使用新建的临时目录。

@@ -1,34 +1,34 @@
-const release = { version: "v0.3.7", date: "2026-12-17", tag: "Current" };
+const release = { version: "v0.3.8", date: "2026-12-17", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {
     ...release,
     items: [
-      "可能出现 Markdown 的弹窗会渲染标题、列表、强调、链接和公式。普通句子仍按纯文本显示。",
-      "`deltarag -v`、`-V` 和 `--version` 只打印客户端版本。`deltarag man` 和 `deltarag help 主题` 打印手册。命令发出的请求带上 `deltarag-cli` 用户代理。",
-      "远程 `search` 返回索引新鲜度和降级原因，并接受 `--at-time` 与 `--as-known-at`。文档历史里的时钟用来查看过去的快照。",
-      "`deltarag login --device` 在本机收不到浏览器回调时使用。终端显示短码，你在已登录的浏览器里确认。",
-      "`sync --pull` 在服务保存了原始字节时写回原文件，包括二进制文件。之后的文本更新不再用旧文件覆盖。",
+      "相同的 Markdown，包括只改行尾，保持当前文档版本。标题、格式、元数据或有效期变了仍会升版。",
+      "Git 推送会导入全部受支持文件。超过 5000 个受支持文件时整库拒绝，不导入也不删除。入库失败时推送返回 HTTP 500。",
+      "目录同步在版本没有确认时以退出码 7 结束，该文件的清单不前进。指向目录外的符号链接会在上传前停下。",
+      "`deltarag doctor` 报告配置文件、SQLite 备份提示，以及凭据文件是否只限所有者读取。钥匙串写入失败时，密钥落到权限 0600 的本地文件。",
+      "`deltarag eval` 拒绝把 DeltaRAG 主目录当作评估目录。发布说明会写上 wheel 和源码包的字节数。",
     ],
   },
   en: {
     ...release,
     items: [
-      "Dialogs that can contain Markdown now render headings, lists, emphasis, links, and math. A plain sentence stays plain text.",
-      "deltarag -v, -V, and --version print only the client version. deltarag man and deltarag help TOPIC print the manual. CLI requests send a deltarag-cli user agent.",
-      "Remote search reports index freshness and degradations, and accepts --at-time and --as-known-at. Clocks from document history select a past snapshot.",
-      "deltarag login --device is for a machine that cannot receive the browser callback. The terminal shows a short code, and you approve it in a browser where you are already signed in.",
-      "sync --pull writes the original file back when the server stored those bytes, including binary files. A later text edit does not restore the old file.",
+      "Repeating the same Markdown, including a line-ending-only change, keeps the current document version. A title, format, metadata, or validity change still creates a version.",
+      "A Git push imports every supported file. A repository with more than 5000 supported files is refused as a whole. A push whose ingest fails returns HTTP 500.",
+      "A directory sync exits 7 when a bound file was written but its version was not confirmed. A symlink that points outside the directory stops the sync before any upload.",
+      "deltarag doctor reports the config file, a SQLite backup hint, and whether the credential file is owner-only. A keychain write failure stores the key in a mode 0600 file.",
+      "deltarag eval refuses the DeltaRAG home. Release notes record the byte size of the wheel and the source archive.",
     ],
   },
   ja: {
     ...release,
     items: [
-      "Markdown になり得るダイアログは、見出し、リスト、強調、リンク、数式を描画します。普通の文はそのまま表示します。",
-      "deltarag -v、-V、--version はクライアントのバージョンだけを表示します。deltarag man と deltarag help トピック はマニュアルを表示します。CLI のリクエストは deltarag-cli の User-Agent を送ります。",
-      "リモートの search は索引の新しさと劣化理由を返し、--at-time と --as-known-at を受け付けます。過去のスナップショットは文書履歴の時刻で選びます。",
-      "deltarag login --device は、このマシンがブラウザのコールバックを受け取れないときに使います。端末に短いコードが出て、ログイン済みのブラウザで承認します。",
-      "sync --pull は、サーバーが元のバイト列を保存しているとき、バイナリを含めてそのファイルを書き戻します。その後のテキスト更新は古いファイルで上書きしません。",
+      "同じ Markdown は、改行だけの変更を含めて、現在の文書バージョンを保ちます。タイトル、形式、メタデータ、有効期間が変わったときだけ版が増えます。",
+      "Git の push は対応ファイルをすべて取り込みます。対応ファイルが 5000 を超えるリポジトリは全体を拒否します。取り込みに失敗した push は HTTP 500 を返します。",
+      "バインドしたファイルは書けても版が確定しないとき、ディレクトリ同期は終了コード 7 で終わり、そのファイルのマニフェストは進みません。ディレクトリの外を指すシンボリックリンクはアップロード前に拒否します。",
+      "deltarag doctor は設定ファイル、SQLite のバックアップ、資格情報ファイルが所有者だけ読めるかを報告します。キーチェーンへの書き込みに失敗すると、権限 0600 のファイルに保存します。",
+      "deltarag eval は DeltaRAG のホームを評価ディレクトリに使えません。リリースノートには wheel とソースアーカイブのバイト数を記録します。",
     ],
   },
 };

@@ -78,6 +78,17 @@ def using_file_store() -> bool:
     return credential_path().is_file()
 
 
+def keychain_available() -> bool:
+    return _keychain() is not None
+
+
+def credential_file_mode() -> int | None:
+    path = credential_path()
+    if not path.is_file():
+        return None
+    return path.stat().st_mode & 0o777
+
+
 def load_key(host: str) -> str:
     ring = _keychain()
     if ring is not None:

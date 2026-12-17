@@ -63,6 +63,19 @@ def compute_blake3_bytes(data: bytes) -> str:
     return blake3.blake3(data).hexdigest()
 
 
+_TEXT_FILE_SUFFIXES = {".md", ".markdown", ".txt"}
+
+
+def file_source_digest(data: bytes, suffix: str) -> str:
+    """Identity of a synced file. Text ignores line endings and redundant whitespace."""
+    if suffix.lower() in _TEXT_FILE_SUFFIXES:
+        try:
+            return compute_text_exact_hash(data.decode("utf-8"))
+        except UnicodeDecodeError:
+            return compute_blake3_bytes(data)
+    return compute_blake3_bytes(data)
+
+
 def compute_embed_cache_key(
     *,
     model_fingerprint: str,

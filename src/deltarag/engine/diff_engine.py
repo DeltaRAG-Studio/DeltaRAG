@@ -1082,6 +1082,7 @@ class DeltaDiffEngine:
             and title == prev_lineage.title
             and source_format == prev_lineage.source_format
             and not attributes_changed
+            and not model_changed
         ):
             previous = await self.storage.get_version_markdown(
                 prev_lineage.lineage_id, prev_lineage.current_version,
@@ -1099,6 +1100,7 @@ class DeltaDiffEngine:
             and title == prev_lineage.title
             and source_format == prev_lineage.source_format
             and not attributes_changed
+            and not model_changed
         ):
             return DiffReceipt(
                 collection=collection.name,

@@ -83,7 +83,7 @@ Git 同步适合把一个知识库当成远端仓库推送。`git_ingest.py` 在
 
 `DeltaDiffEngine.upsert` 的路径是：领取文档写租约、按页指纹跳过未变 PDF 页、BLAKE3 精确集合差异、复用未变向量、原子 `commit_delta`。文本身份哈希在 `engine/hasher.py` 的 `compute_text_exact_hash`。PDF 页指纹在 `parsers/page_skip.py`。
 
-已核实的提交语义：`storage/sqlite.py` 与 `storage/postgres.py` 的 `commit_delta` 在乐观并发检查通过后执行 `new_ver = actual_base + 1`。文本在 `upsert` 入口按 `normalize_text` 比较，内容相同则保持当前版本。源摘要相同也会短路。元数据、标题、格式或有效期变化仍会产生新版本。
+已核实的提交语义：`storage/sqlite.py` 与 `storage/postgres.py` 的 `commit_delta` 在乐观并发检查通过后执行 `new_ver = actual_base + 1`。文本在 `upsert` 入口按 `normalize_text` 比较，内容相同且嵌入模型未变则保持当前版本。源摘要相同也会短路。元数据、标题、格式、有效期或嵌入模型变化仍会产生新版本。
 
 版本正文：`doc_versions.source_markdown`，由 `get_version_markdown` 读出。Studio 编辑器优先返回这份原文，而不是从分块反推。分块反推只是原文缺失时的降级。
 

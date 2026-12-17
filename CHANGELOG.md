@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Text file identity uses normalized line endings and whitespace. A directory sync or a Git update that only changes line endings keeps the current document version. A text file whose saved digest is still the raw file hash is imported once more, then stays stable.
 - `deltarag eval` refuses `--keep-home` when that directory is the DeltaRAG home or already contains `deltarag.db`. Omitting the option still uses a new temporary directory.
-- Repeating the same Markdown, including a line-ending-only change, keeps the current document version. A metadata, title, format, or validity change still creates a version.
+- Repeating the same Markdown, including a line-ending-only change, keeps the current document version. A metadata, title, format, validity, or embedding-model change still creates a version.
 - `deltarag doctor` reports the config file it found, suggests a SQLite backup when a database exists, and warns when the credential file is readable by other users. A keychain write failure stores the key in a mode 0600 file.
 
 ### Fixed

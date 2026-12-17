@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 from deltarag.cli.credentials import load_key
 from deltarag.cli.errors import CliError
+from deltarag.cli.http import build_request
 from deltarag.cli.library import (
     _MAX_BYTES,
     _TEXT_FORMATS,
@@ -41,7 +42,7 @@ def _send(host: str, key: str, method: str, path: str, body: Any, params: dict |
     headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(
+    request = build_request(
         host.rstrip("/") + path + query, data=data, method=method, headers=headers,
     )
     try:
@@ -79,6 +80,28 @@ class RemoteClient:
         if status >= 400:
             raise CliError("invalid_argument", _detail(payload) or f"The remote service returned HTTP {status}.")
         return payload
+
+    def get_bytes(self, path: str, *, params: dict | None = None) -> bytes:
+        query = ("?" + urlencode(params)) if params else ""
+        request = build_request(
+            self.host + path + query,
+            method="GET",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", errors="replace")
+            try:
+                payload = json.loads(raw) if raw else {}
+            except json.JSONDecodeError:
+                payload = {}
+            if exc.code == 404:
+                raise CliError("not_found", _detail(payload) or "This document has no stored original file.") from exc
+            raise CliError("unavailable", "The remote service did not return the original file.") from exc
+        except (OSError, urllib.error.URLError, TimeoutError) as exc:
+            raise CliError("unavailable", "The remote service did not answer.") from exc
 
 
 def client_for(record: dict) -> RemoteClient:
@@ -283,12 +306,55 @@ def _doc(client: RemoteClient, args) -> dict[str, Any]:
 
 
 def _search(client: RemoteClient, args) -> dict[str, Any]:
-    payload = client.call("POST", "/api/v1/tools/search", body={
+    if args.top_k < 1 or args.top_k > 50:
+        raise CliError("invalid_argument", "--top-k must be from 1 to 50.")
+    if args.version:
+        raise CliError(
+            "invalid_argument",
+            "Remote search reads a past snapshot with --at-time and --as-known-at. "
+            "Copy those clocks from deltarag doc history.",
+        )
+    body: dict[str, Any] = {
         "collection": _kb_name(args),
         "query": args.query,
         "top_k": args.top_k,
-    })
-    return {"ok": True, "host": client.host, "results": payload.get("results") or []}
+    }
+    if args.lineage:
+        body["lineage_ids"] = [args.lineage]
+    if args.at_time:
+        body["at_time"] = args.at_time
+        body["temporal_mode"] = "point_in_time"
+    if args.as_known_at:
+        body["at_tx_time"] = args.as_known_at
+    payload = client.call("POST", "/api/v1/tools/search", body=body)
+    health = payload.get("retrieval_health") if isinstance(payload.get("retrieval_health"), dict) else {}
+    codes = [
+        str(item["code"])
+        for item in health.get("degradations") or []
+        if isinstance(item, dict) and item.get("code")
+    ]
+    hits = []
+    for item in payload.get("results") or []:
+        if not isinstance(item, dict):
+            continue
+        hits.append({
+            "external_id": item.get("external_id"),
+            "lineage_id": item.get("lineage_id"),
+            "version": item.get("version"),
+            "section_path": item.get("section"),
+            "page_num": item.get("page"),
+            "text": str(item.get("text") or "")[:240],
+            "score": item.get("score"),
+        })
+    return {
+        "ok": True,
+        "host": client.host,
+        "kb": _kb_name(args),
+        "result_status": health.get("result_status") or "",
+        "index_freshness": payload.get("index_freshness") or "ready",
+        "degradations": codes,
+        "hits": hits,
+    }
 
 
 def _remote_documents(client: RemoteClient, kb: str) -> dict[str, dict]:
@@ -416,7 +482,7 @@ def _push_remote(client, kb, present, files, digests, remote, counts, args) -> N
 
 
 def _pull_remote(client, kb, present, files, digests, remote, counts, dry_run: bool) -> None:
-    writes: list[tuple[str, Path]] = []
+    writes: list[tuple[str, Path, bool]] = []
     for relative, recorded in list(files.items()):
         path = present.get(relative)
         remote_doc = remote.get(relative)
@@ -432,28 +498,38 @@ def _pull_remote(client, kb, present, files, digests, remote, counts, dry_run: b
         if remote_digest == local or (not remote_changed and local == recorded.get("digest")):
             counts["skipped"] += 1
             continue
-        if Path(relative).suffix.lower().lstrip(".") not in _TEXT_FORMATS:
-            counts["errors"].append(f"{relative} has no text body to pull.")
+        binary = Path(relative).suffix.lower().lstrip(".") not in _TEXT_FORMATS
+        if binary and not remote_doc.get("has_source_blob"):
+            counts["errors"].append(f"{relative} has no stored original file.")
             continue
-        writes.append((relative, path))
+        writes.append((relative, path, binary))
     if counts["conflicts"]:
         return
-    for relative, path in writes:
-        content = client.call("GET", "/api/v1/tools/document", params={
-            "collection": kb, "external_id": relative,
-        })
-        text = str(content.get("content") or "")
+    for relative, path, binary in writes:
         if dry_run:
             counts["updated"] += 1
             continue
+        if binary:
+            payload = client.get_bytes("/api/v1/tools/source", params={
+                "collection": kb, "external_id": relative,
+            })
+            version = (remote.get(relative) or {}).get("version")
+            lineage_id = (remote.get(relative) or {}).get("lineage_id")
+        else:
+            content = client.call("GET", "/api/v1/tools/document", params={
+                "collection": kb, "external_id": relative,
+            })
+            payload = str(content.get("content") or "").encode("utf-8")
+            version = content.get("version")
+            lineage_id = content.get("lineage_id")
         temporary = path.with_suffix(path.suffix + ".deltarag-tmp")
-        temporary.write_text(text, encoding="utf-8")
+        temporary.write_bytes(payload)
         temporary.replace(path)
         written = compute_blake3_bytes(path.read_bytes())
         files[relative] = {
             **(files.get(relative) or {}),
             "digest": written,
-            "version": content.get("version"),
-            "lineage_id": content.get("lineage_id") or (files.get(relative) or {}).get("lineage_id"),
+            "version": version,
+            "lineage_id": lineage_id or (files.get(relative) or {}).get("lineage_id"),
         }
         counts["updated"] += 1

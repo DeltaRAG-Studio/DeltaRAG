@@ -114,3 +114,27 @@ def test_local_library_sync_and_historical_search(tmp_path, monkeypatch, capsys)
     assert "error: unauthorized:" in err
     assert _version(home, "renamed.md") == before
     assert LATEST_SCHEMA_VERSION >= 8
+
+
+def test_pull_restores_the_stored_original_file(tmp_path, monkeypatch, capsys):
+    from deltarag.storage.cas import LocalCAS
+
+    _prepare(monkeypatch, tmp_path)
+    home = tmp_path / "home"
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "note.md").write_text("one\n", encoding="utf-8")
+    assert main(["kb", "create", "notes"]) == 0
+    capsys.readouterr()
+    assert main(["sync", str(vault), "--kb", "notes"]) == 0
+    capsys.readouterr()
+    uri, _digest, _size = LocalCAS(home / "blobs").put_bytes(b"%PDF-binary", ext="pdf")
+    database = sqlite3.connect(home / "deltarag.db")
+    database.execute(
+        "UPDATE doc_lineages SET source_blob_uri = ?, source_digest = ? WHERE external_id = ?",
+        (uri, "remote-digest", "note.md"),
+    )
+    database.commit()
+    database.close()
+    assert main(["sync", str(vault), "--kb", "notes", "--pull"]) == 0
+    assert (vault / "note.md").read_bytes() == b"%PDF-binary"

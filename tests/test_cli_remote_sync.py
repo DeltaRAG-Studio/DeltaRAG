@@ -107,6 +107,54 @@ def test_remote_sync_is_idempotent_and_a_conflict_keeps_the_remote_text(tmp_path
         assert fetched["version"] == changed["version"]
 
 
+def test_remote_search_reports_index_freshness():
+    from argparse import Namespace
+
+    from deltarag.cli.errors import CliError
+    from deltarag.cli.remote import _search
+
+    seen: dict = {}
+
+    class Client:
+        host = "https://app.deltarag.org"
+
+        def call(self, method, path, *, body=None, params=None):
+            seen["body"] = body
+            return {
+                "index_freshness": "partial_pending",
+                "retrieval_health": {
+                    "result_status": "ok",
+                    "degradations": [{"code": "embedding_pending", "severity": "warning"}],
+                },
+                "results": [{
+                    "external_id": "a.md",
+                    "lineage_id": "lin",
+                    "version": 2,
+                    "section": "Intro",
+                    "page": 1,
+                    "text": "hello",
+                    "score": 0.5,
+                }],
+            }
+
+    args = Namespace(
+        kb="notes", query="hello", top_k=5, version=0, lineage="lin",
+        at_time="2020-01-01T00:00:00+00:00", as_known_at="",
+    )
+    payload = _search(Client(), args)
+    assert seen["body"]["temporal_mode"] == "point_in_time"
+    assert seen["body"]["lineage_ids"] == ["lin"]
+    assert payload["index_freshness"] == "partial_pending"
+    assert payload["degradations"] == ["embedding_pending"]
+    assert payload["hits"][0]["section_path"] == "Intro"
+    try:
+        _search(Client(), Namespace(**{**args.__dict__, "version": 2}))
+    except CliError as exc:
+        assert exc.code == "invalid_argument"
+    else:
+        raise AssertionError("remote --version should name the clock flags")
+
+
 def test_dead_remote_sync_does_not_change_the_local_version(tmp_path, monkeypatch, capsys):
     _prepare(monkeypatch, tmp_path)
     home = tmp_path / "home"

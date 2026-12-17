@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -464,6 +465,21 @@ async def _pull(service, kb, _root, present, files, digests, counts, dry_run: bo
             continue
         if server == local or (not server and local == recorded.get("digest")):
             counts["skipped"] += 1
+            continue
+        if lineage.source_blob_uri:
+            original = await asyncio.to_thread(service.cas.read_bytes, lineage.source_blob_uri)
+            if original is None:
+                counts["errors"].append(f"{relative} has no stored original file.")
+                continue
+            if dry_run:
+                counts["updated"] += 1
+                continue
+            temporary = path.with_suffix(path.suffix + ".deltarag-tmp")
+            temporary.write_bytes(original)
+            temporary.replace(path)
+            written = compute_blake3_bytes(path.read_bytes())
+            files[relative] = {**recorded, "digest": written, "version": lineage.current_version}
+            counts["updated"] += 1
             continue
         if (lineage.source_format or "").lower() not in _TEXT_FORMATS:
             counts["errors"].append(f"{relative} has no text body to pull.")

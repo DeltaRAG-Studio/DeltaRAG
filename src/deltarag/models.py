@@ -207,6 +207,7 @@ class DocLineage(BaseModel):
     title: str
     source_format: str = "md"
     source_digest: str = ""
+    source_blob_uri: str = ""
     current_version: int = 0
     is_deleted: bool = False
     page_fingerprints: dict[str, str] = Field(default_factory=dict)

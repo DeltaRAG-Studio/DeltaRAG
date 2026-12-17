@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { APP_VERSION, releaseNotesFor } from "@/components/settings/aboutContent";
+import { DialogMarkdown } from "@/components/ui/DialogMarkdown";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
 import { hasSeenRelease, markReleaseSeen } from "@/lib/releaseSeen";
@@ -44,7 +45,7 @@ export function WhatsNewDialog() {
           {note.items.map((item) => (
             <li key={item} className="flex gap-2.5 text-[13px] leading-relaxed text-fg-secondary">
               <span className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-fg" />
-              <span>{item}</span>
+              <DialogMarkdown text={item} className="min-w-0" />
             </li>
           ))}
         </ul>

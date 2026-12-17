@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 from pathlib import Path
+from typing import Self
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
 import pytest
@@ -46,6 +48,106 @@ def _json(capsys, code: int) -> dict:
     out, err = capsys.readouterr()
     assert code == 0, err
     return json.loads(out)
+
+
+def test_token_exchange_names_the_cli(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DELTARAG_HOME", str(tmp_path))
+    monkeypatch.setenv("DELTARAG_CREDENTIAL_STORE", "file")
+    captured: dict[str, str] = {}
+
+    class _Body:
+        def read(self) -> bytes:
+            return b'{"access_token":"dr_example_key","workspace":"default"}'
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_exc) -> bool:
+            return False
+
+    def _open(request, timeout=30):
+        del timeout
+        captured["ua"] = request.get_header("User-agent")
+        return _Body()
+
+    monkeypatch.setattr("deltarag.cli.oauth.urllib.request.urlopen", _open)
+    from deltarag.cli.oauth import exchange
+
+    payload = exchange(
+        "https://app.deltarag.org",
+        code="c",
+        verifier="v",
+        redirect_uri="http://127.0.0.1:9/callback",
+        state="s",
+        expected_state="s",
+    )
+    assert captured["ua"].startswith("deltarag-cli/")
+    assert payload["access_token"] == "dr_example_key"
+
+
+def test_edge_block_is_named_in_the_login_error() -> None:
+    from deltarag.cli.oauth import _refused
+
+    class _Denied(urllib.error.HTTPError):
+        def __init__(self) -> None:
+            super().__init__(
+                "https://app.deltarag.org/api/v1/oauth/cli/token",
+                403,
+                "Forbidden",
+                hdrs=None,
+                fp=None,
+            )
+
+        def read(self) -> bytes:
+            return b"error code: 1010"
+
+    message = _refused(_Denied())
+    assert "edge" in message
+    assert "refused the login code" not in message
+
+
+def test_device_code_login_issues_one_key(tmp_path: Path) -> None:
+    with TestClient(create_app(_service(tmp_path))) as client:
+        _user, auth = _register(client, "device")
+        started = client.post("/api/v1/oauth/cli/device", json={
+            "client_id": "deltarag-cli",
+            "scope": "docs:read,search:read",
+        })
+        assert started.status_code == 200, started.text
+        body = started.json()
+        pending = client.post("/api/v1/oauth/cli/token", json={
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            "client_id": "deltarag-cli",
+            "device_code": body["device_code"],
+        })
+        assert pending.status_code == 400
+        assert pending.json()["detail"] == "authorization_pending"
+        page = client.get(
+            "/api/v1/oauth/cli/device",
+            params={"user_code": body["user_code"]},
+            headers=auth,
+        )
+        assert page.status_code == 200
+        assert "password" not in page.text.lower()
+        approved = client.post(
+            "/api/v1/oauth/cli/device/approve",
+            data={"user_code": body["user_code"], "confirm": "yes"},
+            headers=auth,
+        )
+        assert approved.status_code == 200, approved.text
+        traded = client.post("/api/v1/oauth/cli/token", json={
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            "client_id": "deltarag-cli",
+            "device_code": body["device_code"],
+        })
+        assert traded.status_code == 200, traded.text
+        assert traded.json()["access_token"].startswith("dr_")
+        again = client.post("/api/v1/oauth/cli/token", json={
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+            "client_id": "deltarag-cli",
+            "device_code": body["device_code"],
+        })
+        assert again.status_code == 400
 
 
 def test_tampered_state_does_not_call_the_token_endpoint() -> None:

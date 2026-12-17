@@ -389,6 +389,26 @@ class StorageBackend(ABC):
         """Remove and return a CLI login code. Missing or expired codes return None."""
 
     @abstractmethod
+    async def put_cli_device_grant(
+        self, *, device_code: str, user_code: str, scopes: list[str], expires_at: str,
+    ) -> None:
+        """Store a device-code login that a browser on another machine can approve."""
+
+    @abstractmethod
+    async def approve_cli_device_grant(
+        self, user_code: str, user_id: str, tenant_id: str, scopes: list[str],
+    ) -> bool:
+        """Mark a pending device grant approved. Returns false when the code is unknown."""
+
+    @abstractmethod
+    async def take_cli_device_grant(self, device_code: str) -> dict[str, Any] | None:
+        """Return a device grant. An approved grant is removed so it can be redeemed once."""
+
+    @abstractmethod
+    async def set_lineage_source_blob(self, lineage_id: str, blob_uri: str) -> None:
+        """Remember the original file bytes for a document so a later pull can restore them."""
+
+    @abstractmethod
     async def list_api_keys(self, tenant_id: str) -> list[dict[str, Any]]:
         ...
 

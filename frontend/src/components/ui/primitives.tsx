@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { ArrowUpDown, CheckCircle2, Archive, Loader2, PlusCircle, X } from "lucide-react";
 import * as React from "react";
 import type { DiffAction, TocDiffStatus } from "@/api/types";
+import { DialogMarkdown, looksLikeMarkdown } from "@/components/ui/DialogMarkdown";
 import { useI18n, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -263,8 +264,8 @@ export function ConfirmDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {preview && (
-          <div className="mb-4 rounded-lg border border-hairline bg-sidebar/60 px-3 py-2 text-xs text-fg-secondary line-clamp-2">
-            {preview}
+          <div className="mb-4 rounded-lg border border-hairline bg-sidebar/60 px-3 py-2 text-xs text-fg-secondary line-clamp-6">
+            <DialogMarkdown text={preview} />
           </div>
         )}
         <div className="flex justify-end gap-2">
@@ -312,13 +313,26 @@ DialogTitle.displayName = "DialogTitle";
 export const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description
-    ref={ref}
-    className={cn("text-xs text-fg-muted", className)}
-    {...props}
-  />
-));
+>(({ className, children, ...props }, ref) => {
+  if (typeof children === "string" && looksLikeMarkdown(children)) {
+    return (
+      <DialogPrimitive.Description ref={ref} asChild {...props}>
+        <div className={cn("text-xs text-fg-muted", className)}>
+          <DialogMarkdown text={children} />
+        </div>
+      </DialogPrimitive.Description>
+    );
+  }
+  return (
+    <DialogPrimitive.Description
+      ref={ref}
+      className={cn("text-xs text-fg-muted", className)}
+      {...props}
+    >
+      {children}
+    </DialogPrimitive.Description>
+  );
+});
 DialogDescription.displayName = "DialogDescription";
 
 /* ---------------- Radix Tabs ---------------- */

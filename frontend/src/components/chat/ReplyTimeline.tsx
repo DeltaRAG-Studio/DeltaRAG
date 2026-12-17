@@ -2,6 +2,7 @@ import { Brain, ChevronDown, Loader2, Wrench } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import type { ChatToolCallRecord } from "@/api/types";
 import type { KbDocumentCitation } from "@/components/chat/MarkdownRenderer";
+import { DialogMarkdown } from "@/components/ui/DialogMarkdown";
 import { ToolCallsTimeline } from "@/components/chat/ToolCallsTimeline";
 import {
   disclosureKeysLinked,
@@ -136,9 +137,9 @@ export const ReplyTimeline = React.memo(function ReplyTimeline({
           <Collapsible open={thinkingOpen}>
             <div
               ref={thinkingBoxRef}
-              className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg bg-sidebar/55 px-3 py-2 text-[12.5px] leading-relaxed text-fg-muted"
+              className="max-h-64 overflow-y-auto rounded-lg bg-sidebar/55 px-3 py-2 text-[12.5px] leading-relaxed text-fg-muted"
             >
-              {thinking}
+              <DialogMarkdown text={thinking} always />
             </div>
           </Collapsible>
         </div>

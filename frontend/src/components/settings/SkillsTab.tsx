@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { CustomSkillView } from "@/api/types";
+import { DialogMarkdown } from "@/components/ui/DialogMarkdown";
 import {
   Badge,
   Button,
@@ -313,9 +314,9 @@ export function SkillsTab({
                   </div>
 
                   <Collapsible open={open}>
-                    <pre className="border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-fg-secondary whitespace-pre-wrap font-mono max-h-56 overflow-y-auto">
-                      {sk.prompt}
-                    </pre>
+                    <div className="max-h-56 overflow-y-auto border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg-secondary">
+                      <DialogMarkdown text={sk.prompt} always />
+                    </div>
                   </Collapsible>
                 </div>
               );
@@ -364,9 +365,9 @@ export function SkillsTab({
                   />
                 </button>
                 <Collapsible open={open}>
-                  <pre className="border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-fg-secondary whitespace-pre-wrap font-mono">
-                    {sk.prompt}
-                  </pre>
+                  <div className="border-t border-hairline bg-canvas/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg-secondary">
+                    <DialogMarkdown text={sk.prompt} always />
+                  </div>
                 </Collapsible>
               </div>
             );

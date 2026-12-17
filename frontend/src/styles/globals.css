@@ -264,6 +264,27 @@
   margin: 1em 0;
   border-color: var(--border-hairline);
 }
+.dialog-markdown {
+  font-size: inherit;
+  line-height: 1.55;
+  color: inherit;
+}
+.dialog-markdown p,
+.dialog-markdown ul,
+.dialog-markdown ol,
+.dialog-markdown blockquote,
+.dialog-markdown pre {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+}
+.dialog-markdown h1,
+.dialog-markdown h2,
+.dialog-markdown h3,
+.dialog-markdown h4 {
+  margin-top: 0.65em;
+  margin-bottom: 0.3em;
+  font-size: 1em;
+}
 
 /* Highlight.js minimal GitHub-inspired Light/Dark syntax theme */
 .hljs { background: transparent; color: var(--text-primary); }

@@ -2174,6 +2174,10 @@ class DeltaRAGService:
                 )
         return emb_cfg.model_copy(update={"dimensions": effective_dim}), rr_cfg
 
+    async def _remember_source_bytes(self, lineage_id: str, data: bytes, ext: str) -> None:
+        uri, _digest, _size = await asyncio.to_thread(self.cas.put_bytes, data, ext or "bin")
+        await self.storage.set_lineage_source_blob(lineage_id, uri)
+
     # --- API keys -----------------------------------------------------------
 
     async def create_api_key(
@@ -2537,6 +2541,9 @@ class DeltaRAGService:
             )
         from deltarag.directory_binding import bound_target
 
+        await self._remember_source_bytes(
+            receipt.lineage_id, path.read_bytes(), path.suffix.lstrip(".") or "bin",
+        )
         if bound_target(self.cfg, collection_name, external_id) is None:
             payload = _git_file_bytes(path)
             if payload is not None:
@@ -2605,6 +2612,7 @@ class DeltaRAGService:
                     "The file is updated and the version was not confirmed. Retry the ingest."
                 ) from exc
             raise
+        await self.storage.set_lineage_source_blob(receipt.lineage_id, "")
         if target is None:
             await self._mirror_git_document(collection_name, external_id, text_content.encode("utf-8"))
         return receipt

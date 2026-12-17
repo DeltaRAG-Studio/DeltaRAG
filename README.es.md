@@ -133,7 +133,7 @@ pip install deltarag
 deltarag
 ```
 
-Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`. La misma wheel está en la [versión de GitHub v0.3.6](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6).
+Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`. La misma wheel está en la [versión de GitHub v0.3.7](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.7).
 
 ### Línea de comandos
 
@@ -366,10 +366,10 @@ DeltaRAG está en una fase de consolidación. Las líneas de investigación sigu
 | **Identidad vs ubicación** | Reportar juntos la tasa de reutilización y la deriva de citas en una partición reservada | El 96,44 % de deriva es la tesis y necesita un número que nunca se usó para ajustar |
 | **LivingDocBench** | Ejecutar el benchmark sin DeltaRAG instalado, contra al menos dos sistemas externos | Un benchmark contra el que la implementación de referencia no puede ajustarse |
 | **Baselines** | Elevar la reconstrucción completa ingenua y un pipeline incremental hash/CDC a comparadores de primer nivel | Comparar solo con stacks de grafo costosos exagera la contribución |
-| **Paquete Python** | Hecho en v0.3.6: `pip install deltarag`, un motor para uso local y remoto, con CLI, sincronización de directorios, inicio de sesión en el navegador, MCP, Studio local y `deltarag eval`. Sigue abierto: llavero y rutas de Windows. Diseño: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un portátil y una instancia alojada comparten el mismo motor de conocimiento versionado. Git sigue siendo opcional |
+| **Paquete Python** | Hecho en v0.3.6: `pip install deltarag`, un motor para uso local y remoto, con CLI, sincronización de directorios, inicio de sesión en el navegador, MCP, Studio local y `deltarag eval`. Hecho en v0.3.7: `deltarag login --device`, y `sync --pull` de un archivo original guardado, incluidos los binarios. Sigue abierto: llavero y rutas de Windows. Diseño: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | Un portátil y una instancia alojada comparten el mismo motor de conocimiento versionado. Git sigue siendo opcional |
 | **Producto** | El paquete anterior se entregó en v0.3.6. Los demás cambios de superficie siguen siendo correcciones de defectos y el sandbox de demostración | Las funciones ajenas a las afirmaciones de investigación anteriores siguen fuera |
 
-Hasta que alguna línea de investigación produzca un resultado verificable, queda fuera de alcance: nuevos conectores, autenticación más allá del flujo CLI del diseño del paquete, destinos de despliegue adicionales y cualquier función de recuperación que no corresponda a una línea anterior. El paquete Python se entregó en v0.3.6. Las credenciales y rutas de Windows siguen pendientes.
+Hasta que alguna línea de investigación produzca un resultado verificable, queda fuera de alcance: nuevos conectores, autenticación más allá del flujo CLI del diseño del paquete, destinos de despliegue adicionales y cualquier función de recuperación que no corresponda a una línea anterior. El paquete Python se entregó en v0.3.6. El inicio de sesión con código de dispositivo y la descarga de los bytes originales se entregaron en v0.3.7. Las credenciales y rutas de Windows siguen pendientes.
 
 Todos los resultados, incluidos los negativos, están indexados en [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), con el protocolo, los archivos de evidencia y los límites de cada cifra.
 

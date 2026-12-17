@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-17
+
+### Added
+
+- Dialogs that can contain Markdown render headings, lists, emphasis, links, and math. A plain sentence stays plain text. Release notes, the What's New list, skill prompts, the thinking box, and retrieval snippets use the same renderer.
+- `deltarag -v`, `-V`, and `--version` print the client version and do not contact a server. `deltarag man` and `deltarag help TOPIC` print the manual for a command. `deltarag version` still reports the server.
+- `deltarag login --device` starts an RFC 8628 device-code login. The terminal prints a short code and a verification URL. You approve that code in a browser where you are already signed in. The command polls until the server issues one API key. A second poll does not issue another key. Browser login remains the default. Schema migration 10 stores the device grant.
+- `sync --pull` writes the original file bytes back when the server stored them, locally and against a remote library, including binary files. Uploading a file stores those bytes in the content-addressed store and records `source_blob_uri` on the document lineage (schema migration 11). A later text update clears that pointer, so an older file does not overwrite the Markdown. A binary file with no stored original is reported and is not replaced with empty text. The document list includes `has_source_blob`. `GET /api/v1/tools/source` returns the stored bytes to a caller with `docs:read`.
+
+### Changed
+
+- Every CLI HTTP request sends `User-Agent: deltarag-cli/<version>`. When an edge answers HTTP 403 with a browser-signature block, the login error says to update the CLI and try again.
+- Remote `search` returns `index_freshness`, `degradations`, and the hit list. It accepts `--at-time`, `--as-known-at`, and `--lineage`. `--version` on a remote search tells you to copy the clocks from `deltarag doc history`.
+
 ## [0.3.6] - 2026-12-16
 
 ### Added
@@ -581,7 +595,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.3...v0.3.4

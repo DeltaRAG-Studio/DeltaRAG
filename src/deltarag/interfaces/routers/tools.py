@@ -7,10 +7,12 @@ client. Authorization is either a scoped API key or a signed-in workspace member
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from deltarag.auth import has_permission
@@ -302,6 +304,21 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             ],
         }
 
+    @router.get("/api/v1/tools/source")
+    async def tool_source(
+        request: Request,
+        collection: str = Query(...),
+        external_id: str = Query(...),
+    ) -> Response:
+        await access.authorize_programmatic(request, scope="docs:read", collection=collection)
+        lineage = await svc.get_document_by_external_id(collection, external_id)
+        if lineage is None or not lineage.source_blob_uri:
+            raise HTTPException(status_code=404, detail="This document has no stored original file.")
+        data = await asyncio.to_thread(svc.cas.read_bytes, lineage.source_blob_uri)
+        if data is None:
+            raise HTTPException(status_code=404, detail="This document has no stored original file.")
+        return Response(content=data, media_type="application/octet-stream")
+
     @router.get("/api/v1/tools/documents")
     async def tool_documents(
         request: Request,
@@ -320,6 +337,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                     "version": doc.current_version,
                     "format": doc.source_format,
                     "source_digest": doc.source_digest,
+                    "has_source_blob": bool(doc.source_blob_uri),
                     "deleted": doc.is_deleted,
                     "updated_at": doc.updated_at.isoformat()
                     if getattr(doc, "updated_at", None)

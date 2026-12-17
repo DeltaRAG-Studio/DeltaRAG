@@ -1,6 +1,6 @@
 # DeltaRAG Python Package 功能设计
 
-状态：Phase 0 至 Phase 6 已在 `v0.3.6` 落地，PyPI 发行也已完成。下文保留 `v0.3.5`（2026-12-16）审计时的目标描述；第 25 节标明各阶段状态。Windows 凭据与路径、设备码流程、二进制文件的远程 pull 仍未做。
+状态：Phase 0 至 Phase 6 已在 `v0.3.6` 落地，PyPI 发行也已完成。`v0.3.7` 补上设备码登录（`deltarag login --device`）和原始字节 pull（文本与二进制）。下文保留 `v0.3.5`（2026-12-16）审计时的目标描述；第 25 节标明各阶段状态。Windows 凭据与路径仍未验证。
 
 基线代码：`pyproject.toml`、`src/deltarag/`、`frontend/`、`Dockerfile`、`docker-compose.yml`、`docker-compose.lite.yml`、`.github/workflows/release.yml`。
 
@@ -20,7 +20,7 @@
 
 ## 1. Executive Summary
 
-`pip install deltarag` 从 PyPI 安装 `v0.3.6`。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。同一命令已经覆盖目录同步、远程客户端和科研入口，版本与服务相同。
+`pip install deltarag` 从 PyPI 安装 `v0.3.7`。无参数的 `deltarag` 会在本机拉起完整 FastAPI 与 Studio，数据落在 `~/.deltarag`。同一命令已经覆盖目录同步、远程客户端和科研入口，版本与服务相同。
 
 后续实现应把现有引擎原样留下来：
 
@@ -682,7 +682,7 @@ stdout 打印包版本。`--json` 增加 Python、平台、`storage_backend` 能
 
 长期凭据沿用工作区 API Key，而不是另存一套 refresh token。理由：API Key 已经绑定工作区、作用域和撤销；`create_api_key` 没有过期字段；会话 cookie 是为浏览器设计的，TTL 与 `HttpOnly` 都不适合多主机 CLI。授权码交换完成时，服务器创建一把密钥，明文只经回环回调交给 CLI 一次。授权码本身 60 秒、一次性。CLI 不保存授权码或访问令牌。
 
-设备码流程对无浏览器的 CI 有用，但三个故事都不依赖它。本设计把它列为后续可选端点，不进入第一批验收。CI 使用已经签发的 `DELTARAG_API_KEY`。
+设备码流程对无浏览器的 CI 有用，但三个故事都不依赖它。本设计把它列为后续可选端点，不进入第一批验收。`v0.3.7` 把它做成可选命令 `deltarag login --device`：终端打印短码，用户在已经登录的浏览器里确认，命令轮询直到拿到 API Key。浏览器回环登录仍是默认路径。CI 继续使用已经签发的 `DELTARAG_API_KEY`。
 
 自托管实例在自己的源上完成全部步骤。客户端不向其他主机交换令牌。
 
@@ -851,7 +851,7 @@ flowchart LR
 
 远程推送：客户端用清单与服务器上的源摘要比较。服务器需要在文档列表或内容接口返回 `source_digest`。这是第 7.4 节的字段，经现有文档 JSON 带出。摘要相同则不上传。不同则上传完整文件。不实现二进制差分协议；「增量」指跳过未变文件，以及服务器内部的分块复用。
 
-远程 pull：仅 `--pull`。服务器版本的摘要与清单不同，且本地文件摘要也与清单不同，则该文件冲突，不覆盖。本地未变则下载 `source_markdown` 写回原路径并更新清单。PDF 等二进制的 pull 只有在版本保存了原始字节时才允许。当前 `source_markdown` 只覆盖文本。二进制 pull 标为需扩展：先只保证文本。这是待验证项里的产品缺口，不在 Story C 的首批验收中假装可用。
+远程 pull：仅 `--pull`。服务器版本的摘要与清单不同，且本地文件摘要也与清单不同，则该文件冲突，不覆盖。本地未变时，若该文档保存了原始字节，则写回那些字节并更新清单；否则下载 `source_markdown`。`v0.3.7` 起，`upsert_file` 把原始字节写入 CAS，并记在 `doc_lineages.source_blob_uri`。之后的文本更新清空该字段，避免旧文件覆盖后来的 Markdown。没有原始字节的二进制文件仍然报错，不会用空文本覆盖。
 
 冲突与 Git：目录通道和 Git 通道若指向同一 `external_id`，后一次成功提交成为新版本，前一次若带着过期的 `expected_base_version` 会得到 `ConcurrencyConflictError`。CLI 把该错误显示为冲突并停止该文件。不自动三方合并。
 
@@ -916,7 +916,7 @@ sequenceDiagram
 
 提交成功、清单失败：下次同步依赖引擎短路，不增加版本，然后补写清单。
 
-索引滞后：现有 `embed_status=PENDING` 与 `SearchDegradation` 已经表达「提交可见、向量未齐」。CLI 与 MCP 必须把 `index_freshness` 和 `degradations` 传出。BM25 与原文检索在向量未完成时仍按现有引擎行为工作。Story A 里「100 改为 200」的正确性来自版本过滤和词法/精确标识，不依赖外部嵌入服务。`identifier_lookup.py` 已有精确标识通道，实施时用它覆盖这类改数查询，并在验收里固定查询词。
+索引滞后：现有 `embed_status=PENDING` 与 `SearchDegradation` 已经表达「提交可见、向量未齐」。本地 CLI、远程 `search` 和 MCP 都会带出 `index_freshness` 与 `degradations`。远程 `--version` 不在这里猜时钟，调用方改用 `doc history` 里的 `--at-time` 与 `--as-known-at`。BM25 与原文检索在向量未完成时仍按现有引擎行为工作。Story A 里「100 改为 200」的正确性来自版本过滤和词法/精确标识，不依赖外部嵌入服务。`identifier_lookup.py` 已有精确标识通道，实施时用它覆盖这类改数查询，并在验收里固定查询词。
 
 历史可见性：新版本提交后，旧分块 `valid_to` 落在提交时刻，现行查询使用当前时间，因此只看见 200。`--version` 或 `--at-time` 走 point-in-time，在旧版本的 `valid_from` 与其 `committed_at` 上取回 100。预约生效的 `chunks_staged` 继续按架构文档隔离，CLI 不把 staged 混进默认检索。
 
@@ -1401,8 +1401,8 @@ PyPI 发布接在 `.github/workflows/release.yml` 的 wheel 构建之后，使�
 ### 26.3 待决策
 
 1. 官方云主机名已定为 `https://app.deltarag.org`。`login` 省略 `--host` 时使用它；`--host` 只表示自建地址。
-2. 设备码流程是否在 Phase 4 一并做。本设计建议不做，CI 使用 API Key。
-3. 二进制文件的远程 pull。首批只保证文本 `source_markdown`。
+2. 设备码流程。`v0.3.7` 已实现为可选的 `login --device`，不替换浏览器登录。CI 仍使用 API Key。
+3. 二进制文件的远程 pull。`v0.3.7` 在保存了原始字节时写回原文件。没有原始字节的二进制文件仍然拒绝 pull。
 4. 是否在未来大版本把 FastAPI 从基础依赖挪到 `[serve]`。这会让「`pip install deltarag` 后立刻 `serve`」依赖 extra，与故事 A 的一句安装冲突。在故事 A 仍要求一句安装时，不拆。
 5. `deltarag` 无参数行为在哪个小版本改为帮助文本。建议保留一个小版本。
 

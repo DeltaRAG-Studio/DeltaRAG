@@ -131,7 +131,7 @@ pip install deltarag
 deltarag
 ```
 
-既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6) にも付いています。
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.7 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.7) にも付いています。
 
 ### コマンドライン
 
@@ -308,10 +308,10 @@ DeltaRAG は現在、収束フェーズにあります。以下の研究トラ�
 | **同一性と位置** | 調整に使っていないホールドアウト分割で、再利用率と引用ドリフト率を同時に報告する | 96.44% というドリフト率が中心命題であり、調整に使われていない数値が必要 |
 | **LivingDocBench** | DeltaRAG をインストールしていない環境で、少なくとも 2 つの外部システムを評価する | リファレンス実装が自分の試験問題に合わせて調整できないようにする |
 | **ベースライン** | 素朴な全量再構築とハッシュ/CDC 増分パイプラインを正式な比較対象に昇格させる | 高価なグラフ構成との比較だけでは貢献を過大評価する |
-| **Python パッケージ** | v0.3.6 で完了: `pip install deltarag`。ローカルとリモートで同一エンジンを使い、CLI、ディレクトリ同期、ブラウザログイン、MCP、ローカル Studio、`deltarag eval` を含む。未了: Windows のキーチェーンとパスの確認。設計: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | ノート PC とホストされたインスタンスは、同じバージョン付き知識エンジンを共有する。Git は任意のまま |
+| **Python パッケージ** | v0.3.6 で完了: `pip install deltarag`。ローカルとリモートで同一エンジンを使い、CLI、ディレクトリ同期、ブラウザログイン、MCP、ローカル Studio、`deltarag eval` を含む。v0.3.7 で完了: `deltarag login --device` と、サーバーが元のバイト列を保存しているときの `sync --pull`（バイナリを含む）。未了: Windows のキーチェーンとパスの確認。設計: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | ノート PC とホストされたインスタンスは、同じバージョン付き知識エンジンを共有する。Git は任意のまま |
 | **製品** | 上記パッケージは v0.3.6 で届いた。それ以外の製品面の変更は、欠陥修正とデモサンドボックスに限る | 上記の研究上の主張と無関係な機能は、引き続き対象外 |
 
-いずれかの研究トラックが検証可能な結果を出すまで、次は対象外です。新しいコネクタ、パッケージ設計の CLI フローを超える認証、追加の配備先、および上記トラックに対応しない検索機能。Python パッケージは v0.3.6 で届きました。Windows の資格情報とパスの確認は未了です。
+いずれかの研究トラックが検証可能な結果を出すまで、次は対象外です。新しいコネクタ、パッケージ設計の CLI フローを超える認証、追加の配備先、および上記トラックに対応しない検索機能。Python パッケージは v0.3.6 で届きました。デバイスコードログインと元バイト列の pull は v0.3.7 で届きました。Windows の資格情報とパスの確認は未了です。
 
 すべての結果（否定的な結果を含む）は [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md) に索引され、各数値のプロトコル・証拠ファイル・適用限界が添えられています。
 

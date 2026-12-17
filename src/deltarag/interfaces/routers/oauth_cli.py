@@ -131,11 +131,74 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         location = urlunsplit((parsed.scheme, parsed.netloc, parsed.path or "/", query, ""))
         return RedirectResponse(location, status_code=302)
 
+    @router.post("/api/v1/oauth/cli/device")
+    async def start_device(request: Request) -> dict:
+        body = await request.json()
+        if not isinstance(body, dict) or body.get("client_id") != CLIENT_ID:
+            raise HTTPException(status_code=400, detail="Unknown CLI client.")
+        scopes = _requested_scopes(str(body.get("scope") or ""))
+        device_code = secrets.token_urlsafe(32)
+        user_code = _user_code()
+        expires_at = (datetime.now(UTC) + timedelta(seconds=600)).isoformat()
+        await svc.storage.put_cli_device_grant(
+            device_code=device_code, user_code=user_code, scopes=scopes, expires_at=expires_at,
+        )
+        root = str(request.base_url).rstrip("/")
+        return {
+            "device_code": device_code,
+            "user_code": _display_code(user_code),
+            "verification_uri": root + "/api/v1/oauth/cli/device",
+            "verification_uri_complete": root + "/api/v1/oauth/cli/device?user_code=" + user_code,
+            "expires_in": 600,
+            "interval": 2,
+        }
+
+    @router.get("/api/v1/oauth/cli/device")
+    async def device_form(request: Request, user_code: str = "") -> HTMLResponse:
+        try:
+            tenant_id, user = await _session(request)
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+            nxt = "/api/v1/oauth/cli/device"
+            if user_code:
+                nxt += "?user_code=" + quote(user_code, safe="")
+            return RedirectResponse("/login?next=" + quote(nxt, safe=""), status_code=302)
+        return HTMLResponse(_device_page(
+            tenant_id=tenant_id, user=user, user_code=_normalize_code(user_code),
+            chinese=_wants_chinese(request),
+        ))
+
+    @router.post("/api/v1/oauth/cli/device/approve")
+    async def approve_device(
+        request: Request,
+        user_code: str = Form(),
+        confirm: str = Form(default=""),
+    ) -> HTMLResponse:
+        if confirm != "yes":
+            raise HTTPException(status_code=400, detail="Login was not approved.")
+        tenant_id, user = await _session(request)
+        normalized = _normalize_code(user_code)
+        granted = [
+            item for item in _DEFAULT_SCOPES if account_allows_scope(user, item)
+        ]
+        if not granted:
+            raise HTTPException(status_code=400, detail="Select at least one scope.")
+        approved = await svc.storage.approve_cli_device_grant(
+            normalized, user["user_id"], tenant_id, granted,
+        )
+        if not approved:
+            raise HTTPException(status_code=400, detail="The device code is unknown or expired.")
+        message = "终端可以继续了。" if _wants_chinese(request) else "The terminal can continue."
+        return HTMLResponse(f"<p>{escape(message)}</p>")
+
     @router.post("/api/v1/oauth/cli/token")
     async def token(request: Request) -> dict:
         body = await request.json()
         if not isinstance(body, dict):
             raise HTTPException(status_code=400, detail="The token request must be a JSON object.")
+        if body.get("grant_type") == "urn:ietf:params:oauth:grant-type:device_code":
+            return await _redeem_device(svc, body)
         if body.get("client_id") != CLIENT_ID or body.get("grant_type") not in {None, "authorization_code"}:
             raise HTTPException(status_code=400, detail="Unknown CLI client.")
         code = str(body.get("code") or "")
@@ -177,6 +240,71 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         return {"revoked": True}
 
     return router
+
+
+def _user_code() -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(8))
+
+
+def _display_code(code: str) -> str:
+    return f"{code[:4]}-{code[4:]}" if len(code) == 8 else code
+
+
+def _normalize_code(value: str) -> str:
+    return "".join(char for char in value.upper() if char.isalnum())
+
+
+async def _redeem_device(svc: DeltaRAGService, body: dict) -> dict:
+    if body.get("client_id") != CLIENT_ID:
+        raise HTTPException(status_code=400, detail="Unknown CLI client.")
+    row = await svc.storage.take_cli_device_grant(str(body.get("device_code") or ""))
+    if row is None:
+        raise HTTPException(status_code=400, detail="The device code is unknown or expired.")
+    if row.get("status") != "approved":
+        raise HTTPException(status_code=400, detail="authorization_pending")
+    with tenant_scope(row["tenant_id"]):
+        key, plaintext = await svc.create_api_key(
+            name="deltarag-cli",
+            scopes=row["scopes"],
+            tenant_id=row["tenant_id"],
+            created_by=row["user_id"],
+        )
+    return {
+        "access_token": plaintext,
+        "token_type": "Bearer",
+        "key_id": key["key_id"],
+        "scope": " ".join(row["scopes"]),
+        "workspace": row["tenant_id"],
+    }
+
+
+def _device_page(*, tenant_id: str, user: dict, user_code: str, chinese: bool) -> str:
+    title = "允许这台终端" if chinese else "Allow this terminal"
+    lead = (
+        "把终端里显示的代码填在下面。同意后，终端会拿到一把工作区密钥。"
+        if chinese else
+        "Enter the code shown in the terminal. Approving gives that terminal a workspace key."
+    )
+    label = "设备代码" if chinese else "Device code"
+    button = "允许并返回终端" if chinese else "Approve and return to the terminal"
+    name = escape(str(user.get("username") or user.get("email") or ""))
+    return f"""<!DOCTYPE html>
+<html lang="{'zh' if chinese else 'en'}">
+<head><meta charset="utf-8"><title>{escape(title)}</title></head>
+<body>
+<main>
+<h1>{escape(title)}</h1>
+<p>{escape(lead)}</p>
+<p>{escape(name)} · {escape(tenant_id)}</p>
+<form method="post" action="/api/v1/oauth/cli/device/approve">
+<label>{escape(label)} <input name="user_code" value="{escape(user_code)}" required></label>
+<input type="hidden" name="confirm" value="yes">
+<button type="submit">{escape(button)}</button>
+</form>
+</main>
+</body>
+</html>"""
 
 
 def _check_authorize(

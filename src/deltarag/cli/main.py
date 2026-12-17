@@ -27,6 +27,7 @@ from deltarag.cli.context import (
     validate_remote_host,
 )
 from deltarag.cli.errors import CliError
+from deltarag.cli.http import build_request
 from deltarag.storage.migrations import LATEST_SCHEMA_VERSION
 
 
@@ -50,11 +51,16 @@ def _parser() -> _Parser:
     remote = argparse.ArgumentParser(add_help=False, parents=[flags])
     remote.add_argument("--host", dest="remote_host", default=argparse.SUPPRESS)
 
-    parser = _Parser(prog="deltarag", parents=[common])
+    parser = _Parser(
+        prog="deltarag",
+        parents=[common],
+        description="DeltaRAG command line.",
+        epilog="deltarag -v prints this client version. deltarag man <command> prints one command.",
+    )
     parser.set_defaults(command="")
     commands = parser.add_subparsers(dest="command", parser_class=_Parser)
 
-    context = commands.add_parser("context", parents=[flags])
+    context = commands.add_parser("context", parents=[flags], help="List and switch local or remote contexts.")
     actions = context.add_subparsers(dest="context_command", required=True, parser_class=_Parser)
     actions.add_parser("list", parents=[flags])
     use = actions.add_parser("use", parents=[flags])
@@ -70,16 +76,24 @@ def _parser() -> _Parser:
     delete.add_argument("--delete-data", action="store_true")
     delete.add_argument("--yes", action="store_true")
 
-    commands.add_parser("whoami", parents=[remote])
-    login = commands.add_parser("login", parents=[remote])
+    commands.add_parser("whoami", parents=[remote], help="Show the current context and key prefix.")
+    login = commands.add_parser("login", parents=[remote], help="Sign in to the official cloud or a --host.")
     login.add_argument("--api-key", default="")
-    commands.add_parser("logout", parents=[remote])
+    login.add_argument(
+        "--device", action="store_true",
+        help="Sign in with a device code when the browser cannot call back to this machine.",
+    )
+    commands.add_parser("logout", parents=[remote], help="Forget the saved key and revoke it when the server answers.")
     _add_library_commands(commands, flags)
-    commands.add_parser("doctor", parents=[remote])
-    mcp = commands.add_parser("mcp", parents=[flags])
+    commands.add_parser("doctor", parents=[remote], help="Check the local home or the remote health endpoint.")
+    mcp = commands.add_parser("mcp", parents=[flags], help="Serve the local MCP endpoint.")
     mcp.add_argument("--print-config", action="store_true")
-    commands.add_parser("version", parents=[remote])
-    evaluated = commands.add_parser("eval", parents=[remote])
+    commands.add_parser("version", parents=[remote], help="Print the client version and the remote version.")
+    manual = commands.add_parser("man", parents=[flags], help="Show this manual.")
+    manual.add_argument("topic", nargs="*")
+    guide = commands.add_parser("help", parents=[flags], help="Show this manual.")
+    guide.add_argument("topic", nargs="*")
+    evaluated = commands.add_parser("eval", parents=[remote], help="Score a local corpus and write a receipt.")
     evaluated.add_argument("corpus")
     evaluated.add_argument("questions")
     evaluated.add_argument("--output", default="deltarag-eval.json")
@@ -87,7 +101,7 @@ def _parser() -> _Parser:
     evaluated.add_argument("--keep-collection", default="")
     evaluated.add_argument("--top-k", type=int, default=5)
     evaluated.add_argument("--seed", default="")
-    serve = commands.add_parser("serve", parents=[flags])
+    serve = commands.add_parser("serve", parents=[flags], help="Start local Studio.")
     serve.add_argument("--host", dest="listen_host", default="", help="Local listen address.")
     serve.add_argument(
         "--port", "-p", type=int, default=0,
@@ -99,7 +113,7 @@ def _parser() -> _Parser:
 
 
 def _add_library_commands(commands: argparse._SubParsersAction, flags: argparse.ArgumentParser) -> None:
-    kb = commands.add_parser("kb", parents=[flags])
+    kb = commands.add_parser("kb", parents=[flags], help="Create and list knowledge bases.")
     kb_actions = kb.add_subparsers(dest="library_command", required=True, parser_class=_Parser)
     kb_actions.add_parser("list", parents=[flags])
     created = kb_actions.add_parser("create", parents=[flags])
@@ -115,7 +129,7 @@ def _add_library_commands(commands: argparse._SubParsersAction, flags: argparse.
     deleted.add_argument("name")
     deleted.add_argument("--yes", action="store_true")
 
-    doc = commands.add_parser("doc", parents=[flags])
+    doc = commands.add_parser("doc", parents=[flags], help="Read and write documents.")
     doc_scope = argparse.ArgumentParser(add_help=False)
     doc_scope.add_argument("--kb", default="")
     doc_parents = [flags, doc_scope]
@@ -151,7 +165,7 @@ def _add_library_commands(commands: argparse._SubParsersAction, flags: argparse.
     restored.add_argument("--version", type=int, required=True)
     restored.add_argument("--yes", action="store_true")
 
-    search = commands.add_parser("search", parents=[flags])
+    search = commands.add_parser("search", parents=[flags], help="Search the current context.")
     search.add_argument("query")
     search.add_argument("--kb", default="")
     search.add_argument("--top-k", type=int, default=5)
@@ -160,7 +174,7 @@ def _add_library_commands(commands: argparse._SubParsersAction, flags: argparse.
     search.add_argument("--at-time", default="")
     search.add_argument("--as-known-at", default="")
 
-    sync = commands.add_parser("sync", parents=[flags])
+    sync = commands.add_parser("sync", parents=[flags], help="Sync a directory with a knowledge base.")
     sync.add_argument("path", nargs="?", default=".")
     sync.add_argument("--kb", default="")
     sync.add_argument("--prune", action="store_true")
@@ -229,7 +243,7 @@ def _local_profile() -> dict[str, str]:
 def _remote_health(host: str) -> dict[str, Any]:
     url = host.rstrip("/") + "/api/v1/system/health"
     try:
-        with urllib.request.urlopen(url, timeout=5) as response:
+        with urllib.request.urlopen(build_request(url, method="GET"), timeout=5) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (OSError, urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
         raise CliError("unavailable", "The remote service did not answer /api/v1/system/health.") from exc
@@ -493,10 +507,14 @@ def _login(name: str, record: dict, args: argparse.Namespace) -> dict[str, Any]:
     context_name = name if record.get("kind") == "remote" else ""
     key = (args.api_key or os.environ.get("DELTARAG_API_KEY") or "").strip()
     if not key:
+        if args.device:
+            from deltarag.cli.oauth import device_login
+
+            return device_login(host)
         if not sys.stdin.isatty():
             raise CliError(
                 "invalid_argument",
-                "Browser login needs a terminal. Pass --api-key from Studio, or set DELTARAG_API_KEY.",
+                "Browser login needs a terminal. Pass --api-key or --device, or set DELTARAG_API_KEY.",
             )
         from deltarag.cli.oauth import browser_login
 
@@ -564,14 +582,50 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _child_parser(parser: argparse.ArgumentParser, name: str) -> argparse.ArgumentParser | None:
+    if parser._subparsers is None:
+        return None
+    for action in parser._subparsers._group_actions:
+        found = action.choices.get(name) if isinstance(action, argparse._SubParsersAction) else None
+        if isinstance(found, argparse.ArgumentParser):
+            return found
+    return None
+
+
+def _manual(parser: argparse.ArgumentParser, topic: list[str]) -> str:
+    current = parser
+    for name in topic:
+        found = _child_parser(current, name)
+        if found is None:
+            raise CliError("invalid_argument", f"Unknown command {name}.")
+        current = found
+    return current.format_help()
+
+
+def _version_only(argv: list[str]) -> bool:
+    if not argv or not any(item in {"-v", "-V", "--version"} for item in argv):
+        return False
+    return all(item in {"-v", "-V", "--version", "--json", "--quiet"} for item in argv)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     try:
-        args = parser.parse_args(argv)
+        raw = list(sys.argv[1:] if argv is None else argv)
+        if _version_only(raw):
+            payload = {"ok": True, "version": __version__}
+            return _emit(payload, as_json="--json" in raw, quiet="--quiet" in raw)
+        args = parser.parse_args(raw)
         if not args.command:
             raise CliError("invalid_argument", "Choose a command. `deltarag` with no arguments starts local Studio.")
         as_json = bool(getattr(args, "json", False))
         quiet = bool(getattr(args, "quiet", False))
+        if args.command in {"man", "help"}:
+            text = _manual(parser, list(getattr(args, "topic", []) or []))
+            if as_json:
+                return _emit({"ok": True, "manual": text}, as_json=True, quiet=quiet)
+            sys.stdout.write(text if text.endswith("\n") else text + "\n")
+            return 0
         if args.command == "version":
             return _emit(_version_report(args), as_json=as_json, quiet=quiet)
         if args.command == "context":

@@ -158,7 +158,7 @@ pip install deltarag
 deltarag
 ```
 
-This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6).
+This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.7 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.7).
 
 ### Use the command line
 
@@ -465,10 +465,10 @@ DeltaRAG is in a consolidation phase. The research tracks below remain claims th
 | **Identity vs location** | Report reuse ratio and citation drift as a pair on a held-out split | The 96.44% drift figure is the thesis, and it needs a number that was never used for tuning |
 | **LivingDocBench** | Run the benchmark with DeltaRAG uninstalled, against at least two external systems | A benchmark that the reference implementation cannot tune against |
 | **Baselines** | Promote naive full rebuild and a hash/CDC incremental pipeline to first-class comparators | Comparing only expensive graph stacks overstates the contribution |
-| **Python package** | Done in v0.3.6: `pip install deltarag`, one engine for local and remote use, with the CLI, directory sync, browser login, MCP, local Studio, and `deltarag eval`. Still open: Windows keychain and path checks. Design: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | A laptop and a hosted instance share the same versioned knowledge engine. Git stays optional |
+| **Python package** | Done in v0.3.6: `pip install deltarag`, one engine for local and remote use, with the CLI, directory sync, browser login, MCP, local Studio, and `deltarag eval`. Done in v0.3.7: `deltarag login --device`, and `sync --pull` of a stored original file, including binary files. Still open: Windows keychain and path checks. Design: [deltarag-python-package.md](docs/design/deltarag-python-package.md) | A laptop and a hosted instance share the same versioned knowledge engine. Git stays optional |
 | **Product** | The package above shipped in v0.3.6. Other surface changes remain defect fixes and the demo sandbox | Unrelated features still stay outside the research claims above |
 
-Until one of the research tracks produces a checkable result, the following stay out of scope: new connectors, authentication beyond the CLI flow in the package design, further deployment targets, and retrieval features that do not map to a track above. The Python package shipped in v0.3.6. Windows credential and path checks remain open.
+Until one of the research tracks produces a checkable result, the following stay out of scope: new connectors, authentication beyond the CLI flow in the package design, further deployment targets, and retrieval features that do not map to a track above. The Python package shipped in v0.3.6. Device-code login and original-byte pull shipped in v0.3.7. Windows credential and path checks remain open.
 
 Every result — including the negative ones — is indexed in [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md), with the protocol, evidence files and stated limits behind each number.
 

@@ -63,6 +63,37 @@ def test_context_crud_and_guardrails(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "contexts.json").is_file()
 
 
+def test_version_flag_and_manual(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DELTARAG_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("DELTARAG_EMBED_PROVIDER", "mock")
+    monkeypatch.setenv("DELTARAG_RERANK_PROVIDER", "none")
+    monkeypatch.delenv("DELTARAG_CONFIG", raising=False)
+    monkeypatch.delenv("DELTARAG_API_KEY", raising=False)
+    assert main(["-v"]) == 0
+    out, err = capsys.readouterr()
+    assert err == ""
+    assert out.strip() == __version__
+    assert main(["-V", "--quiet"]) == 0
+    assert capsys.readouterr().out == ""
+    payload = _json(capsys, main(["--version", "--json"]))
+    assert payload == {"ok": True, "version": __version__}
+
+    assert main(["man"]) == 0
+    manual = capsys.readouterr().out
+    assert "deltarag -v" in manual
+    assert "login" in manual
+    assert main(["help", "login"]) == 0
+    login_help = capsys.readouterr().out
+    assert "--api-key" in login_help
+    assert main(["man", "doc", "add"]) == 0
+    assert "external-id" in capsys.readouterr().out
+    assert main(["man", "missing"]) == 1
+    assert "Unknown command missing" in capsys.readouterr().err
+    assert main(["search", "pagination", "--version", "3"]) == 1
+    assert "--version needs --lineage" in capsys.readouterr().err
+
+
 def test_whoami_is_offline_and_remote_host_is_not_saved(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DELTARAG_HOME", str(tmp_path))
     monkeypatch.delenv("DELTARAG_API_KEY", raising=False)

@@ -697,6 +697,7 @@ class SqliteStorage(StorageBackend):
             title=row["title"],
             source_format=row["source_format"],
             source_digest=str(row["source_digest"] or "") if "source_digest" in set(row.keys()) else "",
+            source_blob_uri=str(row["source_blob_uri"] or "") if "source_blob_uri" in set(row.keys()) else "",
             current_version=row["current_version"],
             is_deleted=bool(row["is_deleted"]),
             page_fingerprints=json.loads(row["page_fingerprints"] or "{}"),
@@ -2775,6 +2776,72 @@ class SqliteStorage(StorageBackend):
             "scopes": json.loads(row["scopes_json"] or "[]"),
             "state": row["state"],
         }
+
+    async def put_cli_device_grant(
+        self, *, device_code: str, user_code: str, scopes: list[str], expires_at: str,
+    ) -> None:
+        async with self._write_lock:
+            now = datetime.now(UTC).isoformat()
+            await self.conn.execute("DELETE FROM cli_device_grants WHERE expires_at <= ?", (now,))
+            await self.conn.execute(
+                """
+                INSERT INTO cli_device_grants (
+                    device_code, user_code, scopes_json, status, expires_at
+                ) VALUES (?, ?, ?, 'pending', ?)
+                """,
+                (device_code, user_code, json.dumps(scopes), expires_at),
+            )
+            await self.conn.commit()
+
+    async def approve_cli_device_grant(
+        self, user_code: str, user_id: str, tenant_id: str, scopes: list[str],
+    ) -> bool:
+        async with self._write_lock:
+            now = datetime.now(UTC).isoformat()
+            cursor = await self.conn.execute(
+                """
+                UPDATE cli_device_grants
+                SET status = 'approved', user_id = ?, tenant_id = ?, scopes_json = ?
+                WHERE user_code = ? AND status = 'pending' AND expires_at > ?
+                """,
+                (user_id, tenant_id, json.dumps(scopes), user_code, now),
+            )
+            await self.conn.commit()
+            return cursor.rowcount > 0
+
+    async def take_cli_device_grant(self, device_code: str) -> dict[str, Any] | None:
+        async with self._write_lock:
+            row = await (await self.conn.execute(
+                "SELECT * FROM cli_device_grants WHERE device_code = ?", (device_code,),
+            )).fetchone()
+            if row is None or str(row["expires_at"]) <= datetime.now(UTC).isoformat():
+                await self.conn.execute(
+                    "DELETE FROM cli_device_grants WHERE device_code = ?", (device_code,),
+                )
+                await self.conn.commit()
+                return None
+            if row["status"] != "approved":
+                await self.conn.commit()
+                return {"status": "pending"}
+            await self.conn.execute(
+                "DELETE FROM cli_device_grants WHERE device_code = ?", (device_code,),
+            )
+            await self.conn.commit()
+        scopes = json.loads(row["scopes_json"] or "[]")
+        return {
+            "status": "approved",
+            "user_id": row["user_id"],
+            "tenant_id": row["tenant_id"],
+            "scopes": list(scopes or []),
+        }
+
+    async def set_lineage_source_blob(self, lineage_id: str, blob_uri: str) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                "UPDATE doc_lineages SET source_blob_uri = ? WHERE lineage_id = ?",
+                (blob_uri, lineage_id),
+            )
+            await self.conn.commit()
 
     @staticmethod
     def _row_to_api_key(row: Any) -> dict[str, Any]:

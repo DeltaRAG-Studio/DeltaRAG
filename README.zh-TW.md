@@ -131,7 +131,7 @@ pip install deltarag
 deltarag
 ```
 
-預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.6 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.6)。
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.7 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.7)。
 
 ### 使用命令列
 
@@ -324,10 +324,10 @@ DeltaRAG 目前處於收斂階段。下面的研究里程碑仍然是可被檢�
 | **身分與位置** | 在從未用於調參的留出集上，同時報告重用率與引文漂移率 | 96.44% 的漂移率是核心命題，需要一個沒有參與調參的數字 |
 | **LivingDocBench** | 在未安裝 DeltaRAG 的環境下，至少評測兩個外部系統 | 參考實作無法針對自己的考卷調參 |
 | **基線** | 把樸素全量重建與雜湊/CDC 增量管線提升為正式對照 | 只跟昂貴的圖方案比較，會高估貢獻 |
-| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎涵蓋本機與遠端，包含 CLI、目錄同步、瀏覽器登入、MCP、本機 Studio 和 `deltarag eval`。仍待完成：Windows 鑰匙圈與路徑驗證。設計見 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本機和託管執行個體共用同一套版本化知識引擎。Git 保持可選 |
+| **Python Package** | v0.3.6 已完成：`pip install deltarag`，同一引擎涵蓋本機與遠端，包含 CLI、目錄同步、瀏覽器登入、MCP、本機 Studio 和 `deltarag eval`。v0.3.7 已完成：`deltarag login --device`，以及在服務保存了原始位元組時把檔案（含二進位）拉回本機。仍待完成：Windows 鑰匙圈與路徑驗證。設計見 [deltarag-python-package.md](docs/design/deltarag-python-package.md) | 本機和託管執行個體共用同一套版本化知識引擎。Git 保持可選 |
 | **產品** | 上述套件已在 v0.3.6 交付。其餘產品面改動仍是缺陷修復和示範沙箱 | 與上面研究結論無關的功能仍不擴展 |
 
-在任一項研究里程碑產出可檢驗結果之前，以下內容仍不在範圍內：新連接器、該設計之外的認證方式、更多部署目標，以及任何無法對應到上述方向的檢索功能。Python Package 已在 v0.3.6 交付。Windows 憑證與路徑驗證仍待完成。
+在任一項研究里程碑產出可檢驗結果之前，以下內容仍不在範圍內：新連接器、該設計之外的認證方式、更多部署目標，以及任何無法對應到上述方向的檢索功能。Python Package 已在 v0.3.6 交付。裝置碼登入和原始位元組 pull 已在 v0.3.7 交付。Windows 憑證與路徑驗證仍待完成。
 
 所有結果（包括負面結果）都索引在 [docs/ALPHA_AUDIT_AND_ROADMAP.md](docs/ALPHA_AUDIT_AND_ROADMAP.md)，並附協定、證據檔案與每個數字的適用邊界。
 

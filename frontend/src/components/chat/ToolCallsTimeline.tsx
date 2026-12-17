@@ -2,6 +2,7 @@ import { CheckCircle2, ChevronDown, ExternalLink, Loader2, XCircle } from "lucid
 import { useState } from "react";
 import type { ChatToolCallRecord } from "@/api/types";
 import type { KbDocumentCitation } from "@/components/chat/MarkdownRenderer";
+import { DialogMarkdown } from "@/components/ui/DialogMarkdown";
 import { useI18n } from "@/i18n";
 import { cn, formatMs } from "@/lib/utils";
 
@@ -131,9 +132,9 @@ export function ToolCallsTimeline({ toolCalls, isStreaming, onOpenCitation }: {
                                 className="max-h-24 rounded border border-hairline object-contain"
                               />
                             )}
-                            <p className="line-clamp-2 text-fg-secondary">
-                              {String(h.text ?? "")}
-                            </p>
+                            <div className="line-clamp-4 text-fg-secondary">
+                              <DialogMarkdown text={String(h.text ?? "")} />
+                            </div>
                           </div>
                         );
                       })}
@@ -154,9 +155,9 @@ export function ToolCallsTimeline({ toolCalls, isStreaming, onOpenCitation }: {
                             </span>
                             <ExternalLink className="h-3 w-3 shrink-0 text-fg-muted" />
                           </div>
-                          <p className="line-clamp-2 text-fg-secondary">
-                            {String(r.snippet ?? "")}
-                          </p>
+                          <div className="line-clamp-4 text-fg-secondary">
+                            <DialogMarkdown text={String(r.snippet ?? "")} />
+                          </div>
                         </a>
                       ))}
                     </div>

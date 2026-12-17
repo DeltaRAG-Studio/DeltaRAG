@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-LATEST_SCHEMA_VERSION = 9
+LATEST_SCHEMA_VERSION = 11
 
 CREATE_LEDGER = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -95,6 +95,18 @@ CREATE TABLE IF NOT EXISTS cli_auth_codes (
     expires_at TEXT NOT NULL
 )
 """
+    cli_device_grants = """
+CREATE TABLE IF NOT EXISTS cli_device_grants (
+    device_code TEXT PRIMARY KEY,
+    user_code TEXT NOT NULL UNIQUE,
+    scopes_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    user_id TEXT NOT NULL DEFAULT '',
+    tenant_id TEXT NOT NULL DEFAULT '',
+    expires_at TEXT NOT NULL
+)
+"""
+    source_blob = "ALTER TABLE doc_lineages ADD COLUMN source_blob_uri TEXT NOT NULL DEFAULT ''"
     migrations = (
         Migration(1, "001_initial_schema", base_schema.read_text(encoding="utf-8")),
         Migration(2, "002_history_bitemporal_indexes", history),
@@ -105,6 +117,8 @@ CREATE TABLE IF NOT EXISTS cli_auth_codes (
         Migration(7, "007_version_attribute_lookup", attribute_index),
         Migration(8, "008_lineage_source_digest", source_digest),
         Migration(9, "009_cli_auth_codes", cli_auth_codes),
+        Migration(10, "010_cli_device_grants", cli_device_grants),
+        Migration(11, "011_lineage_source_blob", source_blob),
     )
     if migrations[-1].version != LATEST_SCHEMA_VERSION:
         raise RuntimeError("LATEST_SCHEMA_VERSION does not match the last migration.")

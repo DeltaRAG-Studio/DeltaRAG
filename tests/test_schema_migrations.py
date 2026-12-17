@@ -37,6 +37,8 @@ async def test_sqlite_migrations_bootstrap_and_are_idempotent(tmp_path, legacy):
             (7, "007_version_attribute_lookup"),
             (8, "008_lineage_source_digest"),
             (9, "009_cli_auth_codes"),
+            (10, "010_cli_device_grants"),
+            (11, "011_lineage_source_blob"),
         ]
         assert all(len(row["checksum"]) == 64 and row["applied_at"] for row in dates)
         columns = await (await storage.conn.execute("PRAGMA index_info(idx_hist_bi_time)")).fetchall()

@@ -1,0 +1,266 @@
+{
+  "accounts": {
+    "batch": 2,
+    "family": "accounts",
+    "pair": [
+      {
+        "clauses": {
+          "3": {
+            "body": "ee28cec45b96da2487ddf3e40983367b73aae8d16cb9b376a4659772b7c08f5c",
+            "fields": {
+              "2": "775b77d61248fa2dbe98e4595ae1d26a8fc5948a75911a04dbcfbf0f0768a0f8",
+              "sme": "5ceb835bc29820b60cc6f4b428ac6d0ea57826b8b12d35c07f1d27fe231cf51f"
+            }
+          }
+        },
+        "doc": "2013/34/EU",
+        "start": null
+      },
+      {
+        "clauses": {
+          "3": {
+            "body": "ee28cec45b96da2487ddf3e40983367b73aae8d16cb9b376a4659772b7c08f5c",
+            "fields": {
+              "2": "775b77d61248fa2dbe98e4595ae1d26a8fc5948a75911a04dbcfbf0f0768a0f8",
+              "sme": "5ceb835bc29820b60cc6f4b428ac6d0ea57826b8b12d35c07f1d27fe231cf51f"
+            }
+          }
+        },
+        "doc": "2013/34/EU",
+        "start": null
+      }
+    ]
+  },
+  "acquisition": {
+    "batch": 1,
+    "family": "far",
+    "pair": [
+      {
+        "clauses": {
+          "micro": {
+            "body": "19af9757fde8d46c22e626dc303e082d2af3992be6ff44b436073848b00c2dbd",
+            "fields": {
+              "limit": "19af9757fde8d46c22e626dc303e082d2af3992be6ff44b436073848b00c2dbd"
+            }
+          },
+          "simplified": {
+            "body": "eeff2bbf26b4c538b942bc0466c8fde2b6f7fb794023e3e3a32666d4dfd7fa83",
+            "fields": {
+              "limit": "eeff2bbf26b4c538b942bc0466c8fde2b6f7fb794023e3e3a32666d4dfd7fa83"
+            }
+          }
+        },
+        "doc": "far",
+        "start": null
+      },
+      {
+        "clauses": {
+          "micro": {
+            "body": "d008455a8032bbe9da700764083aebbfb47cacd0445b74148c34fd0d91d9d8b4",
+            "fields": {
+              "limit": "d008455a8032bbe9da700764083aebbfb47cacd0445b74148c34fd0d91d9d8b4"
+            }
+          },
+          "simplified": {
+            "body": "9cc92f79b62779415abb2905a86f7d64daf4372875c21281e7c35736e227912b",
+            "fields": {
+              "limit": "9cc92f79b62779415abb2905a86f7d64daf4372875c21281e7c35736e227912b"
+            }
+          }
+        },
+        "doc": "far",
+        "start": null
+      }
+    ]
+  },
+  "contracts": {
+    "batch": 2,
+    "family": "contracts",
+    "pair": [
+      {
+        "clauses": {
+          "4": {
+            "body": "691bdf5373d392e85238b84d9971387d3f4389c55217e39e30a642e237715bcc",
+            "fields": {
+              "a": "68cd6114251552c8f62078e0eba02d9b1f15500c24927c1ba7855c252fd5019c",
+              "b": "87be4044e2063718d3ca051325a6c083945b33f2f5d275e399cad002437890d6",
+              "c": "df094333b777fc3c11828caf378f9626a135879664210a07d3b8838a4ff550fa",
+              "d": "7b3246eef0d8f3748f91f2dc8233d5965fc569b34fe0047ace374d2ce6d17df7"
+            }
+          }
+        },
+        "doc": "2014/24/EU",
+        "start": null
+      },
+      {
+        "clauses": {
+          "4": {
+            "body": "a99448638e1104a64ea0c422540b1532738f0b2dd41c61409e40a2178dd03be7",
+            "fields": {
+              "a": "f86442d9e2f3b8ed3141626042ec505146985d91415e78b41e168abf2ea0e2f0",
+              "b": "371f9f97879c3714369b0a1c507de05b722bd57069775ac723b6e5d903acd903",
+              "c": "6ff28e67fe2368904b8659777db94cd26387542bdf11e348b5d88b02adc86903",
+              "d": "7b3246eef0d8f3748f91f2dc8233d5965fc569b34fe0047ace374d2ce6d17df7"
+            }
+          }
+        },
+        "doc": "2014/24/EU",
+        "start": null
+      }
+    ]
+  },
+  "income": {
+    "batch": 1,
+    "family": "income",
+    "pair": [
+      {
+        "clauses": {
+          "income": {
+            "body": "b018fc11ad0ab99d9a30b47eedde93f1392e6686980a73d0b65610c6b46c7e58",
+            "fields": {
+              "schedule": "b018fc11ad0ab99d9a30b47eedde93f1392e6686980a73d0b65610c6b46c7e58"
+            }
+          }
+        },
+        "doc": "hhs",
+        "start": null
+      },
+      {
+        "clauses": {
+          "income": {
+            "body": "6efc2fab79d70b1c02d54fee012e7e55eb3b46961911af23e34f850051ec5aa2",
+            "fields": {
+              "schedule": "6efc2fab79d70b1c02d54fee012e7e55eb3b46961911af23e34f850051ec5aa2"
+            }
+          }
+        },
+        "doc": "hhs",
+        "start": null
+      }
+    ]
+  },
+  "rates1": {
+    "batch": 2,
+    "family": "rates",
+    "pair": [
+      {
+        "clauses": {
+          "quote": {
+            "body": "98ba3ffc0660dba69ab1acd1f3ff781cf5cdacd35a559a69c03bf821df25441a",
+            "fields": {
+              "1年期": "7e775e06d6507d39b1ac89fab8f35e9c7bc3cb092a884627f505fe905a529243",
+              "5年期以上": "fc335973d88b96e8a1bb5cf252e09bf9cc990c0e08e4af215ecf876610bbe87f"
+            }
+          }
+        },
+        "doc": "lpr",
+        "start": "2023-07-20"
+      },
+      {
+        "clauses": {
+          "quote": {
+            "body": "eaa9102a079e48e5dde0a3cb2dc3367b857b2629d0f96fe74f1b92a2edcef8ae",
+            "fields": {
+              "1年期": "fb876bd63f53d1ac9e3431ad45de5594d1ff2f04d7e62e8d58ead256fdaa394d",
+              "5年期以上": "fc335973d88b96e8a1bb5cf252e09bf9cc990c0e08e4af215ecf876610bbe87f"
+            }
+          }
+        },
+        "doc": "lpr",
+        "start": "2023-08-21"
+      }
+    ]
+  },
+  "rates2": {
+    "batch": 2,
+    "family": "rates",
+    "pair": [
+      {
+        "clauses": {
+          "quote": {
+            "body": "eaa9102a079e48e5dde0a3cb2dc3367b857b2629d0f96fe74f1b92a2edcef8ae",
+            "fields": {
+              "1年期": "fb876bd63f53d1ac9e3431ad45de5594d1ff2f04d7e62e8d58ead256fdaa394d",
+              "5年期以上": "fc335973d88b96e8a1bb5cf252e09bf9cc990c0e08e4af215ecf876610bbe87f"
+            }
+          }
+        },
+        "doc": "lpr",
+        "start": "2024-01-22"
+      },
+      {
+        "clauses": {
+          "quote": {
+            "body": "4d3ea9c95876ea85a393d3e44b515ab51701caed79bff941aed651be2f787603",
+            "fields": {
+              "1年期": "fb876bd63f53d1ac9e3431ad45de5594d1ff2f04d7e62e8d58ead256fdaa394d",
+              "5年期以上": "f24cebaf49f39952935a9749d73605c03c9f1be7e9e9b91e8a6c3925772a5ec2"
+            }
+          }
+        },
+        "doc": "lpr",
+        "start": "2024-02-20"
+      }
+    ]
+  },
+  "size": {
+    "batch": 1,
+    "family": "far",
+    "pair": [
+      {
+        "clauses": {
+          "size": {
+            "body": "ccd907cfbdf6cafa17179fa9a2f2115ba30c3d5594273a9a59f10c8c0e2e7f77",
+            "fields": {
+              "schedule": "ccd907cfbdf6cafa17179fa9a2f2115ba30c3d5594273a9a59f10c8c0e2e7f77"
+            }
+          }
+        },
+        "doc": "sba",
+        "start": null
+      },
+      {
+        "clauses": {
+          "size": {
+            "body": "0258d4543ee019bb5b1edf20bd3be8ebdfa8d1fe81c761b678de33cbe5c04b6f",
+            "fields": {
+              "schedule": "0258d4543ee019bb5b1edf20bd3be8ebdfa8d1fe81c761b678de33cbe5c04b6f"
+            }
+          }
+        },
+        "doc": "sba",
+        "start": null
+      }
+    ]
+  },
+  "wages": {
+    "batch": 2,
+    "family": "wages",
+    "pair": [
+      {
+        "clauses": {
+          "conversion": {
+            "body": "783a641434687ee87dca12e04e03da889fc4932352e5aed03de11f7e133b6219",
+            "fields": {
+              "paid_days": "b9c57b17c700a6d95f0af5bbbe090b4026ca7e8a1b2662bc382ee4c89f386c5f"
+            }
+          }
+        },
+        "doc": "labour",
+        "start": null
+      },
+      {
+        "clauses": {
+          "conversion": {
+            "body": "d91f1b323f04d8f5573f6e823450727ba34bdf93eeb030d33df6d3722717ce84",
+            "fields": {
+              "paid_days": "b9c57b17c700a6d95f0af5bbbe090b4026ca7e8a1b2662bc382ee4c89f386c5f"
+            }
+          }
+        },
+        "doc": "labour",
+        "start": null
+      }
+    ]
+  }
+}
